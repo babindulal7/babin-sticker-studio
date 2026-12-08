@@ -53,6 +53,8 @@ export function BarcodeSvg({
           padding: boxPadding,
           borderRadius,
           display: "inline-flex",
+          maxWidth: "100%",
+          boxSizing: "border-box",
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,

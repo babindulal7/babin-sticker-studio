@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { C, DEFAULT_SETTINGS } from "../../config/tokens.js";
 import { DEFAULT_LOGO_WHITE } from "../../config/defaultLogo.js";
-import { BabinLogo } from "./BabinLogo.jsx";
+import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { exportBackupJson } from "../../utils/exportUtils.js";
 import {
   validateBackupPayload,
@@ -21,6 +21,12 @@ import {
   getPreRestoreSnapshot,
   canSafelyRestore,
 } from "../../utils/backupUtils.js";
+
+const SETTINGS_TABS = [
+  { id: "brand", label: "Brand" },
+  { id: "printing", label: "Printing" },
+  { id: "backup", label: "Backup" },
+];
 
 export function SettingsModal({
   isOpen,
@@ -36,6 +42,7 @@ export function SettingsModal({
 
   const [restoreCandidate, setRestoreCandidate] = useState(null); // { data, summary, errors }
   const [snapshotError, setSnapshotError] = useState(null);
+  const [settingsTab, setSettingsTab] = useState("brand");
   const [hasSafetyBackupDownloaded, setHasSafetyBackupDownloaded] = useState(false);
   const [snapshotTimestamp, setSnapshotTimestamp] = useState(() => {
     const s = getPreRestoreSnapshot();
@@ -160,7 +167,7 @@ export function SettingsModal({
   const inputStyle = {
     width: "100%",
     padding: "8px 12px",
-    background: "#181818",
+    background: "var(--surface2)",
     border: `1px solid ${C.border}`,
     borderRadius: 6,
     color: C.white,
@@ -199,7 +206,7 @@ export function SettingsModal({
           width: "100%",
           maxWidth: 640,
           maxHeight: "90vh",
-          backgroundColor: "#111111",
+          backgroundColor: "var(--surface)",
           border: `1px solid ${C.border}`,
           borderRadius: 12,
           display: "flex",
@@ -242,8 +249,37 @@ export function SettingsModal({
           </button>
         </div>
 
+        {/* Tabs: Brand, Printing, Backup */}
+        <div role="tablist" style={{ display: "flex", gap: 4, padding: "8px 20px 0", borderBottom: `1px solid ${C.border}` }}>
+          {SETTINGS_TABS.map((tab) => {
+            const active = settingsTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSettingsTab(tab.id)}
+                style={{
+                  padding: "8px 14px",
+                  background: "none",
+                  border: "none",
+                  borderBottom: `2px solid ${active ? C.red : "transparent"}`,
+                  color: active ? C.white : C.muted,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  cursor: "pointer",
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Content */}
         <div style={{ padding: 20, overflowY: "auto", display: "flex", flexDirection: "column", gap: 20 }}>
+          {settingsTab === "brand" && (
+          <>
           {/* Section 1: Brand Info */}
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: C.red, marginBottom: 12, textTransform: "uppercase" }}>
@@ -265,7 +301,7 @@ export function SettingsModal({
                   style={inputStyle}
                   value={currentSettings.phone}
                   onChange={(e) => handleChange("phone", e.target.value)}
-                  placeholder="e.g. 9860476255"
+                  placeholder="e.g. 9712052571"
                 />
               </div>
               <div>
@@ -300,7 +336,7 @@ export function SettingsModal({
                 alignItems: "center",
                 gap: 16,
                 padding: 12,
-                background: "#161616",
+                background: "var(--surface)",
                 borderRadius: 8,
                 border: `1px solid ${C.border}`,
               }}
@@ -309,7 +345,7 @@ export function SettingsModal({
                 style={{
                   width: 90,
                   height: 48,
-                  background: "#080808",
+                  background: "#FFFFFF",
                   border: `1px solid ${C.border}`,
                   borderRadius: 6,
                   display: "flex",
@@ -331,9 +367,10 @@ export function SettingsModal({
                     style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }}
                   />
                 ) : null}
-                <BabinLogo
-                  height={32}
-                  style={{ display: currentSettings.customLogo ? "none" : "block" }}
+                <img
+                  src={STICKER_LOGO}
+                  alt="Babin Rentals logo"
+                  style={{ display: currentSettings.customLogo ? "none" : "block", maxHeight: "100%", maxWidth: "100%" }}
                 />
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -342,7 +379,7 @@ export function SettingsModal({
                     onClick={() => fileInputRef.current?.click()}
                     style={{
                       padding: "6px 12px",
-                      background: "#262626",
+                      background: "var(--control2)",
                       border: "none",
                       borderRadius: 6,
                       color: C.white,
@@ -379,7 +416,7 @@ export function SettingsModal({
                   )}
                 </div>
                 <div style={{ fontSize: 11, color: C.muted }}>
-                  Transparent PNG or SVG with white/light artwork works best on all equipment.
+                  Use black artwork on a white or transparent background so it prints clearly.
                 </div>
                 <input
                   ref={fileInputRef}
@@ -392,6 +429,11 @@ export function SettingsModal({
             </div>
           </div>
 
+          </>
+          )}
+
+          {settingsTab === "printing" && (
+          <>
           {/* Section 3: Hardware & Printing Defaults */}
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: C.red, marginBottom: 12, textTransform: "uppercase" }}>
@@ -409,6 +451,14 @@ export function SettingsModal({
                   <option value="barcode">1D Barcode (Code 128)</option>
                   <option value="none">No Code (Logo + Text only)</option>
                 </select>
+                <label style={{ ...labelStyle, display: "flex", alignItems: "center", gap: 6, marginTop: 8, cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(currentSettings.codeOnSmallLabels)}
+                    onChange={(e) => handleChange("codeOnSmallLabels", e.target.checked)}
+                  />
+                  Show code on small labels (19 mm and under)
+                </label>
               </div>
 
               <div>
@@ -418,9 +468,9 @@ export function SettingsModal({
                   value={currentSettings.defaultTheme}
                   onChange={(e) => handleChange("defaultTheme", e.target.value)}
                 >
-                  <option value="dark">Stealth Dark (Signature Matte Black)</option>
-                  <option value="light">High-Contrast White (Ink Saver / Laser)</option>
-                  <option value="warning">Hazard Yellow (Delicate / High Voltage)</option>
+                  <option value="dark">Black (matte, signature)</option>
+                  <option value="light">White (ink saver / laser)</option>
+                  <option value="warning">Yellow (hazard / high voltage)</option>
                 </select>
               </div>
 
@@ -463,16 +513,6 @@ export function SettingsModal({
                 </select>
               </div>
 
-              <div>
-                <label style={labelStyle}>QR Code Target URL Template</label>
-                <input
-                  style={inputStyle}
-                  value={currentSettings.qrUrlPattern}
-                  onChange={(e) => handleChange("qrUrlPattern", e.target.value)}
-                  placeholder="https://babinrentals.com/items/{sku}"
-                />
-              </div>
-
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
                 <input
                   type="checkbox"
@@ -499,6 +539,11 @@ export function SettingsModal({
             </div>
           </div>
 
+          </>
+          )}
+
+          {settingsTab === "backup" && (
+          <>
           {/* Section 4: Data Management & Backup */}
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: C.red, marginBottom: 12, textTransform: "uppercase" }}>
@@ -509,8 +554,8 @@ export function SettingsModal({
                 onClick={handleBackupExport}
                 style={{
                   padding: "8px 14px",
-                  background: "#1E2A38",
-                  border: `1px solid ${C.blue}44`,
+                  background: "var(--tint-blue)",
+                  border: `1px solid color-mix(in srgb, ${C.blue} 27%, transparent)`,
                   borderRadius: 6,
                   color: C.blue,
                   fontSize: 12,
@@ -529,8 +574,8 @@ export function SettingsModal({
                 onClick={() => backupInputRef.current?.click()}
                 style={{
                   padding: "8px 14px",
-                  background: "#1A2E1E",
-                  border: `1px solid ${C.green}44`,
+                  background: "var(--tint-green)",
+                  border: `1px solid color-mix(in srgb, ${C.green} 27%, transparent)`,
                   borderRadius: 6,
                   color: C.green,
                   fontSize: 12,
@@ -550,7 +595,7 @@ export function SettingsModal({
                   onClick={handleRollbackSnapshot}
                   style={{
                     padding: "8px 12px",
-                    background: "#241818",
+                    background: "var(--tint-red)",
                     border: `1px solid ${C.redDim}`,
                     borderRadius: 6,
                     color: C.white,
@@ -582,7 +627,7 @@ export function SettingsModal({
                 style={{
                   marginTop: 16,
                   padding: 16,
-                  background: restoreCandidate.errors.length ? "#2D1517" : "#14202C",
+                  background: restoreCandidate.errors.length ? "var(--tint-red)" : "var(--tint-blue)",
                   border: `1px solid ${restoreCandidate.errors.length ? C.red : C.blue}`,
                   borderRadius: 8,
                 }}
@@ -603,7 +648,7 @@ export function SettingsModal({
                       style={{
                         marginTop: 12,
                         padding: "5px 12px",
-                        background: "#333",
+                        background: "var(--control2)",
                         border: "none",
                         color: C.white,
                         borderRadius: 4,
@@ -625,7 +670,7 @@ export function SettingsModal({
                       <div>• Queued Labels: <strong>{restoreCandidate.summary.queueCount}</strong></div>
                       <div>• Backup Date: {restoreCandidate.summary.timestamp ? new Date(restoreCandidate.summary.timestamp).toLocaleString() : "Not specified"}</div>
                       {restoreCandidate.summary.duplicateSkusCount > 0 && (
-                        <div style={{ color: "#E8A13A", marginTop: 4 }}>
+                        <div style={{ color: "var(--orange)", marginTop: 4 }}>
                           ⚠️ Backup contains {restoreCandidate.summary.duplicateSkusCount} duplicate SKU(s).
                         </div>
                       )}
@@ -641,7 +686,7 @@ export function SettingsModal({
                           background: C.red,
                           border: "none",
                           borderRadius: 5,
-                          color: C.white,
+                          color: "#FFFFFF",
                           fontSize: 12,
                           fontWeight: 700,
                           cursor: "pointer",
@@ -653,7 +698,7 @@ export function SettingsModal({
                         onClick={() => handleExecuteRestore("merge")}
                         style={{
                           padding: "6px 14px",
-                          background: "#2A3B4D",
+                          background: "var(--tint-blue)",
                           border: `1px solid ${C.blue}`,
                           borderRadius: 5,
                           color: C.white,
@@ -688,7 +733,7 @@ export function SettingsModal({
                         style={{
                           marginTop: 14,
                           padding: 12,
-                          background: "#2D1517",
+                          background: "var(--tint-red)",
                           border: `1px solid ${C.red}`,
                           borderRadius: 6,
                         }}
@@ -748,6 +793,8 @@ export function SettingsModal({
               </div>
             )}
           </div>
+          </>
+          )}
         </div>
       </div>
     </div>

@@ -10,6 +10,7 @@ import {
   Clock,
   Trash2,
   X,
+  AlertTriangle,
 } from "lucide-react";
 import {
   C,
@@ -17,6 +18,7 @@ import {
   suggestTemplate,
   TEMPLATES,
   uid,
+  labelCountFor,
 } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
@@ -30,6 +32,7 @@ export function LibraryView({
   isMobile,
   isPhone,
   settings,
+  onOpenPrintQueue,
 }) {
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
@@ -44,7 +47,8 @@ export function LibraryView({
     const matchStatus =
       statusFilter === "all" ||
       (statusFilter === "printed" && item.isPrinted) ||
-      (statusFilter === "unprinted" && !item.isPrinted);
+      (statusFilter === "unprinted" && !item.isPrinted) ||
+      (statusFilter === "reprint" && item.needsReprint);
     const q = search.trim().toLowerCase();
     const matchSearch =
       !q ||
@@ -71,23 +75,107 @@ export function LibraryView({
     setSelectedIds(next);
   };
 
-  const handleBulkQueue = () => {
+  // One numbered label per unit owned: a quantity of 3 queues CAM-FX3-01, -02 and -03.
+  const queueItem = (item) => {
+    const count = labelCountFor(item);
+    onAddToQueue(item, suggestTemplate(item.category, item.name), count, count > 1 ? { enabled: true } : null);
+    return count;
+  };
+
+  const handleBulkQueue = (openPrint) => {
     const toQueue = items.filter((i) => selectedIds.has(i.id || i.sku));
     if (toQueue.length === 0) return;
-    toQueue.forEach((item) => {
-      const template = suggestTemplate(item.category, item.name);
-      onAddToQueue(item, template, 1);
-    });
-    showToast(`Added ${toQueue.length} items to print queue`);
+    const labels = toQueue.reduce((sum, item) => sum + queueItem(item), 0);
+    showToast(`Added ${labels} label(s) from ${toQueue.length} item(s) to print queue`);
     setSelectedIds(new Set());
+    if (openPrint === true && onOpenPrintQueue) onOpenPrintQueue();
   };
 
   const handleBulkMarkPrinted = (printed) => {
     setItems((prev) =>
-      prev.map((i) => (selectedIds.has(i.id || i.sku) ? { ...i, isPrinted: printed } : i))
+      prev.map((i) =>
+        selectedIds.has(i.id || i.sku)
+          ? { ...i, isPrinted: printed, ...(printed ? { needsReprint: false } : {}) }
+          : i
+      )
     );
     showToast(`Marked ${selectedIds.size} items as ${printed ? "printed" : "unprinted"}`);
     setSelectedIds(new Set());
+  };
+
+  const cardButton = {
+    flex: 1,
+    padding: 10,
+    background: "var(--control)",
+    color: C.white,
+    border: `1px solid ${C.border}`,
+    borderRadius: 6,
+    fontSize: 13,
+    cursor: "pointer",
+  };
+
+  const renderCard = (item) => {
+    const idKey = item.id || item.sku;
+    const checked = selectedIds.has(idKey);
+    const suggested = suggestTemplate(item.category, item.name);
+    const tpl = TEMPLATES[suggested];
+    const status = item.needsReprint ? "Reprint needed" : item.isPrinted ? "Printed" : "Not printed";
+    return (
+      <div
+        key={idKey}
+        style={{
+          background: checked ? "var(--wash)" : "var(--surface)",
+          border: `1px solid ${C.border}`,
+          borderRadius: 8,
+          padding: 12,
+          display: "flex",
+          flexDirection: "column",
+          gap: 8,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={() => toggleSelect(idKey)}
+            aria-label={`Select ${item.name}`}
+            style={{ marginTop: 4 }}
+          />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: C.white }}>{item.name}</div>
+            <div style={{ fontSize: 12, color: C.yellow, fontWeight: 600, marginTop: 2 }}>{item.sku}</div>
+          </div>
+          <CategoryTypeBadge category={item.category} name={item.name} compact />
+        </div>
+        <div style={{ fontSize: 12, color: C.muted }}>
+          {tpl?.name} ({tpl?.size}) · {status}
+          {labelCountFor(item) > 1 ? ` · ${labelCountFor(item)} units` : ""}
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            onClick={() => {
+              const count = queueItem(item);
+              showToast(count > 1 ? `Added ${count} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
+            }}
+            style={{ ...cardButton, background: C.red, border: "none", color: "#FFFFFF", fontWeight: 700 }}
+          >
+            + Queue
+          </button>
+          <button onClick={() => onOpenDesigner(item, suggested)} style={cardButton}>
+            Design
+          </button>
+          <button
+            onClick={() => {
+              setEditingItem(item);
+              setShowAddModal(true);
+            }}
+            style={cardButton}
+          >
+            Edit
+          </button>
+        </div>
+      </div>
+    );
   };
 
   const handleBulkDelete = () => {
@@ -104,7 +192,7 @@ export function LibraryView({
         style={{
           padding: isPhone ? 12 : 16,
           borderBottom: `1px solid ${C.border}`,
-          background: "#141414",
+          background: "var(--surface)",
           display: "flex",
           flexDirection: "column",
           gap: 12,
@@ -123,7 +211,7 @@ export function LibraryView({
               style={{
                 width: "100%",
                 padding: "8px 12px 8px 32px",
-                background: "#1E1E1E",
+                background: "var(--control)",
                 border: `1px solid ${C.border}`,
                 borderRadius: 6,
                 color: C.white,
@@ -140,8 +228,8 @@ export function LibraryView({
               onClick={() => exportItemsToExcel(filtered)}
               style={{
                 padding: "8px 12px",
-                background: "#1C241D",
-                border: `1px solid ${C.green}44`,
+                background: "var(--tint-green)",
+                border: `1px solid color-mix(in srgb, ${C.green} 27%, transparent)`,
                 color: C.green,
                 borderRadius: 6,
                 fontSize: 12,
@@ -160,7 +248,7 @@ export function LibraryView({
               onClick={() => exportItemsToCsv(filtered)}
               style={{
                 padding: "8px 12px",
-                background: "#222222",
+                background: "var(--control)",
                 border: `1px solid ${C.border}`,
                 color: C.white,
                 borderRadius: 6,
@@ -184,7 +272,7 @@ export function LibraryView({
                 padding: "8px 16px",
                 background: C.red,
                 border: "none",
-                color: C.white,
+                color: "#FFFFFF",
                 borderRadius: 6,
                 fontSize: 12,
                 fontWeight: 700,
@@ -213,8 +301,8 @@ export function LibraryView({
                   borderRadius: 20,
                   fontSize: 12,
                   fontWeight: active ? 700 : 500,
-                  background: active ? C.red : "#202020",
-                  color: active ? C.white : C.muted,
+                  background: active ? C.red : "var(--control)",
+                  color: active ? "#FFFFFF" : C.muted,
                   border: `1px solid ${active ? C.red : C.border}`,
                   cursor: "pointer",
                   whiteSpace: "nowrap",
@@ -232,7 +320,7 @@ export function LibraryView({
               onChange={(e) => setStatusFilter(e.target.value)}
               style={{
                 padding: "4px 8px",
-                background: "#1E1E1E",
+                background: "var(--control)",
                 border: `1px solid ${C.border}`,
                 borderRadius: 6,
                 color: C.white,
@@ -243,6 +331,7 @@ export function LibraryView({
               <option value="all">All Print States</option>
               <option value="unprinted">⏳ Not Printed Yet</option>
               <option value="printed">✓ Printed</option>
+              <option value="reprint">⚠ Needs reprint</option>
             </select>
           </div>
         </div>
@@ -252,8 +341,8 @@ export function LibraryView({
       {selectedIds.size > 0 && (
         <div
           style={{
-            background: "#1E293B",
-            borderBottom: `1px solid ${C.blue}44`,
+            background: "var(--tint-blue)",
+            borderBottom: `1px solid color-mix(in srgb, ${C.blue} 27%, transparent)`,
             padding: "8px 16px",
             display: "flex",
             alignItems: "center",
@@ -265,11 +354,11 @@ export function LibraryView({
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button
-              onClick={handleBulkQueue}
+              onClick={() => handleBulkQueue(false)}
               style={{
                 padding: "6px 12px",
                 background: C.red,
-                color: C.white,
+                color: "#FFFFFF",
                 border: "none",
                 borderRadius: 6,
                 fontSize: 12,
@@ -281,14 +370,29 @@ export function LibraryView({
               }}
             >
               <Plus size={13} />
-              Queue Selected
+              Add to Print Queue
+            </button>
+            <button
+              onClick={() => handleBulkQueue(true)}
+              style={{
+                padding: "6px 12px",
+                background: "var(--control2)",
+                color: C.white,
+                border: `1px solid ${C.border}`,
+                borderRadius: 6,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Add & Open Print Queue
             </button>
             <button
               onClick={() => handleBulkMarkPrinted(true)}
               style={{
                 padding: "6px 10px",
                 background: "rgba(50,208,116,0.15)",
-                border: `1px solid ${C.green}44`,
+                border: `1px solid color-mix(in srgb, ${C.green} 27%, transparent)`,
                 color: C.green,
                 borderRadius: 6,
                 fontSize: 11,
@@ -305,7 +409,7 @@ export function LibraryView({
               onClick={() => handleBulkMarkPrinted(false)}
               style={{
                 padding: "6px 10px",
-                background: "rgba(255,255,255,0.06)",
+                background: "var(--wash)",
                 border: `1px solid ${C.border}`,
                 color: C.muted,
                 borderRadius: 6,
@@ -324,7 +428,7 @@ export function LibraryView({
               style={{
                 padding: "6px 10px",
                 background: "rgba(215,25,32,0.1)",
-                border: `1px solid ${C.red}44`,
+                border: `1px solid color-mix(in srgb, ${C.red} 27%, transparent)`,
                 color: C.red,
                 borderRadius: 6,
                 fontSize: 11,
@@ -341,11 +445,19 @@ export function LibraryView({
         </div>
       )}
 
-      {/* Table Container */}
+      {/* Phones get cards; desktop keeps the table */}
+      {isPhone ? (
+        <div style={{ flex: 1, overflowY: "auto", padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+          {filtered.length === 0 && (
+            <div style={{ padding: 40, textAlign: "center", color: C.muted, fontSize: 13 }}>No equipment found.</div>
+          )}
+          {filtered.map(renderCard)}
+        </div>
+      ) : (
       <div style={{ flex: 1, overflowY: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
-            <tr style={{ borderBottom: `1px solid ${C.border}`, background: "#111111", position: "sticky", top: 0, zIndex: 5 }}>
+            <tr style={{ borderBottom: `1px solid ${C.border}`, background: "var(--surface)", position: "sticky", top: 0, zIndex: 5 }}>
               <th style={{ padding: "12px 14px", width: 36, textAlign: "center" }}>
                 <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} />
               </th>
@@ -386,13 +498,13 @@ export function LibraryView({
                     key={idKey}
                     style={{
                       borderBottom: `1px solid ${C.border}`,
-                      background: isChecked ? "rgba(255,255,255,0.03)" : "transparent",
+                      background: isChecked ? "var(--wash)" : "transparent",
                     }}
                   >
                     <td style={{ padding: "10px 14px", textAlign: "center" }}>
                       <input type="checkbox" checked={isChecked} onChange={() => toggleSelect(idKey)} />
                     </td>
-                    <td style={{ padding: "10px 14px", fontSize: 12, fontFamily: "'JetBrains Mono', monospace", color: C.yellow, fontWeight: 600 }}>
+                    <td style={{ padding: "10px 14px", fontSize: 12, fontFamily: "'BR Inter', sans-serif", color: C.yellow, fontWeight: 600 }}>
                       {item.sku}
                     </td>
                     <td style={{ padding: "10px 14px", fontSize: 13, fontWeight: 600, color: C.white }}>
@@ -405,12 +517,16 @@ export function LibraryView({
                       <span style={{ color: C.white, fontWeight: 500 }}>{tpl?.name}</span> ({tpl?.size})
                     </td>
                     <td style={{ padding: "10px 14px" }}>
-                      {item.isPrinted ? (
+                      {item.needsReprint ? (
+                        <span style={{ fontSize: 11, color: C.yellow, background: "var(--tint-amber)", padding: "2px 8px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <AlertTriangle size={11} /> Reprint needed
+                        </span>
+                      ) : item.isPrinted ? (
                         <span style={{ fontSize: 11, color: C.green, background: "rgba(50,208,116,0.1)", padding: "2px 8px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <CheckCircle2 size={11} /> Printed
                         </span>
                       ) : (
-                        <span style={{ fontSize: 11, color: C.muted, background: "rgba(255,255,255,0.05)", padding: "2px 8px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <span style={{ fontSize: 11, color: C.muted, background: "var(--wash)", padding: "2px 8px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <Clock size={11} /> Not Printed
                         </span>
                       )}
@@ -419,13 +535,13 @@ export function LibraryView({
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <button
                           onClick={() => {
-                            onAddToQueue(item, suggested, 1);
-                            showToast(`Added ${item.name} to print queue`);
+                            const count = queueItem(item);
+                            showToast(count > 1 ? `Added ${count} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
                           }}
                           style={{
                             padding: "4px 10px",
                             background: C.red,
-                            color: C.white,
+                            color: "#FFFFFF",
                             border: "none",
                             borderRadius: 4,
                             fontSize: 11,
@@ -442,7 +558,7 @@ export function LibraryView({
                           onClick={() => onOpenDesigner(item, suggested)}
                           style={{
                             padding: "4px 8px",
-                            background: "#222222",
+                            background: "var(--control)",
                             color: C.white,
                             border: `1px solid ${C.border}`,
                             borderRadius: 4,
@@ -484,6 +600,7 @@ export function LibraryView({
           </tbody>
         </table>
       </div>
+      )}
 
       {/* Add / Edit Modal */}
       {showAddModal && (
@@ -517,22 +634,21 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
       sku: "ITEM-" + Math.floor(100 + Math.random() * 900),
       category: "Camera",
       quantity: 1,
-      qr_url: "",
       notes: "",
+      contents: "",
+      needsReprint: false,
       isPrinted: false,
     };
   });
 
   if (!isOpen) return null;
 
-  const website = settings?.website || "babinrentals.com";
-  const defaultQrUrl = `https://${website}/items/${formData.sku}`;
   const suggestedSize = suggestTemplate(formData.category, formData.name);
 
   const inputStyle = {
     width: "100%",
     padding: "8px 12px",
-    background: "#181818",
+    background: "var(--surface2)",
     border: `1px solid ${C.border}`,
     borderRadius: 6,
     color: C.white,
@@ -569,11 +685,11 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
         style={{
           width: "100%",
           maxWidth: 520,
-          backgroundColor: "#111111",
+          backgroundColor: "var(--surface)",
           border: `1px solid ${C.border}`,
           borderRadius: 12,
           padding: 24,
-          boxShadow: "0 20px 40px rgba(0,0,0,0.8)",
+          boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
           display: "flex",
           flexDirection: "column",
           gap: 16,
@@ -600,11 +716,24 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
           />
         </div>
 
+        <div>
+          <label style={labelStyle}>Short Name (optional)</label>
+          <input
+            style={inputStyle}
+            value={formData.shortName || ""}
+            onChange={(e) => setFormData({ ...formData, shortName: e.target.value })}
+            placeholder="e.g. FX3 Camera Kit"
+          />
+          <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
+            Printed instead of the name only when the full name would be cut off on the label.
+          </div>
+        </div>
+
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <div>
             <label style={labelStyle}>SKU Code *</label>
             <input
-              style={{ ...inputStyle, fontFamily: "'JetBrains Mono', monospace", color: C.yellow }}
+              style={{ ...inputStyle, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}
               value={formData.sku}
               onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
             />
@@ -635,13 +764,16 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
               value={formData.quantity}
               onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value, 10) || 1 })}
             />
+            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
+              Each unit gets its own numbered label (e.g. CAM-FX3-01, -02) when queued.
+            </div>
           </div>
           <div>
             <label style={labelStyle}>Suggested Sticker Size</label>
             <div
               style={{
                 ...inputStyle,
-                background: "#141414",
+                background: "var(--surface)",
                 color: C.white,
                 fontWeight: 600,
                 display: "flex",
@@ -654,14 +786,26 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
         </div>
 
         <div>
-          <label style={labelStyle}>QR Code Target URL (Optional)</label>
-          <input
-            style={inputStyle}
-            value={formData.qr_url}
-            onChange={(e) => setFormData({ ...formData, qr_url: e.target.value })}
-            placeholder={defaultQrUrl}
+          <label style={labelStyle}>Case contents (optional, one line each)</label>
+          <textarea
+            style={{ ...inputStyle, minHeight: 64, resize: "vertical", fontFamily: "inherit" }}
+            value={formData.contents || ""}
+            onChange={(e) => setFormData({ ...formData, contents: e.target.value })}
+            placeholder={"2 x V-Mount battery\n1 x charger\n1 x cable kit"}
           />
+          <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
+            Printed on Flight Case labels (100 x 45 mm) in place of the property line.
+          </div>
         </div>
+
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: C.white }}>
+          <input
+            type="checkbox"
+            checked={Boolean(formData.needsReprint)}
+            onChange={(e) => setFormData({ ...formData, needsReprint: e.target.checked })}
+          />
+          Label is worn or damaged, needs reprint
+        </label>
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
           <button
@@ -676,12 +820,9 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
                 alert("Please provide both name and SKU.");
                 return;
               }
-              onSave({
-                ...formData,
-                qr_url: formData.qr_url || defaultQrUrl,
-              });
+              onSave({ ...formData });
             }}
-            style={{ padding: "8px 20px", background: C.red, border: "none", borderRadius: 6, color: C.white, fontWeight: 700, cursor: "pointer" }}
+            style={{ padding: "8px 20px", background: C.red, border: "none", borderRadius: 6, color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}
           >
             Save Item
           </button>

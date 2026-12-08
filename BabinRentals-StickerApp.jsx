@@ -5,6 +5,8 @@ import {
   Printer,
   UploadCloud,
   ScanLine,
+  Sun,
+  Moon,
   Settings as SettingsIcon,
   CheckCircle2,
   AlertTriangle,
@@ -19,8 +21,8 @@ import {
   TEMPLATES,
 } from "./src/config/tokens.js";
 import { storeLoad, storeSave } from "./src/utils/storage.js";
-import { DEFAULT_LOGO_WHITE } from "./src/config/defaultLogo.js";
-import { BabinLogo } from "./src/components/common/BabinLogo.jsx";
+import { STICKER_LOGO } from "./src/config/stickerLogo.js";
+import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
 
 import { ImportView } from "./src/components/import/ImportView.jsx";
 import { LibraryView } from "./src/components/library/LibraryView.jsx";
@@ -59,6 +61,7 @@ export default function App() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
   const [toast, setToast] = useState(null);
+  const [theme, setTheme] = useState(() => initialAppTheme());
   const toastTimerRef = useRef(null);
 
   // Designer State
@@ -94,6 +97,7 @@ export default function App() {
         savedSettings,
         savedDesignerTemplate,
         savedDesignerItemRef,
+        savedTheme,
       ] = await Promise.all([
         storeLoad(STORE_KEYS.items),
         storeLoad(STORE_KEYS.queue),
@@ -101,6 +105,7 @@ export default function App() {
         storeLoad(STORE_KEYS.settings),
         storeLoad(STORE_KEYS.designerTemplate),
         storeLoad(STORE_KEYS.designerItemRef),
+        storeLoad(STORE_KEYS.theme),
       ]);
 
       if (!alive) return;
@@ -153,6 +158,7 @@ export default function App() {
         if (item) setDesignerItem(item);
       }
 
+      setTheme(initialAppTheme(savedTheme));
       setLoaded(true);
     })();
 
@@ -195,6 +201,11 @@ export default function App() {
     }
   }, [designerItem, loaded]);
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    if (loaded) storeSave(STORE_KEYS.theme, theme);
+  }, [theme, loaded]);
+
   // Global Keyboard Shortcuts (Pressing "/" opens Quick Search & Barcode Scanner)
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -216,7 +227,8 @@ export default function App() {
           (q) =>
             (q.item?.sku === item.sku || q.item?.id === item.id) &&
             q.templateId === resolved &&
-            JSON.stringify(q.options) === JSON.stringify(options)
+            JSON.stringify(q.options) === JSON.stringify(options) &&
+            Boolean(q.sequenceConfig?.enabled) === Boolean(sequenceConfig?.enabled)
         );
         if (existingIdx >= 0) {
           const next = [...prev];
@@ -229,9 +241,9 @@ export default function App() {
             item,
             templateId: resolved,
             qty,
-            sequenceConfig: sequenceConfig || { enabled: true },
+            sequenceConfig: sequenceConfig || { enabled: false },
             options: options || {
-              theme: settings.defaultTheme || "dark",
+              theme: settings.defaultTheme || "light",
               codeType: settings.defaultCodeType || "qr",
             },
           },
@@ -344,55 +356,42 @@ export default function App() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100vh", background: C.bg, color: C.white, overflow: "hidden" }}>
+      <style>{APP_CSS}</style>
       {/* Top Application Header */}
       <header
         style={{
           height: 56,
-          background: "#111111",
+          background: "var(--surface)",
           borderBottom: `1px solid ${C.border}`,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "0 16px",
+          padding: isPhone ? "0 8px" : "0 16px",
+          gap: 8,
           flexShrink: 0,
           zIndex: 10,
         }}
       >
-        {/* Brand Logo & Name */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div
+        {/* Brand logo */}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0, cursor: "pointer" }} onClick={() => setPage("library")}>
+          <img
+            src={settings?.customLogo || STICKER_LOGO}
+            alt={settings?.brand || "Babin Rentals"}
             style={{
-              height: 28,
-              display: "flex",
-              alignItems: "center",
-              cursor: "pointer",
+              height: isPhone ? 30 : 40,
+              width: "auto",
+              display: "block",
+              ...(settings?.customLogo
+                ? {}
+                : theme === "dark"
+                  ? { filter: "invert(1)", mixBlendMode: "screen" }
+                  : { mixBlendMode: "multiply" }),
             }}
-            onClick={() => setPage("library")}
-          >
-            {settings?.customLogo ? (
-              <img
-                src={settings.customLogo}
-                alt="Logo"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                  const next = e.currentTarget.nextElementSibling;
-                  if (next) next.style.display = "block";
-                }}
-                style={{ height: "100%", width: "auto", display: "block" }}
-              />
-            ) : null}
-            <BabinLogo
-              height={28}
-              style={{ display: settings?.customLogo ? "none" : "block" }}
-            />
-          </div>
-          {!isPhone && (
-            <div style={{ borderLeft: `1px solid ${C.border}`, paddingLeft: 12, display: "flex", flexDirection: "column" }}>
-              <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: ".04em", color: C.white }}>
-                {settings.brand || "BABIN RENTALS"}
-              </span>
-              <span style={{ fontSize: 10, color: C.muted }}>Sticker & Asset Tag Studio</span>
-            </div>
+          />
+          {viewportWidth > 1100 && (
+            <span style={{ borderLeft: `1px solid ${C.border}`, paddingLeft: 10, fontSize: 13, fontWeight: 700, color: C.muted, whiteSpace: "nowrap" }}>
+              Sticker Studio
+            </span>
           )}
         </div>
 
@@ -411,7 +410,7 @@ export default function App() {
                 onClick={() => setPage(tab.id)}
                 style={{
                   padding: isPhone ? "6px 8px" : "6px 14px",
-                  background: active ? "#222222" : "transparent",
+                  background: active ? "var(--control)" : "transparent",
                   border: `1px solid ${active ? C.border : "transparent"}`,
                   borderRadius: 6,
                   color: active ? C.white : C.muted,
@@ -425,7 +424,7 @@ export default function App() {
                 }}
               >
                 <span>{tab.icon}</span>
-                {!isPhone && <span>{tab.label}</span>}
+                {viewportWidth > 760 && <span style={{ whiteSpace: "nowrap" }}>{tab.label}</span>}
                 {tab.count != null && tab.count > 0 && (
                   <span
                     style={{
@@ -433,7 +432,7 @@ export default function App() {
                       fontWeight: 700,
                       padding: "1px 6px",
                       borderRadius: 10,
-                      background: tab.badgeColor || "rgba(255,255,255,0.1)",
+                      background: tab.badgeColor || "var(--wash)",
                       color: C.white,
                     }}
                   >
@@ -452,7 +451,7 @@ export default function App() {
             onClick={() => setIsSearchOpen(true)}
             style={{
               padding: "6px 12px",
-              background: "#1A1A1A",
+              background: "var(--control)",
               border: `1px solid ${C.border}`,
               borderRadius: 6,
               color: C.white,
@@ -465,19 +464,30 @@ export default function App() {
             title="Scan barcode or press '/' to quickly find and print"
           >
             <ScanLine size={14} color={C.red} />
-            {!isPhone && <span>Quick Scan</span>}
-            <kbd
-              style={{
-                background: "#2A2A2A",
-                padding: "1px 5px",
-                borderRadius: 3,
-                fontSize: 10,
-                color: C.muted,
-                fontFamily: "monospace",
-              }}
-            >
-              /
-            </kbd>
+            {viewportWidth > 1000 && <span style={{ whiteSpace: "nowrap" }}>Quick Scan</span>}
+            {viewportWidth > 1000 && (
+              <kbd
+                style={{
+                  background: "var(--control2)",
+                  padding: "1px 5px",
+                  borderRadius: 3,
+                  fontSize: 10,
+                  color: C.muted,
+                  fontFamily: "inherit",
+                }}
+              >
+                /
+              </kbd>
+            )}
+          </button>
+
+          <button
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            style={{ padding: "6px 10px", background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, color: C.white, cursor: "pointer", display: "flex", alignItems: "center" }}
+            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
           </button>
 
           {/* Settings Trigger */}
@@ -485,7 +495,7 @@ export default function App() {
             onClick={() => setIsSettingsOpen(true)}
             style={{
               padding: "6px 10px",
-              background: isSettingsOpen ? "#222" : "transparent",
+              background: isSettingsOpen ? "var(--control)" : "transparent",
               border: `1px solid ${C.border}`,
               borderRadius: 6,
               color: C.white,
@@ -507,6 +517,7 @@ export default function App() {
         {page === "library" && (
           <LibraryView
             items={items}
+            onOpenPrintQueue={() => setPage("print")}
             setItems={setItems}
             onOpenDesigner={handleOpenDesigner}
             onAddToQueue={handleAddToQueue}
@@ -603,9 +614,9 @@ export default function App() {
             position: "fixed",
             bottom: 24,
             right: 24,
-            background: toast.type === "error" ? C.red : "#1A2E1E",
+            background: toast.type === "error" ? C.red : "var(--tint-green)",
             border: `1px solid ${toast.type === "error" ? C.redDim : C.green}`,
-            color: C.white,
+            color: toast.type === "error" ? "#FFFFFF" : C.white,
             padding: "10px 18px",
             borderRadius: 8,
             fontSize: 13,
@@ -641,7 +652,7 @@ export default function App() {
                   templateId={entry.templateId}
                   item={entry.item}
                   scale={3.7795}
-                  theme={entry.options?.theme || settings.defaultTheme || "dark"}
+                  theme={entry.options?.theme || settings.defaultTheme || "light"}
                   codeType={entry.options?.codeType || settings.defaultCodeType || "qr"}
                   logoPlacement={entry.options?.logoPlacement || settings.logoPlacement || "left"}
                   fontScale={entry.options?.fontScale || settings.fontScale || "standard"}

@@ -1,4 +1,5 @@
 import { TEMPLATES, resolveTemplateId, makeSequencedSku } from "../config/tokens.js";
+import { FONT_FACE_CSS } from "../config/fonts.js";
 
 /**
  * Escapes unsafe characters for HTML embedding
@@ -97,6 +98,7 @@ export function buildPrintDocumentHtml({
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${safeTitle}</title>
     <style>
+      ${FONT_FACE_CSS}
       ${pageSizeCss}
       * {
         box-sizing: border-box;

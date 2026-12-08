@@ -68,9 +68,6 @@ export function analyzeImport({
   existingItems = [],
   settings = {},
 }) {
-  const website = settings?.website || "babinrentals.com";
-  const pattern = settings?.qrUrlPattern || `https://${website}/items/{sku}`;
-
   // Index existing items by normalized SKU
   const existingMap = new Map();
   existingItems.forEach((item) => {
@@ -150,7 +147,7 @@ export function analyzeImport({
         ...incoming,
         category: incoming.category || getEquipmentType("Other", incoming.name),
         quantity: incoming.quantity || "1",
-        qr_url: incoming.qr_url || pattern.replace("{sku}", rawSku),
+        qr_url: incoming.qr_url || "",
         isPrinted: false,
         _changeType: "new",
         _selected: isFirstOccurrence, // Default unselect subsequent duplicate rows

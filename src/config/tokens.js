@@ -1,28 +1,30 @@
 // Pure JavaScript tokens, constants, and geometry helpers
+import { fitsInLines } from "./fonts.js";
 
+// Values are CSS variables so the app can switch light/dark (see theme.js).
 export const C = {
-  bg: "#0F0F0F",
-  bgSubtle: "#141414",
-  card: "#111111",
-  border: "#262626",
-  borderHover: "#383838",
-  white: "#F4F4F2",
-  muted: "#808086",
-  red: "#D71920",
-  redDim: "#8B0F13",
-  accent: "#E23142",
-  orange: "#F28C28",
-  yellow: "#F5C542",
-  gray: "#8A8F98",
-  green: "#32D074",
-  cyan: "#24C7DB",
-  blue: "#2F80ED",
-  purple: "#8B5CF6",
+  bg: "var(--bg)",
+  bgSubtle: "var(--bg-subtle)",
+  card: "var(--card)",
+  border: "var(--border)",
+  borderHover: "var(--border-hover)",
+  white: "var(--text)",
+  muted: "var(--muted)",
+  red: "var(--red)",
+  redDim: "var(--red-dim)",
+  accent: "var(--accent)",
+  orange: "var(--orange)",
+  yellow: "var(--yellow)",
+  gray: "var(--gray)",
+  green: "var(--green)",
+  cyan: "var(--cyan)",
+  blue: "var(--blue)",
+  purple: "var(--purple)",
 };
 
 export const CAT_TEMPLATE = {
   Camera: "t3",
-  Lens: "t2",
+  Lens: "t2x",
   Lighting: "t3",
   Light: "t3",
   Grip: "t4",
@@ -74,6 +76,7 @@ export const TEMPLATES = {
   t1: { id: "t1", name: "Micro Tag", size: "32 x 10 mm", w: 32, h: 10, bleed: 1, safe: 1, desc: "Lens caps, hotshoes, small mounts" },
   t1l: { id: "t1l", name: "Mini Equipment", size: "45 x 15 mm", w: 45, h: 15, bleed: 1.2, safe: 1.4, desc: "Lav mics, wireless TX/RX, batteries" },
   t2: { id: "t2", name: "Compact Tag", size: "38 x 19 mm", w: 38, h: 19, bleed: 1.2, safe: 1.5, desc: "Lenses, monitors, compact LED lights" },
+  t2x: { id: "t2x", name: "Equipment Tag", size: "51 x 25 mm", w: 51, h: 25, bleed: 1.4, safe: 2, desc: "Lenses, lights, monitors" },
   t2l: { id: "t2l", name: "Medium Square", size: "45 x 25 mm", w: 45, h: 25, bleed: 1.4, safe: 1.8, desc: "Standard 45x25 roll & sheet label" },
   t2m: { id: "t2m", name: "Standard Roll", size: "62 x 29 mm", w: 62, h: 29, bleed: 1.5, safe: 2, desc: "Brother DK-11209 & Dymo standard roll" },
   t3: { id: "t3", name: "Studio Flagship", size: "70 x 30 mm", w: 70, h: 30, bleed: 2, safe: 2.5, desc: "Cinema cameras, heavy gimbals, pro heads" },
@@ -81,7 +84,17 @@ export const TEMPLATES = {
   tc: { id: "tc", name: "Cable Wrap Flag", size: "98 x 15 mm", w: 98, h: 15, bleed: 1.2, safe: 1.6, desc: "Dual-sided flag for HDMI, SDI, XLR, Power" },
 };
 
-export const TEMPLATE_IDS = ["t1", "t1l", "t2", "t2l", "tc", "t2m", "t3", "t4"];
+export const TEMPLATE_IDS = ["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4"];
+
+// Sizes grouped by what they go on. The first five cover most gear; the rest sit under "More sizes".
+export const SIZE_GROUPS = [
+  { id: "cable", label: "Cable", templateId: "tc" },
+  { id: "accessory", label: "Small accessory", templateId: "t1l" },
+  { id: "lens", label: "Lens / monitor", templateId: "t2x" },
+  { id: "body", label: "Camera / light", templateId: "t3" },
+  { id: "case", label: "Case / big kit", templateId: "t4" },
+];
+export const MORE_TEMPLATE_IDS = TEMPLATE_IDS.filter((id) => !SIZE_GROUPS.some((g) => g.templateId === id));
 export const PAGES = ["import", "library", "designer", "print"];
 
 export const STORE_KEYS = {
@@ -98,20 +111,63 @@ export const STORE_KEYS = {
 
 export const DEFAULT_SETTINGS = {
   brand: "Babin Rentals",
-  phone: "9860476255",
+  phone: "9712052571",
   website: "babinrentals.com",
   propertyText: "PROPERTY OF BABIN RENTALS",
   customLogo: null,
-  defaultTheme: "dark", // "dark" | "light" | "warning"
+  defaultTheme: "light", // "dark" | "light" | "warning"
   defaultCodeType: "qr", // "qr" | "barcode" | "none"
   logoPlacement: "left", // "left" | "header" | "hidden"
+  codeOnSmallLabels: false, // labels 19mm tall or less
   fontScale: "standard", // "compact" | "standard" | "large"
   showPhone: true,
   showCategoryBadge: true,
-  qrUrlPattern: "https://babinrentals.com/items/{sku}",
   showCutMarks: false,
   paperSize: "A4",
 };
+
+// RULING 2026-12-08 (O-31, Babin): every label QR holds the bare SKU, the same value as its barcode.
+// Stored item URLs are never printed: the in-app scanner looks codes up and does not follow links.
+export function labelQrValue(sku) {
+  return String(sku ?? "").trim();
+}
+
+// The name a label prints. The full name stays unless it would be cut off at this size and the item
+// has a short name, which then takes its place.
+export function labelName(item, sizeMm, widthMm, lines = 1) {
+  const name = item?.name || "Equipment Item";
+  const short = String(item?.shortName ?? "").trim();
+  if (!short || fitsInLines(name, sizeMm, widthMm, lines)) return name;
+  return short;
+}
+
+// Sticker background colours, in the order the designer shows them.
+export const STICKER_COLOURS = [
+  { id: "light", label: "White", swatch: "#FFFFFF" },
+  { id: "dark", label: "Black", swatch: "#000000" },
+  { id: "warning", label: "Yellow", swatch: "#F5C542" },
+];
+
+// White margin (mm) kept around a QR or barcode. On a white sticker the label itself is the margin.
+// On black or yellow, scanners need a white panel around the code to find its edges.
+export function codeQuietZoneMm(theme, labelHeightMm) {
+  if (theme === "light" || !theme) return 0;
+  return labelHeightMm <= 15 ? 0.8 : 1.2;
+}
+
+// A full black fill on a direct-thermal roll prints patchy and wears the print head.
+export function blackOnThermal(paperSize, themes) {
+  return paperSize === "Roll" && themes.some((t) => t === "dark");
+}
+
+// Settings win over per-item choices: "none" turns codes off everywhere,
+// and small labels stay text-only unless explicitly enabled.
+export function resolveCodeType({ templateId, requested, settings }) {
+  if (settings?.defaultCodeType === "none") return "none";
+  const t = TEMPLATES[resolveTemplateId(templateId)];
+  if (t.h <= 19 && !settings?.codeOnSmallLabels) return "none";
+  return requested || settings?.defaultCodeType || "qr";
+}
 
 export function uid() {
   return Math.random().toString(36).slice(2, 10);
@@ -260,4 +316,16 @@ export function makeSequencedSku(baseSku, sequenceConfig, offset = 0) {
   const start = clampPositiveInt(sequenceConfig.start ?? defaultStart, defaultStart);
   const nextNumber = start + offset;
   return `${prefix}${String(nextNumber).padStart(pad, "0")}`;
+}
+
+// How many labels one queue action prints: one per unit owned.
+export function labelCountFor(item) {
+  return Math.max(1, parseInt(item?.quantity, 10) || 1);
+}
+
+// Case contents for a Flight Case label: one line each, at most `max` lines.
+export function parseContents(text, max = 3) {
+  const lines = String(text || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  if (lines.length <= max) return lines;
+  return [...lines.slice(0, max - 1), `+${lines.length - (max - 1)} more`];
 }
