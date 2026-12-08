@@ -90,25 +90,41 @@ export function StickerRender({
     );
   };
 
+  // A thin frame round the logo, in the sticker's ink. The frame takes its room from the logo,
+  // so the logo keeps the same height and width as before.
+  const LOGO_FRAME_MM = 0.3;
+  const LOGO_PAD_MM = 0.5;
   const logo = (heightMm, maxWidthMm) => {
     if (placement === "hidden") return null;
     const custom = settings?.customLogo && !customLogoFailed ? settings.customLogo : null;
+    const inset = (LOGO_FRAME_MM + LOGO_PAD_MM) * 2;
     return (
-      <img
-        src={custom || STICKER_LOGO}
-        alt={brand}
-        onError={custom ? () => setCustomLogoFailed(true) : undefined}
+      <div
         style={{
-          height: px(heightMm),
-          maxWidth: px(maxWidthMm),
-          width: "auto",
-          objectFit: "contain",
+          display: "inline-flex",
           alignSelf: "flex-start",
           flexShrink: 0,
-          filter: custom ? "none" : colors.logoFilter,
-          mixBlendMode: custom ? "normal" : logoBlend,
+          boxSizing: "border-box",
+          padding: px(LOGO_PAD_MM),
+          border: `${px(LOGO_FRAME_MM)}px solid ${colors.fg}`,
+          borderRadius: px(0.8),
         }}
-      />
+      >
+        <img
+          src={custom || STICKER_LOGO}
+          alt={brand}
+          onError={custom ? () => setCustomLogoFailed(true) : undefined}
+          style={{
+            height: px(heightMm - inset),
+            maxWidth: px(maxWidthMm - inset),
+            width: "auto",
+            objectFit: "contain",
+            flexShrink: 0,
+            filter: custom ? "none" : colors.logoFilter,
+            mixBlendMode: custom ? "normal" : logoBlend,
+          }}
+        />
+      </div>
     );
   };
 
