@@ -90,14 +90,14 @@ export function StickerRender({
     );
   };
 
-  // A thin frame round the logo, in the sticker's ink. The frame takes its room from the logo,
-  // so the logo keeps the same height and width as before.
+  // A thin frame round the logo, in the sticker's ink. The frame sits inside the logo's slot,
+  // and the gap between frame and logo is taken from the logo's size.
   const LOGO_FRAME_MM = 0.3;
-  const LOGO_PAD_MM = 0.5;
+  const logoRoomMm = t.h >= 29 ? 0.9 : 0.6;
   const logo = (heightMm, maxWidthMm) => {
     if (placement === "hidden") return null;
     const custom = settings?.customLogo && !customLogoFailed ? settings.customLogo : null;
-    const inset = (LOGO_FRAME_MM + LOGO_PAD_MM) * 2;
+    const inset = (LOGO_FRAME_MM + logoRoomMm) * 2;
     return (
       <div
         style={{
@@ -105,7 +105,7 @@ export function StickerRender({
           alignSelf: "flex-start",
           flexShrink: 0,
           boxSizing: "border-box",
-          padding: px(LOGO_PAD_MM),
+          padding: px(logoRoomMm),
           border: `${px(LOGO_FRAME_MM)}px solid ${colors.fg}`,
           borderRadius: px(0.8),
         }}
@@ -210,6 +210,7 @@ export function StickerRender({
                 {skuLine(textW, 3.4)}
                 <div style={text(1.9, { fontWeight: 700 })}>{name}</div>
                 <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
+                <div style={text(1.9, { fontWeight: 800 })}>{website}</div>
               </>
             )}
           </>
@@ -219,7 +220,7 @@ export function StickerRender({
           code === "qr" ? (
             <>
               <QrCodeSvg value={qrValue} size={px(t.h - 3)} {...codeBox} />
-              {column(<>{skuLine(panel - t.h + 1.8, 3.4)}<div style={text(1.9, { fontWeight: 800 })}>{phone}</div></>)}
+              {column(<>{skuLine(panel - t.h + 1.8, 3.4)}<div style={text(1.9, { fontWeight: 800 })}>{phone}</div><div style={text(1.9, { fontWeight: 800 })}>{website}</div></>)}
             </>
           ) : (
             column(
@@ -227,6 +228,7 @@ export function StickerRender({
                 {skuLine(panel, 4)}
                 {code === "barcode" && <BarcodeSvg value={sku} height={px(4)} width={1} {...barBox} />}
                 <div style={text(1.9, { fontWeight: 800 })}>{[brand.toUpperCase(), phone].filter(Boolean).join(" ")}</div>
+                {code !== "barcode" && <div style={text(1.9, { fontWeight: 800 })}>{website}</div>}
               </>
             )
           )
@@ -249,6 +251,13 @@ export function StickerRender({
   const badgeMm = t.h >= 45 ? 5 : Math.min(t.h * 0.22, 4.4);
   const nameMm = Math.max(1.9, t.h * 0.09) * mult;
   const nameLines = t.h >= 25 && code !== "barcode" ? 2 : 1;
+  // Phone and website share the footer line only when both fit at close to full size.
+  // Otherwise the footer keeps the phone alone, so the website is never cut off.
+  const footerFull = [phone, website].filter(Boolean).join(" · ");
+  const footerFitMm = (textW - 0.6) / Math.max(emWidth(footerFull), 1);
+  const websiteInFooter = footerFitMm >= footMm * 0.9;
+  const footerText = websiteInFooter ? footerFull : phone;
+  const footerMm = websiteInFooter ? Math.min(footMm, footerFitMm) : footMm;
   // flexShrink 0 keeps a two-line name from being squashed by the SKU
 
   const details = (
@@ -269,7 +278,7 @@ export function StickerRender({
             {line}
           </div>
         ))}
-        <div style={text(footMm, { fontWeight: 800 })}>{t.h >= 30 ? [phone, website].filter(Boolean).join(" · ") : phone}</div>
+        <div style={text(footerMm, { fontWeight: 800 })}>{footerText}</div>
       </div>
     </>
   );
@@ -277,6 +286,8 @@ export function StickerRender({
   // Mini 45x15: logo beside the text because there is no height for a top row
   if (id === "t1l") {
     const logoW = placement === "hidden" ? 0 : 13;
+    // The website shrinks to the narrow text column beside the logo and QR code
+    const webMm = Math.min(1.9, (textW - logoW - (logoW ? 1.2 : 0) - 0.6) / Math.max(emWidth(website), 1));
     return frame(
       <>
         {logo(9, 13)}
@@ -289,6 +300,7 @@ export function StickerRender({
               <div style={text(1.9, { fontWeight: 700 })}>{name}</div>
             )}
             <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
+            <div style={text(webMm, { fontWeight: 800 })}>{website}</div>
           </>
         )}
         {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} {...codeBox} />}
