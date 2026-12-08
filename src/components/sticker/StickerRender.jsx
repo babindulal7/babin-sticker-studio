@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents, labelQrValue, codeQuietZoneMm } from "../../config/tokens.js";
+import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents, labelQrValue, labelName, codeQuietZoneMm } from "../../config/tokens.js";
 import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
@@ -199,7 +199,7 @@ export function StickerRender({
           <>
             {skuLine(width, 3.6)}
             {/* a SKU long enough to wrap takes the name's line */}
-            {!((width - 0.7) / emWidth(sku) < 2.2 && sku.includes("-")) && <div style={text(1.7, { fontWeight: 700 })}>{name}</div>}
+            {!((width - 0.7) / emWidth(sku) < 2.2 && sku.includes("-")) && <div style={text(1.7, { fontWeight: 700 })}>{labelName(item, 1.7, width)}</div>}
             <div style={text(1.6, { fontWeight: 800 })}>{codeMm ? phone : [brand.toUpperCase(), phone].filter(Boolean).join(" ")}</div>
           </>
         )}
@@ -227,7 +227,7 @@ export function StickerRender({
             {column(
               <>
                 {skuLine(textW, 3.4)}
-                <div style={text(1.9, { fontWeight: 700 })}>{name}</div>
+                <div style={text(1.9, { fontWeight: 700 })}>{labelName(item, 1.9, textW)}</div>
                 <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
                 <div style={text(1.9, { fontWeight: 800 })}>{website}</div>
               </>
@@ -295,7 +295,7 @@ export function StickerRender({
     <>
       {showName && (
         <div style={{ ...text(nameMm, { fontWeight: 700, whiteSpace: "normal" }), display: "-webkit-box", flexShrink: 0, WebkitBoxOrient: "vertical", WebkitLineClamp: nameLines }}>
-          {name}
+          {labelName(item, nameMm, textW, nameLines)}
         </div>
       )}
       {skuLine(textW, Math.max(3.4, t.h * 0.17))}
@@ -330,7 +330,7 @@ export function StickerRender({
             {code === "barcode" ? (
               <BarcodeSvg value={sku} height={px(4)} width={1} {...barBox} />
             ) : (
-              <div style={text(1.9, { fontWeight: 700 })}>{name}</div>
+              <div style={text(1.9, { fontWeight: 700 })}>{labelName(item, 1.9, textW - logoW - (logoW ? 1.2 : 0))}</div>
             )}
             <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
             <div style={text(webMm, { fontWeight: 800 })}>{website}</div>

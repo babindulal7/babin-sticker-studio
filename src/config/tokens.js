@@ -1,4 +1,5 @@
 // Pure JavaScript tokens, constants, and geometry helpers
+import { fitsInLines } from "./fonts.js";
 
 // Values are CSS variables so the app can switch light/dark (see theme.js).
 export const C = {
@@ -129,6 +130,15 @@ export const DEFAULT_SETTINGS = {
 // Stored item URLs are never printed: the in-app scanner looks codes up and does not follow links.
 export function labelQrValue(sku) {
   return String(sku ?? "").trim();
+}
+
+// The name a label prints. The full name stays unless it would be cut off at this size and the item
+// has a short name, which then takes its place.
+export function labelName(item, sizeMm, widthMm, lines = 1) {
+  const name = item?.name || "Equipment Item";
+  const short = String(item?.shortName ?? "").trim();
+  if (!short || fitsInLines(name, sizeMm, widthMm, lines)) return name;
+  return short;
 }
 
 // Sticker background colours, in the order the designer shows them.

@@ -716,6 +716,19 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
           />
         </div>
 
+        <div>
+          <label style={labelStyle}>Short Name (optional)</label>
+          <input
+            style={inputStyle}
+            value={formData.shortName || ""}
+            onChange={(e) => setFormData({ ...formData, shortName: e.target.value })}
+            placeholder="e.g. FX3 Camera Kit"
+          />
+          <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
+            Printed instead of the name only when the full name would be cut off on the label.
+          </div>
+        </div>
+
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <div>
             <label style={labelStyle}>SKU Code *</label>
