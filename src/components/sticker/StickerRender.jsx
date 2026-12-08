@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents, labelQrValue } from "../../config/tokens.js";
+import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents, labelQrValue, codeQuietZoneMm } from "../../config/tokens.js";
 import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
@@ -8,7 +8,7 @@ import { BarcodeSvg } from "./BarcodeSvg.jsx";
 
 const THEMES = {
   light: { bg: "#FFFFFF", fg: "#000000", border: "#BBBBBB", logoFilter: "none" },
-  dark: { bg: "#0E0E0E", fg: "#FFFFFF", border: "#333333", logoFilter: "invert(1)" },
+  dark: { bg: "#000000", fg: "#FFFFFF", border: "#3A3A3A", logoFilter: "invert(1)" },
   warning: { bg: "#F5C542", fg: "#000000", border: "#000000", logoFilter: "none" },
 };
 
@@ -50,6 +50,15 @@ export function StickerRender({
   const sizeSetting = fontScale !== "auto" ? fontScale : settings?.fontScale || "standard";
   const mult = sizeSetting === "large" ? 1.1 : sizeSetting === "compact" ? 0.9 : 1;
   const code = resolveCodeType({ templateId: id, requested: codeType, settings });
+  // Every code sits on white. On black or yellow it gets a white panel with a quiet zone.
+  const qz = codeQuietZoneMm(theme, t.h);
+  const codeBox = {
+    boxBg: "#FFFFFF",
+    boxPadding: qz ? px(qz) : 0,
+    borderRadius: qz ? px(0.6) : 0,
+  };
+  // A barcode needs its quiet zone at the two ends only; top and bottom stay thin so the label keeps its height.
+  const barBox = { ...codeBox, boxPadding: qz ? `${px(0.3)}px ${px(qz)}px` : 1 };
 
   const text = (mm, extra = {}) => ({
     fontSize: px(mm),
@@ -157,7 +166,7 @@ export function StickerRender({
             <div style={text(1.6, { fontWeight: 800 })}>{codeMm ? phone : [brand.toUpperCase(), phone].filter(Boolean).join(" ")}</div>
           </>
         )}
-        {codeMm > 0 && <QrCodeSvg value={qrValue} size={px(codeMm)} boxBg="#FFFFFF" boxPadding={0} borderRadius={0} />}
+        {codeMm > 0 && <QrCodeSvg value={qrValue} size={px(codeMm)} {...codeBox} />}
       </>,
       pad
     );
@@ -191,14 +200,14 @@ export function StickerRender({
         {half(
           code === "qr" ? (
             <>
-              <QrCodeSvg value={qrValue} size={px(t.h - 3)} boxBg="#FFFFFF" boxPadding={0} borderRadius={0} />
+              <QrCodeSvg value={qrValue} size={px(t.h - 3)} {...codeBox} />
               {column(<>{skuLine(panel - t.h + 1.8, 3.4)}<div style={text(1.9, { fontWeight: 800 })}>{phone}</div></>)}
             </>
           ) : (
             column(
               <>
                 {skuLine(panel, 4)}
-                {code === "barcode" && <BarcodeSvg value={sku} height={px(4)} width={1} boxBg="#FFFFFF" boxPadding={1} />}
+                {code === "barcode" && <BarcodeSvg value={sku} height={px(4)} width={1} {...barBox} />}
                 <div style={text(1.9, { fontWeight: 800 })}>{[brand.toUpperCase(), phone].filter(Boolean).join(" ")}</div>
               </>
             )
@@ -231,7 +240,7 @@ export function StickerRender({
       {skuLine(textW, Math.max(3.4, t.h * 0.17))}
       {code === "barcode" && !topBarcode && (
         <div style={{ alignSelf: "flex-start", maxWidth: "100%" }}>
-          <BarcodeSvg value={sku} height={px(t.h * (t.h >= 45 ? 0.11 : 0.16))} width={1.2} boxBg="#FFFFFF" boxPadding={1} />
+          <BarcodeSvg value={sku} height={px(t.h * (t.h >= 45 ? 0.11 : 0.16))} width={1.2} {...barBox} />
         </div>
       )}
       <div style={{ flexShrink: 0 }}>
@@ -256,14 +265,14 @@ export function StickerRender({
           <>
             {skuLine(textW - logoW - (logoW ? 1.2 : 0), 3.6)}
             {code === "barcode" ? (
-              <BarcodeSvg value={sku} height={px(4)} width={1} boxBg="#FFFFFF" boxPadding={1} />
+              <BarcodeSvg value={sku} height={px(4)} width={1} {...barBox} />
             ) : (
               <div style={text(1.9, { fontWeight: 700 })}>{name}</div>
             )}
             <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
           </>
         )}
-        {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} boxBg="#FFFFFF" boxPadding={0} borderRadius={0} />}
+        {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} {...codeBox} />}
       </>,
       pad
     );
@@ -277,7 +286,7 @@ export function StickerRender({
             {logo(t.h * (code === "barcode" ? 0.21 : hasContents ? 0.17 : t.h >= 45 ? 0.23 : 0.25), textW)}
             {topBarcode ? (
               <div style={{ maxWidth: px(textW * 0.6), overflow: "hidden" }}>
-                <BarcodeSvg value={sku} height={px(t.h * 0.12)} width={1} boxBg="#FFFFFF" boxPadding={1} />
+                <BarcodeSvg value={sku} height={px(t.h * 0.12)} width={1} {...barBox} />
               </div>
             ) : (
               category && t.h >= 29 && <div style={text(footMm, { fontWeight: 800 })}>{category}</div>
@@ -286,7 +295,7 @@ export function StickerRender({
           {details}
         </>
       )}
-      {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} boxBg="#FFFFFF" boxPadding={theme === "light" ? 0 : px(0.8)} borderRadius={0} />}
+      {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} {...codeBox} />}
     </>,
     pad
   );

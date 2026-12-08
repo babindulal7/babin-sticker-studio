@@ -14,6 +14,7 @@ import {
   TEMPLATES,
   SIZE_GROUPS,
   MORE_TEMPLATE_IDS,
+  STICKER_COLOURS,
   makeSequencedSku,
   parseSkuSeed,
   suggestTemplate,
@@ -266,11 +267,21 @@ export function DesignerView({
 
             {/* Everyday choices: colour, code, and the advanced toggle */}
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <select value={theme} onChange={(e) => setTheme(e.target.value)} style={control} aria-label="Sticker colour">
-                <option value="dark">Black</option>
-                <option value="light">White</option>
-                <option value="warning">Yellow (hazard)</option>
-              </select>
+              <div role="radiogroup" aria-label="Sticker colour" style={{ display: "flex", gap: 4 }}>
+                {STICKER_COLOURS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={theme === c.id}
+                    onClick={() => setTheme(c.id)}
+                    style={{ ...chip(theme === c.id), display: "inline-flex", alignItems: "center", gap: 6 }}
+                  >
+                    <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: c.swatch, border: "1px solid #888" }} />
+                    {c.label}
+                  </button>
+                ))}
+              </div>
               <select value={codeType} onChange={(e) => setCodeType(e.target.value)} style={control} aria-label="Code type">
                 <option value="qr">QR code</option>
                 <option value="barcode">Barcode</option>

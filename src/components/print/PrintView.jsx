@@ -16,6 +16,7 @@ import {
   TEMPLATES,
   resolveTemplateId,
   makeSequencedSku,
+  blackOnThermal,
 } from "../../config/tokens.js";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import {
@@ -353,6 +354,12 @@ export function PrintView({
               <option value="warning">Force Yellow (hazard)</option>
             </select>
           </div>
+
+          {blackOnThermal(paperSize, themeOverride !== "auto" ? [themeOverride] : queue.map((e) => e.options?.theme || "light")) && (
+            <div role="alert" style={{ fontSize: 11, lineHeight: 1.4, padding: "6px 8px", borderRadius: 5, border: `1px solid ${C.border}`, color: C.white }}>
+              <strong>Black stickers: print on the A4 printer.</strong> A thermal roll prints a full black fill patchy and wears the print head.
+            </div>
+          )}
 
           {paperSize !== "Roll" && (
             <>

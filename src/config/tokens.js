@@ -131,6 +131,25 @@ export function labelQrValue(sku) {
   return String(sku ?? "").trim();
 }
 
+// Sticker background colours, in the order the designer shows them.
+export const STICKER_COLOURS = [
+  { id: "light", label: "White", swatch: "#FFFFFF" },
+  { id: "dark", label: "Black", swatch: "#000000" },
+  { id: "warning", label: "Yellow", swatch: "#F5C542" },
+];
+
+// White margin (mm) kept around a QR or barcode. On a white sticker the label itself is the margin.
+// On black or yellow, scanners need a white panel around the code to find its edges.
+export function codeQuietZoneMm(theme, labelHeightMm) {
+  if (theme === "light" || !theme) return 0;
+  return labelHeightMm <= 15 ? 0.8 : 1.2;
+}
+
+// A full black fill on a direct-thermal roll prints patchy and wears the print head.
+export function blackOnThermal(paperSize, themes) {
+  return paperSize === "Roll" && themes.some((t) => t === "dark");
+}
+
 // Settings win over per-item choices: "none" turns codes off everywhere,
 // and small labels stay text-only unless explicitly enabled.
 export function resolveCodeType({ templateId, requested, settings }) {
