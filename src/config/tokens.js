@@ -22,7 +22,7 @@ export const C = {
 
 export const CAT_TEMPLATE = {
   Camera: "t3",
-  Lens: "t2",
+  Lens: "t2x",
   Lighting: "t3",
   Light: "t3",
   Grip: "t4",
@@ -74,6 +74,7 @@ export const TEMPLATES = {
   t1: { id: "t1", name: "Micro Tag", size: "32 x 10 mm", w: 32, h: 10, bleed: 1, safe: 1, desc: "Lens caps, hotshoes, small mounts" },
   t1l: { id: "t1l", name: "Mini Equipment", size: "45 x 15 mm", w: 45, h: 15, bleed: 1.2, safe: 1.4, desc: "Lav mics, wireless TX/RX, batteries" },
   t2: { id: "t2", name: "Compact Tag", size: "38 x 19 mm", w: 38, h: 19, bleed: 1.2, safe: 1.5, desc: "Lenses, monitors, compact LED lights" },
+  t2x: { id: "t2x", name: "Equipment Tag", size: "51 x 25 mm", w: 51, h: 25, bleed: 1.4, safe: 2, desc: "Lenses, lights, monitors" },
   t2l: { id: "t2l", name: "Medium Square", size: "45 x 25 mm", w: 45, h: 25, bleed: 1.4, safe: 1.8, desc: "Standard 45x25 roll & sheet label" },
   t2m: { id: "t2m", name: "Standard Roll", size: "62 x 29 mm", w: 62, h: 29, bleed: 1.5, safe: 2, desc: "Brother DK-11209 & Dymo standard roll" },
   t3: { id: "t3", name: "Studio Flagship", size: "70 x 30 mm", w: 70, h: 30, bleed: 2, safe: 2.5, desc: "Cinema cameras, heavy gimbals, pro heads" },
@@ -81,7 +82,7 @@ export const TEMPLATES = {
   tc: { id: "tc", name: "Cable Wrap Flag", size: "98 x 15 mm", w: 98, h: 15, bleed: 1.2, safe: 1.6, desc: "Dual-sided flag for HDMI, SDI, XLR, Power" },
 };
 
-export const TEMPLATE_IDS = ["t1", "t1l", "t2", "t2l", "tc", "t2m", "t3", "t4"];
+export const TEMPLATE_IDS = ["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4"];
 export const PAGES = ["import", "library", "designer", "print"];
 
 export const STORE_KEYS = {
@@ -102,9 +103,10 @@ export const DEFAULT_SETTINGS = {
   website: "babinrentals.com",
   propertyText: "PROPERTY OF BABIN RENTALS",
   customLogo: null,
-  defaultTheme: "dark", // "dark" | "light" | "warning"
+  defaultTheme: "light", // "dark" | "light" | "warning"
   defaultCodeType: "qr", // "qr" | "barcode" | "none"
   logoPlacement: "left", // "left" | "header" | "hidden"
+  codeOnSmallLabels: false, // labels 19mm tall or less
   fontScale: "standard", // "compact" | "standard" | "large"
   showPhone: true,
   showCategoryBadge: true,
@@ -112,6 +114,15 @@ export const DEFAULT_SETTINGS = {
   showCutMarks: false,
   paperSize: "A4",
 };
+
+// Settings win over per-item choices: "none" turns codes off everywhere,
+// and small labels stay text-only unless explicitly enabled.
+export function resolveCodeType({ templateId, requested, settings }) {
+  if (settings?.defaultCodeType === "none") return "none";
+  const t = TEMPLATES[resolveTemplateId(templateId)];
+  if (t.h <= 19 && !settings?.codeOnSmallLabels) return "none";
+  return requested || settings?.defaultCodeType || "qr";
+}
 
 export function uid() {
   return Math.random().toString(36).slice(2, 10);

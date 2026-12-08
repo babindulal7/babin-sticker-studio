@@ -409,6 +409,14 @@ export function SettingsModal({
                   <option value="barcode">1D Barcode (Code 128)</option>
                   <option value="none">No Code (Logo + Text only)</option>
                 </select>
+                <label style={{ ...labelStyle, display: "flex", alignItems: "center", gap: 6, marginTop: 8, cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(currentSettings.codeOnSmallLabels)}
+                    onChange={(e) => handleChange("codeOnSmallLabels", e.target.checked)}
+                  />
+                  Show code on small labels (19 mm and under)
+                </label>
               </div>
 
               <div>
