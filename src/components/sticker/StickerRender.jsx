@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents, labelQrValue, codeQuietZoneMm } from "../../config/tokens.js";
+import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents, labelQrValue, codeQuietZoneMm, STRIP_COLOURS } from "../../config/tokens.js";
 import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
@@ -46,6 +46,8 @@ export function StickerRender({
   const category = (showCategoryBadge ?? settings?.showCategoryBadge ?? true)
     ? getEquipmentType(item?.category, item?.name).toUpperCase()
     : "";
+  // Edge strip in the type's colour. It is drawn only where the type word is printed, so colour never stands alone.
+  const stripColour = category ? STRIP_COLOURS[getEquipmentType(item?.category, item?.name)] || "#FFFFFF" : null;
   const placement = logoPlacement !== "auto" ? logoPlacement : settings?.logoPlacement || "left";
   const sizeSetting = fontScale !== "auto" ? fontScale : settings?.fontScale || "standard";
   const mult = sizeSetting === "large" ? 1.1 : sizeSetting === "compact" ? 0.9 : 1;
@@ -280,6 +282,20 @@ export function StickerRender({
 
   return frame(
     <>
+      {stripColour && t.h >= 29 && !topBarcode && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: px(1.4),
+            background: stripColour,
+            boxShadow: `inset 0 0 0 ${px(0.2)}px ${colors.fg}`,
+          }}
+        />
+      )}
       {column(
         <>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: px(1) }}>

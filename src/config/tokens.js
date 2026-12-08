@@ -138,6 +138,21 @@ export const STICKER_COLOURS = [
   { id: "warning", label: "Yellow", swatch: "#F5C542" },
 ];
 
+// Edge strip colour per equipment type. Never yellow: it would vanish on a yellow sticker.
+// The type word is printed beside the strip, so colour is never the only cue.
+export const STRIP_COLOURS = {
+  Camera: "#E53935",
+  Lens: "#1E63E9",
+  Lighting: "#8E24AA",
+  Grip: "#8A8A8A",
+  Audio: "#2E7D32",
+  Wireless: "#00ACC1",
+  "Battery / Power": "#FB8C00",
+  Monitor: "#D81B60",
+  Accessories: "#FFFFFF",
+  Other: "#FFFFFF",
+};
+
 // White margin (mm) kept around a QR or barcode. On a white sticker the label itself is the margin.
 // On black or yellow, scanners need a white panel around the code to find its edges.
 export function codeQuietZoneMm(theme, labelHeightMm) {
