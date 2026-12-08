@@ -10,6 +10,8 @@ import {
   ChevronRight,
   ZoomIn,
   ZoomOut,
+  Download,
+  FlaskConical,
 } from "lucide-react";
 import {
   C,
@@ -18,13 +20,61 @@ import {
   makeSequencedSku,
   blackOnThermal,
 } from "../../config/tokens.js";
-import { StickerRender } from "../sticker/StickerRender.jsx";
+import { StickerRender, stickerPaper } from "../sticker/StickerRender.jsx";
+import { CutterMarks } from "./CutterMarks.jsx";
+import { packSheets } from "../../utils/sheetPacking.js";
+import {
+  ORIGIN_CORNERS,
+  CUT_MARGIN_MM,
+  CUT_BLEED_MM,
+  CUT_GAP_MM,
+  cutterKeepClear,
+  buildSheetHpgl,
+  buildSheetCutSvg,
+  buildAlignmentTestHpgl,
+  downloadTextFile,
+} from "../../utils/cutterUtils.js";
+
+// One label of each size, for a test print: check sizes, scanning and cutting before real stock.
+const TEST_LABELS = [
+  ["t1", "light"], ["t1l", "light"], ["t2", "light"], ["t2x", "light"], ["t2l", "light"],
+  ["t2m", "light"], ["t3", "light"], ["t4", "light"], ["tc", "light"], ["t2x", "dark"], ["t2x", "warning"],
+];
+
+const readPref = (key, fallback) => {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+const writePref = (key, value) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* preference only */
+  }
+};
 import {
   buildPrintDocumentHtml,
   executePrintHtml,
   getPaperDimensions,
   reservePrintWindow,
 } from "../../utils/printUtils.js";
+
+const cutterButton = {
+  padding: "6px 8px",
+  background: "var(--control)",
+  border: `1px solid ${C.border}`,
+  borderRadius: 5,
+  color: C.white,
+  fontSize: 11,
+  cursor: "pointer",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 5,
+};
 
 export function PrintView({
   queue,
@@ -42,6 +92,20 @@ export function PrintView({
   const [sheetMargin, setSheetMargin] = useState(5); // mm
   const [previewPage, setPreviewPage] = useState(0);
   const [previewZoom, setPreviewZoom] = useState(0.7);
+  // Vinyl cutter sheets: registration marks, bleed and cut files
+  const [cutterMode, setCutterModeState] = useState(() => readPref("babin_cutter_mode", "off") === "on");
+  const [cutterCorner, setCutterCornerState] = useState(() => {
+    const saved = readPref("babin_cutter_origin", "bottom-right");
+    return ORIGIN_CORNERS[saved] ? saved : "bottom-right";
+  });
+  const setCutterMode = (on) => {
+    setCutterModeState(on);
+    writePref("babin_cutter_mode", on ? "on" : "off");
+  };
+  const setCutterCorner = (corner) => {
+    setCutterCornerState(corner);
+    writePref("babin_cutter_origin", corner);
+  };
 
   const printRef = useRef(null);
 
@@ -66,12 +130,6 @@ export function PrintView({
     return getPaperDimensions(paperSize, stickerList[0]?.templateId);
   }, [paperSize, stickerList]);
 
-  const printable = useMemo(() => {
-    return {
-      w: Math.max(10, paperDims.w - sheetMargin * 2),
-      h: Math.max(10, paperDims.h - sheetMargin * 2),
-    };
-  }, [paperDims, sheetMargin]);
 
   // 2D Bin Packing for Sheet mode (A4/Letter)
   const previewPages = useMemo(() => {
@@ -92,111 +150,115 @@ export function PrintView({
       }));
     }
 
-    // A4 / Letter Packing
-    const pages = [];
-    const packedList = [...stickerList].sort((a, b) => {
-      const at = TEMPLATES[resolveTemplateId(a.templateId)] || TEMPLATES.t3;
-      const bt = TEMPLATES[resolveTemplateId(b.templateId)] || TEMPLATES.t3;
-      return bt.h * bt.w - at.h * at.w;
-    });
-
-    const pruneFreeRects = (rects) =>
-      rects.filter(
-        (rect, idx) =>
-          rect.w > 1 &&
-          rect.h > 1 &&
-          !rects.some(
-            (other, oIdx) =>
-              oIdx !== idx &&
-              rect.x >= other.x &&
-              rect.y >= other.y &&
-              rect.x + rect.w <= other.x + other.w &&
-              rect.y + rect.h <= other.y + other.h
-          )
-      );
-
-    const findPlacement = (page, t) => {
-      let best = null;
-      page.free.forEach((rect, idx) => {
-        if (t.w <= rect.w && t.h <= rect.h) {
-          const waste = rect.w * rect.h - t.w * t.h;
-          const score = waste + rect.y * 10 + rect.x;
-          if (!best || score < best.score) {
-            best = { idx, rect, score };
-          }
-        }
-      });
-      return best;
-    };
-
-    packedList.forEach((entry) => {
-      const templateId = resolveTemplateId(entry.templateId);
-      const t = TEMPLATES[templateId] || TEMPLATES.t3;
-
-      let placed = false;
-      for (let i = 0; i < pages.length; i++) {
-        const page = pages[i];
-        const placement = findPlacement(page, t);
-        if (placement) {
-          const { rect, idx } = placement;
-          page.items.push({
-            entry,
-            t,
-            x: rect.x,
-            y: rect.y,
-            w: t.w,
-            h: t.h,
-          });
-
-          const rightRect = {
-            x: rect.x + t.w + sheetGap,
-            y: rect.y,
-            w: rect.w - t.w - sheetGap,
-            h: t.h,
-          };
-          const bottomRect = {
-            x: rect.x,
-            y: rect.y + t.h + sheetGap,
-            w: rect.w,
-            h: rect.h - t.h - sheetGap,
-          };
-
-          page.free.splice(idx, 1, rightRect, bottomRect);
-          page.free = pruneFreeRects(page.free);
-          placed = true;
-          break;
-        }
+    // A4 / Letter: pack as many labels per sheet as fit, turning some 90 degrees when that
+    // saves paper. Cutter sheets keep the four marks and the ruler clear, and space the
+    // labels so each coloured label can print a little past its cut line.
+    const cutting = cutterMode;
+    const { pages } = packSheets(
+      stickerList.map((entry) => {
+        const templateId = resolveTemplateId(entry.templateId);
+        const t = TEMPLATES[templateId] || TEMPLATES.t3;
+        return { entry, t, w: t.w, h: t.h };
+      }),
+      {
+        pageW: paperDims.w,
+        pageH: paperDims.h,
+        margin: cutting ? CUT_MARGIN_MM : sheetMargin,
+        gap: cutting ? Math.max(CUT_GAP_MM, sheetGap) : sheetGap,
+        keepClear: cutting ? cutterKeepClear(paperDims.w, paperDims.h) : [],
+        allowRotate: true,
       }
-
-      if (!placed) {
-        const newPage = {
-          items: [{ entry, t, x: 0, y: 0, w: t.w, h: t.h }],
-          free: [
-            {
-              x: t.w + sheetGap,
-              y: 0,
-              w: printable.w - t.w - sheetGap,
-              h: t.h,
-            },
-            {
-              x: 0,
-              y: t.h + sheetGap,
-              w: printable.w,
-              h: printable.h - t.h - sheetGap,
-            },
-          ],
-        };
-        newPage.free = pruneFreeRects(newPage.free);
-        pages.push(newPage);
-      }
-    });
-
-    return pages;
-  }, [stickerList, paperSize, printable, sheetGap]);
+    );
+    return pages.map((page) => ({
+      items: page.items.map((pl) => ({ ...pl, entry: pl.item.entry, t: pl.item.t })),
+    }));
+  }, [stickerList, paperSize, paperDims, sheetMargin, sheetGap, cutterMode]);
 
   const totalPages = Math.max(1, previewPages.length);
   const activePageIdx = Math.min(previewPage, totalPages - 1);
   const currentPage = previewPages[activePageIdx];
+
+  // One placed label on a sheet, in px (k = px per mm). A label turned 90 degrees is rotated
+  // into its footprint. On cutter sheets a coloured label prints a little past its cut line,
+  // so a slightly off cut still shows no white edge.
+  const renderPlaced = (placed, key, k) => {
+    const theme = themeOverride !== "auto" ? themeOverride : placed.entry.options?.theme || "light";
+    const code = codeOverride !== "auto" ? codeOverride : placed.entry.options?.codeType || "qr";
+    const b = cutterMode ? CUT_BLEED_MM : 0;
+    const t = placed.t;
+    return (
+      <div
+        key={key}
+        style={{
+          position: "absolute",
+          left: (placed.x - b) * k,
+          top: (placed.y - b) * k,
+          width: (placed.w + b * 2) * k,
+          height: (placed.h + b * 2) * k,
+          background: b ? stickerPaper(theme) : "transparent",
+          WebkitPrintColorAdjust: "exact",
+          printColorAdjust: "exact",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            left: b * k,
+            top: b * k,
+            transform: placed.rotated ? `translateX(${t.h * k}px) rotate(90deg)` : undefined,
+            transformOrigin: "0 0",
+          }}
+        >
+          <StickerRender
+            templateId={placed.entry.templateId}
+            item={placed.entry.item}
+            scale={k}
+            theme={theme}
+            codeType={code}
+            logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
+            fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
+            showCutMarks={showCutMarks && !cutterMode}
+            outline={!cutterMode}
+            settings={settings}
+          />
+        </div>
+      </div>
+    );
+  };
+
+  const cutPages = () =>
+    previewPages.map((page) => ({
+      items: page.items.map((pl) => ({ x: pl.x, y: pl.y, w: pl.w, h: pl.h, templateId: pl.t.id, labelH: pl.t.h })),
+    }));
+  const downloadCutFiles = (kind) => {
+    const pages = cutPages();
+    if (!pages.length || !pages[0].items.length) {
+      showToast("Add stickers to the queue first.", "error");
+      return;
+    }
+    const opts = { pageW: paperDims.w, pageH: paperDims.h, corner: cutterCorner };
+    pages.forEach((page, i) => {
+      const name = `babin-cut-sheet-${i + 1}-of-${pages.length}`;
+      if (kind === "svg") downloadTextFile(`${name}.svg`, buildSheetCutSvg(page, opts), "image/svg+xml");
+      else downloadTextFile(`${name}.plt`, buildSheetHpgl(page, opts), "application/octet-stream");
+    });
+    showToast(`${pages.length} cut ${pages.length === 1 ? "file" : "files"} saved, one per sheet`);
+  };
+  const addTestLabels = () => {
+    setQueue([
+      ...queue,
+      ...TEST_LABELS.map(([templateId, theme]) => {
+        const t = TEMPLATES[templateId];
+        return {
+          templateId,
+          qty: 1,
+          item: { sku: `TEST-${t.w}X${t.h}`, name: `Test label ${t.size}`, category: "Camera" },
+          options: { theme, codeType: "qr" },
+        };
+      }),
+    ]);
+    showToast("Test labels added: one of each size, plus a black and a yellow 51 x 25");
+  };
 
   // Print function
   const handlePrint = async () => {
@@ -268,6 +330,26 @@ export function PrintView({
               {queue.length} equipment entries queued
             </div>
           </div>
+          <div style={{ display: "flex", gap: 6 }}>
+          <button
+            onClick={addTestLabels}
+            title="Add one label of each size to check printing, scanning and cutting"
+            style={{
+              background: "none",
+              border: `1px solid ${C.border}`,
+              color: C.muted,
+              padding: "4px 8px",
+              borderRadius: 4,
+              fontSize: 11,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: 4,
+            }}
+          >
+            <FlaskConical size={12} />
+            Test labels
+          </button>
           {queue.length > 0 && (
             <button
               onClick={() => {
@@ -293,6 +375,7 @@ export function PrintView({
               Clear All
             </button>
           )}
+          </div>
         </div>
 
         {/* Paper & Layout Options */}
@@ -402,6 +485,75 @@ export function PrintView({
                   <Scissors size={12} />
                   {showCutMarks ? "Cut Guides ON" : "Cut Guides OFF"}
                 </button>
+              </div>
+
+              <div style={{ gridColumn: "1 / -1", display: "grid", gap: 6, paddingTop: 4, borderTop: `1px solid ${C.border}` }}>
+                <button
+                  onClick={() => setCutterMode(!cutterMode)}
+                  aria-pressed={cutterMode}
+                  style={{
+                    width: "100%",
+                    padding: "7px 8px",
+                    background: cutterMode ? "var(--tint-blue)" : "var(--control)",
+                    border: `1px solid ${cutterMode ? C.cyan : C.border}`,
+                    borderRadius: 5,
+                    color: cutterMode ? C.cyan : C.white,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Scissors size={12} />
+                  {cutterMode ? "Vinyl cutter sheet: marks ON" : "Vinyl cutter sheet: marks OFF"}
+                </button>
+
+                {cutterMode && (
+                  <>
+                    <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase" }} htmlFor="cutter-origin">
+                      Cutter origin mark
+                    </label>
+                    <select
+                      id="cutter-origin"
+                      value={cutterCorner}
+                      onChange={(e) => setCutterCorner(e.target.value)}
+                      style={{ width: "100%", padding: "6px 8px", background: "var(--control)", border: `1px solid ${C.border}`, borderRadius: 5, color: C.white, fontSize: 11, outline: "none" }}
+                    >
+                      {Object.entries(ORIGIN_CORNERS).map(([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                      <button onClick={() => downloadCutFiles("plt")} style={cutterButton}>
+                        <Download size={12} /> Cut file (.plt)
+                      </button>
+                      <button onClick={() => downloadCutFiles("svg")} style={cutterButton}>
+                        <Download size={12} /> Cut file (.svg)
+                      </button>
+                      <button
+                        onClick={() => downloadTextFile("babin-cutter-alignment-test.plt", buildAlignmentTestHpgl(), "application/octet-stream")}
+                        style={{ ...cutterButton, gridColumn: "1 / -1" }}
+                      >
+                        <Download size={12} /> Alignment test (.plt)
+                      </button>
+                    </div>
+                    <details style={{ fontSize: 11, lineHeight: 1.45, color: C.muted }}>
+                      <summary style={{ cursor: "pointer", color: C.white, fontWeight: 700 }}>How to print and cut</summary>
+                      <ol style={{ margin: "6px 0 0 16px", padding: 0 }}>
+                        <li>Print the sheet at 100% (Actual size, no scaling). The ruler at the bottom must measure 100 mm.</li>
+                        <li>Load the sheet straight, with the edge named in the origin setting going in first.</li>
+                        <li>On the cutter, press Pause, move the blade with the arrow keys until its tip sits on the centre of the ORIGIN mark, and set the origin.</li>
+                        <li>First time only: send the alignment test with low force. Its two short cuts should lie on the X and Y arms of the ORIGIN mark. If not, change the origin setting.</li>
+                        <li>Press Test on a spare corner to set the force so the blade cuts the sticker but not the backing, then send the cut file for that sheet.</li>
+                      </ol>
+                    </details>
+                  </>
+                )}
               </div>
             </>
           )}
@@ -674,44 +826,21 @@ export function PrintView({
                   boxShadow: "0 20px 50px rgba(0,0,0,0.25)",
                   position: "relative",
                   boxSizing: "border-box",
-                  padding: sheetMargin * 3.78 * previewZoom,
                 }}
               >
-                {currentPage?.items?.map((placed, pIdx) => {
-                  const appliedTheme =
-                    themeOverride !== "auto"
-                      ? themeOverride
-                      : placed.entry.options?.theme || "light";
-                  const appliedCode =
-                    codeOverride !== "auto"
-                      ? codeOverride
-                      : placed.entry.options?.codeType || "qr";
-
-                  return (
-                    <div
-                      key={pIdx}
-                      style={{
-                        position: "absolute",
-                        left: (sheetMargin + placed.x) * 3.78 * previewZoom,
-                        top: (sheetMargin + placed.y) * 3.78 * previewZoom,
-                        transform: `scale(${previewZoom})`,
-                        transformOrigin: "top left",
-                      }}
-                    >
-                      <StickerRender
-                        templateId={placed.entry.templateId}
-                        item={placed.entry.item}
-                        scale={3.78}
-                        theme={appliedTheme}
-                        codeType={appliedCode}
-                        logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
-                        fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
-                        showCutMarks={showCutMarks}
-                        settings={settings}
-                      />
-                    </div>
-                  );
-                })}
+                {currentPage?.items?.map((placed, pIdx) => renderPlaced(placed, pIdx, 3.78 * previewZoom))}
+                {cutterMode && (
+                  <CutterMarks
+                    pageW={paperDims.w}
+                    pageH={paperDims.h}
+                    corner={cutterCorner}
+                    width={paperDims.w * 3.78 * previewZoom}
+                    height={paperDims.h * 3.78 * previewZoom}
+                    sheetNo={activePageIdx + 1}
+                    sheetCount={totalPages}
+                    cutLines={(currentPage?.items || []).map((pl) => ({ x: pl.x, y: pl.y, w: pl.w, h: pl.h, templateId: pl.t.id, labelH: pl.t.h }))}
+                  />
+                )}
               </div>
             )}
           </div>
@@ -751,40 +880,19 @@ export function PrintView({
             }
 
             return (
-              <div key={pIdx} className="page-sheet">
-                {page.items.map((placed, itemIdx) => {
-                  const appliedTheme =
-                    themeOverride !== "auto"
-                      ? themeOverride
-                      : placed.entry.options?.theme || "light";
-                  const appliedCode =
-                    codeOverride !== "auto"
-                      ? codeOverride
-                      : placed.entry.options?.codeType || "qr";
-
-                  return (
-                    <div
-                      key={itemIdx}
-                      style={{
-                        position: "absolute",
-                        left: `${sheetMargin + placed.x}mm`,
-                        top: `${sheetMargin + placed.y}mm`,
-                      }}
-                    >
-                      <StickerRender
-                        templateId={placed.entry.templateId}
-                        item={placed.entry.item}
-                        scale={3.7795}
-                        theme={appliedTheme}
-                        codeType={appliedCode}
-                        logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
-                        fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
-                        showCutMarks={showCutMarks}
-                        settings={settings}
-                      />
-                    </div>
-                  );
-                })}
+              <div key={pIdx} className="page-sheet" style={{ padding: 0 }}>
+                {page.items.map((placed, itemIdx) => renderPlaced(placed, itemIdx, 3.7795))}
+                {cutterMode && (
+                  <CutterMarks
+                    pageW={paperDims.w}
+                    pageH={paperDims.h}
+                    corner={cutterCorner}
+                    width={`${paperDims.w}mm`}
+                    height={`${paperDims.h}mm`}
+                    sheetNo={pIdx + 1}
+                    sheetCount={previewPages.length}
+                  />
+                )}
               </div>
             );
           })}

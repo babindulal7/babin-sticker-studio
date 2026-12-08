@@ -7,7 +7,7 @@ import { BarcodeSvg } from "./BarcodeSvg.jsx";
 import { TypeBadge } from "./TypeBadge.jsx";
 
 
-const THEMES = {
+export const STICKER_THEMES = {
   light: { bg: "#FFFFFF", fg: "#000000", border: "#BBBBBB", logoFilter: "none" },
   dark: { bg: "#000000", fg: "#FFFFFF", border: "#3A3A3A", logoFilter: "invert(1)" },
   warning: { bg: "#F5C542", fg: "#000000", border: "#000000", logoFilter: "none" },
@@ -26,6 +26,7 @@ export function StickerRender({
   showPhone = null,
   showCategoryBadge = null,
   settings = null,
+  outline = true,
 }) {
   const [customLogoFailed, setCustomLogoFailed] = useState(false);
   const id = resolveTemplateId(templateId);
@@ -33,7 +34,7 @@ export function StickerRender({
   if (!t) return null;
 
   const px = (mm) => mm * scale;
-  const colors = THEMES[theme] || THEMES.light;
+  const colors = STICKER_THEMES[theme] || STICKER_THEMES.light;
   // Photo-style blending: removes the logo's white box on yellow stickers
   const logoBlend = theme === "warning" ? "multiply" : theme === "dark" ? "screen" : "normal";
 
@@ -165,7 +166,9 @@ export function StickerRender({
         padding: px(padMm),
         background: colors.bg,
         color: colors.fg,
-        border: `1px solid ${colors.border}`,
+        // The thin outline shows the label's edge on screen; a sheet going to the cutter
+        // leaves it off, since the blade cuts the edge.
+        border: outline ? `1px solid ${colors.border}` : "none",
         borderRadius: id === "tc" ? 0 : px(Math.min(2, t.h * 0.12)),
         fontFamily: FONT_FAMILY,
         WebkitPrintColorAdjust: "exact",
@@ -385,6 +388,11 @@ export function StickerRender({
     </>,
     pad
   );
+}
+
+/** The sticker's paper colour, for bleed printed round a label that will be cut out. */
+export function stickerPaper(theme) {
+  return (STICKER_THEMES[theme] || STICKER_THEMES.light).bg;
 }
 
 export default StickerRender;
