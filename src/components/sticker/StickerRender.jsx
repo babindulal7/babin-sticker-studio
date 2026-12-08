@@ -104,9 +104,9 @@ export function StickerRender({
   };
 
   // A thin frame round the logo, in the sticker's ink. The frame sits inside the logo's slot,
-  // and the gap between frame and logo is taken from the logo's size.
+  // and the gap between frame and logo is taken from the logo's size, kept tight so the logo stays large.
   const LOGO_FRAME_MM = 0.3;
-  const logoRoomMm = t.h >= 29 ? 0.9 : 0.6;
+  const logoRoomMm = t.h >= 29 ? 0.7 : 0.4;
   const logo = (heightMm, maxWidthMm) => {
     if (placement === "hidden") return null;
     const custom = settings?.customLogo && !customLogoFailed ? settings.customLogo : null;
@@ -264,6 +264,8 @@ export function StickerRender({
   const badgeMm = t.h >= 45 ? 5 : Math.min(t.h * 0.22, 4.4);
   const nameMm = Math.max(1.9, t.h * 0.09) * mult;
   const nameLines = t.h >= 25 && code !== "barcode" ? 2 : 1;
+  // A 19 mm label has no height for the name as well as a barcode; the SKU and barcode identify the item.
+  const showName = !(code === "barcode" && t.h <= 19);
   // Phone and website share the footer line, shrinking to fit the text column. Below 1.1 mm the
   // website would be too small to read, so the footer keeps the phone alone.
   const footerFull = [phone, website].filter(Boolean).join(" · ");
@@ -275,9 +277,11 @@ export function StickerRender({
 
   const details = (
     <>
-      <div style={{ ...text(nameMm, { fontWeight: 700, whiteSpace: "normal" }), display: "-webkit-box", flexShrink: 0, WebkitBoxOrient: "vertical", WebkitLineClamp: nameLines }}>
-        {name}
-      </div>
+      {showName && (
+        <div style={{ ...text(nameMm, { fontWeight: 700, whiteSpace: "normal" }), display: "-webkit-box", flexShrink: 0, WebkitBoxOrient: "vertical", WebkitLineClamp: nameLines }}>
+          {name}
+        </div>
+      )}
       {skuLine(textW, Math.max(3.4, t.h * 0.17))}
       {code === "barcode" && !topBarcode && (
         <div style={{ alignSelf: "flex-start", maxWidth: "100%" }}>
@@ -327,7 +331,7 @@ export function StickerRender({
       {column(
         <>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: px(1) }}>
-            {logo(t.h * (code === "barcode" ? 0.21 : hasContents ? 0.17 : t.h >= 45 ? 0.23 : 0.25), textW)}
+            {logo(t.h * (code === "barcode" ? 0.21 : hasContents ? 0.21 : t.h >= 45 ? 0.27 : 0.32), textW)}
             {topBarcode ? (
               <div style={{ maxWidth: px(textW * 0.6), overflow: "hidden" }}>
                 <BarcodeSvg value={sku} height={px(t.h * 0.12)} width={1} {...barBox} />
