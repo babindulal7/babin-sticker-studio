@@ -103,14 +103,17 @@ export function StickerRender({
     );
   };
 
-  // A thin frame round the logo, in the sticker's ink. The frame sits inside the logo's slot,
-  // and the gap between frame and logo is taken from the logo's size, kept tight so the logo stays large.
+  // A thin frame round the logo, in the sticker's ink. The frame sits inside the logo's slot. The gap
+  // between frame and logo grows with the logo (about a tenth of its height) so a large logo still
+  // has room to breathe, and the corners round off in step.
   const LOGO_FRAME_MM = 0.3;
-  const logoRoomMm = t.h >= 29 ? 0.7 : 0.4;
+  const logoRoom = (heightMm) => Math.min(2.2, Math.max(0.5, heightMm * 0.1));
+  const logoInsetFor = (heightMm) => (LOGO_FRAME_MM + logoRoom(heightMm)) * 2;
   const logo = (heightMm, maxWidthMm) => {
     if (placement === "hidden") return null;
     const custom = settings?.customLogo && !customLogoFailed ? settings.customLogo : null;
-    const inset = (LOGO_FRAME_MM + logoRoomMm) * 2;
+    const logoRoomMm = logoRoom(heightMm);
+    const inset = logoInsetFor(heightMm);
     return (
       <div
         style={{
@@ -120,7 +123,7 @@ export function StickerRender({
           boxSizing: "border-box",
           padding: px(logoRoomMm),
           border: `${px(LOGO_FRAME_MM)}px solid ${colors.fg}`,
-          borderRadius: px(0.8),
+          borderRadius: px(Math.min(2.2, 0.5 + logoRoomMm * 0.7)),
         }}
       >
         <img
@@ -264,10 +267,11 @@ export function StickerRender({
   // stays large. Smaller labels keep the logo on top, so the SKU stays on one line.
   const LOGO_ASPECT = 600 / 393;
   const sideLogo = code === "none" && placement !== "hidden" && t.h >= 25;
-  const logoInset = (LOGO_FRAME_MM + logoRoomMm) * 2;
   const sideLogoMaxW = (t.w - pad * 2) * 0.4;
-  const sideLogoH = sideLogo ? Math.min(inner, (sideLogoMaxW - logoInset) / LOGO_ASPECT + logoInset) : 0;
-  const sideLogoW = sideLogo ? (sideLogoH - logoInset) * LOGO_ASPECT + logoInset : 0;
+  const sideWidthFor = (h) => (h - logoInsetFor(h)) * LOGO_ASPECT + logoInsetFor(h);
+  let sideLogoH = sideLogo ? inner : 0;
+  while (sideLogoH > 0 && sideWidthFor(sideLogoH) > sideLogoMaxW) sideLogoH -= 0.1;
+  const sideLogoW = sideLogo ? sideWidthFor(sideLogoH) : 0;
   const textW = t.w - pad * 2 - (qrMm ? qrMm + 1.2 : 0) - (sideLogo ? sideLogoW + 1.2 : 0);
   const footMm = Math.max(1.8, t.h * 0.065);
   const badgeMm = t.h >= 45 ? 5 : Math.min(t.h * 0.22, 4.4);
@@ -297,7 +301,7 @@ export function StickerRender({
           <BarcodeSvg value={sku} height={px(t.h * (t.h >= 45 ? 0.11 : 0.16))} width={1.2} {...barBox} />
         </div>
       )}
-      <div style={{ flexShrink: 0 }}>
+      <div style={{ flexShrink: 0, ...(t.h >= 29 ? { borderTop: `${px(0.2)}px solid ${colors.fg}`, paddingTop: px(t.h >= 45 ? 1 : 0.6) } : {}) }}>
         {t.h >= 45 && contentLines.length === 0 && <div style={text(footMm, { fontWeight: 800 })}>{property}</div>}
         {contentLines.map((line, i) => (
           <div key={i} style={text(footMm * 0.9, { fontWeight: 700 })}>
@@ -343,7 +347,7 @@ export function StickerRender({
           <>
             {category && (
               <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: px(0.9) }}>
-                {t.h >= 29 && <div style={text(footMm, { fontWeight: 800 })}>{category}</div>}
+                {t.h >= 29 && <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{category}</div>}
                 <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />
               </div>
             )}
@@ -369,7 +373,7 @@ export function StickerRender({
               category && (
                 <div style={{ display: "flex", alignItems: "center", gap: px(0.9), flexShrink: 0 }}>
                   <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />
-                  {t.h >= 29 && <div style={text(footMm, { fontWeight: 800 })}>{category}</div>}
+                  {t.h >= 29 && <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{category}</div>}
                 </div>
               )
             )}
