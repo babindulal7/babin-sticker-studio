@@ -348,9 +348,9 @@ export function PrintView({
               }}
             >
               <option value="auto">Per-item Theme</option>
-              <option value="dark">Force Stealth Dark</option>
-              <option value="light">Force White (Ink Saver)</option>
-              <option value="warning">Force Hazard Warning</option>
+              <option value="dark">Force Black</option>
+              <option value="light">Force White</option>
+              <option value="warning">Force Yellow (hazard)</option>
             </select>
           </div>
 

@@ -517,6 +517,7 @@ export default function App() {
         {page === "library" && (
           <LibraryView
             items={items}
+            onOpenPrintQueue={() => setPage("print")}
             setItems={setItems}
             onOpenDesigner={handleOpenDesigner}
             onAddToQueue={handleAddToQueue}

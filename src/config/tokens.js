@@ -84,6 +84,16 @@ export const TEMPLATES = {
 };
 
 export const TEMPLATE_IDS = ["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4"];
+
+// Sizes grouped by what they go on. The first five cover most gear; the rest sit under "More sizes".
+export const SIZE_GROUPS = [
+  { id: "cable", label: "Cable", templateId: "tc" },
+  { id: "accessory", label: "Small accessory", templateId: "t1l" },
+  { id: "lens", label: "Lens / monitor", templateId: "t2x" },
+  { id: "body", label: "Camera / light", templateId: "t3" },
+  { id: "case", label: "Case / big kit", templateId: "t4" },
+];
+export const MORE_TEMPLATE_IDS = TEMPLATE_IDS.filter((id) => !SIZE_GROUPS.some((g) => g.templateId === id));
 export const PAGES = ["import", "library", "designer", "print"];
 
 export const STORE_KEYS = {
@@ -272,4 +282,16 @@ export function makeSequencedSku(baseSku, sequenceConfig, offset = 0) {
   const start = clampPositiveInt(sequenceConfig.start ?? defaultStart, defaultStart);
   const nextNumber = start + offset;
   return `${prefix}${String(nextNumber).padStart(pad, "0")}`;
+}
+
+// How many labels one queue action prints: one per unit owned.
+export function labelCountFor(item) {
+  return Math.max(1, parseInt(item?.quantity, 10) || 1);
+}
+
+// Case contents for a Flight Case label: one line each, at most `max` lines.
+export function parseContents(text, max = 3) {
+  const lines = String(text || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  if (lines.length <= max) return lines;
+  return [...lines.slice(0, max - 1), `+${lines.length - (max - 1)} more`];
 }

@@ -22,6 +22,12 @@ import {
   canSafelyRestore,
 } from "../../utils/backupUtils.js";
 
+const SETTINGS_TABS = [
+  { id: "brand", label: "Brand" },
+  { id: "printing", label: "Printing" },
+  { id: "backup", label: "Backup" },
+];
+
 export function SettingsModal({
   isOpen,
   onClose,
@@ -36,6 +42,7 @@ export function SettingsModal({
 
   const [restoreCandidate, setRestoreCandidate] = useState(null); // { data, summary, errors }
   const [snapshotError, setSnapshotError] = useState(null);
+  const [settingsTab, setSettingsTab] = useState("brand");
   const [hasSafetyBackupDownloaded, setHasSafetyBackupDownloaded] = useState(false);
   const [snapshotTimestamp, setSnapshotTimestamp] = useState(() => {
     const s = getPreRestoreSnapshot();
@@ -242,8 +249,37 @@ export function SettingsModal({
           </button>
         </div>
 
+        {/* Tabs: Brand, Printing, Backup */}
+        <div role="tablist" style={{ display: "flex", gap: 4, padding: "8px 20px 0", borderBottom: `1px solid ${C.border}` }}>
+          {SETTINGS_TABS.map((tab) => {
+            const active = settingsTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSettingsTab(tab.id)}
+                style={{
+                  padding: "8px 14px",
+                  background: "none",
+                  border: "none",
+                  borderBottom: `2px solid ${active ? C.red : "transparent"}`,
+                  color: active ? C.white : C.muted,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  cursor: "pointer",
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Content */}
         <div style={{ padding: 20, overflowY: "auto", display: "flex", flexDirection: "column", gap: 20 }}>
+          {settingsTab === "brand" && (
+          <>
           {/* Section 1: Brand Info */}
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: C.red, marginBottom: 12, textTransform: "uppercase" }}>
@@ -393,6 +429,11 @@ export function SettingsModal({
             </div>
           </div>
 
+          </>
+          )}
+
+          {settingsTab === "printing" && (
+          <>
           {/* Section 3: Hardware & Printing Defaults */}
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: C.red, marginBottom: 12, textTransform: "uppercase" }}>
@@ -427,9 +468,9 @@ export function SettingsModal({
                   value={currentSettings.defaultTheme}
                   onChange={(e) => handleChange("defaultTheme", e.target.value)}
                 >
-                  <option value="dark">Stealth Dark (Signature Matte Black)</option>
-                  <option value="light">High-Contrast White (Ink Saver / Laser)</option>
-                  <option value="warning">Hazard Yellow (Delicate / High Voltage)</option>
+                  <option value="dark">Black (matte, signature)</option>
+                  <option value="light">White (ink saver / laser)</option>
+                  <option value="warning">Yellow (hazard / high voltage)</option>
                 </select>
               </div>
 
@@ -508,6 +549,11 @@ export function SettingsModal({
             </div>
           </div>
 
+          </>
+          )}
+
+          {settingsTab === "backup" && (
+          <>
           {/* Section 4: Data Management & Backup */}
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: C.red, marginBottom: 12, textTransform: "uppercase" }}>
@@ -757,6 +803,8 @@ export function SettingsModal({
               </div>
             )}
           </div>
+          </>
+          )}
         </div>
       </div>
     </div>

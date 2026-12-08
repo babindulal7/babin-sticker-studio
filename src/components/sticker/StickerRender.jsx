@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType } from "../../config/tokens.js";
+import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents } from "../../config/tokens.js";
 import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
@@ -209,7 +209,12 @@ export function StickerRender({
     );
   }
 
-  const pad = t.h <= 19 ? 1.5 : t.h <= 30 ? 2.5 : 4;
+  // Flight Case labels (100 x 45) list the contents instead of the property line
+  const contentLines = t.h >= 45 ? parseContents(item?.contents) : [];
+  const hasContents = contentLines.length > 0;
+  // Flight Case barcodes go in the top row beside the logo, so the text column keeps room for contents
+  const topBarcode = code === "barcode" && t.h >= 45;
+  const pad = t.h <= 19 ? 1.5 : t.h <= 30 ? 2.5 : hasContents ? 3 : 4;
   const inner = t.h - pad * 2;
   const qrMm = code === "qr" ? Math.min(inner, t.w * (t.h <= 25 && t.w <= 45 ? 0.38 : 0.44)) : 0;
   const textW = t.w - pad * 2 - (qrMm ? qrMm + 1.2 : 0);
@@ -224,13 +229,18 @@ export function StickerRender({
         {name}
       </div>
       {skuLine(textW, Math.max(3.4, t.h * 0.17))}
-      {code === "barcode" && (
+      {code === "barcode" && !topBarcode && (
         <div style={{ alignSelf: "flex-start", maxWidth: "100%" }}>
           <BarcodeSvg value={sku} height={px(t.h * (t.h >= 45 ? 0.11 : 0.16))} width={1.2} boxBg="#FFFFFF" boxPadding={1} />
         </div>
       )}
-      <div>
-        {t.h >= 45 && <div style={text(footMm, { fontWeight: 800 })}>{property}</div>}
+      <div style={{ flexShrink: 0 }}>
+        {t.h >= 45 && contentLines.length === 0 && <div style={text(footMm, { fontWeight: 800 })}>{property}</div>}
+        {contentLines.map((line, i) => (
+          <div key={i} style={text(footMm * 0.9, { fontWeight: 700 })}>
+            {line}
+          </div>
+        ))}
         <div style={text(footMm, { fontWeight: 800 })}>{t.h >= 30 ? [phone, website].filter(Boolean).join(" · ") : phone}</div>
       </div>
     </>
@@ -264,8 +274,14 @@ export function StickerRender({
       {column(
         <>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: px(1) }}>
-            {logo(t.h * (code === "barcode" ? 0.21 : t.h >= 45 ? 0.23 : 0.25), textW)}
-            {category && t.h >= 29 && <div style={text(footMm, { fontWeight: 800 })}>{category}</div>}
+            {logo(t.h * (code === "barcode" ? 0.21 : hasContents ? 0.17 : t.h >= 45 ? 0.23 : 0.25), textW)}
+            {topBarcode ? (
+              <div style={{ maxWidth: px(textW * 0.6), overflow: "hidden" }}>
+                <BarcodeSvg value={sku} height={px(t.h * 0.12)} width={1} boxBg="#FFFFFF" boxPadding={1} />
+              </div>
+            ) : (
+              category && t.h >= 29 && <div style={text(footMm, { fontWeight: 800 })}>{category}</div>
+            )}
           </div>
           {details}
         </>

@@ -10,6 +10,7 @@ import {
   Clock,
   Trash2,
   X,
+  AlertTriangle,
 } from "lucide-react";
 import {
   C,
@@ -17,6 +18,7 @@ import {
   suggestTemplate,
   TEMPLATES,
   uid,
+  labelCountFor,
 } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
@@ -30,6 +32,7 @@ export function LibraryView({
   isMobile,
   isPhone,
   settings,
+  onOpenPrintQueue,
 }) {
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
@@ -44,7 +47,8 @@ export function LibraryView({
     const matchStatus =
       statusFilter === "all" ||
       (statusFilter === "printed" && item.isPrinted) ||
-      (statusFilter === "unprinted" && !item.isPrinted);
+      (statusFilter === "unprinted" && !item.isPrinted) ||
+      (statusFilter === "reprint" && item.needsReprint);
     const q = search.trim().toLowerCase();
     const matchSearch =
       !q ||
@@ -71,23 +75,107 @@ export function LibraryView({
     setSelectedIds(next);
   };
 
-  const handleBulkQueue = () => {
+  // One numbered label per unit owned: a quantity of 3 queues CAM-FX3-01, -02 and -03.
+  const queueItem = (item) => {
+    const count = labelCountFor(item);
+    onAddToQueue(item, suggestTemplate(item.category, item.name), count, count > 1 ? { enabled: true } : null);
+    return count;
+  };
+
+  const handleBulkQueue = (openPrint) => {
     const toQueue = items.filter((i) => selectedIds.has(i.id || i.sku));
     if (toQueue.length === 0) return;
-    toQueue.forEach((item) => {
-      const template = suggestTemplate(item.category, item.name);
-      onAddToQueue(item, template, 1);
-    });
-    showToast(`Added ${toQueue.length} items to print queue`);
+    const labels = toQueue.reduce((sum, item) => sum + queueItem(item), 0);
+    showToast(`Added ${labels} label(s) from ${toQueue.length} item(s) to print queue`);
     setSelectedIds(new Set());
+    if (openPrint === true && onOpenPrintQueue) onOpenPrintQueue();
   };
 
   const handleBulkMarkPrinted = (printed) => {
     setItems((prev) =>
-      prev.map((i) => (selectedIds.has(i.id || i.sku) ? { ...i, isPrinted: printed } : i))
+      prev.map((i) =>
+        selectedIds.has(i.id || i.sku)
+          ? { ...i, isPrinted: printed, ...(printed ? { needsReprint: false } : {}) }
+          : i
+      )
     );
     showToast(`Marked ${selectedIds.size} items as ${printed ? "printed" : "unprinted"}`);
     setSelectedIds(new Set());
+  };
+
+  const cardButton = {
+    flex: 1,
+    padding: 10,
+    background: "var(--control)",
+    color: C.white,
+    border: `1px solid ${C.border}`,
+    borderRadius: 6,
+    fontSize: 13,
+    cursor: "pointer",
+  };
+
+  const renderCard = (item) => {
+    const idKey = item.id || item.sku;
+    const checked = selectedIds.has(idKey);
+    const suggested = suggestTemplate(item.category, item.name);
+    const tpl = TEMPLATES[suggested];
+    const status = item.needsReprint ? "Reprint needed" : item.isPrinted ? "Printed" : "Not printed";
+    return (
+      <div
+        key={idKey}
+        style={{
+          background: checked ? "var(--wash)" : "var(--surface)",
+          border: `1px solid ${C.border}`,
+          borderRadius: 8,
+          padding: 12,
+          display: "flex",
+          flexDirection: "column",
+          gap: 8,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={() => toggleSelect(idKey)}
+            aria-label={`Select ${item.name}`}
+            style={{ marginTop: 4 }}
+          />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: C.white }}>{item.name}</div>
+            <div style={{ fontSize: 12, color: C.yellow, fontWeight: 600, marginTop: 2 }}>{item.sku}</div>
+          </div>
+          <CategoryTypeBadge category={item.category} name={item.name} compact />
+        </div>
+        <div style={{ fontSize: 12, color: C.muted }}>
+          {tpl?.name} ({tpl?.size}) · {status}
+          {labelCountFor(item) > 1 ? ` · ${labelCountFor(item)} units` : ""}
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            onClick={() => {
+              const count = queueItem(item);
+              showToast(count > 1 ? `Added ${count} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
+            }}
+            style={{ ...cardButton, background: C.red, border: "none", color: "#FFFFFF", fontWeight: 700 }}
+          >
+            + Queue
+          </button>
+          <button onClick={() => onOpenDesigner(item, suggested)} style={cardButton}>
+            Design
+          </button>
+          <button
+            onClick={() => {
+              setEditingItem(item);
+              setShowAddModal(true);
+            }}
+            style={cardButton}
+          >
+            Edit
+          </button>
+        </div>
+      </div>
+    );
   };
 
   const handleBulkDelete = () => {
@@ -243,6 +331,7 @@ export function LibraryView({
               <option value="all">All Print States</option>
               <option value="unprinted">⏳ Not Printed Yet</option>
               <option value="printed">✓ Printed</option>
+              <option value="reprint">⚠ Needs reprint</option>
             </select>
           </div>
         </div>
@@ -265,7 +354,7 @@ export function LibraryView({
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button
-              onClick={handleBulkQueue}
+              onClick={() => handleBulkQueue(false)}
               style={{
                 padding: "6px 12px",
                 background: C.red,
@@ -281,7 +370,22 @@ export function LibraryView({
               }}
             >
               <Plus size={13} />
-              Queue Selected
+              Add to Print Queue
+            </button>
+            <button
+              onClick={() => handleBulkQueue(true)}
+              style={{
+                padding: "6px 12px",
+                background: "var(--control2)",
+                color: C.white,
+                border: `1px solid ${C.border}`,
+                borderRadius: 6,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Add & Open Print Queue
             </button>
             <button
               onClick={() => handleBulkMarkPrinted(true)}
@@ -341,7 +445,15 @@ export function LibraryView({
         </div>
       )}
 
-      {/* Table Container */}
+      {/* Phones get cards; desktop keeps the table */}
+      {isPhone ? (
+        <div style={{ flex: 1, overflowY: "auto", padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+          {filtered.length === 0 && (
+            <div style={{ padding: 40, textAlign: "center", color: C.muted, fontSize: 13 }}>No equipment found.</div>
+          )}
+          {filtered.map(renderCard)}
+        </div>
+      ) : (
       <div style={{ flex: 1, overflowY: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
@@ -405,7 +517,11 @@ export function LibraryView({
                       <span style={{ color: C.white, fontWeight: 500 }}>{tpl?.name}</span> ({tpl?.size})
                     </td>
                     <td style={{ padding: "10px 14px" }}>
-                      {item.isPrinted ? (
+                      {item.needsReprint ? (
+                        <span style={{ fontSize: 11, color: C.yellow, background: "var(--tint-amber)", padding: "2px 8px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <AlertTriangle size={11} /> Reprint needed
+                        </span>
+                      ) : item.isPrinted ? (
                         <span style={{ fontSize: 11, color: C.green, background: "rgba(50,208,116,0.1)", padding: "2px 8px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <CheckCircle2 size={11} /> Printed
                         </span>
@@ -419,8 +535,8 @@ export function LibraryView({
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <button
                           onClick={() => {
-                            onAddToQueue(item, suggested, 1);
-                            showToast(`Added ${item.name} to print queue`);
+                            const count = queueItem(item);
+                            showToast(count > 1 ? `Added ${count} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
                           }}
                           style={{
                             padding: "4px 10px",
@@ -484,6 +600,7 @@ export function LibraryView({
           </tbody>
         </table>
       </div>
+      )}
 
       {/* Add / Edit Modal */}
       {showAddModal && (
@@ -519,6 +636,8 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
       quantity: 1,
       qr_url: "",
       notes: "",
+      contents: "",
+      needsReprint: false,
       isPrinted: false,
     };
   });
@@ -635,6 +754,9 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
               value={formData.quantity}
               onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value, 10) || 1 })}
             />
+            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
+              Each unit gets its own numbered label (e.g. CAM-FX3-01, -02) when queued.
+            </div>
           </div>
           <div>
             <label style={labelStyle}>Suggested Sticker Size</label>
@@ -652,6 +774,28 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
             </div>
           </div>
         </div>
+
+        <div>
+          <label style={labelStyle}>Case contents (optional, one line each)</label>
+          <textarea
+            style={{ ...inputStyle, minHeight: 64, resize: "vertical", fontFamily: "inherit" }}
+            value={formData.contents || ""}
+            onChange={(e) => setFormData({ ...formData, contents: e.target.value })}
+            placeholder={"2 x V-Mount battery\n1 x charger\n1 x cable kit"}
+          />
+          <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
+            Printed on Flight Case labels (100 x 45 mm) in place of the property line.
+          </div>
+        </div>
+
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: C.white }}>
+          <input
+            type="checkbox"
+            checked={Boolean(formData.needsReprint)}
+            onChange={(e) => setFormData({ ...formData, needsReprint: e.target.checked })}
+          />
+          Label is worn or damaged, needs reprint
+        </label>
 
         <div>
           <label style={labelStyle}>QR Code Target URL (Optional)</label>

@@ -12,13 +12,37 @@ import {
 import {
   C,
   TEMPLATES,
-  TEMPLATE_IDS,
+  SIZE_GROUPS,
+  MORE_TEMPLATE_IDS,
   makeSequencedSku,
   parseSkuSeed,
+  suggestTemplate,
 } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { reservePrintWindow } from "../../utils/printUtils.js";
+
+const chip = (active) => ({
+  padding: "5px 10px",
+  background: active ? C.red : "var(--control)",
+  border: `1px solid ${active ? C.red : C.border}`,
+  borderRadius: 6,
+  color: active ? "#FFFFFF" : C.muted,
+  fontSize: 11,
+  fontWeight: active ? 700 : 500,
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+});
+
+const control = {
+  padding: "5px 10px",
+  background: "var(--control)",
+  border: `1px solid ${C.border}`,
+  borderRadius: 6,
+  color: C.white,
+  fontSize: 11,
+  outline: "none",
+};
 
 export function DesignerView({
   items = [],
@@ -46,6 +70,7 @@ export function DesignerView({
   const [logoPlacement, setLogoPlacement] = useState(() => settings?.logoPlacement || "left");
   const [fontScale, setFontScale] = useState(() => settings?.fontScale || "standard");
   const [showDielines, setShowDielines] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [showCutMarks, setShowCutMarks] = useState(false);
   const [zoom, setZoom] = useState(1.3);
   const [qty, setQty] = useState(1);
@@ -81,6 +106,7 @@ export function DesignerView({
   });
 
   const tpl = TEMPLATES[templateId] || TEMPLATES.t3;
+  const suggestedId = suggestTemplate(currentItem.category, currentItem.name);
 
   const handleQueueStickers = () => {
     onAddToQueue(currentItem, templateId, qty, sequenceConfig, { theme, codeType, logoPlacement, fontScale });
@@ -203,133 +229,101 @@ export function DesignerView({
             gap: 10,
           }}
         >
-          {/* Size Selectors */}
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            {TEMPLATE_IDS.map((id) => {
-              const t = TEMPLATES[id];
-              const active = templateId === id;
-              return (
+          {/* Size groups: the five common sizes, the rest under "More sizes" */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1, minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              {SIZE_GROUPS.map((g) => {
+                const t = TEMPLATES[g.templateId];
+                const isSuggested = suggestedId === g.templateId;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setTemplateId(g.templateId)}
+                    title={`${t.name}: ${t.desc}`}
+                    style={chip(templateId === g.templateId)}
+                  >
+                    {g.label} · {t.w}×{t.h} mm{isSuggested ? " ★" : ""}
+                  </button>
+                );
+              })}
+              <select
+                value={MORE_TEMPLATE_IDS.includes(templateId) ? templateId : ""}
+                onChange={(e) => {
+                  if (e.target.value) setTemplateId(e.target.value);
+                }}
+                style={{ ...control, borderColor: MORE_TEMPLATE_IDS.includes(templateId) ? C.red : C.border }}
+                aria-label="More sticker sizes"
+              >
+                <option value="">More sizes…</option>
+                {MORE_TEMPLATE_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {TEMPLATES[id].name} ({TEMPLATES[id].size})
+                  </option>
+                ))}
+              </select>
+              <span style={{ fontSize: 11, color: C.muted }}>★ suggested for this item</span>
+            </div>
+
+            {/* Everyday choices: colour, code, and the advanced toggle */}
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <select value={theme} onChange={(e) => setTheme(e.target.value)} style={control} aria-label="Sticker colour">
+                <option value="dark">Black</option>
+                <option value="light">White</option>
+                <option value="warning">Yellow (hazard)</option>
+              </select>
+              <select value={codeType} onChange={(e) => setCodeType(e.target.value)} style={control} aria-label="Code type">
+                <option value="qr">QR code</option>
+                <option value="barcode">Barcode</option>
+                <option value="none">Text only</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => setShowAdvanced(!showAdvanced)}
+                aria-expanded={showAdvanced}
+                style={chip(showAdvanced)}
+              >
+                Advanced {showAdvanced ? "▴" : "▾"}
+              </button>
+            </div>
+
+            {showAdvanced && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <select
+                  value={logoPlacement}
+                  onChange={(e) => setLogoPlacement(e.target.value)}
+                  style={control}
+                  title="Logo position inside the sticker"
+                >
+                  <option value="left">Logo: Left column</option>
+                  <option value="header">Logo: Top bar</option>
+                  <option value="hidden">Logo: Hidden</option>
+                </select>
+                <select value={fontScale} onChange={(e) => setFontScale(e.target.value)} style={control} title="Text size">
+                  <option value="standard">Text: Standard</option>
+                  <option value="large">Text: Large</option>
+                  <option value="compact">Text: Compact</option>
+                </select>
                 <button
-                  key={id}
-                  onClick={() => setTemplateId(id)}
+                  type="button"
+                  onClick={() => setShowDielines(!showDielines)}
+                  title="Show bleed and safe-area guides"
                   style={{
-                    padding: "5px 10px",
-                    background: active ? C.red : "var(--control)",
-                    border: `1px solid ${active ? C.red : C.border}`,
-                    borderRadius: 6,
-                    color: active ? "#FFFFFF" : C.muted,
-                    fontSize: 11,
-                    fontWeight: active ? 700 : 500,
+                    ...control,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 5,
                     cursor: "pointer",
-                    whiteSpace: "nowrap",
+                    background: showDielines ? "var(--tint-blue)" : "var(--control)",
+                    borderColor: showDielines ? C.cyan : C.border,
+                    color: showDielines ? C.cyan : C.muted,
                   }}
                 >
-                  {t.name} ({t.w}x{t.h}mm)
+                  {showDielines ? <Eye size={13} /> : <EyeOff size={13} />}
+                  <span>Guides</span>
                 </button>
-              );
-            })}
-          </div>
-
-          {/* Theme & Code Controls */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            {/* Theme Toggle */}
-            <select
-              value={theme}
-              onChange={(e) => setTheme(e.target.value)}
-              style={{
-                padding: "5px 10px",
-                background: "var(--control)",
-                border: `1px solid ${C.border}`,
-                borderRadius: 6,
-                color: C.white,
-                fontSize: 11,
-                outline: "none",
-              }}
-            >
-              <option value="dark">🌑 Stealth Dark</option>
-              <option value="light">☀️ High-Contrast White</option>
-              <option value="warning">⚠️ Hazard Warning</option>
-            </select>
-
-            {/* Code Type */}
-            <select
-              value={codeType}
-              onChange={(e) => setCodeType(e.target.value)}
-              style={{
-                padding: "5px 10px",
-                background: "var(--control)",
-                border: `1px solid ${C.border}`,
-                borderRadius: 6,
-                color: C.white,
-                fontSize: 11,
-                outline: "none",
-              }}
-            >
-              <option value="qr">📱 QR Code</option>
-              <option value="barcode">||| 1D Barcode</option>
-              <option value="none">🚫 Text Only</option>
-            </select>
-
-            {/* Smart Logo Placement */}
-            <select
-              value={logoPlacement}
-              onChange={(e) => setLogoPlacement(e.target.value)}
-              style={{
-                padding: "5px 10px",
-                background: "var(--control)",
-                border: `1px solid ${C.border}`,
-                borderRadius: 6,
-                color: C.white,
-                fontSize: 11,
-                outline: "none",
-              }}
-              title="Smart logo positioning inside sticker"
-            >
-              <option value="left">Logo: Left Column</option>
-              <option value="header">Logo: Top Header Bar</option>
-              <option value="hidden">Logo: Hidden</option>
-            </select>
-
-            {/* Font Sizing Scale */}
-            <select
-              value={fontScale}
-              onChange={(e) => setFontScale(e.target.value)}
-              style={{
-                padding: "5px 10px",
-                background: "var(--control)",
-                border: `1px solid ${C.border}`,
-                borderRadius: 6,
-                color: C.white,
-                fontSize: 11,
-                outline: "none",
-              }}
-              title="Typography scaling"
-            >
-              <option value="standard">Font: Standard</option>
-              <option value="large">Font: Large (High Visibility)</option>
-              <option value="compact">Font: Compact (Dense)</option>
-            </select>
-
-            {/* Dielines / Guides */}
-            <button
-              onClick={() => setShowDielines(!showDielines)}
-              style={{
-                padding: "5px 10px",
-                background: showDielines ? "var(--tint-blue)" : "var(--control)",
-                border: `1px solid ${showDielines ? C.cyan : C.border}`,
-                borderRadius: 6,
-                color: showDielines ? C.cyan : C.muted,
-                fontSize: 11,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 5,
-              }}
-              title="Toggle Bleed & Safe print guides"
-            >
-              {showDielines ? <Eye size={13} /> : <EyeOff size={13} />}
-              <span>Guides</span>
-            </button>
+              </div>
+            )}
           </div>
         </div>
 
