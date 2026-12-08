@@ -10,6 +10,7 @@ export function QrCodeSvg({
   boxBg = null,
   boxPadding = 2,
   borderRadius = 3,
+  boxBorder = null,
   title = "Scan QR",
 }) {
   const qrData = useMemo(() => {
@@ -62,6 +63,7 @@ export function QrCodeSvg({
           backgroundColor: boxBg,
           padding: boxPadding,
           borderRadius,
+          border: boxBorder ?? "none",
           boxSizing: "border-box",
           display: "flex",
           alignItems: "center",

@@ -61,6 +61,19 @@ export function StickerRender({
   };
   // A barcode needs its quiet zone at the two ends only; top and bottom stay thin so the label keeps its height.
   const barBox = { ...codeBox, boxPadding: qz ? `${px(0.3)}px ${px(qz)}px` : 1 };
+  // White and yellow stickers frame the QR in a thin black line, like the logo's. The frame sits inside the
+  // code's space, so the code gets a little smaller; its white gap is the quiet zone the yellow stickers already use.
+  // The 32x10 micro label keeps its plain code, since a frame would leave it too small to scan.
+  const QR_FRAME_MM = 0.3;
+  const qrBox =
+    theme !== "dark" && id !== "t1"
+      ? {
+          boxBg: "#FFFFFF",
+          boxPadding: px(codeQuietZoneMm("warning", t.h)),
+          borderRadius: px(0.6),
+          boxBorder: `${px(QR_FRAME_MM)}px solid ${colors.fg}`,
+        }
+      : codeBox;
 
   const text = (mm, extra = {}) => ({
     fontSize: px(mm),
@@ -184,7 +197,7 @@ export function StickerRender({
             <div style={text(1.6, { fontWeight: 800 })}>{codeMm ? phone : [brand.toUpperCase(), phone].filter(Boolean).join(" ")}</div>
           </>
         )}
-        {codeMm > 0 && <QrCodeSvg value={qrValue} size={px(codeMm)} {...codeBox} />}
+        {codeMm > 0 && <QrCodeSvg value={qrValue} size={px(codeMm)} {...qrBox} />}
       </>,
       pad
     );
@@ -219,7 +232,7 @@ export function StickerRender({
         {half(
           code === "qr" ? (
             <>
-              <QrCodeSvg value={qrValue} size={px(t.h - 3)} {...codeBox} />
+              <QrCodeSvg value={qrValue} size={px(t.h - 3)} {...qrBox} />
               {column(<>{skuLine(panel - t.h + 1.8, 3.4)}<div style={text(1.9, { fontWeight: 800 })}>{phone}</div><div style={text(1.9, { fontWeight: 800 })}>{website}</div></>)}
             </>
           ) : (
@@ -303,7 +316,7 @@ export function StickerRender({
             <div style={text(webMm, { fontWeight: 800 })}>{website}</div>
           </>
         )}
-        {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} {...codeBox} />}
+        {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} {...qrBox} />}
       </>,
       pad
     );
@@ -331,7 +344,7 @@ export function StickerRender({
           {details}
         </>
       )}
-      {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} {...codeBox} />}
+      {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} {...qrBox} />}
     </>,
     pad
   );
