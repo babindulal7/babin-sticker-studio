@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { C, DEFAULT_SETTINGS } from "../../config/tokens.js";
 import { DEFAULT_LOGO_WHITE } from "../../config/defaultLogo.js";
-import { BabinLogo } from "./BabinLogo.jsx";
+import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { exportBackupJson } from "../../utils/exportUtils.js";
 import {
   validateBackupPayload,
@@ -160,7 +160,7 @@ export function SettingsModal({
   const inputStyle = {
     width: "100%",
     padding: "8px 12px",
-    background: "#181818",
+    background: "var(--surface2)",
     border: `1px solid ${C.border}`,
     borderRadius: 6,
     color: C.white,
@@ -199,7 +199,7 @@ export function SettingsModal({
           width: "100%",
           maxWidth: 640,
           maxHeight: "90vh",
-          backgroundColor: "#111111",
+          backgroundColor: "var(--surface)",
           border: `1px solid ${C.border}`,
           borderRadius: 12,
           display: "flex",
@@ -300,7 +300,7 @@ export function SettingsModal({
                 alignItems: "center",
                 gap: 16,
                 padding: 12,
-                background: "#161616",
+                background: "var(--surface)",
                 borderRadius: 8,
                 border: `1px solid ${C.border}`,
               }}
@@ -309,7 +309,7 @@ export function SettingsModal({
                 style={{
                   width: 90,
                   height: 48,
-                  background: "#080808",
+                  background: "#FFFFFF",
                   border: `1px solid ${C.border}`,
                   borderRadius: 6,
                   display: "flex",
@@ -331,9 +331,10 @@ export function SettingsModal({
                     style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }}
                   />
                 ) : null}
-                <BabinLogo
-                  height={32}
-                  style={{ display: currentSettings.customLogo ? "none" : "block" }}
+                <img
+                  src={STICKER_LOGO}
+                  alt="Babin Rentals logo"
+                  style={{ display: currentSettings.customLogo ? "none" : "block", maxHeight: "100%", maxWidth: "100%" }}
                 />
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -342,7 +343,7 @@ export function SettingsModal({
                     onClick={() => fileInputRef.current?.click()}
                     style={{
                       padding: "6px 12px",
-                      background: "#262626",
+                      background: "var(--control2)",
                       border: "none",
                       borderRadius: 6,
                       color: C.white,
@@ -379,7 +380,7 @@ export function SettingsModal({
                   )}
                 </div>
                 <div style={{ fontSize: 11, color: C.muted }}>
-                  Transparent PNG or SVG with white/light artwork works best on all equipment.
+                  Use black artwork on a white or transparent background so it prints clearly.
                 </div>
                 <input
                   ref={fileInputRef}
@@ -517,8 +518,8 @@ export function SettingsModal({
                 onClick={handleBackupExport}
                 style={{
                   padding: "8px 14px",
-                  background: "#1E2A38",
-                  border: `1px solid ${C.blue}44`,
+                  background: "var(--tint-blue)",
+                  border: `1px solid color-mix(in srgb, ${C.blue} 27%, transparent)`,
                   borderRadius: 6,
                   color: C.blue,
                   fontSize: 12,
@@ -537,8 +538,8 @@ export function SettingsModal({
                 onClick={() => backupInputRef.current?.click()}
                 style={{
                   padding: "8px 14px",
-                  background: "#1A2E1E",
-                  border: `1px solid ${C.green}44`,
+                  background: "var(--tint-green)",
+                  border: `1px solid color-mix(in srgb, ${C.green} 27%, transparent)`,
                   borderRadius: 6,
                   color: C.green,
                   fontSize: 12,
@@ -558,7 +559,7 @@ export function SettingsModal({
                   onClick={handleRollbackSnapshot}
                   style={{
                     padding: "8px 12px",
-                    background: "#241818",
+                    background: "var(--tint-red)",
                     border: `1px solid ${C.redDim}`,
                     borderRadius: 6,
                     color: C.white,
@@ -590,7 +591,7 @@ export function SettingsModal({
                 style={{
                   marginTop: 16,
                   padding: 16,
-                  background: restoreCandidate.errors.length ? "#2D1517" : "#14202C",
+                  background: restoreCandidate.errors.length ? "var(--tint-red)" : "var(--tint-blue)",
                   border: `1px solid ${restoreCandidate.errors.length ? C.red : C.blue}`,
                   borderRadius: 8,
                 }}
@@ -611,7 +612,7 @@ export function SettingsModal({
                       style={{
                         marginTop: 12,
                         padding: "5px 12px",
-                        background: "#333",
+                        background: "var(--control2)",
                         border: "none",
                         color: C.white,
                         borderRadius: 4,
@@ -633,7 +634,7 @@ export function SettingsModal({
                       <div>• Queued Labels: <strong>{restoreCandidate.summary.queueCount}</strong></div>
                       <div>• Backup Date: {restoreCandidate.summary.timestamp ? new Date(restoreCandidate.summary.timestamp).toLocaleString() : "Not specified"}</div>
                       {restoreCandidate.summary.duplicateSkusCount > 0 && (
-                        <div style={{ color: "#E8A13A", marginTop: 4 }}>
+                        <div style={{ color: "var(--orange)", marginTop: 4 }}>
                           ⚠️ Backup contains {restoreCandidate.summary.duplicateSkusCount} duplicate SKU(s).
                         </div>
                       )}
@@ -649,7 +650,7 @@ export function SettingsModal({
                           background: C.red,
                           border: "none",
                           borderRadius: 5,
-                          color: C.white,
+                          color: "#FFFFFF",
                           fontSize: 12,
                           fontWeight: 700,
                           cursor: "pointer",
@@ -661,7 +662,7 @@ export function SettingsModal({
                         onClick={() => handleExecuteRestore("merge")}
                         style={{
                           padding: "6px 14px",
-                          background: "#2A3B4D",
+                          background: "var(--tint-blue)",
                           border: `1px solid ${C.blue}`,
                           borderRadius: 5,
                           color: C.white,
@@ -696,7 +697,7 @@ export function SettingsModal({
                         style={{
                           marginTop: 14,
                           padding: 12,
-                          background: "#2D1517",
+                          background: "var(--tint-red)",
                           border: `1px solid ${C.red}`,
                           borderRadius: 6,
                         }}

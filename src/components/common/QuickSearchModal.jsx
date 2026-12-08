@@ -59,10 +59,10 @@ export function QuickSearchModal({
         style={{
           width: "100%",
           maxWidth: 640,
-          backgroundColor: "#111111",
+          backgroundColor: "var(--surface)",
           border: `1px solid ${C.border}`,
           borderRadius: 12,
-          boxShadow: "0 25px 50px rgba(0,0,0,0.8)",
+          boxShadow: "0 25px 50px rgba(0,0,0,0.25)",
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
@@ -77,7 +77,7 @@ export function QuickSearchModal({
             display: "flex",
             alignItems: "center",
             gap: 12,
-            background: "#161616",
+            background: "var(--surface)",
           }}
         >
           <Search size={18} color={C.muted} />
@@ -110,7 +110,7 @@ export function QuickSearchModal({
             style={{
               fontSize: 11,
               padding: "2px 6px",
-              background: "#262626",
+              background: "var(--control2)",
               borderRadius: 4,
               color: C.muted,
             }}
@@ -138,7 +138,7 @@ export function QuickSearchModal({
                     padding: 10,
                     borderRadius: 8,
                     marginBottom: 4,
-                    background: isExact ? "rgba(215,25,32,0.12)" : "#141414",
+                    background: isExact ? "rgba(215,25,32,0.12)" : "var(--surface)",
                     border: `1px solid ${isExact ? C.red : C.border}`,
                     display: "flex",
                     alignItems: "center",
@@ -155,7 +155,7 @@ export function QuickSearchModal({
                         scale={3.78}
                         settings={settings}
                         codeType={settings?.defaultCodeType || "qr"}
-                        theme={settings?.defaultTheme || "dark"}
+                        theme={settings?.defaultTheme || "light"}
                       />
                     </div>
 
@@ -165,7 +165,7 @@ export function QuickSearchModal({
                         <CategoryTypeBadge category={item.category} name={item.name} compact />
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
-                        <span style={{ fontSize: 12, fontFamily: "'JetBrains Mono', monospace", color: C.yellow, fontWeight: 600 }}>
+                        <span style={{ fontSize: 12, fontFamily: "'BR Inter', sans-serif", color: C.yellow, fontWeight: 600 }}>
                           {item.sku}
                         </span>
                         <span style={{ fontSize: 11, color: C.muted }}>• Size: {tpl?.size || "70x30 mm"}</span>
@@ -190,7 +190,7 @@ export function QuickSearchModal({
                         background: C.red,
                         border: "none",
                         borderRadius: 6,
-                        color: C.white,
+                        color: "#FFFFFF",
                         fontSize: 12,
                         fontWeight: 600,
                         cursor: "pointer",
@@ -208,7 +208,7 @@ export function QuickSearchModal({
                       }}
                       style={{
                         padding: "6px 10px",
-                        background: "#222222",
+                        background: "var(--control)",
                         border: `1px solid ${C.border}`,
                         borderRadius: 6,
                         color: C.white,

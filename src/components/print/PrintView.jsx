@@ -40,7 +40,7 @@ export function PrintView({
   const [sheetGap, setSheetGap] = useState(1.5); // mm
   const [sheetMargin, setSheetMargin] = useState(5); // mm
   const [previewPage, setPreviewPage] = useState(0);
-  const [previewZoom, setPreviewZoom] = useState(1.1);
+  const [previewZoom, setPreviewZoom] = useState(0.7);
 
   const printRef = useRef(null);
 
@@ -48,7 +48,7 @@ export function PrintView({
   const stickerList = useMemo(() => {
     return queue.flatMap((entry) => {
       const count = Math.max(1, entry.qty || 1);
-      const seqConfig = entry.sequenceConfig || { enabled: true };
+      const seqConfig = entry.sequenceConfig || { enabled: false };
       return Array.from({ length: count }, (_, idx) => ({
         ...entry,
         item: {
@@ -243,7 +243,7 @@ export function PrintView({
         style={{
           width: isMobile ? "100%" : 420,
           borderRight: `1px solid ${C.border}`,
-          background: "#141414",
+          background: "var(--surface)",
           display: "flex",
           flexDirection: "column",
           flexShrink: 0,
@@ -298,7 +298,7 @@ export function PrintView({
         <div
           style={{
             padding: 12,
-            background: "#181818",
+            background: "var(--surface2)",
             borderBottom: `1px solid ${C.border}`,
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
@@ -315,7 +315,7 @@ export function PrintView({
               style={{
                 width: "100%",
                 padding: "6px 8px",
-                background: "#222222",
+                background: "var(--control)",
                 border: `1px solid ${C.border}`,
                 borderRadius: 5,
                 color: C.white,
@@ -339,7 +339,7 @@ export function PrintView({
               style={{
                 width: "100%",
                 padding: "6px 8px",
-                background: "#222222",
+                background: "var(--control)",
                 border: `1px solid ${C.border}`,
                 borderRadius: 5,
                 color: C.white,
@@ -380,7 +380,7 @@ export function PrintView({
                   style={{
                     width: "100%",
                     padding: "6px 8px",
-                    background: showCutMarks ? "#1C2D3D" : "#222222",
+                    background: showCutMarks ? "var(--tint-blue)" : "var(--control)",
                     border: `1px solid ${showCutMarks ? C.cyan : C.border}`,
                     borderRadius: 5,
                     color: showCutMarks ? C.cyan : C.muted,
@@ -417,7 +417,7 @@ export function PrintView({
                   key={idx}
                   style={{
                     padding: "10px 12px",
-                    background: "#181818",
+                    background: "var(--surface2)",
                     border: `1px solid ${C.border}`,
                     borderRadius: 8,
                     marginBottom: 6,
@@ -432,7 +432,7 @@ export function PrintView({
                       {entry.item?.name}
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
-                      <span style={{ fontSize: 11, fontFamily: "'JetBrains Mono', monospace", color: C.yellow }}>
+                      <span style={{ fontSize: 11, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}>
                         {entry.item?.sku}
                       </span>
                       <span style={{ fontSize: 10, color: C.muted }}>• {t.name} ({t.size})</span>
@@ -454,7 +454,7 @@ export function PrintView({
                         }}
                         style={{
                           padding: "3px 6px",
-                          background: "#282828",
+                          background: "var(--control2)",
                           border: `1px solid ${C.border}`,
                           color: C.white,
                           borderRadius: "4px 0 0 4px",
@@ -466,7 +466,7 @@ export function PrintView({
                       >
                         <Minus size={11} />
                       </button>
-                      <span style={{ padding: "2px 8px", background: "#1F1F1F", borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, fontSize: 11, color: C.white, fontWeight: 700 }}>
+                      <span style={{ padding: "2px 8px", background: "var(--control)", borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, fontSize: 11, color: C.white, fontWeight: 700 }}>
                         {entry.qty}
                       </span>
                       <button
@@ -477,7 +477,7 @@ export function PrintView({
                         }}
                         style={{
                           padding: "3px 6px",
-                          background: "#282828",
+                          background: "var(--control2)",
                           border: `1px solid ${C.border}`,
                           color: C.white,
                           borderRadius: "0 4px 4px 0",
@@ -506,17 +506,17 @@ export function PrintView({
         </div>
 
         {/* Print Button Footer */}
-        <div style={{ padding: 14, borderTop: `1px solid ${C.border}`, background: "#111111" }}>
+        <div style={{ padding: 14, borderTop: `1px solid ${C.border}`, background: "var(--surface)" }}>
           <button
             onClick={handlePrint}
             disabled={stickerList.length === 0}
             style={{
               width: "100%",
               padding: "12px",
-              background: stickerList.length > 0 ? C.red : "#333333",
+              background: stickerList.length > 0 ? C.red : "var(--control2)",
               border: "none",
               borderRadius: 8,
-              color: C.white,
+              color: "#FFFFFF",
               fontSize: 14,
               fontWeight: 800,
               cursor: stickerList.length > 0 ? "pointer" : "not-allowed",
@@ -539,7 +539,7 @@ export function PrintView({
             flex: 1,
             display: "flex",
             flexDirection: "column",
-            background: "#080808",
+            background: "var(--canvas)",
             overflow: "hidden",
           }}
         >
@@ -548,7 +548,7 @@ export function PrintView({
             style={{
               padding: "10px 16px",
               borderBottom: `1px solid ${C.border}`,
-              background: "#121212",
+              background: "var(--surface)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
@@ -564,9 +564,9 @@ export function PrintView({
                   disabled={activePageIdx === 0}
                   style={{
                     padding: "4px 8px",
-                    background: "#222",
+                    background: "var(--control)",
                     border: `1px solid ${C.border}`,
-                    color: activePageIdx === 0 ? "#555" : C.white,
+                    color: activePageIdx === 0 ? "var(--disabled)" : C.white,
                     borderRadius: 4,
                     fontSize: 11,
                     cursor: activePageIdx === 0 ? "not-allowed" : "pointer",
@@ -582,9 +582,9 @@ export function PrintView({
                   disabled={activePageIdx >= totalPages - 1}
                   style={{
                     padding: "4px 8px",
-                    background: "#222",
+                    background: "var(--control)",
                     border: `1px solid ${C.border}`,
-                    color: activePageIdx >= totalPages - 1 ? "#555" : C.white,
+                    color: activePageIdx >= totalPages - 1 ? "var(--disabled)" : C.white,
                     borderRadius: 4,
                     fontSize: 11,
                     cursor: activePageIdx >= totalPages - 1 ? "not-allowed" : "pointer",
@@ -601,7 +601,7 @@ export function PrintView({
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <button
                 onClick={() => setPreviewZoom((z) => Math.max(0.6, z - 0.15))}
-                style={{ padding: "4px 8px", background: "#222", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
+                style={{ padding: "4px 8px", background: "var(--control)", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
                 title="Zoom out"
               >
                 <ZoomOut size={13} />
@@ -609,7 +609,7 @@ export function PrintView({
               <span style={{ fontSize: 11, color: C.muted }}>{Math.round(previewZoom * 100)}%</span>
               <button
                 onClick={() => setPreviewZoom((z) => Math.min(2.0, z + 0.15))}
-                style={{ padding: "4px 8px", background: "#222", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
+                style={{ padding: "4px 8px", background: "var(--control)", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
                 title="Zoom in"
               >
                 <ZoomIn size={13} />
@@ -624,21 +624,20 @@ export function PrintView({
               overflow: "auto",
               padding: 30,
               display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundImage: "radial-gradient(#1A1A1A 1px, transparent 1px)",
+              backgroundImage: "radial-gradient(var(--dot) 1px, transparent 1px)",
               backgroundSize: "20px 20px",
             }}
           >
             {stickerList.length === 0 ? (
-              <div style={{ color: C.muted, fontSize: 13 }}>No stickers to display</div>
+              <div style={{ color: C.muted, fontSize: 13, margin: "auto" }}>No stickers to display</div>
             ) : paperSize === "Roll" ? (
               // Continuous Roll Single Label Preview
               <div
                 style={{
                   transform: `scale(${previewZoom * 1.5})`,
                   transformOrigin: "center center",
-                  boxShadow: "0 15px 40px rgba(0,0,0,0.8)",
+                  margin: "auto",
+                  boxShadow: "0 15px 40px rgba(0,0,0,0.25)",
                   borderRadius: 6,
                 }}
               >
@@ -647,7 +646,7 @@ export function PrintView({
                     templateId={currentPage.items[0].entry.templateId}
                     item={currentPage.items[0].entry.item}
                     scale={3.78}
-                    theme={themeOverride !== "auto" ? themeOverride : currentPage.items[0].entry.options?.theme || "dark"}
+                    theme={themeOverride !== "auto" ? themeOverride : currentPage.items[0].entry.options?.theme || "light"}
                     codeType={codeOverride !== "auto" ? codeOverride : currentPage.items[0].entry.options?.codeType || "qr"}
                     logoPlacement={currentPage.items[0].entry.options?.logoPlacement || settings?.logoPlacement || "left"}
                     fontScale={currentPage.items[0].entry.options?.fontScale || settings?.fontScale || "standard"}
@@ -663,7 +662,9 @@ export function PrintView({
                   width: paperDims.w * 3.78 * previewZoom,
                   height: paperDims.h * 3.78 * previewZoom,
                   backgroundColor: "#FFFFFF",
-                  boxShadow: "0 20px 50px rgba(0,0,0,0.8)",
+                  margin: "auto",
+                  flexShrink: 0,
+                  boxShadow: "0 20px 50px rgba(0,0,0,0.25)",
                   position: "relative",
                   boxSizing: "border-box",
                   padding: sheetMargin * 3.78 * previewZoom,
@@ -673,7 +674,7 @@ export function PrintView({
                   const appliedTheme =
                     themeOverride !== "auto"
                       ? themeOverride
-                      : placed.entry.options?.theme || "dark";
+                      : placed.entry.options?.theme || "light";
                   const appliedCode =
                     codeOverride !== "auto"
                       ? codeOverride
@@ -731,7 +732,7 @@ export function PrintView({
                     templateId={item.entry.templateId}
                     item={item.entry.item}
                     scale={3.7795} // 96 DPI exact conversion
-                    theme={themeOverride !== "auto" ? themeOverride : item.entry.options?.theme || "dark"}
+                    theme={themeOverride !== "auto" ? themeOverride : item.entry.options?.theme || "light"}
                     codeType={codeOverride !== "auto" ? codeOverride : item.entry.options?.codeType || "qr"}
                     logoPlacement={item.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
                     fontScale={item.entry.options?.fontScale || settings?.fontScale || "standard"}
@@ -748,7 +749,7 @@ export function PrintView({
                   const appliedTheme =
                     themeOverride !== "auto"
                       ? themeOverride
-                      : placed.entry.options?.theme || "dark";
+                      : placed.entry.options?.theme || "light";
                   const appliedCode =
                     codeOverride !== "auto"
                       ? codeOverride

@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType } from "../../config/tokens.js";
+import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
 import { BarcodeSvg } from "./BarcodeSvg.jsx";
 
-const SANS = "Inter, Arial, sans-serif";
-const MONO = "'JetBrains Mono', 'Courier New', monospace";
 
 const THEMES = {
   light: { bg: "#FFFFFF", fg: "#000000", border: "#BBBBBB", logoFilter: "none" },
@@ -62,11 +61,11 @@ export function StickerRender({
     ...extra,
   });
 
-  // Largest SKU size that still shows every character (monospace is 0.6em wide).
+  // Largest SKU size that still shows every character (measured from the font).
   // A long SKU in a narrow space breaks at a hyphen instead of shrinking away.
   const skuLine = (widthMm, maxMm) => {
     let lines = [sku];
-    const fit = () => Math.min(maxMm * mult, (widthMm - 0.7) / (Math.max(...lines.map((l) => l.length)) * 0.61));
+    const fit = () => Math.min(maxMm * mult, (widthMm - 0.7) / Math.max(...lines.map(emWidth)));
     const parts = sku.split("-");
     if (fit() < 2.2 && parts.length > 1) {
       const splits = parts.slice(1).map((_, i) => [parts.slice(0, i + 1).join("-") + "-", parts.slice(i + 1).join("-")]);
@@ -74,7 +73,7 @@ export function StickerRender({
     }
     const size = lines.length > 1 ? Math.min(fit(), 2.4) : fit();
     return (
-      <div style={text(size, { fontFamily: MONO, fontWeight: 800, whiteSpace: "pre", lineHeight: 1.05, textOverflow: "clip" })}>
+      <div style={text(size, { fontFeatureSettings: SKU_FEATURES, fontWeight: 800, whiteSpace: "pre", lineHeight: 1.05, textOverflow: "clip" })}>
         {lines.join("\n")}
       </div>
     );
@@ -103,7 +102,7 @@ export function StickerRender({
   };
 
   const column = (children) => (
-    <div style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+    <div style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: px(t.h <= 15 ? 0.3 : Math.min(1.5, t.h * 0.028)) }}>
       {children}
     </div>
   );
@@ -125,7 +124,7 @@ export function StickerRender({
         color: colors.fg,
         border: `1px solid ${colors.border}`,
         borderRadius: id === "tc" ? 0 : px(Math.min(2, t.h * 0.12)),
-        fontFamily: SANS,
+        fontFamily: FONT_FAMILY,
         WebkitPrintColorAdjust: "exact",
         printColorAdjust: "exact",
       }}
@@ -153,7 +152,8 @@ export function StickerRender({
         {column(
           <>
             {skuLine(width, 3.6)}
-            <div style={text(1.7, { fontWeight: 700 })}>{name}</div>
+            {/* a SKU long enough to wrap takes the name's line */}
+            {!((width - 0.7) / emWidth(sku) < 2.2 && sku.includes("-")) && <div style={text(1.7, { fontWeight: 700 })}>{name}</div>}
             <div style={text(1.6, { fontWeight: 800 })}>{codeMm ? phone : [brand.toUpperCase(), phone].filter(Boolean).join(" ")}</div>
           </>
         )}
@@ -226,7 +226,7 @@ export function StickerRender({
       {skuLine(textW, Math.max(3.4, t.h * 0.17))}
       {code === "barcode" && (
         <div style={{ alignSelf: "flex-start", maxWidth: "100%" }}>
-          <BarcodeSvg value={sku} height={px(t.h * 0.16)} width={1.2} boxBg="#FFFFFF" boxPadding={1} />
+          <BarcodeSvg value={sku} height={px(t.h * (t.h >= 45 ? 0.11 : 0.16))} width={1.2} boxBg="#FFFFFF" boxPadding={1} />
         </div>
       )}
       <div>
@@ -264,7 +264,7 @@ export function StickerRender({
       {column(
         <>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: px(1) }}>
-            {logo(t.h * (code === "barcode" || t.h >= 45 ? 0.24 : 0.28), textW)}
+            {logo(t.h * (code === "barcode" ? 0.21 : t.h >= 45 ? 0.23 : 0.25), textW)}
             {category && t.h >= 29 && <div style={text(footMm, { fontWeight: 800 })}>{category}</div>}
           </div>
           {details}

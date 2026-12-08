@@ -213,7 +213,7 @@ export function ImportView({
               <button
                 onClick={onDone}
                 style={{
-                  background: "#262626",
+                  background: "var(--control2)",
                   color: C.white,
                   border: "none",
                   borderRadius: 6,
@@ -274,7 +274,7 @@ export function ImportView({
                         value={mapping[f.key] || ""}
                         onChange={(e) => setMapping({ ...mapping, [f.key]: e.target.value })}
                         style={{
-                          background: "#181818",
+                          background: "var(--surface2)",
                           border: `1px solid ${C.border}`,
                           color: mapping[f.key] ? C.white : C.muted,
                           borderRadius: 6,
@@ -335,8 +335,8 @@ export function ImportView({
               onClick={buildPreview}
               disabled={!mapping.name || !mapping.sku}
               style={{
-                background: mapping.name && mapping.sku ? C.red : "#333",
-                color: C.white,
+                background: mapping.name && mapping.sku ? C.red : "var(--control2)",
+                color: "#FFFFFF",
                 border: "none",
                 padding: "8px 24px",
                 borderRadius: 6,
@@ -369,27 +369,27 @@ export function ImportView({
                 marginBottom: 18,
               }}
             >
-              <div style={{ background: "#161616", border: `1px solid ${C.border}`, padding: 12, borderRadius: 8 }}>
+              <div style={{ background: "var(--surface)", border: `1px solid ${C.border}`, padding: 12, borderRadius: 8 }}>
                 <div style={{ fontSize: 11, color: C.muted, fontWeight: 700, textTransform: "uppercase" }}>Total Rows</div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: C.white, marginTop: 4 }}>{analysis.summary.totalRows}</div>
               </div>
 
-              <div style={{ background: "#132316", border: `1px solid ${C.green}44`, padding: 12, borderRadius: 8 }}>
+              <div style={{ background: "var(--tint-green)", border: `1px solid color-mix(in srgb, ${C.green} 27%, transparent)`, padding: 12, borderRadius: 8 }}>
                 <div style={{ fontSize: 11, color: C.green, fontWeight: 700, textTransform: "uppercase" }}>New Items</div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: C.green, marginTop: 4 }}>+{analysis.summary.newCount}</div>
               </div>
 
-              <div style={{ background: "#14202C", border: `1px solid ${C.blue}44`, padding: 12, borderRadius: 8 }}>
+              <div style={{ background: "var(--tint-blue)", border: `1px solid color-mix(in srgb, ${C.blue} 27%, transparent)`, padding: 12, borderRadius: 8 }}>
                 <div style={{ fontSize: 11, color: C.blue, fontWeight: 700, textTransform: "uppercase" }}>Updates</div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: C.blue, marginTop: 4 }}>{analysis.summary.updateCount}</div>
               </div>
 
-              <div style={{ background: "#181818", border: `1px solid ${C.border}`, padding: 12, borderRadius: 8 }}>
+              <div style={{ background: "var(--surface2)", border: `1px solid ${C.border}`, padding: 12, borderRadius: 8 }}>
                 <div style={{ fontSize: 11, color: C.muted, fontWeight: 700, textTransform: "uppercase" }}>Unchanged</div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: C.muted, marginTop: 4 }}>{analysis.summary.unchangedCount}</div>
               </div>
 
-              <div style={{ background: analysis.summary.invalidCount > 0 ? "#2B1416" : "#161616", border: `1px solid ${analysis.summary.invalidCount > 0 ? C.red : C.border}`, padding: 12, borderRadius: 8 }}>
+              <div style={{ background: analysis.summary.invalidCount > 0 ? "var(--tint-red)" : "var(--surface)", border: `1px solid ${analysis.summary.invalidCount > 0 ? C.red : C.border}`, padding: 12, borderRadius: 8 }}>
                 <div style={{ fontSize: 11, color: analysis.summary.invalidCount > 0 ? C.red : C.muted, fontWeight: 700, textTransform: "uppercase" }}>Invalid / Skipped</div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: analysis.summary.invalidCount > 0 ? C.red : C.muted, marginTop: 4 }}>{analysis.summary.invalidCount}</div>
               </div>
@@ -402,11 +402,11 @@ export function ImportView({
               style={{
                 marginBottom: 16,
                 padding: "12px 16px",
-                background: "#2A1D0B",
-                border: "1px solid #D4A338",
+                background: "var(--tint-amber)",
+                border: "1px solid var(--orange)",
                 borderRadius: 8,
                 fontSize: 12,
-                color: "#F5C542",
+                color: "var(--yellow)",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700 }}>
@@ -423,7 +423,7 @@ export function ImportView({
                   gap: 8,
                   marginTop: 10,
                   cursor: "pointer",
-                  color: "#F5C542",
+                  color: "var(--yellow)",
                   fontWeight: 600,
                   fontSize: 12,
                 }}
@@ -507,32 +507,32 @@ export function ImportView({
                       {/* Action Badge */}
                       <td style={{ padding: "8px 14px" }}>
                         {isNew && (
-                          <span style={{ padding: "2px 6px", borderRadius: 4, background: "#1C3524", color: C.green, fontSize: 10, fontWeight: 700 }}>
+                          <span style={{ padding: "2px 6px", borderRadius: 4, background: "var(--tint-green)", color: C.green, fontSize: 10, fontWeight: 700 }}>
                             NEW
                           </span>
                         )}
                         {isUpdate && (
-                          <span style={{ padding: "2px 6px", borderRadius: 4, background: "#14253B", color: C.blue, fontSize: 10, fontWeight: 700 }}>
+                          <span style={{ padding: "2px 6px", borderRadius: 4, background: "var(--tint-blue)", color: C.blue, fontSize: 10, fontWeight: 700 }}>
                             UPDATE
                           </span>
                         )}
                         {isUnchanged && (
-                          <span style={{ padding: "2px 6px", borderRadius: 4, background: "#222222", color: C.muted, fontSize: 10 }}>
+                          <span style={{ padding: "2px 6px", borderRadius: 4, background: "var(--control)", color: C.muted, fontSize: 10 }}>
                             UNCHANGED
                           </span>
                         )}
                         {isInvalid && (
-                          <span style={{ padding: "2px 6px", borderRadius: 4, background: "#3A1719", color: C.red, fontSize: 10, fontWeight: 700 }}>
+                          <span style={{ padding: "2px 6px", borderRadius: 4, background: "var(--tint-red)", color: C.red, fontSize: 10, fontWeight: 700 }}>
                             INVALID
                           </span>
                         )}
                       </td>
 
                       {/* SKU */}
-                      <td style={{ padding: "8px 14px", fontSize: 12, fontFamily: "'JetBrains Mono', monospace", color: C.yellow }}>
+                      <td style={{ padding: "8px 14px", fontSize: 12, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}>
                         {r.sku}
                         {r._isDuplicateInFile && (
-                          <span title="Duplicate SKU in file" style={{ color: "#E8A13A", marginLeft: 4 }}>⚠️</span>
+                          <span title="Duplicate SKU in file" style={{ color: "var(--orange)", marginLeft: 4 }}>⚠️</span>
                         )}
                       </td>
 
@@ -562,7 +562,7 @@ export function ImportView({
                         {isInvalid ? (
                           <span style={{ color: C.red }}>{r._error}</span>
                         ) : r._isSubsequentDuplicate ? (
-                          <span style={{ color: "#E8A13A" }}>Duplicate in file (unselected)</span>
+                          <span style={{ color: "var(--orange)" }}>Duplicate in file (unselected)</span>
                         ) : isUpdate && r._fieldChanges ? (
                           <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
                             {Object.entries(r._fieldChanges).map(([k, v]) => (
@@ -613,7 +613,7 @@ export function ImportView({
                 background:
                   preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
                   (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
-                    ? "#333"
+                    ? "var(--control2)"
                     : C.red,
                 color: C.white,
                 border: "none",

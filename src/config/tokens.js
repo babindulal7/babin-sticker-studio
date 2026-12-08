@@ -1,23 +1,24 @@
 // Pure JavaScript tokens, constants, and geometry helpers
 
+// Values are CSS variables so the app can switch light/dark (see theme.js).
 export const C = {
-  bg: "#0F0F0F",
-  bgSubtle: "#141414",
-  card: "#111111",
-  border: "#262626",
-  borderHover: "#383838",
-  white: "#F4F4F2",
-  muted: "#808086",
-  red: "#D71920",
-  redDim: "#8B0F13",
-  accent: "#E23142",
-  orange: "#F28C28",
-  yellow: "#F5C542",
-  gray: "#8A8F98",
-  green: "#32D074",
-  cyan: "#24C7DB",
-  blue: "#2F80ED",
-  purple: "#8B5CF6",
+  bg: "var(--bg)",
+  bgSubtle: "var(--bg-subtle)",
+  card: "var(--card)",
+  border: "var(--border)",
+  borderHover: "var(--border-hover)",
+  white: "var(--text)",
+  muted: "var(--muted)",
+  red: "var(--red)",
+  redDim: "var(--red-dim)",
+  accent: "var(--accent)",
+  orange: "var(--orange)",
+  yellow: "var(--yellow)",
+  gray: "var(--gray)",
+  green: "var(--green)",
+  cyan: "var(--cyan)",
+  blue: "var(--blue)",
+  purple: "var(--purple)",
 };
 
 export const CAT_TEMPLATE = {

@@ -41,7 +41,7 @@ export function DesignerView({
     qr_url: "https://babinrentals.com/items/CAM-FX3-01",
   };
 
-  const [theme, setTheme] = useState(() => settings?.defaultTheme || "dark");
+  const [theme, setTheme] = useState(() => settings?.defaultTheme || "light");
   const [codeType, setCodeType] = useState(() => settings?.defaultCodeType || "qr");
   const [logoPlacement, setLogoPlacement] = useState(() => settings?.logoPlacement || "left");
   const [fontScale, setFontScale] = useState(() => settings?.fontScale || "standard");
@@ -54,7 +54,7 @@ export function DesignerView({
   // Sequencing state
   const seed = parseSkuSeed(currentItem.sku);
   const [sequenceConfig, setSequenceConfig] = useState({
-    enabled: true,
+    enabled: false,
     prefix: seed?.prefix ?? (currentItem.sku ? `${currentItem.sku}-` : "SKU-"),
     start: seed?.start ?? 1,
     pad: seed?.pad ?? 2,
@@ -67,7 +67,7 @@ export function DesignerView({
       prevSkuRef.current = currentItem.sku;
       const newSeed = parseSkuSeed(currentItem.sku);
       setSequenceConfig({
-        enabled: true,
+        enabled: false,
         prefix: newSeed?.prefix ?? (currentItem.sku ? `${currentItem.sku}-` : "SKU-"),
         start: newSeed?.start ?? 1,
         pad: newSeed?.pad ?? 2,
@@ -112,7 +112,7 @@ export function DesignerView({
           style={{
             width: 280,
             borderRight: `1px solid ${C.border}`,
-            background: "#141414",
+            background: "var(--surface)",
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",
@@ -132,7 +132,7 @@ export function DesignerView({
               style={{
                 width: "100%",
                 padding: "8px 10px 8px 30px",
-                background: "#1C1C1C",
+                background: "var(--control)",
                 border: `1px solid ${C.border}`,
                 borderRadius: 6,
                 color: C.white,
@@ -176,7 +176,7 @@ export function DesignerView({
                     {item.name}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <span style={{ fontSize: 11, fontFamily: "'JetBrains Mono', monospace", color: C.yellow }}>
+                    <span style={{ fontSize: 11, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}>
                       {item.sku}
                     </span>
                     <CategoryTypeBadge category={item.category} name={item.name} compact />
@@ -195,7 +195,7 @@ export function DesignerView({
           style={{
             padding: "10px 16px",
             borderBottom: `1px solid ${C.border}`,
-            background: "#121212",
+            background: "var(--surface)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -204,7 +204,7 @@ export function DesignerView({
           }}
         >
           {/* Size Selectors */}
-          <div style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             {TEMPLATE_IDS.map((id) => {
               const t = TEMPLATES[id];
               const active = templateId === id;
@@ -214,10 +214,10 @@ export function DesignerView({
                   onClick={() => setTemplateId(id)}
                   style={{
                     padding: "5px 10px",
-                    background: active ? C.red : "#1F1F1F",
+                    background: active ? C.red : "var(--control)",
                     border: `1px solid ${active ? C.red : C.border}`,
                     borderRadius: 6,
-                    color: active ? C.white : C.muted,
+                    color: active ? "#FFFFFF" : C.muted,
                     fontSize: 11,
                     fontWeight: active ? 700 : 500,
                     cursor: "pointer",
@@ -238,7 +238,7 @@ export function DesignerView({
               onChange={(e) => setTheme(e.target.value)}
               style={{
                 padding: "5px 10px",
-                background: "#1E1E1E",
+                background: "var(--control)",
                 border: `1px solid ${C.border}`,
                 borderRadius: 6,
                 color: C.white,
@@ -257,7 +257,7 @@ export function DesignerView({
               onChange={(e) => setCodeType(e.target.value)}
               style={{
                 padding: "5px 10px",
-                background: "#1E1E1E",
+                background: "var(--control)",
                 border: `1px solid ${C.border}`,
                 borderRadius: 6,
                 color: C.white,
@@ -276,7 +276,7 @@ export function DesignerView({
               onChange={(e) => setLogoPlacement(e.target.value)}
               style={{
                 padding: "5px 10px",
-                background: "#1E1E1E",
+                background: "var(--control)",
                 border: `1px solid ${C.border}`,
                 borderRadius: 6,
                 color: C.white,
@@ -296,7 +296,7 @@ export function DesignerView({
               onChange={(e) => setFontScale(e.target.value)}
               style={{
                 padding: "5px 10px",
-                background: "#1E1E1E",
+                background: "var(--control)",
                 border: `1px solid ${C.border}`,
                 borderRadius: 6,
                 color: C.white,
@@ -315,7 +315,7 @@ export function DesignerView({
               onClick={() => setShowDielines(!showDielines)}
               style={{
                 padding: "5px 10px",
-                background: showDielines ? "#293B4D" : "#1E1E1E",
+                background: showDielines ? "var(--tint-blue)" : "var(--control)",
                 border: `1px solid ${showDielines ? C.cyan : C.border}`,
                 borderRadius: 6,
                 color: showDielines ? C.cyan : C.muted,
@@ -337,8 +337,8 @@ export function DesignerView({
         <div
           style={{
             flex: 1,
-            background: "#080808",
-            backgroundImage: "radial-gradient(#1A1A1A 1px, transparent 1px)",
+            background: "var(--canvas)",
+            backgroundImage: "radial-gradient(var(--dot) 1px, transparent 1px)",
             backgroundSize: "20px 20px",
             display: "flex",
             flexDirection: "column",
@@ -355,7 +355,7 @@ export function DesignerView({
               transform: `scale(${zoom})`,
               transformOrigin: "center center",
               transition: "transform 0.15s ease-out",
-              boxShadow: "0 25px 60px rgba(0,0,0,0.8)",
+              boxShadow: "0 25px 60px rgba(0,0,0,0.25)",
             }}
           >
             <StickerRender
@@ -380,7 +380,7 @@ export function DesignerView({
               display: "flex",
               alignItems: "center",
               gap: 8,
-              background: "rgba(20,20,20,0.85)",
+              background: "var(--surface)",
               backdropFilter: "blur(4px)",
               border: `1px solid ${C.border}`,
               padding: "4px 12px",
@@ -415,7 +415,7 @@ export function DesignerView({
         <div
           style={{
             padding: "14px 20px",
-            background: "#141414",
+            background: "var(--surface)",
             borderTop: `1px solid ${C.border}`,
             display: "flex",
             alignItems: "center",
@@ -433,7 +433,7 @@ export function DesignerView({
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
                   style={{
                     padding: "6px 8px",
-                    background: "#222",
+                    background: "var(--control)",
                     border: `1px solid ${C.border}`,
                     borderRight: "none",
                     borderRadius: "6px 0 0 6px",
@@ -455,7 +455,7 @@ export function DesignerView({
                     width: 50,
                     textAlign: "center",
                     padding: "6px 0",
-                    background: "#181818",
+                    background: "var(--surface2)",
                     border: `1px solid ${C.border}`,
                     color: C.white,
                     fontWeight: 700,
@@ -467,7 +467,7 @@ export function DesignerView({
                   onClick={() => setQty((q) => q + 1)}
                   style={{
                     padding: "6px 8px",
-                    background: "#222",
+                    background: "var(--control)",
                     border: `1px solid ${C.border}`,
                     borderLeft: "none",
                     borderRadius: "0 6px 6px 0",
@@ -483,14 +483,21 @@ export function DesignerView({
               </div>
             </div>
 
-            {/* Sequence preview if qty > 1 */}
+            {/* Optional numbering for several copies */}
             {qty > 1 && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}>
-                <span style={{ color: C.muted }}>Sequence:</span>
-                <span style={{ fontFamily: "'JetBrains Mono', monospace", color: C.yellow, fontWeight: 600 }}>
-                  {makeSequencedSku(currentItem.sku, sequenceConfig, 0)} → {makeSequencedSku(currentItem.sku, sequenceConfig, qty - 1)}
-                </span>
-              </div>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: C.muted, cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(sequenceConfig.enabled)}
+                  onChange={(e) => setSequenceConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
+                />
+                <span>Number each copy</span>
+                {sequenceConfig.enabled && (
+                  <span style={{ color: C.yellow, fontWeight: 700 }}>
+                    {makeSequencedSku(currentItem.sku, sequenceConfig, 0)} → {makeSequencedSku(currentItem.sku, sequenceConfig, qty - 1)}
+                  </span>
+                )}
+              </label>
             )}
           </div>
 
@@ -500,8 +507,8 @@ export function DesignerView({
               onClick={handleInstantPrint}
               style={{
                 padding: "10px 16px",
-                background: "#1E2A38",
-                border: `1px solid ${C.blue}55`,
+                background: "var(--tint-blue)",
+                border: `1px solid color-mix(in srgb, ${C.blue} 33%, transparent)`,
                 borderRadius: 8,
                 color: C.blue,
                 fontSize: 13,
@@ -513,7 +520,7 @@ export function DesignerView({
               }}
               title="Print directly to roll label printer or single sheet without going to queue"
             >
-              <Printer size={15} /> Instant Print ({qty})
+              <Printer size={15} /> Print Now ({qty})
             </button>
 
             <button
@@ -523,7 +530,7 @@ export function DesignerView({
                 background: C.red,
                 border: "none",
                 borderRadius: 8,
-                color: C.white,
+                color: "#FFFFFF",
                 fontSize: 13,
                 fontWeight: 800,
                 cursor: "pointer",
