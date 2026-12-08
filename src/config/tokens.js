@@ -121,10 +121,15 @@ export const DEFAULT_SETTINGS = {
   fontScale: "standard", // "compact" | "standard" | "large"
   showPhone: true,
   showCategoryBadge: true,
-  qrUrlPattern: "https://babinrentals.com/items/{sku}",
   showCutMarks: false,
   paperSize: "A4",
 };
+
+// RULING 2026-12-08 (O-31, Babin): every label QR holds the bare SKU, the same value as its barcode.
+// Stored item URLs are never printed: the in-app scanner looks codes up and does not follow links.
+export function labelQrValue(sku) {
+  return String(sku ?? "").trim();
+}
 
 // Settings win over per-item choices: "none" turns codes off everywhere,
 // and small labels stay text-only unless explicitly enabled.

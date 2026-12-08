@@ -513,16 +513,6 @@ export function SettingsModal({
                 </select>
               </div>
 
-              <div>
-                <label style={labelStyle}>QR Code Target URL Template</label>
-                <input
-                  style={inputStyle}
-                  value={currentSettings.qrUrlPattern}
-                  onChange={(e) => handleChange("qrUrlPattern", e.target.value)}
-                  placeholder="https://babinrentals.com/items/{sku}"
-                />
-              </div>
-
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
                 <input
                   type="checkbox"

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents } from "../../config/tokens.js";
+import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents, labelQrValue } from "../../config/tokens.js";
 import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
@@ -39,7 +39,7 @@ export function StickerRender({
   const sku = item?.sku || "SKU-XXXX";
   const name = item?.name || "Equipment Item";
   const website = (settings?.website || "babinrentals.com").replace(/^https?:\/\//, "");
-  const qrUrl = item?.qr_url || `https://${website}/items/${sku}`;
+  const qrValue = labelQrValue(sku);
   const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9860476255" : "";
   const brand = settings?.brand || "Babin Rentals";
   const property = settings?.propertyText || `PROPERTY OF ${brand.toUpperCase()}`;
@@ -157,7 +157,7 @@ export function StickerRender({
             <div style={text(1.6, { fontWeight: 800 })}>{codeMm ? phone : [brand.toUpperCase(), phone].filter(Boolean).join(" ")}</div>
           </>
         )}
-        {codeMm > 0 && <QrCodeSvg value={qrUrl} size={px(codeMm)} boxBg="#FFFFFF" boxPadding={0} borderRadius={0} />}
+        {codeMm > 0 && <QrCodeSvg value={qrValue} size={px(codeMm)} boxBg="#FFFFFF" boxPadding={0} borderRadius={0} />}
       </>,
       pad
     );
@@ -191,7 +191,7 @@ export function StickerRender({
         {half(
           code === "qr" ? (
             <>
-              <QrCodeSvg value={qrUrl} size={px(t.h - 3)} boxBg="#FFFFFF" boxPadding={0} borderRadius={0} />
+              <QrCodeSvg value={qrValue} size={px(t.h - 3)} boxBg="#FFFFFF" boxPadding={0} borderRadius={0} />
               {column(<>{skuLine(panel - t.h + 1.8, 3.4)}<div style={text(1.9, { fontWeight: 800 })}>{phone}</div></>)}
             </>
           ) : (
@@ -263,7 +263,7 @@ export function StickerRender({
             <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
           </>
         )}
-        {qrMm > 0 && <QrCodeSvg value={qrUrl} size={px(qrMm)} boxBg="#FFFFFF" boxPadding={0} borderRadius={0} />}
+        {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} boxBg="#FFFFFF" boxPadding={0} borderRadius={0} />}
       </>,
       pad
     );
@@ -286,7 +286,7 @@ export function StickerRender({
           {details}
         </>
       )}
-      {qrMm > 0 && <QrCodeSvg value={qrUrl} size={px(qrMm)} boxBg="#FFFFFF" boxPadding={theme === "light" ? 0 : px(0.8)} borderRadius={0} />}
+      {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} boxBg="#FFFFFF" boxPadding={theme === "light" ? 0 : px(0.8)} borderRadius={0} />}
     </>,
     pad
   );

@@ -62,7 +62,6 @@ export function DesignerView({
     name: "Sony FX3 Cinema Line Camera Kit",
     sku: "CAM-FX3-01",
     category: "Camera",
-    qr_url: "https://babinrentals.com/items/CAM-FX3-01",
   };
 
   const [theme, setTheme] = useState(() => settings?.defaultTheme || "light");

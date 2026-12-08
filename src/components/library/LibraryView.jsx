@@ -634,7 +634,6 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
       sku: "ITEM-" + Math.floor(100 + Math.random() * 900),
       category: "Camera",
       quantity: 1,
-      qr_url: "",
       notes: "",
       contents: "",
       needsReprint: false,
@@ -644,8 +643,6 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
 
   if (!isOpen) return null;
 
-  const website = settings?.website || "babinrentals.com";
-  const defaultQrUrl = `https://${website}/items/${formData.sku}`;
   const suggestedSize = suggestTemplate(formData.category, formData.name);
 
   const inputStyle = {
@@ -797,16 +794,6 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
           Label is worn or damaged, needs reprint
         </label>
 
-        <div>
-          <label style={labelStyle}>QR Code Target URL (Optional)</label>
-          <input
-            style={inputStyle}
-            value={formData.qr_url}
-            onChange={(e) => setFormData({ ...formData, qr_url: e.target.value })}
-            placeholder={defaultQrUrl}
-          />
-        </div>
-
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
           <button
             onClick={onClose}
@@ -820,10 +807,7 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
                 alert("Please provide both name and SKU.");
                 return;
               }
-              onSave({
-                ...formData,
-                qr_url: formData.qr_url || defaultQrUrl,
-              });
+              onSave({ ...formData });
             }}
             style={{ padding: "8px 20px", background: C.red, border: "none", borderRadius: 6, color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}
           >
