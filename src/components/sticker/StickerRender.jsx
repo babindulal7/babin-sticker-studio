@@ -4,6 +4,7 @@ import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
 import { BarcodeSvg } from "./BarcodeSvg.jsx";
+import { TypeBadge } from "./TypeBadge.jsx";
 
 
 const THEMES = {
@@ -43,8 +44,9 @@ export function StickerRender({
   const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9860476255" : "";
   const brand = settings?.brand || "Babin Rentals";
   const property = settings?.propertyText || `PROPERTY OF ${brand.toUpperCase()}`;
+  const typeKey = getEquipmentType(item?.category, item?.name);
   const category = (showCategoryBadge ?? settings?.showCategoryBadge ?? true)
-    ? getEquipmentType(item?.category, item?.name).toUpperCase()
+    ? typeKey.toUpperCase()
     : "";
   const placement = logoPlacement !== "auto" ? logoPlacement : settings?.logoPlacement || "left";
   const sizeSetting = fontScale !== "auto" ? fontScale : settings?.fontScale || "standard";
@@ -228,6 +230,7 @@ export function StickerRender({
   const qrMm = code === "qr" ? Math.min(inner, t.w * (t.h <= 25 && t.w <= 45 ? 0.38 : 0.44)) : 0;
   const textW = t.w - pad * 2 - (qrMm ? qrMm + 1.2 : 0);
   const footMm = Math.max(1.8, t.h * 0.065);
+  const badgeMm = t.h >= 45 ? 5 : Math.min(t.h * 0.22, 4.4);
   const nameMm = Math.max(1.9, t.h * 0.09) * mult;
   const nameLines = t.h >= 25 && code !== "barcode" ? 2 : 1;
   // flexShrink 0 keeps a two-line name from being squashed by the SKU
@@ -289,7 +292,12 @@ export function StickerRender({
                 <BarcodeSvg value={sku} height={px(t.h * 0.12)} width={1} {...barBox} />
               </div>
             ) : (
-              category && t.h >= 29 && <div style={text(footMm, { fontWeight: 800 })}>{category}</div>
+              category && (
+                <div style={{ display: "flex", alignItems: "center", gap: px(0.9), flexShrink: 0 }}>
+                  <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />
+                  {t.h >= 29 && <div style={text(footMm, { fontWeight: 800 })}>{category}</div>}
+                </div>
+              )
             )}
           </div>
           {details}
