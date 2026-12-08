@@ -251,11 +251,11 @@ export function StickerRender({
   const badgeMm = t.h >= 45 ? 5 : Math.min(t.h * 0.22, 4.4);
   const nameMm = Math.max(1.9, t.h * 0.09) * mult;
   const nameLines = t.h >= 25 && code !== "barcode" ? 2 : 1;
-  // Phone and website share the footer line only when both fit at close to full size.
-  // Otherwise the footer keeps the phone alone, so the website is never cut off.
+  // Phone and website share the footer line, shrinking to fit the text column. Below 1.1 mm the
+  // website would be too small to read, so the footer keeps the phone alone.
   const footerFull = [phone, website].filter(Boolean).join(" · ");
   const footerFitMm = (textW - 0.6) / Math.max(emWidth(footerFull), 1);
-  const websiteInFooter = footerFitMm >= footMm * 0.9;
+  const websiteInFooter = footerFitMm >= 1.1;
   const footerText = websiteInFooter ? footerFull : phone;
   const footerMm = websiteInFooter ? Math.min(footMm, footerFitMm) : footMm;
   // flexShrink 0 keeps a two-line name from being squashed by the SKU
