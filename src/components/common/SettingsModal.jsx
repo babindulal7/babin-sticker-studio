@@ -301,7 +301,7 @@ export function SettingsModal({
                   style={inputStyle}
                   value={currentSettings.phone}
                   onChange={(e) => handleChange("phone", e.target.value)}
-                  placeholder="e.g. 9860476255"
+                  placeholder="e.g. 9712052571"
                 />
               </div>
               <div>

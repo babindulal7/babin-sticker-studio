@@ -110,7 +110,7 @@ export const STORE_KEYS = {
 
 export const DEFAULT_SETTINGS = {
   brand: "Babin Rentals",
-  phone: "9860476255",
+  phone: "9712052571",
   website: "babinrentals.com",
   propertyText: "PROPERTY OF BABIN RENTALS",
   customLogo: null,

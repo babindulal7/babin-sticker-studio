@@ -41,7 +41,7 @@ export function StickerRender({
   const name = item?.name || "Equipment Item";
   const website = (settings?.website || "babinrentals.com").replace(/^https?:\/\//, "");
   const qrValue = labelQrValue(sku);
-  const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9860476255" : "";
+  const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9712052571" : "";
   const brand = settings?.brand || "Babin Rentals";
   const property = settings?.propertyText || `PROPERTY OF ${brand.toUpperCase()}`;
   const typeKey = getEquipmentType(item?.category, item?.name);
