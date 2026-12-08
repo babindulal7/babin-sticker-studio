@@ -260,12 +260,12 @@ export function StickerRender({
   const inner = t.h - pad * 2;
   const qrMm = code === "qr" ? Math.min(inner, t.w * (t.h <= 25 && t.w <= 45 ? 0.38 : 0.44)) : 0;
   // With no code the right side is free, so on labels 25 mm and taller the logo becomes a tall block
-  // on the left and the text sits beside it. It takes at most about a third of the width so the SKU
+  // on the left and the text sits beside it. It takes at most 40% of the width so the SKU
   // stays large. Smaller labels keep the logo on top, so the SKU stays on one line.
   const LOGO_ASPECT = 600 / 393;
   const sideLogo = code === "none" && placement !== "hidden" && t.h >= 25;
   const logoInset = (LOGO_FRAME_MM + logoRoomMm) * 2;
-  const sideLogoMaxW = (t.w - pad * 2) * 0.32;
+  const sideLogoMaxW = (t.w - pad * 2) * 0.4;
   const sideLogoH = sideLogo ? Math.min(inner, (sideLogoMaxW - logoInset) / LOGO_ASPECT + logoInset) : 0;
   const sideLogoW = sideLogo ? (sideLogoH - logoInset) * LOGO_ASPECT + logoInset : 0;
   const textW = t.w - pad * 2 - (qrMm ? qrMm + 1.2 : 0) - (sideLogo ? sideLogoW + 1.2 : 0);
