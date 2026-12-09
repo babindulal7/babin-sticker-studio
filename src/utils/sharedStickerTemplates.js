@@ -1,4 +1,4 @@
-import catalog from "../config/sharedStickerTemplates.v1.json";
+import catalog from "../config/sharedStickerTemplates.v1.json" with { type: "json" };
 import { TEMPLATES } from "../config/tokens.js";
 
 export const STICKER_TEMPLATE_CATALOG = catalog.schema;
