@@ -212,3 +212,13 @@ test("reusable layout drafts persist and can be cloned without entering print qu
  await page.getByLabel("Saved design",{exact:true}).selectOption({label:"E2E camera draft"});
  await expect(page.getByLabel("Saved version",{exact:true})).toHaveValue("2");
 });
+
+test("choose several sizes of the same asset and queue distinct physical stickers",async({page})=>{
+ await openApp(page);await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();
+ await page.getByLabel("Select multiple sticker sizes",{exact:true}).check();
+ await page.getByRole("button",{name:/Lens \/ monitor/}).click();
+ await expect(page.getByText(/2 sizes selected · 2 stickers/)).toBeVisible();
+ await page.getByRole("button",{name:"Add 2 to Print Queue",exact:true}).click();
+ await nav(page,/Print Queue/).click();
+ await expect(page.getByRole("button",{name:/Print 2 Stickers/})).toBeVisible();
+});

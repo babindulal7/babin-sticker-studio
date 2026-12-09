@@ -52,6 +52,7 @@ export function DesignerView({
   templateId,
   setTemplateId,
   onAddToQueue,
+  onAddSizesToQueue,
   onDirectPrintItem,
   showToast,
   isMobile,
@@ -74,6 +75,11 @@ export function DesignerView({
   const [showCutMarks, setShowCutMarks] = useState(false);
   const [zoom, setZoom] = useState(1.3);
   const [qty, setQty] = useState(1);
+  const [multiSize,setMultiSize]=useState(false);
+  const [pickedSizes,setPickedSizes]=useState([]);
+  const selectedSizes=multiSize&&pickedSizes.length?pickedSizes:[templateId];
+  const mixed=selectedSizes.length>1;
+
   const [search, setSearch] = useState("");
 
   // Sequencing state
@@ -108,12 +114,22 @@ export function DesignerView({
   const tpl = TEMPLATES[templateId] || TEMPLATES.t3;
   const suggestedId = suggestTemplate(currentItem.category, currentItem.name);
 
+  const chooseSize=id=>{
+    if(!multiSize){setTemplateId(id);return;}
+    const next=selectedSizes.includes(id)?selectedSizes.filter(t=>t!==id):[...selectedSizes,id];
+    if(!next.length)return;
+    setPickedSizes(next);setTemplateId(next.includes(id)?id:next[next.length-1]);
+  };
+  const totalQty=qty*selectedSizes.length;
+  const blocked=mixed&&(Boolean(sequenceConfig.enabled)||qty>500);
   const handleQueueStickers = () => {
+    if(mixed){if(!blocked)onAddSizesToQueue?.(currentItem,selectedSizes,qty,{theme,codeType,logoPlacement,fontScale});return;}
     onAddToQueue(currentItem, templateId, qty, sequenceConfig, { theme, codeType, logoPlacement, fontScale });
     showToast(`Added ${qty} sticker(s) of "${currentItem.name}" to print queue`);
   };
 
   const handleInstantPrint = () => {
+    if(mixed){handleQueueStickers();return;}
     if (onDirectPrintItem) {
       // Synchronously reserve print window inside click gesture to prevent browser popup blocking
       const reservedWindow = reservePrintWindow();
@@ -231,6 +247,7 @@ export function DesignerView({
         >
           {/* Size groups: the five common sizes, the rest under "More sizes" */}
           <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1, minWidth: 0 }}>
+            <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12}}><input type="checkbox" checked={multiSize} onChange={e=>{setMultiSize(e.target.checked);setPickedSizes([templateId]);}}/> Select multiple sticker sizes</label>
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
               {SIZE_GROUPS.map((g) => {
                 const t = TEMPLATES[g.templateId];
@@ -239,15 +256,16 @@ export function DesignerView({
                   <button
                     key={g.id}
                     type="button"
-                    onClick={() => setTemplateId(g.templateId)}
+                    onClick={() => chooseSize(g.templateId)}
+                    aria-pressed={selectedSizes.includes(g.templateId)}
                     title={`${t.name}: ${t.desc}`}
-                    style={chip(templateId === g.templateId)}
+                    style={chip(selectedSizes.includes(g.templateId))}
                   >
                     {g.label} · {t.w}×{t.h} mm{isSuggested ? " ★" : ""}
                   </button>
                 );
               })}
-              <select
+              {!multiSize&&<select
                 value={MORE_TEMPLATE_IDS.includes(templateId) ? templateId : ""}
                 onChange={(e) => {
                   if (e.target.value) setTemplateId(e.target.value);
@@ -261,8 +279,10 @@ export function DesignerView({
                     {TEMPLATES[id].name} ({TEMPLATES[id].size})
                   </option>
                 ))}
-              </select>
+              </select>}
+              {multiSize&&MORE_TEMPLATE_IDS.map(id=><button key={id} type="button" aria-pressed={selectedSizes.includes(id)} style={chip(selectedSizes.includes(id))} onClick={()=>chooseSize(id)}>{TEMPLATES[id].name} · {TEMPLATES[id].w}×{TEMPLATES[id].h} mm</button>)}
               <span style={{ fontSize: 11, color: C.muted }}>★ suggested for this item</span>
+              {mixed&&<span role="status" style={{fontSize:12,color:C.white}}>{selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview: {tpl.size}. Mixed sizes use the print queue; use A4/Letter or separate thermal stock. {blocked?"Turn off numbering and use at most 500 copies per size.":""}</span>}
             </div>
 
             {/* Everyday choices: colour, code, and the advanced toggle */}
@@ -509,6 +529,7 @@ export function DesignerView({
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <button
               onClick={handleInstantPrint}
+              disabled={blocked}
               style={{
                 padding: "10px 16px",
                 background: "var(--tint-blue)",
@@ -524,11 +545,12 @@ export function DesignerView({
               }}
               title="Print directly to roll label printer or single sheet without going to queue"
             >
-              <Printer size={15} /> Print Now ({qty})
+              <Printer size={15} /> {mixed?`Queue ${totalQty} for printing`:`Print Now (${qty})`}
             </button>
 
             <button
               onClick={handleQueueStickers}
+              disabled={blocked}
               style={{
                 padding: "10px 22px",
                 background: C.red,
@@ -544,7 +566,7 @@ export function DesignerView({
                 boxShadow: "0 4px 14px rgba(215,25,32,0.4)",
               }}
             >
-              <Plus size={16} strokeWidth={2.5} /> Add {qty} to Print Queue
+              <Plus size={16} strokeWidth={2.5} /> Add {totalQty} to Print Queue
             </button>
           </div>
         </div>

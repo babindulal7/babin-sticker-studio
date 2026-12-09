@@ -7,6 +7,7 @@
 // label. A print never counts by itself: the operator confirms which labels came out of the printer.
 
 import { expandQueue, queueLabelCount } from "./jobPlanner.js";
+import { sizeCopyInfo } from "./multiSizeQueue.js";
 
 export const JOB_HISTORY_VERSION = 1;
 
@@ -242,6 +243,36 @@ function revisionOf(state, ev) {
 // Each handler checks everything first and changes state only once every check has passed. It returns
 // an error message when the event cannot be applied, or null when it has been applied.
 
+// A legacy label and a new size-slot label must not silently represent the same physical sticker.
+ // Historical events retain their existing keys; compare the actual saved template for a legacy copy.
+function sizeAliasProblem(state,queue,keys) {
+ const hasNew=keys.some(k=>sizeCopyInfo(parseLabelKey(k).copy));
+ const active=[...state.labels.values()].filter(l=>GOOD.has(l.status)||l.status==="spoiled"||l.submitted);
+ if(!hasNew&&!active.some(l=>sizeCopyInfo(l.copy)))return null;
+ const pendingBySku=new Map();
+ for(const l of active){const sku=l.sku.toUpperCase();const rows=pendingBySku.get(sku)||[];rows.push(l);pendingBySku.set(sku,rows);}
+ const cache=new Map();
+ const templateOf=(q,k)=>{
+  if(!q)return null;
+  if(!cache.has(q))cache.set(q,new Map(expandQueue(q,{maxLabels:Math.max(1,queueLabelCount(q))}).map(l=>[labelKeyOf(l.sku,l.copyIndex+1),l.templateId])));
+  return cache.get(q).get(k)??null;
+ };
+ for(const key of keys){
+  const parsed=parseLabelKey(key),newSize=sizeCopyInfo(parsed.copy);
+  for(const old of pendingBySku.get(parsed.sku.toUpperCase())||[]){
+   if(old.key===key)continue;
+   const oldSize=sizeCopyInfo(old.copy);
+   if(!newSize&&!oldSize)continue;
+   if((newSize?.ordinal??parsed.copy)!==(oldSize?.ordinal??old.copy))continue;
+   const revision=state.revisions.get(old.submitted?.revisionId??old.printedIn);
+   const prior=oldSize?.templateId??templateOf(revision?.queue,old.key);
+   const current=newSize?.templateId??templateOf(queue,key);
+   if(!prior||!current||prior===current)return `${parsed.sku} already has this sticker size in print history. Use the existing history/reprint action.`;
+  }
+ }
+ return null;
+}
+
 function readyRevision(state, ev) {
   const d = ev.data;
   if (state.revisions.has(ev.id)) return "This revision is already recorded.";
@@ -262,6 +293,8 @@ function readyRevision(state, ev) {
     const label = state.labels.get(key);
     if (label && GOOD.has(label.status)) return `${key} is already confirmed printed. Reprint it with a reason instead.`;
   }
+  const alias = sizeAliasProblem(state,d.queue,ev.labels);
+  if(alias)return alias;
   const target = jobFor(state, ev.jobId);
   const parentJobId = d.parentJobId ?? null;
   if (parentJobId && !target.parentJobId) target.parentJobId = parentJobId;
@@ -329,6 +362,8 @@ function submitLabels(state, ev) {
     if (label && GOOD.has(label.status)) return `${key} is already confirmed printed.`;
     if (label?.submitted && label.submitted.revisionId !== rev.id) return `${key} is waiting for the result of another print.`;
   }
+  const alias = sizeAliasProblem(state,rev.queue,ev.labels);
+  if(alias)return alias;
   for (const key of ev.labels) {
     labelFor(state, key).submitted = { jobId: ev.jobId, revisionId: rev.id, at: ev.at };
     state.failures.delete(key);

@@ -21,6 +21,7 @@ import {
   suggestTemplate,
 } from "./src/config/tokens.js";
 import { storeLoad, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
+import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
 
@@ -247,7 +248,7 @@ export default function App() {
         const existingIdx = prev.findIndex(
           (q) =>
             (q.item?.sku === item.sku || (item.id != null && q.item?.id === item.id)) &&
-            q.templateId === resolved &&
+            q.sizeVariant !== true && q.templateId === resolved &&
             JSON.stringify(q.options) === JSON.stringify(opts) &&
             JSON.stringify(q.sequenceConfig || { enabled: false }) === JSON.stringify(seq)
         );
@@ -265,6 +266,15 @@ export default function App() {
     },
     [settings, showToast]
   );
+
+  const handleAddSizesToQueue = useCallback((item,templateIds,qty,options) => {
+    try {
+      const result=appendMultiSizeQueue(queue,{item,templateIds,qty,options});
+      setQueue(result.queue);
+      showToast(result.added ? `Added ${result.added} stickers across ${result.sizesAdded} sizes` : "Those sticker sizes are already queued.");
+      return true;
+    } catch(error) { showToast(error.message,"error"); return false; }
+  },[queue,showToast]);
 
   // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
   const { store: mediaStore } = useMediaStore();
@@ -585,6 +595,7 @@ export default function App() {
             templateId={designerTemplate}
             setTemplateId={setDesignerTemplate}
             onAddToQueue={handleAddToQueue}
+            onAddSizesToQueue={handleAddSizesToQueue}
             onDirectPrintItem={handleDirectPrintItem}
             showToast={showToast}
             isMobile={isMobile}

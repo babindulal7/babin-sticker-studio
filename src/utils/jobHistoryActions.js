@@ -1,3 +1,5 @@
+import { sizeCopyInfo } from "./multiSizeQueue.js";
+import { TEMPLATES } from "../config/tokens.js";
 // ST-11: the history events for each step a person takes on a job. Each builder reads a history view and returns
 // the events to add, or the errors that stop them. The history refuses any event that does not fit, so a builder
 // only says what is meant. Screens pass these builders to recordAll, which reads the saved history again inside the
@@ -36,7 +38,8 @@ const findJob = (view, jobId) => view.jobs.find((j) => j.jobId === jobId) ?? nul
 /** A label as people read it: its SKU and copy number. */
 export function labelText(key) {
   const { sku, copy } = parseLabelKey(key);
-  return `${sku}, copy ${copy}`;
+  const size = sizeCopyInfo(copy);
+  return size ? `${sku}, ${TEMPLATES[size.templateId].size}, copy ${size.ordinal}` : `${sku}, copy ${copy}`;
 }
 
 /** A paper format as people read it. */

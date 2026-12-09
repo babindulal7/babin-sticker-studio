@@ -1,0 +1,26 @@
+import {describe,it,expect} from "vitest";
+import {appendMultiSizeQueue,sizeCopyInfo} from "../src/utils/multiSizeQueue.js";
+import {planJob} from "../src/utils/jobPlanner.js";
+import {labelKeysOfPlan,reprintEntriesFor,revisionDraft,deriveHistory,appendHistoryEvents} from "../src/utils/jobHistory.js";
+const item={id:"multi-1",sku:"MULTI-CAM-01",name:"Synthetic camera",category:"Camera"};
+const multi=(patch={})=>appendMultiSizeQueue([],{item,templateIds:["t3","t2x"],qty:1,...patch}).queue;
+describe("multiple sticker sizes",()=>{
+ it("plans distinct physical keys without changing printed SKU, and preserves them for reprints",()=>{
+  const queue=multi(),plan=planJob(queue);
+  expect(plan.ok).toBe(true);expect(plan.labels.map(l=>l.sku)).toEqual([item.sku,item.sku]);
+  const keys=labelKeysOfPlan(plan);expect(keys.ok).toBe(true);expect(new Set(keys.keys).size).toBe(2);
+  expect(keys.keys.map(k=>sizeCopyInfo(Number(k.split("#").pop())).templateId).sort()).toEqual(["t2x","t3"]);
+  const picked=reprintEntriesFor(queue,keys.keys);expect(picked.ok).toBe(true);
+  expect(labelKeysOfPlan(planJob(picked.entries)).keys.sort()).toEqual(keys.keys.sort());
+ });
+ it("keeps stable keys across batching and supports copies per size",()=>{const queue=multi({qty:2});const a=labelKeysOfPlan(planJob(queue,{maxLabels:2,batch:0})),b=labelKeysOfPlan(planJob(queue,{maxLabels:2,batch:1}));expect(a.ok&&b.ok).toBe(true);expect(new Set([...a.keys,...b.keys]).size).toBe(4);});
+ it("rejects normal queue collisions, OS imports and numbering on variants",()=>{const queue=multi();expect(planJob([...queue,{item,qty:1,templateId:"t3"}]).ok).toBe(false);expect(planJob([{...queue[0],sequenceConfig:{enabled:true}}]).ok).toBe(false);expect(()=>multi({item:{...item,id:"os-unit:123",osUnitId:"123"}})).toThrow();});
+ it("does not duplicate existing selections and refuses incompatible settings",()=>{const queue=multi();expect(appendMultiSizeQueue(queue,{item,templateIds:["t3","t2x"]}).added).toBe(0);expect(()=>appendMultiSizeQueue(queue,{item,templateIds:["t3","t2x"],qty:2})).toThrow();});
+ it("does not let size slots bypass a previously printed legacy sticker",()=>{
+  const queue=[{item,qty:1,templateId:"t3"}],plan=planJob(queue),made=revisionDraft({plan,queue,geometryHash:"a".repeat(64),id:"ev-first"});
+  const at=n=>new Date(Date.UTC(2026,11,9,0,0,n)).toISOString(),key=item.sku+"#1",events=[{...made.draft,at:at(1)},{id:"ev-sub",type:"print_submitted",jobId:plan.jobId,revisionId:"ev-first",labels:[key],at:at(2)},{id:"ev-printed",type:"printed",jobId:plan.jobId,revisionId:"ev-first",labels:[key],at:at(3)}];
+  expect(deriveHistory(events).labels.get(key).status).toBe("printed");
+  const q=multi(),p=planJob(q),r=revisionDraft({plan:p,queue:q,geometryHash:"b".repeat(64),id:"ev-next"});expect(r.ok).toBe(true);
+  expect(appendHistoryEvents(events,[r.draft]).ok).toBe(false);
+ });
+});
