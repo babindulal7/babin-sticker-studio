@@ -7,7 +7,12 @@ const LADDER=Object.freeze(["t4","t3","t2m","t2x","t2","t1l","t1"]);
 export function smartSizeChoices(base){
  const at=LADDER.indexOf(base);
  if(at<0)return [];
- return LADDER.slice(at).filter(id=>TEMPLATES[id].w<=TEMPLATES[base].w&&TEMPLATES[id].h<=TEMPLATES[base].h);
+ const choices=[base];
+ for(const id of LADDER.slice(at+1)){
+  const previous=TEMPLATES[choices[choices.length-1]],next=TEMPLATES[id];
+  if(next.w<=previous.w&&next.h<=previous.h)choices.push(id);
+ }
+ return choices;
 }
 export function smartSizePlan({item,base,quantity,numbered=false,multiple=false}){
  if(!item?.id||!item?.sku||isOsUnit(item))throw Error("Smart sizes are for identified local assets only.");
