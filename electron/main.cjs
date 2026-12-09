@@ -176,7 +176,8 @@ ipcMain.handle("print:html", async (event, payload) => {
     await printWin.loadFile(tmpHtml);
     await waitForPrintReady(printWin);
 
-    return new Promise((resolve) => {
+    // await: a failed print must reach the catch below, so the print window and its temporary file are cleaned up.
+    return await new Promise((resolve) => {
       let settled = false;
       const finish = (result) => {
         if (settled) return;
@@ -268,13 +269,29 @@ async function removeStalePrintFiles() {
   } catch (_) {}
 }
 
-app.whenReady().then(() => {
-  createWindow();
-  removeStalePrintFiles();
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+// Only one copy of the app may run. Each copy keeps the save file in memory after its first read, so a
+// second copy's saves would silently overwrite the first copy's changes. A second launch brings the
+// first copy's window forward and exits.
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+if (!hasSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
   });
-});
+
+  app.whenReady().then(() => {
+    createWindow();
+    removeStalePrintFiles();
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  });
+}
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

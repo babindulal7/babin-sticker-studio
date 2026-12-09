@@ -99,45 +99,82 @@ export function validateBackupPayload(data, fileSizeBytes = 0) {
   };
 }
 
+/** Text for an error that may be an Error, a string, or anything else a failed write throws. */
+function errorText(err) {
+  if (!err) return "unknown error";
+  if (typeof err === "string") return err;
+  return err.message || String(err);
+}
+
 /**
- * Creates an emergency pre-restore snapshot in local storage so any
- * accidental overwrite can be recovered.
- * Supports both browser localStorage and Electron storage IPC.
+ * Saves an emergency pre-restore snapshot so any accidental overwrite can be recovered. It goes to the
+ * browser's localStorage and, in the desktop app, to the desktop save file. Each copy is tried on its own:
+ * a full browser store does not stop the desktop copy, and a refused or failed desktop copy is reported
+ * instead of being ignored.
+ *
+ * Resolves to:
+ * - ok: true when at least one copy was saved, so a replace restore may go ahead
+ * - timestamp: when the snapshot was taken (when ok)
+ * - browserOk, desktopOk: true or false, or null when that store is not available here
+ * - warning: why the desktop copy did not save, when ok and the browser copy is then the only one (otherwise null)
+ * - error: why no copy could be saved (when not ok)
  */
-export function createPreRestoreSnapshot({ items = [], queue = [], settings = {}, profiles = null }) {
+export async function createPreRestoreSnapshot({ items = [], queue = [], settings = {}, profiles = null } = {}) {
+  const timestamp = new Date().toISOString();
+  let serialized;
   try {
-    const snapshot = {
-      snapshotTimestamp: new Date().toISOString(),
+    serialized = JSON.stringify({
+      snapshotTimestamp: timestamp,
       items,
       queue,
       settings,
       // Stock profiles and calibration, when the caller passes them (ST-09).
       ...pickProfileBackup(profiles || {}),
-    };
-    const serialized = JSON.stringify(snapshot);
-
-    let saved = false;
-    if (typeof window !== "undefined" && window.localStorage) {
-      window.localStorage.setItem(PRE_RESTORE_SNAPSHOT_KEY, serialized);
-      saved = true;
-    }
-
-    if (typeof window !== "undefined" && window.storage?.set) {
-      try {
-        window.storage.set(PRE_RESTORE_SNAPSHOT_KEY, serialized);
-        saved = true;
-      } catch (_) {}
-    }
-
-    if (!saved) {
-      return { ok: false, error: "Storage environment not available for safety snapshot." };
-    }
-
-    return { ok: true, timestamp: snapshot.snapshotTimestamp };
+    });
   } catch (err) {
-    console.warn("Failed to create local pre-restore snapshot:", err);
-    return { ok: false, error: err.message || "Failed to write snapshot to storage." };
+    console.warn("Failed to prepare the pre-restore snapshot:", err);
+    return { ok: false, browserOk: null, desktopOk: null, error: `Could not prepare the safety snapshot: ${errorText(err)}` };
   }
+
+  const hasWindow = typeof window !== "undefined";
+  const failures = [];
+  let browserOk = null;
+  let desktopOk = null;
+  let desktopError = null;
+
+  if (hasWindow && window.localStorage) {
+    try {
+      window.localStorage.setItem(PRE_RESTORE_SNAPSHOT_KEY, serialized);
+      browserOk = true;
+    } catch (err) {
+      browserOk = false;
+      failures.push(`browser storage: ${errorText(err)}`);
+    }
+  }
+
+  if (hasWindow && window.storage?.set) {
+    try {
+      const res = await window.storage.set(PRE_RESTORE_SNAPSHOT_KEY, serialized);
+      desktopOk = !(res && res.ok === false);
+      if (!desktopOk) desktopError = res.error || "the save was refused";
+    } catch (err) {
+      desktopOk = false;
+      desktopError = errorText(err);
+    }
+    if (!desktopOk) failures.push(`desktop save: ${desktopError}`);
+  }
+
+  if (browserOk !== true && desktopOk !== true) {
+    const reason = failures.length ? failures.join("; ") : "no storage is available";
+    return { ok: false, browserOk, desktopOk, error: `Safety snapshot could not be saved (${reason}).` };
+  }
+
+  // In the desktop app the desktop file is the real copy, so a full browser store is not a warning (see
+  // storeSave). A refused desktop copy is one: the snapshot then exists only in the browser.
+  const warning =
+    desktopOk === false ? `Safety snapshot kept in the browser only: the desktop save failed (${desktopError}).` : null;
+  if (warning) console.warn(warning);
+  return { ok: true, timestamp, browserOk, desktopOk, warning };
 }
 
 /**
@@ -162,18 +199,46 @@ export function canSafelyRestore({ mode, snapshotResult, hasDownloadedSafetyBack
   };
 }
 
-/**
- * Retrieves the emergency pre-restore snapshot if available
- */
-export function getPreRestoreSnapshot() {
+/** A stored snapshot parsed back into an object, or null when there is none or it cannot be read. */
+function parseStoredSnapshot(raw) {
+  if (typeof raw !== "string" || !raw) return null;
   try {
-    if (typeof window === "undefined" || !window.localStorage) return null;
-    const raw = window.localStorage.getItem(PRE_RESTORE_SNAPSHOT_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Retrieves the emergency pre-restore snapshot. When both the browser copy and the desktop copy exist,
+ * the newer one wins. Resolves to null when there is none.
+ */
+export async function getPreRestoreSnapshot() {
+  const found = [];
+
+  if (typeof window !== "undefined" && window.storage?.get) {
+    try {
+      const res = await window.storage.get(PRE_RESTORE_SNAPSHOT_KEY);
+      const snapshot = res && !res.error ? parseStoredSnapshot(res.value) : null;
+      if (snapshot) found.push(snapshot);
+    } catch (err) {
+      console.warn("Could not read the desktop safety snapshot:", err);
+    }
+  }
+
+  if (typeof window !== "undefined" && window.localStorage) {
+    try {
+      const snapshot = parseStoredSnapshot(window.localStorage.getItem(PRE_RESTORE_SNAPSHOT_KEY));
+      if (snapshot) found.push(snapshot);
+    } catch (err) {
+      console.warn("Could not read the browser safety snapshot:", err);
+    }
+  }
+
+  const takenAt = (s) => Date.parse(s.snapshotTimestamp) || 0;
+  found.sort((a, b) => takenAt(b) - takenAt(a));
+  return found[0] || null;
 }
 
 /**
@@ -219,11 +284,13 @@ export function mergeBackupData({
     }
   });
 
-  // Combine queues, avoiding duplicate identical unique IDs
-  const queueKeys = new Set(currentQueue.map((q) => q.item?.sku + (q.templateId || "")));
+  // Combine queues. An entry is a duplicate when its SKU (case and spacing ignored, as for items) and its
+  // template both match an entry already there.
+  const queueKeyOf = (q) => JSON.stringify([normalizeSku(q.item?.sku), q.templateId || ""]);
+  const queueKeys = new Set(currentQueue.map(queueKeyOf));
   const mergedQueue = [...currentQueue];
   incomingQueue.forEach((q) => {
-    const key = q.item?.sku + (q.templateId || "");
+    const key = queueKeyOf(q);
     if (!queueKeys.has(key)) {
       mergedQueue.push(q);
       queueKeys.add(key);

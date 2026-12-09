@@ -107,30 +107,30 @@ describe("backupUtils", () => {
       };
     });
 
-    it("saves and recovers pre-restore snapshot", () => {
+    it("saves and recovers pre-restore snapshot", async () => {
       const liveState = {
         items: [{ id: "1", name: "Lens", sku: "LENS-01" }],
         queue: [{ id: "q1", item: { name: "Lens", sku: "LENS-01" } }],
         settings: { brand: "Original Brand" },
       };
 
-      const snapRes = createPreRestoreSnapshot(liveState);
+      const snapRes = await createPreRestoreSnapshot(liveState);
       expect(snapRes.ok).toBe(true);
       expect(snapRes.timestamp).toBeDefined();
 
-      const recovered = getPreRestoreSnapshot();
+      const recovered = await getPreRestoreSnapshot();
       expect(recovered).not.toBeNull();
       expect(recovered.items).toHaveLength(1);
       expect(recovered.items[0].sku).toBe("LENS-01");
       expect(recovered.settings.brand).toBe("Original Brand");
     });
 
-    it("handles storage write errors gracefully when quota is exceeded", () => {
+    it("handles storage write errors gracefully when quota is exceeded", async () => {
       global.window.localStorage.setItem = () => {
         throw new Error("QuotaExceededError: storage is full");
       };
 
-      const snapRes = createPreRestoreSnapshot({ items: [] });
+      const snapRes = await createPreRestoreSnapshot({ items: [] });
       expect(snapRes.ok).toBe(false);
       expect(snapRes.error).toContain("QuotaExceededError");
     });
