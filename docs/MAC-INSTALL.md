@@ -33,7 +33,7 @@ open "$HOME/Applications/Babin Rentals Sticker App.app"
 
 A pull request is not a release: review and merge it first. The script does not merge PRs, deploy services, or update the live Rental OS database. If Git refuses a fast-forward or reports local changes, resolve those separately without resetting or deleting work.
 
-The script checks the clean main branch, Node version, unit tests, desktop security checks, bundle executable and code signature before replacing the installed app. The previous app is retained in `~/Applications/.sticker-studio-backups/`. It does not launch the application automatically.
+The script checks the clean main branch, Node version, unit tests, desktop security checks, bundle executable and code signature before replacing the installed app. If the packaged staging bundle lacks a valid signature, the installer applies a local ad-hoc signature (preserving existing entitlements) and repeats strict verification. No Apple Developer certificate is required for this local-only workflow. It does not notarize the app or change Gatekeeper settings. If signing or verification still fails, stop and report the error; do not bypass verification. The previous app is retained in `~/Applications/.sticker-studio-backups/`. It does not launch the application automatically.
 
 ## Data and rollback
 
