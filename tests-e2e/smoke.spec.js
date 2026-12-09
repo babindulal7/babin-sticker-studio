@@ -339,3 +339,5 @@ test("Library can save item sizes and queue several equipment items in several s
  await rowsInQueue.first().getByTitle("Remove from queue").click();
  await expect(page.getByTestId("primary-print-button")).toContainText("Print 4 Stickers");
 });
+
+test("fit preview controls stay left and do not alter physical print count",async({page})=>{await openApp(page);await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();await page.getByTestId("designer-controls").getByRole("button",{name:"Fit preview",exact:true}).click();await page.getByRole("button",{name:"Add 1 to Print Queue",exact:true}).click();await nav(page,/Print Queue/).click();await page.getByTestId("print-controls").getByRole("button",{name:"Fit page",exact:true}).click();await expect(page.getByTestId("primary-print-button")).toContainText("Print 1 Stickers");await expect(page.getByTestId("primary-print-button")).toBeEnabled();});

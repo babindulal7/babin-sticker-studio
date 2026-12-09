@@ -75,11 +75,13 @@ export function DesignerView({
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showCutMarks, setShowCutMarks] = useState(false);
   const [zoom, setZoom] = useState(1.3);
+  const previewViewport=useRef(null);
   const [qty, setQty] = useState(1);
   const [multiSize,setMultiSize]=useState(false);
   const [pickedSizes,setPickedSizes]=useState([]);
   const selectedSizes=multiSize&&pickedSizes.length?pickedSizes:[templateId];
   const mixed=selectedSizes.length>1;
+  const fitPreview=()=>{const el=previewViewport.current;if(!el)return;const style=getComputedStyle(el),w=el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),h=el.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);const ts=selectedSizes.map(id=>TEMPLATES[id]||TEMPLATES.t3),factor=3.78*(isPhone ? .55 : 1);const maxW=Math.max(...ts.map(t=>t.w)),sumH=ts.reduce((sum,t)=>sum+t.h,0);const usableH=h-ts.length*18-(ts.length-1)*24;setZoom(Math.max(.05,Math.min(2.5,w/(maxW*factor),usableH/(sumH*factor))));el.scrollTo(0,0);};
 
   const [search, setSearch] = useState("");
 
@@ -362,10 +364,10 @@ export function DesignerView({
           </section>
           <section className="studio-section"><h2 className="studio-section-title">Preview controls</h2>
             <div className="studio-control-group">
-              <button type="button" onClick={()=>setZoom(z=>Math.max(.6,z-.2))} style={chip(false)} aria-label="Zoom out"><ZoomOut size={14}/></button>
+              <button type="button" onClick={()=>setZoom(z=>Math.max(.05,z-.2))} style={chip(false)} aria-label="Zoom out"><ZoomOut size={14}/></button>
               <span style={{fontSize:12,fontWeight:650}}>{Math.round(zoom*100)}%</span>
               <button type="button" onClick={()=>setZoom(z=>Math.min(2.5,z+.2))} style={chip(false)} aria-label="Zoom in"><ZoomIn size={14}/></button>
-              <button type="button" onClick={()=>setZoom(1)} style={chip(false)}>100%</button>
+              <button type="button" onClick={()=>setZoom(1)} style={chip(false)}>100%</button><button type="button" onClick={fitPreview} style={chip(false)}>Fit preview</button>
               <label style={{fontSize:12}}><input type="checkbox" checked={showCutMarks} onChange={e=>setShowCutMarks(e.target.checked)}/> Cut marks</label>
             </div>
           </section>
@@ -423,7 +425,7 @@ export function DesignerView({
       </aside>
       <section className="studio-preview" data-testid="designer-preview" aria-label="Sticker preview">
         <div className="studio-preview-head"><span>Live preview</span><span>{selectedSizes.length} {selectedSizes.length===1?"size":"sizes"} · {theme==="dark"?"Black":theme==="warning"?"Yellow":"White"}</span></div>
-        <div className="studio-preview-scroll">
+        <div ref={previewViewport} className="studio-preview-scroll">
           <div style={{display:"flex",flexWrap:"wrap",gap:24,alignItems:"center",justifyContent:"center",margin:"auto",minWidth:0}}>
             {selectedSizes.map(id=>{
               const t=TEMPLATES[id]||TEMPLATES.t3;

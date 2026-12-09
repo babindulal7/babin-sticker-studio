@@ -128,6 +128,8 @@ export function PrintView({
   const [sheetMargin, setSheetMargin] = useState(5); // mm
   const [previewPage, setPreviewPage] = useState(0);
   const [previewZoom, setPreviewZoom] = useState(0.7);
+  const previewViewport=useRef(null);
+  const [exporting,setExporting]=useState(false);
   const [queueSort,setQueueSort]=useState("original");
   const sortedQueue=useMemo(()=>{const rows=queue.map((entry,idx)=>({entry,idx}));if(queueSort==="original")return rows;const [key,dir]=queueSort.split(":");const val=e=>key==="name"?e.item?.name||"":key==="sku"?e.item?.sku||"":key==="qty"?Number(e.qty)||1:(TEMPLATES[resolveTemplateId(e.templateId)]?.w||0)*1000+(TEMPLATES[resolveTemplateId(e.templateId)]?.h||0);return rows.sort((a,b)=>{const x=val(a.entry),y=val(b.entry);const c=typeof x==="number"?x-y:String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:"base"});return (dir==="desc"?-c:c)||a.idx-b.idx;});},[queue,queueSort]);
   // Vinyl cutter sheets: registration marks, bleed and cut files
@@ -231,10 +233,11 @@ export function PrintView({
       : null;
   const historyReady = history.status === "ready";
   const readiness=useMemo(()=>historyReady&&planCtx?printReadiness(history.events,history.view,planCtx):null,[historyReady,history.events,history.view,plan,geometryHash,settingsHash,activeQueue,profilesUsed,reprint]);
-  const canPrint = Boolean(planCtx) && historyReady && readiness?.ok===true && !printing;
+  const canPrint = Boolean(planCtx) && historyReady && readiness?.ok===true && !printing && !exporting;
   const repair=useMemo(()=>{if(reprint)return null;try{const r=repairMixedSizeQueue(queue);return r.changed?r:null;}catch{return null;}},[queue,reprint]);
   const printBlockedReason = () => {
     if(printing)return "Preparing or sending the print job…";
+    if(exporting)return "Preparing the export…";
     if (history.status === "error") return history.error;
     if (history.status !== "ready") return "The job history is still loading. Try again in a moment.";
     if (!plan.ok) return planBlockReason(plan);
@@ -287,6 +290,7 @@ export function PrintView({
   const totalPages = Math.max(1, previewPages.length);
   const activePageIdx = Math.min(previewPage, totalPages - 1);
   const currentPage = previewPages[activePageIdx];
+  const fitPreview=()=>{const el=previewViewport.current;if(!el)return;const style=getComputedStyle(el),w=el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),h=el.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);const dims=paperSize==="Roll"?getPaperDimensions("Roll",currentPage?.items?.[0]?.entry?.templateId):paperDims;const factor=(isPhone ? .45 : 1)*(paperSize==="Roll"?1.5:1);setPreviewZoom(Math.max(.05,Math.min(2,Math.min(w/(dims.w*3.78*factor),h/(dims.h*3.78*factor))*.94)));el.scrollTo(0,0);};
 
   // One placed label on a sheet, in px (k = px per mm).
   const renderPlaced = (placed, key, k) => (
@@ -408,7 +412,7 @@ export function PrintView({
   // ST-11: the job bundle for this job, saved as one zip: the print-ready PDF, the cut files, a README and a manifest.
   // Only the desktop app makes the PDF, so the export is offered there. The revision is recorded first, and the zip's
   // checksum once it is saved.
-  const exportJobBundle = async () => {
+  const exportJobBundle = async (format="bundle") => {
     if (!canPrint) {
       showToast(printBlockedReason(), "error");
       return;
@@ -417,22 +421,23 @@ export function PrintView({
       showToast("Print contents not ready yet, please wait a moment.", "error");
       return;
     }
+    if(dispatchLock.current)return;
+    dispatchLock.current=true;setExporting(true);
+    try {
+    const html=printDocument({forPdf:true});
+    const sheetEls=Array.from(printRef.current.querySelectorAll(paperSize==="Roll"?".roll-label":".page-sheet"));
+    const artworkPages=readArtworkPages(sheetEls,{k:ARTWORK_PX_PER_MM,bleedMm:cutterMode?cutterSpacingFor(settings,media).bleed:0});
     const recorded = await history.recordAll((view) => exportDrafts(view, planCtx));
     if (!recorded.ok) {
       showToast(recorded.errors[0], "error");
       return;
     }
     const { revisionId, number } = recorded.result;
-    const pdf = await renderPrintPdf(printDocument({ forPdf: true }), `Babin job ${plan.jobId}`);
+    const pdf = await renderPrintPdf(html, `Babin job ${plan.jobId}`);
     if (!pdf.ok) {
       showToast(pdf.error, "error");
       return;
     }
-    const sheetEls = Array.from(printRef.current.querySelectorAll(paperSize === "Roll" ? ".roll-label" : ".page-sheet"));
-    const artworkPages = readArtworkPages(sheetEls, {
-      k: ARTWORK_PX_PER_MM,
-      bleedMm: cutterMode ? cutterSpacingFor(settings, media).bleed : 0, // the bleed the labels are drawn with
-    });
     const built = buildJobBundle({
       plan,
       revision: number,
@@ -448,12 +453,19 @@ export function PrintView({
       showToast(`The job bundle was not made: ${built.errors[0]}`, "error");
       return;
     }
+    if(format==="pdf"){
+      const filename=`babin-artwork-${plan.jobId}-r${number}.pdf`;
+      downloadBytesFile(filename,pdf.bytes,"application/pdf");
+      const saved=await history.recordAll(()=>({drafts:[{type:"note",jobId:plan.jobId,note:`Validated PDF exported: ${filename}; SHA-256 ${sha256Hex(pdf.bytes)}`}]}));
+      showToast(saved.ok?`PDF saved: ${filename}`:`PDF saved, but export note failed: ${saved.errors[0]}`,saved.ok?undefined:"error");return;
+    }
     downloadBytesFile(built.zipName, built.zip, "application/zip");
     const saved = await history.recordAll((view) =>
       bundleDrafts(plan.jobId, revisionId, { name: built.zipName, sha256: sha256Hex(built.zip), bytes: built.zip.length })
     );
     if (saved.ok) showToast(`Job bundle saved: ${built.zipName}`);
     else showToast(`Job bundle saved, but its record was not kept: ${saved.errors[0]}`, "error");
+    }catch(error){showToast(error.message||"Export failed.","error");}finally{dispatchLock.current=false;setExporting(false);}
   };
 
   // ST-11: a reprint is started from the job history. Its queue is the saved one, so the labels keep their numbers.
@@ -595,7 +607,7 @@ export function PrintView({
 
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <button
-                onClick={() => setPreviewZoom((z) => Math.max(0.6, z - 0.15))}
+                onClick={() => setPreviewZoom((z) => Math.max(0.05, z - 0.15))}
                 style={{ padding: "4px 8px", background: "var(--control)", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
                 title="Zoom out" aria-label="Zoom out"
               >
@@ -609,6 +621,7 @@ export function PrintView({
               >
                 <ZoomIn size={13} />
               </button>
+              <button type="button" onClick={fitPreview} style={cutterButton}>Fit page</button><button type="button" onClick={()=>setPreviewZoom(.7)} style={cutterButton}>Reset zoom</button>
             </div>
           </div>
 
@@ -949,7 +962,7 @@ export function PrintView({
           )}
           {isElectron && stickerList.length > 0 && (
             <button
-              onClick={exportJobBundle}
+              onClick={()=>exportJobBundle("bundle")}
               disabled={!canPrint}
               title={canPrint ? "Save the print PDF, the cut files and a manifest as one zip" : printBlockedReason()}
               style={{
@@ -983,6 +996,7 @@ export function PrintView({
         <div data-testid="print-action-bar" style={{flexShrink:0,padding:"8px 12px",borderTop:`1px solid ${C.border}`,background:"var(--surface)",paddingBottom:"max(8px, env(safe-area-inset-bottom))"}}>
           {(!canPrint||dispatchError)&&<div role="status" data-testid="print-block-reason" style={{fontSize:11,color:C.yellow,lineHeight:1.35,marginBottom:6,maxHeight:64,overflowY:"auto",overflowWrap:"anywhere"}}>{dispatchError||(!stickerList.length?"Add stickers to the queue first.":printBlockedReason())}</div>}
           {repair&&<button data-testid="repair-mixed-sizes" style={{...cutterButton,width:"100%",minHeight:36,marginBottom:6}} onClick={()=>{setQueue(repair.queue);setDispatchError("");showToast("Mixed sizes prepared with separate physical label identities.");}}>Prepare existing mixed sizes ({repair.changed} lines)</button>}
+          {isElectron&&stickerList.length>0&&<button type="button" style={{...cutterButton,width:"100%",minHeight:34,marginBottom:6}} disabled={!canPrint} onClick={()=>exportJobBundle("pdf")}>{exporting?"Exporting…":"Save print-ready PDF"}</button>}
           {canPrint&&readiness?.warnings?.length>0&&<div role="status" data-testid="already-printed-warning" style={{fontSize:11,lineHeight:1.35,color:C.yellow,marginBottom:6}}>⚠ {readiness.warnings.length} selected sticker(s) were already printed. You can print them again; the earlier history is kept.</div>}
           <button
             data-testid="primary-print-button"
@@ -1017,15 +1031,14 @@ export function PrintView({
         <section className="studio-preview" data-testid="print-preview" aria-label="Print preview">
           <div className="studio-preview-head"><span>Print preview</span><span>{paperSize==="Roll"?"Thermal roll":paperSize+" sheet"} · {stickerList.length} labels</span></div>
           {/* Visual Sheet Canvas */}
-          <div className="studio-preview-scroll" style={{justifyContent:"flex-start",alignItems:"flex-start"}}>
+          <div ref={previewViewport} className="studio-preview-scroll" style={{justifyContent:"flex-start",alignItems:"flex-start"}}>
             {stickerList.length === 0 ? (
               <div style={{ color: C.muted, fontSize: 13, margin: "auto" }}>No stickers to display</div>
             ) : paperSize === "Roll" ? (
               // Continuous Roll Single Label Preview
               <div
                 style={{
-                  transform: `scale(${(previewZoom*(isPhone ? .45 : 1)) * 1.5})`,
-                  transformOrigin: "center center",
+                  flexShrink:0,
                   margin: "auto",
                   boxShadow: "0 15px 40px rgba(0,0,0,0.25)",
                   borderRadius: 6,
@@ -1035,7 +1048,7 @@ export function PrintView({
                   <StickerRender
                     templateId={currentPage.items[0].entry.templateId}
                     item={currentPage.items[0].entry.item}
-                    scale={3.78}
+                    scale={3.78*previewZoom*(isPhone ? .45 : 1)*1.5}
                     theme={themeOverride !== "auto" ? themeOverride : currentPage.items[0].entry.options?.theme || "light"}
                     codeType={codeOverride !== "auto" ? codeOverride : currentPage.items[0].entry.options?.codeType || "qr"}
                     logoPlacement={currentPage.items[0].entry.options?.logoPlacement || settings?.logoPlacement || "left"}
