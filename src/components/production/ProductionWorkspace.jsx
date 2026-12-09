@@ -22,17 +22,19 @@ function NumberField({label,value,onChange,step="1"}) {
 function Problems({messages}) { return messages?.length>0 ? <ul role="alert">{messages.map((m,i)=><li key={i}>{m}</li>)}</ul> : null; }
 function Dimensions() {
   const [w,W]=useState("70"),[h,H]=useState("30"),[shape,Shape]=useState("rect"),[radius,R]=useState("3"),[code,Code]=useState(""),[paper,Paper]=useState("A4");
+  const [mixed,Mixed]=useState(true),[cut,Cut]=useState(false);
   const size=validateCustomSize({w,h,shape,radius:shape==="rounded"?radius:0});
   const check=size.ok&&code.trim()?codeSizeCheck({...size.size,text:code,paperSize:paper}):null;
   const safe=size.ok?safeAreaMm(size.size):null;
   return <section style={panel}><h2>Custom size check</h2><p>Draft preflight and geometry proof. Custom printing/export remains disabled.</p>
-    <div style={fields}><NumberField label="Width (mm)" value={w} onChange={W} step=".5"/><NumberField label="Height (mm)" value={h} onChange={H} step=".5"/>
+    <div className="studio-tool-split"><div className="studio-tool-controls" data-testid="dimensions-controls"><div className="studio-tool-fields"><NumberField label="Width (mm)" value={w} onChange={W} step=".5"/><NumberField label="Height (mm)" value={h} onChange={H} step=".5"/>
       <label>Shape<select aria-label="Shape" style={control} value={shape} onChange={e=>Shape(e.target.value)}><option value="rect">Rectangle</option><option value="rounded">Rounded</option><option value="cable">Cable flag</option></select></label>
       {shape==="rounded"&&<NumberField label="Radius (mm)" value={radius} onChange={R} step=".5"/>}
-      <label>Paper<select aria-label="Paper" style={control} value={paper} onChange={e=>Paper(e.target.value)}><option>A4</option><option>Roll</option></select></label>
+      <label>Paper<select aria-label="Paper" style={control} value={paper} onChange={e=>Paper(e.target.value)}><option>A4</option><option>A3</option><option>Letter</option><option>Roll</option></select></label>
       <label>Actual asset tag<input style={control} value={code} onChange={e=>Code(e.target.value)} maxLength={118}/></label>
-    </div><Problems messages={size.errors}/>{safe&&<p>Safe area: {safe.w.toFixed(1)} × {safe.h.toFixed(1)} mm</p>}{check&&<><p>QR module: {check.moduleMm.toFixed(3)} mm · {check.ok?"Size check passed":"Size check failed"}</p><Problems messages={check.warnings}/></>}
-    {size.ok&&<CustomGeometryProof size={size.size} paper={paper}/> }
+    </div>{paper!=="Roll"&&<div className="studio-tool-fields"><label><input type="checkbox" checked={mixed} onChange={e=>Mixed(e.target.checked)}/> Mix with standard 51 × 25 mm label</label><label><input type="checkbox" checked={cut} onChange={e=>Cut(e.target.checked)}/> Reserve vinyl cutter marks</label></div>}</div>
+    <div className="studio-tool-result" data-testid="dimensions-preview"><Problems messages={size.errors}/>{safe&&<p>Safe area: {safe.w.toFixed(1)} × {safe.h.toFixed(1)} mm</p>}{check&&<><p>QR module: {check.moduleMm.toFixed(3)} mm · {check.ok?"Size check passed":"Size check failed"}</p><Problems messages={check.warnings}/></>}
+    {size.ok&&<CustomGeometryProof size={size.size} paper={paper} mixed={mixed} cut={cut}/> }</div></div>
   </section>;
 }
 function Costs() {
@@ -41,11 +43,11 @@ function Costs() {
   const stockValid=[stock,reorder].every(v=>v.trim()!==""&&Number.isInteger(Number(v))&&Number(v)>=0);
   const warnings=stockValid?lowStockWarnings([{id:"session-estimate",name:"Entered stock",kind,onHandUnits:Number(stock),reorderLevelUnits:Number(reorder)}]):[];
   return <section style={panel}><h2>Cost and stock estimate</h2><p>Entered stock only; no purchases, saved inventory or deductions. Default 5% failure allowance. Ink and lamination are excluded.</p>
-    <div style={fields}><NumberField label="Labels needed" value={labels} onChange={L}/><NumberField label="Labels per sheet / roll" value={per} onChange={P}/><NumberField label="Sheets / rolls per pack" value={pack} onChange={Q}/><NumberField label="Pack price (NPR)" value={price} onChange={S} step=".01"/>
+    <div className="studio-tool-split"><div className="studio-tool-controls studio-tool-fields" data-testid="cost-controls"><NumberField label="Labels needed" value={labels} onChange={L}/><NumberField label="Labels per sheet / roll" value={per} onChange={P}/><NumberField label="Sheets / rolls per pack" value={pack} onChange={Q}/><NumberField label="Pack price (NPR)" value={price} onChange={S} step=".01"/>
       <label>Stock type<select style={control} value={kind} onChange={e=>K(e.target.value)}><option value="sheet">Sheet</option><option value="roll">Roll</option></select></label>
       <NumberField label="Units on hand" value={stock} onChange={T}/><NumberField label="Reorder threshold" value={reorder} onChange={R}/>
-    </div>{estimate.ok?<><p><strong>Estimated total: {formatNpr(estimate.totalNpr)}</strong></p><p>Estimated stock use: {estimate.stockUse.units} {kind}(s)</p><p>Per printed label: {formatNpr(estimate.perPrintedLabel.totalNpr)}</p></>:<Problems messages={estimate.errors}/>}
-    {warnings.length>0&&<p role="status">Low stock: entered quantity is at or below reorder threshold.</p>}{stockValid&&estimate.ok&&Number(stock)<estimate.stockUse.units&&<p role="status">Not enough stock for this estimate.</p>}
+    </div><div className="studio-tool-result" data-testid="cost-preview"><h3>Estimate</h3>{estimate.ok?<><p><strong>Estimated total: {formatNpr(estimate.totalNpr)}</strong></p><p>Estimated stock use: {estimate.stockUse.units} {kind}(s)</p><p>Per printed label: {formatNpr(estimate.perPrintedLabel.totalNpr)}</p></>:<Problems messages={estimate.errors}/>}
+    {warnings.length>0&&<p role="status">Low stock: entered quantity is at or below reorder threshold.</p>}{stockValid&&estimate.ok&&Number(stock)<estimate.stockUse.units&&<p role="status">Not enough stock for this estimate.</p>}</div></div>
   </section>;
 }
 function LayoutEditor() {

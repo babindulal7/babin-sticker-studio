@@ -457,3 +457,13 @@ test("library, import and settings have consistent left controls on desktop and 
  await page.getByRole("button",{name:"App Settings & Branding"}).click();await assertLeft(page.getByTestId("settings-controls"),page.getByTestId("settings-content"));
  await page.setViewportSize({width:390,height:650});await expect(page.getByTestId("settings-controls")).toBeInViewport();await expect(page.getByTestId("settings-content")).toBeInViewport();
 });
+
+test("production tools separate inputs from preview and stack safely on narrow screens",async({page})=>{
+ await openApp(page);await nav(page,/Production/).click();const tools=page.getByTestId("production-controls");
+ const left=async(a,b)=>{const x=await a.boundingBox(),y=await b.boundingBox();expect(x.x+x.width).toBeLessThanOrEqual(y.x+1);};
+ const above=async(a,b)=>{const x=await a.boundingBox(),y=await b.boundingBox();expect(x.y+x.height).toBeLessThanOrEqual(y.y+1);};
+ await tools.getByRole("button",{name:"Dimensions",exact:true}).click();await left(page.getByTestId("dimensions-controls"),page.getByTestId("dimensions-preview"));await page.getByLabel("Paper",{exact:true}).selectOption("A3");await expect(page.getByTestId("dimensions-preview")).toContainText("297 × 420 mm");
+ await tools.getByRole("button",{name:"Costs",exact:true}).click();await left(page.getByTestId("cost-controls"),page.getByTestId("cost-preview"));
+ await tools.getByRole("button",{name:"Placement",exact:true}).click();await left(page.getByTestId("placement-controls"),page.getByTestId("placement-preview"));
+ await page.setViewportSize({width:390,height:650});await above(page.getByTestId("placement-controls"),page.getByTestId("placement-preview"));await expect(tools).toBeInViewport();
+});
