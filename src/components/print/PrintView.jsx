@@ -23,6 +23,7 @@ import { StickerRender } from "../sticker/StickerRender.jsx";
 import { PlacedSticker } from "./PlacedSticker.jsx";
 import { SheetReuseEditor } from "./SheetReuseEditor.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
+import { ScanCheck } from "../verify/ScanCheck.jsx";
 import { planJob, planBlockReason } from "../../utils/jobPlanner.js";
 import { identityReportCsv } from "../../utils/assetIdentity.js";
 import {
@@ -653,6 +654,15 @@ export function PrintView({
           >
             <Printer size={16} /> Print {stickerList.length} Stickers ({totalPages} {paperSize === "Roll" ? "Labels" : "Pages"})
           </button>
+          {plan.ok && plan.manifest.expected.length > 0 && (
+            // ST-03: check the printed labels against this job. A new job gets a new check (key).
+            <details style={{ marginTop: 12 }}>
+              <summary style={{ fontSize: 12, fontWeight: 800, color: C.white, cursor: "pointer" }}>Scan check after printing</summary>
+              <div style={{ marginTop: 8 }}>
+                <ScanCheck key={plan.jobId} manifest={plan.manifest} />
+              </div>
+            </details>
+          )}
         </div>
       </div>
 
