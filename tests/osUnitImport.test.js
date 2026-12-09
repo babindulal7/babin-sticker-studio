@@ -56,6 +56,14 @@ describe("OS unit identity in the shared job planner", () => {
     const legacy = { item: { sku: "OTHER", name: "Legacy" }, qty: 1, templateId: "t3" };
     expect(planJob([entry, legacy], { maxLabels: 1, batch: 1 }).ok).toBe(true);
   });
+  it("blocks restored OS copy offsets and forced numbered labels before printing", () => {
+    const [entry] = append([], [row("01")]).queue;
+    for (const patch of [{ copyOffset: 1 }, { copyOffset: "0" }, { copyOffset: -1 }, { numberedOverride: true }]) {
+      expect(() => validateOsQueue([{ ...entry, ...patch }])).toThrow(/Conflicting OS label identity/);
+      expect(planJob([{ ...entry, ...patch }]).ok).toBe(false);
+    }
+    expect(planJob([{ ...entry, copyOffset: 0, numberedOverride: false }]).ok).toBe(true);
+  });
   it("preserves a single imported tag and copy number in history reprints", () => {
     const queue = append([], [row("01")]).queue;
     const picked = reprintEntriesFor(queue, ["EQ000001-01#1"]);

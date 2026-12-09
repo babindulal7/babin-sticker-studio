@@ -39,7 +39,7 @@ export function validateOsQueue(queue, expanded) {
     const item = entry.item;
     if (!isOsUnit(item)) continue;
     const id = key(item.osUnitId), tag = key(item.sku);
-    if (!id || !tag || item.sku.length > MAX_ASSET_TAG_LENGTH || item.id !== "os-unit:" + item.osUnitId || item.sku !== item.osAssetTag || !key(item.osProductId) || !key(item.productCode) || tag === key(item.productCode) || Number(entry.qty) !== 1 || entry.sequenceConfig?.enabled || ids.has(id) || tags.has(tag)) throw new Error("Conflicting OS label identity, copy count or sequence. Remove the affected queue entry and reimport.");
+    if (!id || !tag || item.sku.length > MAX_ASSET_TAG_LENGTH || item.id !== "os-unit:" + item.osUnitId || item.sku !== item.osAssetTag || !key(item.osProductId) || !key(item.productCode) || tag === key(item.productCode) || Number(entry.qty) !== 1 || entry.sequenceConfig?.enabled || (entry.copyOffset != null && entry.copyOffset !== 0) || entry.numberedOverride === true || ids.has(id) || tags.has(tag)) throw new Error("Conflicting OS label identity, copy count or sequence. Remove the affected queue entry and reimport.");
     ids.add(id); tags.set(tag,item); productCodes.add(key(item.productCode));
   }
   for (const tag of tags.keys()) if (productCodes.has(tag)) throw new Error("A physical-unit tag matches a queued OS product code.");
