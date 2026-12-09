@@ -2,36 +2,41 @@ const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const {
+  MAIN_WINDOW_WEB_PREFERENCES,
+  PRINT_WINDOW_WEB_PREFERENCES,
+  makeTrustedOrigins,
+  isTrustedSender,
+  checkStorageKey,
+  checkStorageValue,
+  checkPrintPayload,
+  windowOpenDecision,
+  navigationDecision,
+  isStalePrintTempFile,
+} = require("./ipcGuards.cjs");
+const { createFileStore } = require("./fileStore.cjs");
 
+// Saved data lives in the app's data folder (on Windows %APPDATA%\<productName>\app-storage.json,
+// on Mac ~/Library/Application Support/<productName>/app-storage.json).
 const APP_STORE_FILE = "app-storage.json";
-let storeCache = null;
+const APP_INDEX_FILE = path.join(__dirname, "..", "dist", "index.html");
+const DEV_URL = process.env.ELECTRON_START_URL || "";
 
-async function getStorePath() {
-  const userData = app.getPath("userData");
-  await fs.mkdir(userData, { recursive: true });
-  return path.join(userData, APP_STORE_FILE);
+const store = createFileStore({
+  getDir: () => app.getPath("userData"),
+  fileName: APP_STORE_FILE,
+});
+
+// Only the app's own page may use storage and printing.
+const trustedOrigins = makeTrustedOrigins({ indexFilePath: APP_INDEX_FILE, devUrl: DEV_URL });
+
+function rejectSender(channel) {
+  console.warn(`Blocked ${channel} request from an unknown page`);
+  return { ok: false, error: "Request blocked: it did not come from the app window" };
 }
 
-async function loadStore() {
-  if (storeCache) return storeCache;
-  try {
-    const storePath = await getStorePath();
-    const raw = await fs.readFile(storePath, "utf8");
-    const parsed = JSON.parse(raw);
-    storeCache = parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    storeCache = {};
-  }
-  return storeCache;
-}
-
-// Atomic file write to protect against power loss or crashes during save
-async function saveStore(nextStore) {
-  const storePath = await getStorePath();
-  const tmpPath = `${storePath}.tmp-${process.pid}-${crypto.randomUUID()}`;
-  storeCache = nextStore;
-  await fs.writeFile(tmpPath, JSON.stringify(storeCache, null, 2), "utf8");
-  await fs.rename(tmpPath, storePath);
+function openExternalSafely(url) {
+  shell.openExternal(url).catch(() => {});
 }
 
 function createWindow() {
@@ -43,24 +48,22 @@ function createWindow() {
     autoHideMenuBar: true,
     backgroundColor: "#0F0F0F",
     webPreferences: {
+      ...MAIN_WINDOW_WEB_PREFERENCES,
       preload: path.join(__dirname, "preload.cjs"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: false,
     },
   });
 
-  const devUrl = process.env.ELECTRON_START_URL;
-  if (devUrl) {
-    win.loadURL(devUrl);
+  if (DEV_URL) {
+    win.loadURL(DEV_URL);
   } else {
-    win.loadFile(path.join(__dirname, "..", "dist", "index.html"));
+    win.loadFile(APP_INDEX_FILE);
   }
 
   // Strict allowlist for internal local print windows (about:blank or "")
   // External URLs are opened safely in the system browser
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url === "about:blank" || url === "") {
+    const decision = windowOpenDecision(url);
+    if (decision === "print-window") {
       return {
         action: "allow",
         overrideBrowserWindowOptions: {
@@ -68,70 +71,91 @@ function createWindow() {
           height: 850,
           autoHideMenuBar: true,
           backgroundColor: "#FFFFFF",
-          webPreferences: {
-            contextIsolation: true,
-            nodeIntegration: false,
-            sandbox: true,
-          },
+          webPreferences: { ...PRINT_WINDOW_WEB_PREFERENCES },
         },
       };
     }
-
-    if (url.startsWith("http://") || url.startsWith("https://")) {
-      shell.openExternal(url);
-    }
+    if (decision === "external") openExternalSafely(url);
     return { action: "deny" };
   });
 }
 
+// No window may leave the app's page: web links open in the normal browser, anything else is blocked.
+// Reloading the same page (for example during development) is still allowed.
+app.on("web-contents-created", (_event, contents) => {
+  contents.on("will-navigate", (event, url) => {
+    const decision = navigationDecision(contents.getURL(), url);
+    if (decision === "allow") return;
+    event.preventDefault();
+    if (decision === "external") openExternalSafely(url);
+  });
+  // Pages must not create embedded web views.
+  contents.on("will-attach-webview", (event) => event.preventDefault());
+});
+
 // Storage IPC
-ipcMain.handle("storage:get", async (_event, key) => {
-  const store = await loadStore();
-  const value = store[String(key)];
-  return value == null ? null : { value };
+ipcMain.handle("storage:get", async (event, key) => {
+  if (!isTrustedSender(event, trustedOrigins)) return null;
+  if (checkStorageKey(key)) return null;
+  try {
+    const data = await store.load();
+    const value = data[key];
+    return value == null ? null : { value };
+  } catch (err) {
+    // The app falls back to its browser copy when this returns nothing.
+    console.warn("Could not read saved data:", err);
+    return null;
+  }
 });
 
 // Saves run one at a time. Two saves at once (a backup restore saves items, queue and settings
 // together) would each start from the same old store, and the later write would drop the other's change.
 let saveChain = Promise.resolve();
-ipcMain.handle("storage:set", (_event, key, value) => {
+ipcMain.handle("storage:set", (event, key, value) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("storage:set");
+  const problem = checkStorageKey(key) || checkStorageValue(value);
+  if (problem) return { ok: false, error: problem };
+
   const run = saveChain.then(async () => {
-    const store = await loadStore();
-    await saveStore({ ...store, [String(key)]: value });
-    return { ok: true };
+    try {
+      const current = await store.load();
+      await store.write({ ...current, [key]: value });
+      return { ok: true };
+    } catch (err) {
+      // The previous save file is still in place; tell the app so it can warn the user.
+      console.warn("Could not save data:", err);
+      return { ok: false, error: (err && err.message) || "Could not save data" };
+    }
   });
   saveChain = run.catch(() => {});
   return run;
 });
 
 // Native Desktop Printing IPC Handler
-ipcMain.handle("print:html", async (_event, payload) => {
-  if (!payload || typeof payload !== "object") {
-    return { ok: false, error: "Invalid print payload: expected object" };
-  }
+ipcMain.handle("print:html", async (event, payload) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("print:html");
+  const problem = checkPrintPayload(payload);
+  if (problem) return { ok: false, error: problem };
   const { html, title = "Print Stickers" } = payload;
-  if (typeof html !== "string" || !html.trim()) {
-    return { ok: false, error: "Invalid print payload: HTML content required" };
-  }
+
   // Every label carries its logo, so a big job runs to tens of MB. It is loaded from a temporary file:
   // a data: URL stops working past about 2 MB.
-  if (html.length > 200 * 1024 * 1024) {
-    return { ok: false, error: "Print job is too large. Print fewer labels at a time." };
-  }
-
   let printWin = null;
   const tmpHtml = path.join(app.getPath("temp"), `babin-print-${process.pid}-${crypto.randomUUID()}.html`);
-  const removeTmp = () => fs.unlink(tmpHtml).catch(() => {});
+  let tmpRemoved = false;
+  const removeTmp = () => {
+    if (tmpRemoved) return;
+    tmpRemoved = true;
+    fs.unlink(tmpHtml).catch(() => {});
+  };
   try {
     printWin = new BrowserWindow({
       show: false,
       title: String(title),
-      webPreferences: {
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      },
+      webPreferences: { ...PRINT_WINDOW_WEB_PREFERENCES },
     });
+    // However the print window ends, its temporary file goes with it.
+    printWin.on("closed", removeTmp);
 
     await fs.writeFile(tmpHtml, html, "utf8");
     await printWin.loadFile(tmpHtml);
@@ -149,6 +173,16 @@ ipcMain.handle("print:html", async (_event, payload) => {
     } catch (_) {}
 
     return new Promise((resolve) => {
+      let settled = false;
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        if (printWin && !printWin.isDestroyed()) printWin.close();
+        removeTmp();
+        resolve(result);
+      };
+      // If the window is closed before the print dialog answers, do not leave the app waiting.
+      printWin.once("closed", () => finish({ ok: false, error: "Print window was closed" }));
       printWin.webContents.print(
         {
           silent: false, // Never silently print without dialog unless explicitly configured
@@ -156,14 +190,10 @@ ipcMain.handle("print:html", async (_event, payload) => {
           color: true,
         },
         (success, failureReason) => {
-          if (printWin && !printWin.isDestroyed()) {
-            printWin.close();
-          }
-          removeTmp();
           if (!success && failureReason !== "cancelled") {
-            resolve({ ok: false, error: failureReason || "Print failed" });
+            finish({ ok: false, error: failureReason || "Print failed" });
           } else {
-            resolve({ ok: true, cancelled: failureReason === "cancelled" });
+            finish({ ok: true, cancelled: failureReason === "cancelled" });
           }
         }
       );
@@ -177,8 +207,29 @@ ipcMain.handle("print:html", async (_event, payload) => {
   }
 });
 
+// Remove print files left behind by a crash or power cut (older than one day).
+async function removeStalePrintFiles() {
+  try {
+    const dir = app.getPath("temp");
+    const names = await fs.readdir(dir);
+    const now = Date.now();
+    await Promise.all(
+      names
+        .filter((name) => name.startsWith("babin-print-"))
+        .map(async (name) => {
+          const full = path.join(dir, name);
+          try {
+            const st = await fs.stat(full);
+            if (st.isFile() && isStalePrintTempFile(name, st.mtimeMs, now)) await fs.unlink(full);
+          } catch (_) {}
+        })
+    );
+  } catch (_) {}
+}
+
 app.whenReady().then(() => {
   createWindow();
+  removeStalePrintFiles();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

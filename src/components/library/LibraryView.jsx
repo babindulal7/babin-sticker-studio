@@ -161,6 +161,7 @@ export function LibraryView({
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <button
+            data-testid="queue-item"
             onClick={() => {
               const count = queueItem(item);
               showToast(count > 1 ? `Added ${count} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
@@ -272,6 +273,7 @@ export function LibraryView({
               Export CSV
             </button>
             <button
+              data-testid="add-item"
               onClick={() => {
                 setEditingItem(null);
                 setShowAddModal(true);
@@ -560,6 +562,7 @@ export function LibraryView({
                     <td style={{ padding: "10px 14px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <button
+                          data-testid="queue-item"
                           onClick={() => {
                             const count = queueItem(item);
                             showToast(count > 1 ? `Added ${count} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
@@ -739,6 +742,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
           <input
             style={inputStyle}
             value={formData.name}
+            data-testid="item-name-input"
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             placeholder="e.g. Sony FX3 Cinema Line Camera Kit"
             autoFocus
@@ -764,6 +768,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
             <input
               style={{ ...inputStyle, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}
               value={formData.sku}
+              data-testid="item-sku-input"
               onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
             />
           </div>

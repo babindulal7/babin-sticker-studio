@@ -19,7 +19,7 @@ import {
   resolveTemplateId,
   suggestTemplate,
 } from "./src/config/tokens.js";
-import { storeLoad, storeSave } from "./src/utils/storage.js";
+import { storeLoad, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
 
@@ -304,6 +304,20 @@ export default function App() {
     },
     [settings, showToast, items]
   );
+
+  // A failed save is shown to the user, never left silent. Repeats are shown at most once every 8 seconds.
+  const lastStorageErrorAtRef = useRef(0);
+  useEffect(() => {
+    const onStorageError = (event) => {
+      const now = Date.now();
+      if (now - lastStorageErrorAtRef.current < 8000) return;
+      lastStorageErrorAtRef.current = now;
+      const reason = event?.detail?.error ? ` (${event.detail.error})` : "";
+      showToast(`Could not save your changes${reason}. The last saved copy is still in place. Try the change again.`, "error");
+    };
+    window.addEventListener(STORAGE_ERROR_EVENT, onStorageError);
+    return () => window.removeEventListener(STORAGE_ERROR_EVENT, onStorageError);
+  }, [showToast]);
 
   // Process direct print staging job once DOM and SVGs are mounted
   useEffect(() => {
