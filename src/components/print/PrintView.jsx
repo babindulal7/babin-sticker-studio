@@ -20,7 +20,8 @@ import {
   makeSequencedSku,
   blackOnThermal,
 } from "../../config/tokens.js";
-import { StickerRender, stickerPaper } from "../sticker/StickerRender.jsx";
+import { StickerRender } from "../sticker/StickerRender.jsx";
+import { PlacedSticker } from "./PlacedSticker.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
 import { packSheets } from "../../utils/sheetPacking.js";
 import {
@@ -60,6 +61,7 @@ import {
   executePrintHtml,
   getPaperDimensions,
   reservePrintWindow,
+  rollPageName,
 } from "../../utils/printUtils.js";
 
 const cutterButton = {
@@ -112,7 +114,7 @@ export function PrintView({
   // Expand queue items with sequenced SKUs
   const stickerList = useMemo(() => {
     return queue.flatMap((entry) => {
-      const count = Math.max(1, entry.qty || 1);
+      const count = Math.max(1, parseInt(entry.qty, 10) || 1);
       const seqConfig = entry.sequenceConfig || { enabled: false };
       return Array.from({ length: count }, (_, idx) => ({
         ...entry,
@@ -178,53 +180,23 @@ export function PrintView({
   const activePageIdx = Math.min(previewPage, totalPages - 1);
   const currentPage = previewPages[activePageIdx];
 
-  // One placed label on a sheet, in px (k = px per mm). A label turned 90 degrees is rotated
-  // into its footprint. On cutter sheets a coloured label prints a little past its cut line,
-  // so a slightly off cut still shows no white edge.
-  const renderPlaced = (placed, key, k) => {
-    const theme = themeOverride !== "auto" ? themeOverride : placed.entry.options?.theme || "light";
-    const code = codeOverride !== "auto" ? codeOverride : placed.entry.options?.codeType || "qr";
-    const b = cutterMode ? CUT_BLEED_MM : 0;
-    const t = placed.t;
-    return (
-      <div
-        key={key}
-        style={{
-          position: "absolute",
-          left: (placed.x - b) * k,
-          top: (placed.y - b) * k,
-          width: (placed.w + b * 2) * k,
-          height: (placed.h + b * 2) * k,
-          background: b ? stickerPaper(theme) : "transparent",
-          WebkitPrintColorAdjust: "exact",
-          printColorAdjust: "exact",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            left: b * k,
-            top: b * k,
-            transform: placed.rotated ? `translateX(${t.h * k}px) rotate(90deg)` : undefined,
-            transformOrigin: "0 0",
-          }}
-        >
-          <StickerRender
-            templateId={placed.entry.templateId}
-            item={placed.entry.item}
-            scale={k}
-            theme={theme}
-            codeType={code}
-            logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
-            fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
-            showCutMarks={showCutMarks && !cutterMode}
-            outline={!cutterMode}
-            settings={settings}
-          />
-        </div>
-      </div>
-    );
-  };
+  // One placed label on a sheet, in px (k = px per mm).
+  const renderPlaced = (placed, key, k) => (
+    <PlacedSticker
+      key={key}
+      placed={placed}
+      k={k}
+      bleed={cutterMode ? CUT_BLEED_MM : 0}
+      entry={placed.entry}
+      theme={themeOverride !== "auto" ? themeOverride : placed.entry.options?.theme || "light"}
+      codeType={codeOverride !== "auto" ? codeOverride : placed.entry.options?.codeType || "qr"}
+      logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
+      fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
+      showCutMarks={showCutMarks && !cutterMode}
+      outline={!cutterMode}
+      settings={settings}
+    />
+  );
 
   const cutPages = () =>
     previewPages.map((page) => ({
@@ -284,6 +256,7 @@ export function PrintView({
       brandName: settings?.brand || "Babin Rentals",
       autoClose: true,
       suppressWindowPrint: isElectron,
+      rollTemplateIds: stickerList.map((entry) => entry.templateId),
     });
 
     const res = await executePrintHtml(
@@ -603,10 +576,9 @@ export function PrintView({
                     <div style={{ display: "flex", alignItems: "center" }}>
                       <button
                         onClick={() => {
-                          const updated = [...queue];
-                          if (entry.qty > 1) {
-                            updated[idx].qty -= 1;
-                            setQueue(updated);
+                          const qty = parseInt(entry.qty, 10) || 1;
+                          if (qty > 1) {
+                            setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty - 1 } : q)));
                           } else {
                             setQueue(queue.filter((_, i) => i !== idx));
                           }
@@ -626,13 +598,12 @@ export function PrintView({
                         <Minus size={11} />
                       </button>
                       <span style={{ padding: "2px 8px", background: "var(--control)", borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, fontSize: 11, color: C.white, fontWeight: 700 }}>
-                        {entry.qty}
+                        {parseInt(entry.qty, 10) || 1}
                       </span>
                       <button
                         onClick={() => {
-                          const updated = [...queue];
-                          updated[idx].qty += 1;
-                          setQueue(updated);
+                          const qty = parseInt(entry.qty, 10) || 1;
+                          setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty + 1 } : q)));
                         }}
                         style={{
                           padding: "3px 6px",
@@ -863,7 +834,7 @@ export function PrintView({
               const item = page.items[0];
               if (!item) return null;
               return (
-                <div key={pIdx} className="roll-label">
+                <div key={pIdx} className="roll-label" style={{ page: rollPageName(item.entry.templateId) }}>
                   <StickerRender
                     templateId={item.entry.templateId}
                     item={item.entry.item}

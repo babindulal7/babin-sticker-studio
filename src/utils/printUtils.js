@@ -67,6 +67,24 @@ export function getPaperDimensions(paperSize = "A4", templateId = null) {
 }
 
 /**
+ * Name of the printed page a roll label of this size goes on. Each size gets its own named @page,
+ * so a roll queue that mixes sizes prints every label on a page of its own size.
+ */
+export function rollPageName(templateId) {
+  return `br-${resolveTemplateId(templateId)}`;
+}
+
+/** @page rules for every label size in a roll job. */
+export function rollPageRules(templateIds = []) {
+  return [...new Set(templateIds.map(resolveTemplateId))]
+    .map((id) => {
+      const t = TEMPLATES[id];
+      return `@page ${rollPageName(id)} { size: ${t.w}mm ${t.h}mm; margin: 0mm; }`;
+    })
+    .join("\n      ");
+}
+
+/**
  * Builds the complete, safe HTML document for printing stickers.
  * Uses strict @page geometry, print-color-adjust, and a readiness script that
  * waits for fonts and images before invoking window.print().
@@ -83,11 +101,12 @@ export function buildPrintDocumentHtml({
   brandName = "Babin Rentals",
   autoClose = true,
   suppressWindowPrint = false,
+  rollTemplateIds = [],
 }) {
   const isRoll = paperSize === "Roll";
-  const pageSizeCss = isRoll
-    ? `@page { size: ${paperDims.w}mm ${paperDims.h}mm; margin: 0mm; }`
-    : `@page { size: ${paperDims.w}mm ${paperDims.h}mm; margin: 0mm; }`;
+  const pageSizeCss = `@page { size: ${paperDims.w}mm ${paperDims.h}mm; margin: 0mm; }${
+    isRoll && rollTemplateIds.length ? `\n      ${rollPageRules(rollTemplateIds)}` : ""
+  }`;
 
   const safeTitle = escapeHtml(title || `Print Stickers - ${brandName}`);
 

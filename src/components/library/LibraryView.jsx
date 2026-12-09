@@ -608,6 +608,7 @@ export function LibraryView({
           isOpen={showAddModal}
           onClose={() => setShowAddModal(false)}
           item={editingItem}
+          existingItems={items}
           onSave={(savedItem) => {
             if (editingItem) {
               setItems((prev) => prev.map((i) => ((i.id || i.sku) === (editingItem.id || editingItem.sku) ? savedItem : i)));
@@ -625,7 +626,7 @@ export function LibraryView({
   );
 }
 
-function ItemModal({ isOpen, onClose, item, onSave, settings }) {
+function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings }) {
   const [formData, setFormData] = useState(() => {
     if (item) return { ...item };
     return {
@@ -816,11 +817,24 @@ function ItemModal({ isOpen, onClose, item, onSave, settings }) {
           </button>
           <button
             onClick={() => {
-              if (!formData.name.trim() || !formData.sku.trim()) {
+              const name = String(formData.name ?? "").trim();
+              const sku = String(formData.sku ?? "").trim();
+              if (!name || !sku) {
                 alert("Please provide both name and SKU.");
                 return;
               }
-              onSave({ ...formData });
+              // Every label's code is its SKU, so two items with one SKU would scan as the same item.
+              const selfKey = item ? item.id || item.sku : null;
+              const clash = existingItems.find(
+                (other) =>
+                  (other.id || other.sku) !== selfKey &&
+                  String(other.sku ?? "").trim().toUpperCase() === sku.toUpperCase()
+              );
+              if (clash) {
+                alert(`SKU ${sku} is already used by "${clash.name}". Give this item its own SKU.`);
+                return;
+              }
+              onSave({ ...formData, name, sku });
             }}
             style={{ padding: "8px 20px", background: C.red, border: "none", borderRadius: 6, color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}
           >

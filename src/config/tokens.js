@@ -295,9 +295,11 @@ export function clampPositiveInt(value, fallback = 1) {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
+// A unit number is a zero-padded number after a separator at the end of the SKU: CAM-FX3-01, KIT_001.
+// Other trailing digits belong to the model (LNS-SIG-2470, A7S3) and are never counted up.
 export function parseSkuSeed(sku) {
   const raw = String(sku || "").trim();
-  const match = raw.match(/^(.*?)(\d+)$/);
+  const match = raw.match(/^(.*[-_.\s/])(0\d+)$/);
   if (!match) return null;
   return {
     prefix: match[1],
