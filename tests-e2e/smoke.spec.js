@@ -467,3 +467,46 @@ test("production tools separate inputs from preview and stack safely on narrow s
  await tools.getByRole("button",{name:"Placement",exact:true}).click();await left(page.getByTestId("placement-controls"),page.getByTestId("placement-preview"));
  await page.setViewportSize({width:390,height:650});await above(page.getByTestId("placement-controls"),page.getByTestId("placement-preview"));await expect(tools).toBeInViewport();
 });
+
+test("selective dispatch confirms only selected labels and retains the original queue across reload",async({page})=>{
+ await page.addInitScript(()=>{
+  window.__selectionPrintCalls=[];
+  window.desktopPrint={isElectron:true,printHtml:async payload=>{window.__selectionPrintCalls.push(payload);return {ok:true};}};
+ });
+ await openApp(page);
+ await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();
+ await page.getByLabel("Select multiple sticker sizes",{exact:true}).check();
+ await page.getByRole("button",{name:/Lens \/ monitor/}).click();
+ await page.getByRole("button",{name:"Add 2 to Print Queue",exact:true}).click();
+ await nav(page,/Print Queue/).click();
+ const rows=page.getByTestId("print-queue-row"),print=page.getByTestId("primary-print-button");
+ await expect(rows).toHaveCount(2);
+ await rows.first().getByRole("checkbox").check();
+ await page.getByRole("button",{name:"Prepare selected rows (1)",exact:true}).click();
+ await expect(print).toContainText("Print 1 Stickers");
+ await print.click();
+ await expect.poll(()=>page.evaluate(()=>window.__selectionPrintCalls.length)).toBe(1);
+ const html=await page.evaluate(()=>window.__selectionPrintCalls[0].html);
+ expect(html).toContain('data-template-id="t3"');
+ expect(html).not.toContain('data-template-id="t2x"');
+ await expect(page.getByRole("button",{name:"Confirm printed (1)",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Confirm printed (1)",exact:true}).click();
+ await page.getByRole("button",{name:"Back to full queue",exact:true}).click();
+ await expect(rows).toHaveCount(2);
+ await expect(page.getByTestId("already-printed-warning")).toContainText("1 selected sticker(s) were already printed");
+ await rows.nth(1).getByRole("checkbox").check();
+ await page.getByRole("button",{name:"Prepare selected rows (1)",exact:true}).click();
+ await expect(print).toBeEnabled();
+ await expect(page.getByTestId("already-printed-warning")).toHaveCount(0);
+ await print.click();
+ await expect.poll(()=>page.evaluate(()=>window.__selectionPrintCalls.length)).toBe(2);
+ const second=await page.evaluate(()=>window.__selectionPrintCalls[1].html);
+ expect(second).toContain('data-template-id="t2x"');
+ expect(second).not.toContain('data-template-id="t3"');
+ await page.getByRole("button",{name:"Confirm printed (1)",exact:true}).click();
+ await page.reload();
+ await nav(page,/Print Queue/).click();
+ await expect(rows).toHaveCount(2);
+ await expect(page.getByTestId("already-printed-warning")).toContainText("2 selected sticker(s) were already printed");
+ await expect(print).toBeEnabled();
+});

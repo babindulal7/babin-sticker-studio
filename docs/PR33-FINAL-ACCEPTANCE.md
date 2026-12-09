@@ -1,0 +1,43 @@
+# PR #33 final acceptance record
+
+## Verified baseline
+
+- Reviewed head `0d72108b8b36f2a65cbbb4bca0c00f54bc3b21e2`, CI run [48411765263](https://github.com/babindulal7/babin-sticker-studio/actions/runs/48411765263).
+- Both CI jobs successful: 717 unit tests (62 files), 28 Chromium browser tests, production build, Electron security and repository hygiene checks.
+- Main was `16688074724aa403b3f1b67593c37a8ea615640a`; draft PR conflict-free at review.
+- This is a baseline receipt, not evidence for later commits. New regression must pass at the final head.
+- Browser tests simulate desktop print dispatch, not a physical print driver.
+
+## Acceptance matrix
+
+| Workflow | Evidence / boundary |
+| --- | --- |
+| Library filters, saved sizes, bulk quantities, safe metadata editing | CI; synthetic inventory |
+| Multi-size and local repeat printing | CI; simulated printer, confirmed history, repeat warning |
+| Selective rows/labels/page | CI; new cross-workflow dispatch/confirmation/reload regression added |
+| Legacy import | CI; synthetic JSON, add-only and exact dimensions; real old export not verified |
+| Preview fit, zoom, pan and keyboard | CI; Chromium viewport tests, not physical devices |
+| Smart 7-step | CI; explicit size review, supported presets only |
+| A3, A4, Letter, thermal stock | CI for geometry, stock, calibration and A3 preview; real device capability unverified |
+| Production layout, placement, draft and verification | CI; read-only custom proof, no production custom print permission |
+| Native Mac / Windows installers and native PDF | Pending exact-head native packaging and manual acceptance |
+| Actual printer, cutter and label scanning | Pending bench acceptance |
+
+## Release blockers and decisions
+
+The report-only npm audit at the verified baseline reported **31 vulnerabilities (1 low, 9 moderate, 19 high, 2 critical)**. Findings include Electron, packaging tooling, Vite and SheetJS; severity is not proof that each finding is exploitable in this app. Review production reachability, update dependencies and lockfile in an isolated security PR, and rerun build, tests and packaging. Do not run indiscriminate forced upgrades. A green functional CI is not a security sign-off. No release or installation approved by this receipt.
+
+The prior archive source could not be reopened in the migration turn. Real br_items/br_queue compatibility, legacy 35 x 18 and 60 x 22 presets, stock and QR readability require actual evidence; do not silently change existing preset IDs or enable custom production output.
+
+## Native bench checklist (synthetic data; back up real data first)
+
+1. On Mac and Windows separately, check exact approved candidate commit and Node 22.12+; npm ci, npm test, npm run build, node scripts/check-electron-security.mjs, npm run test:e2e. No real inventory changes.
+2. Build the native package locally, without replacing installed application or bypassing signing checks. Record OS, architecture, exact commit, test outcomes and artifact SHA-256. Do not publish or install until separately approved.
+3. In isolated test profile, add one known SKU in two sizes, with different quantities. Print selected row on A4 scrap; confirm only the physically produced labels. Print the other row. Cancel one dialog and verify no confirmed print. Restart and verify unchanged queue and both history events. Repeat only after warning.
+4. Epson L3210: A4, actual size 100%, no fit/shrink. Measure sample label width and height and calibration rulers. Verify printed QR/barcode using real scanner. Confirm black/white and colour output.
+5. Thermal: load measured stock, choose exact media width/length and test one compatible label. Confirm incompatible stock is blocked, with no print sent. Test multiple sizes using separately matched stock.
+6. Cutter: scrap A4 vinyl, print registration marks and compare cut file to exact job/page IDs. Verify all marks and offsets; use physical cutter only after safe stock setup. A3 requires a compatible A3 printer/cutter; mark N/A if unavailable, never scale to A4.
+7. Desktop PDF: save a print-ready PDF, check page boxes and label count/size; no print confirmation must be created by exporting. Confirm failed/cancelled native printing does not mark printed.
+8. Record pass/fail, measured dimensions, observed code, photos of test output (no personal/customer information), driver settings and any defect. Keep original backup and test output separate from live inventory.
+
+No merge, deployment, paid runner dispatch, real migration or physical device action performed by this review.
