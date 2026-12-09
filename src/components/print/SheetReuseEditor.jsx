@@ -1,0 +1,247 @@
+import React, { useEffect, useState } from "react";
+import { C } from "../../config/tokens.js";
+import { storeLoad, storeSave } from "../../utils/storage.js";
+import { MIN_PIECE_MM } from "../../utils/jobPlanner.js";
+
+// Partly used sticker sheets: mark the used parts of a sheet on a grid (or enter the size of a
+// trimmed piece) so the next job fills only the free part. Saved sheets can be loaded again.
+
+export const SAVED_SHEETS_KEY = "babin_sticker_saved_sheets";
+const CELL_MM = 15;
+const CELL_PX = 18;
+
+/** Grid cells (row-major booleans) to rectangles in mm: one rectangle per run of used cells in a row. */
+export function cellsToRects(cells, cols, rows, pageW, pageH, cellMm = CELL_MM) {
+  const rects = [];
+  for (let r = 0; r < rows; r++) {
+    let start = -1;
+    for (let c = 0; c <= cols; c++) {
+      const on = c < cols && cells[r * cols + c];
+      if (on && start < 0) start = c;
+      if (!on && start >= 0) {
+        const x = start * cellMm;
+        const y = r * cellMm;
+        rects.push({ x, y, w: Math.min(pageW, c * cellMm) - x, h: Math.min(pageH, (r + 1) * cellMm) - y });
+        start = -1;
+      }
+    }
+  }
+  return rects;
+}
+
+/** Rectangles back to grid cells: a cell is used if any rectangle covers part of it. */
+export function rectsToCells(rects, cols, rows, cellMm = CELL_MM) {
+  const cells = new Array(cols * rows).fill(false);
+  rects.forEach((rect) => {
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = c * cellMm;
+        const y = r * cellMm;
+        if (rect.x < x + cellMm && x < rect.x + rect.w && rect.y < y + cellMm && y < rect.y + rect.h) cells[r * cols + c] = true;
+      }
+    }
+  });
+  return cells;
+}
+
+/**
+ * value: null (fresh sheets) or { mode: "refeed", used, confirmedSafe } or
+ *        { mode: "trimmed", pageW, pageH, confirmedSafe }.
+ */
+export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, showToast }) {
+  const cols = Math.ceil(pageW / CELL_MM);
+  const rows = Math.ceil(pageH / CELL_MM);
+  const [saved, setSaved] = useState([]);
+  const [name, setName] = useState("");
+  const [dragValue, setDragValue] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    storeLoad(SAVED_SHEETS_KEY).then((list) => alive && setSaved(Array.isArray(list) ? list : []));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const on = Boolean(value);
+  const mode = value?.mode || "refeed";
+  const cells = rectsToCells(value?.used || [], cols, rows);
+
+  const setCells = (next) => onChange({ ...value, mode: "refeed", used: cellsToRects(next, cols, rows, pageW, pageH) });
+  const toggleCell = (i, to) => {
+    const next = cells.slice();
+    next[i] = to;
+    setCells(next);
+  };
+  const preset = (fn) => setCells(cells.map((_, i) => fn(Math.floor(i / cols), i % cols)));
+  const saveList = (list) => {
+    setSaved(list);
+    storeSave(SAVED_SHEETS_KEY, list);
+  };
+
+  const box = { fontSize: 11, color: C.white, lineHeight: 1.45 };
+  const btn = {
+    padding: "4px 8px",
+    background: "var(--control)",
+    border: `1px solid ${C.border}`,
+    borderRadius: 5,
+    color: C.white,
+    fontSize: 11,
+    cursor: "pointer",
+  };
+  const input = { ...btn, cursor: "text", width: 70 };
+
+  return (
+    <div style={{ gridColumn: "1 / -1", display: "grid", gap: 6, paddingTop: 4, borderTop: `1px solid ${C.border}` }}>
+      <label style={{ ...box, display: "flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => onChange(e.target.checked ? { mode: "refeed", used: [], confirmedSafe: false } : null)}
+        />
+        First sheet is partly used
+      </label>
+      {on && (
+        <>
+          <div style={{ display: "flex", gap: 10, ...box }}>
+            <label>
+              <input type="radio" name="reuse-mode" checked={mode === "refeed"} onChange={() => onChange({ mode: "refeed", used: [], confirmedSafe: false })} /> Used {paperSize} sheet, fed again
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="reuse-mode"
+                checked={mode === "trimmed"}
+                onChange={() => onChange({ mode: "trimmed", pageW: 105, pageH: 148, confirmedSafe: false })}
+              />{" "}
+              Trimmed piece
+            </label>
+          </div>
+
+          {mode === "refeed" ? (
+            <>
+              <div style={{ ...box, color: C.muted }}>
+                Click or drag over the parts already used or peeled. Each square is {CELL_MM} mm. Top of the grid is the top of the sheet.
+              </div>
+              <div
+                role="grid"
+                aria-label="Used areas of the sheet"
+                onMouseLeave={() => setDragValue(null)}
+                onMouseUp={() => setDragValue(null)}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: `repeat(${cols}, ${CELL_PX}px)`,
+                  gap: 1,
+                  width: "fit-content",
+                  background: C.border,
+                  border: `1px solid ${C.border}`,
+                  userSelect: "none",
+                }}
+              >
+                {cells.map((used, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-label={`Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}: ${used ? "used" : "free"}`}
+                    aria-pressed={used}
+                    onMouseDown={() => {
+                      setDragValue(!used);
+                      toggleCell(i, !used);
+                    }}
+                    onMouseEnter={() => dragValue !== null && used !== dragValue && toggleCell(i, dragValue)}
+                    onKeyDown={(e) => {
+                      if (e.key === " " || e.key === "Enter") {
+                        e.preventDefault();
+                        toggleCell(i, !used);
+                      }
+                    }}
+                    style={{
+                      width: CELL_PX,
+                      height: CELL_PX,
+                      padding: 0,
+                      border: "none",
+                      cursor: "pointer",
+                      background: used
+                        ? "repeating-linear-gradient(45deg, #555 0 3px, #999 3px 6px)"
+                        : "#FFFFFF",
+                    }}
+                  />
+                ))}
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                <button type="button" style={btn} onClick={() => preset((r) => r < Math.round(rows / 2))}>Top half used</button>
+                <button type="button" style={btn} onClick={() => preset((r) => r < Math.round(rows / 3))}>Top third used</button>
+                <button type="button" style={btn} onClick={() => preset((_, c) => c < Math.round(cols / 2))}>Left half used</button>
+                <button type="button" style={btn} onClick={() => preset(() => false)}>Clear</button>
+              </div>
+            </>
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", gap: 6, ...box }}>
+              Piece size
+              <input
+                aria-label="Piece width in mm"
+                type="number"
+                min={MIN_PIECE_MM.w}
+                max={pageW}
+                value={value.pageW ?? ""}
+                onChange={(e) => onChange({ ...value, pageW: e.target.value })}
+                style={input}
+              />
+              x
+              <input
+                aria-label="Piece height in mm"
+                type="number"
+                min={MIN_PIECE_MM.h}
+                max={pageH}
+                value={value.pageH ?? ""}
+                onChange={(e) => onChange({ ...value, pageH: e.target.value })}
+                style={input}
+              />
+              mm
+            </div>
+          )}
+
+          <div style={{ ...box, color: C.muted }}>
+            {mode === "refeed"
+              ? "Only the inkjet can take a used sheet, and only if the backing lies flat. Never feed used sheets through the thermal printer."
+              : `Set the printer's paper size to the piece size, and feed it straight against the guide. The printer needs at least ${MIN_PIECE_MM.w} x ${MIN_PIECE_MM.h} mm.`}
+          </div>
+          <label style={{ ...box, display: "flex", alignItems: "flex-start", gap: 6 }}>
+            <input type="checkbox" checked={Boolean(value.confirmedSafe)} onChange={(e) => onChange({ ...value, confirmedSafe: e.target.checked })} />
+            The backing is flat, nothing is peeling, and no label is lifted or missing near the edge that goes in first.
+          </label>
+
+          <div style={{ display: "flex", gap: 4 }}>
+            <input aria-label="Name for this sheet" placeholder="Name, e.g. Shelf sheet 3" value={name} onChange={(e) => setName(e.target.value)} style={{ ...input, width: "auto", flex: 1 }} />
+            <button
+              type="button"
+              style={btn}
+              onClick={() => {
+                const label = name.trim() || `Sheet ${saved.length + 1}`;
+                const { confirmedSafe, ...shape } = value;
+                saveList([...saved.filter((s) => s.name !== label), { name: label, paperSize, ...shape, savedAt: new Date().toISOString() }]);
+                setName("");
+                showToast?.(`Saved "${label}"`);
+              }}
+            >
+              Save sheet
+            </button>
+          </div>
+          {saved.filter((s) => s.paperSize === paperSize).map((s) => (
+            <div key={s.name} style={{ display: "flex", alignItems: "center", gap: 4, ...box }}>
+              <span style={{ flex: 1 }}>{s.name}</span>
+              <button type="button" style={btn} onClick={() => onChange({ mode: s.mode, used: s.used, pageW: s.pageW, pageH: s.pageH, confirmedSafe: false })}>
+                Load
+              </button>
+              <button type="button" style={btn} onClick={() => saveList(saved.filter((x) => x.name !== s.name))}>
+                Delete
+              </button>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+export default SheetReuseEditor;

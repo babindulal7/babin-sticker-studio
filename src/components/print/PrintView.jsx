@@ -21,6 +21,7 @@ import {
 } from "../../config/tokens.js";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { PlacedSticker } from "./PlacedSticker.jsx";
+import { SheetReuseEditor } from "./SheetReuseEditor.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
 import { planJob, planBlockReason } from "../../utils/jobPlanner.js";
 import { identityReportCsv } from "../../utils/assetIdentity.js";
@@ -113,6 +114,8 @@ export function PrintView({
   // One plan for the preview, printing and cut files: every label, where it goes, and anything
   // that must be fixed first (see src/utils/jobPlanner.js).
   const [batch, setBatch] = useState(0);
+  // A partly used first sheet (ST-08): null for fresh sheets.
+  const [reuse, setReuse] = useState(null);
   const cutterOn = cutterMode && paperSize !== "Roll";
   const plan = useMemo(
     () =>
@@ -124,16 +127,20 @@ export function PrintView({
         settings,
         items,
         batch,
+        reuse,
       }),
-    [queue, paperSize, sheetMargin, sheetGap, cutterOn, settings, items, batch]
+    [queue, paperSize, sheetMargin, sheetGap, cutterOn, settings, items, batch, reuse]
   );
   const stickerList = plan.labels;
   const previewPages = plan.pages;
 
   // Paper Dimensions
+  // A trimmed piece prints on paper of its own size.
   const paperDims = useMemo(() => {
-    return getPaperDimensions(paperSize, stickerList[0]?.templateId);
-  }, [paperSize, stickerList]);
+    const dims = getPaperDimensions(paperSize, stickerList[0]?.templateId);
+    return paperSize === "Roll" ? dims : { ...dims, w: plan.pageW, h: plan.pageH };
+  }, [paperSize, stickerList, plan.pageW, plan.pageH]);
+  const sheetDims = getPaperDimensions(paperSize === "Roll" ? "A4" : paperSize);
 
   // Marks the queue lines behind a duplicate as deliberate copies.
   const markAsCopies = (entryIndexes) => {
@@ -501,6 +508,15 @@ export function PrintView({
                   </>
                 )}
               </div>
+
+              <SheetReuseEditor
+                value={reuse}
+                onChange={setReuse}
+                pageW={sheetDims.w}
+                pageH={sheetDims.h}
+                paperSize={paperSize}
+                showToast={showToast}
+              />
             </>
           )}
         </div>
@@ -777,6 +793,21 @@ export function PrintView({
                   boxSizing: "border-box",
                 }}
               >
+                {activePageIdx === 0 &&
+                  plan.usedAreas.map((r, i) => (
+                    <div
+                      key={`used${i}`}
+                      title="Already used"
+                      style={{
+                        position: "absolute",
+                        left: r.x * 3.78 * previewZoom,
+                        top: r.y * 3.78 * previewZoom,
+                        width: r.w * 3.78 * previewZoom,
+                        height: r.h * 3.78 * previewZoom,
+                        background: "repeating-linear-gradient(45deg, rgba(0,0,0,0.18) 0 4px, rgba(0,0,0,0.05) 4px 8px)",
+                      }}
+                    />
+                  ))}
                 {currentPage?.items?.map((placed, pIdx) => renderPlaced(placed, pIdx, 3.78 * previewZoom))}
                 {cutterMode && (
                   <CutterMarks
@@ -867,7 +898,15 @@ function PreflightPanel({ plan, batch, setBatch, onMarkCopies }) {
           ? `Ready: ${plan.counts.placed} label${plan.counts.placed === 1 ? "" : "s"} on ${plan.pages.length} ${plan.paperSize === "Roll" ? "roll label" : "sheet"}${plan.pages.length === 1 ? "" : "s"}`
           : `Fix ${problems.length} problem${problems.length === 1 ? "" : "s"} before printing`}
       </div>
-      <div style={{ fontSize: 10, color: C.muted, marginBottom: 4 }}>Job {plan.jobId}</div>
+      <div style={{ fontSize: 10, color: C.muted, marginBottom: 4 }}>
+        Job {plan.jobId}
+        {plan.paperSize !== "Roll" && plan.pages.length > 0 && (
+          <>
+            {" · "}paper use {Math.round(plan.stats.utilization * 100)}% · waste {Math.round(plan.stats.wasteArea / 100)} cm²
+            {plan.stats.rotated ? ` · ${plan.stats.rotated} turned` : ""}
+          </>
+        )}
+      </div>
       {shown.map((p, i) => (
         <div key={i} style={line}>• {p}</div>
       ))}

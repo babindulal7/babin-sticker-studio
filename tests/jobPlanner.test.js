@@ -199,3 +199,64 @@ describe("QR sizes", () => {
     expect(qrVersionFor("X".repeat(30))).toBe(3);
   });
 });
+
+describe("partly used sheets", () => {
+  const queue = [line(fx3, "t3", 12)];
+  const used = [{ x: 0, y: 0, w: 210, h: 150 }];
+
+  it("keeps labels off the used part of the first sheet only", () => {
+    const plan = planJob(queue, { reuse: { mode: "refeed", used, confirmedSafe: true }, items: [fx3] });
+    expect(plan.errors).toEqual([]);
+    expect(plan.ok).toBe(true);
+    plan.pages[0].items.forEach((p) => expect(p.y).toBeGreaterThanOrEqual(150));
+    expect(plan.pages.length).toBeGreaterThan(1);
+    expect(plan.pages[1].items.some((p) => p.y < 150)).toBe(true);
+    expect(plan.manifest.reuse).toMatchObject({ mode: "refeed" });
+  });
+
+  it("needs the sheet confirmed safe to feed", () => {
+    const plan = planJob(queue, { reuse: { mode: "refeed", used, confirmedSafe: false }, items: [fx3] });
+    expect(plan.ok).toBe(false);
+    expect(plan.errors.some((e) => e.includes("safe to feed"))).toBe(true);
+  });
+
+  it("refuses a used area over a cutter mark", () => {
+    const cutter = cutterSpacing({});
+    const plan = planJob(queue, { cutter, reuse: { mode: "refeed", used: [{ x: 0, y: 0, w: 30, h: 30 }], confirmedSafe: true }, items: [fx3] });
+    expect(plan.errors.some((e) => e.includes("covers a cutter mark"))).toBe(true);
+  });
+
+  it("prints on trimmed pieces of the size given, within limits", () => {
+    const plan = planJob([line(fx3, "t3", 4)], { reuse: { mode: "trimmed", pageW: 105, pageH: 148, confirmedSafe: true }, items: [fx3] });
+    expect(plan.ok).toBe(true);
+    expect([plan.pageW, plan.pageH]).toEqual([105, 148]);
+    plan.pages.forEach((page) => page.items.forEach((p) => expect(p.x + p.w).toBeLessThanOrEqual(105)));
+    const tiny = planJob(queue, { reuse: { mode: "trimmed", pageW: 60, pageH: 100, confirmedSafe: true }, items: [fx3] });
+    expect(tiny.errors[0]).toContain("at least 89 x 127 mm");
+    const cut = planJob(queue, { cutter: cutterSpacing({}), reuse: { mode: "trimmed", pageW: 105, pageH: 148, confirmedSafe: true }, items: [fx3] });
+    expect(cut.errors.some((e) => e.includes("cannot go through the cutter"))).toBe(true);
+  });
+
+  it("reproduces the same layout for the same saved sheet", () => {
+    const a = planJob(queue, { reuse: { mode: "refeed", used, confirmedSafe: true }, items: [fx3] });
+    const b = planJob(queue, { reuse: { mode: "refeed", used, confirmedSafe: true }, items: [fx3] });
+    expect(JSON.stringify(a.manifest.pages)).toBe(JSON.stringify(b.manifest.pages));
+  });
+});
+
+describe("paper use", () => {
+  it("reports sheets, fill and waste", () => {
+    const plan = planJob([line(fx3, "t2x", 35)], { items: [fx3] });
+    expect(plan.stats.sheets).toBe(1);
+    expect(plan.stats.labelArea).toBe(35 * 51 * 25);
+    expect(plan.stats.wasteArea).toBeCloseTo(210 * 297 - 35 * 51 * 25, 3);
+    expect(plan.stats.utilization).toBeGreaterThan(0.7);
+    expect(plan.manifest.stats.sheets).toBe(1);
+  });
+
+  it("does not count the used part of a re-fed sheet as waste", () => {
+    const used = [{ x: 0, y: 0, w: 210, h: 100 }];
+    const plan = planJob([line(fx3, "t3", 2)], { reuse: { mode: "refeed", used, confirmedSafe: true }, items: [fx3] });
+    expect(plan.stats.paperArea).toBe(210 * 297 - 210 * 100);
+  });
+});

@@ -7,7 +7,7 @@
 // All sizes are in mm. Page coordinates start at the page's top-left corner.
 
 import { TEMPLATES, resolveTemplateId, makeSequencedSku, unitItem, resolveCodeType, labelQrValue, qrSizeMm } from "../config/tokens.js";
-import { packSheets } from "./sheetPacking.js";
+import { packSheets, packingStats } from "./sheetPacking.js";
 import { getPaperDimensions } from "./printUtils.js";
 import { cutterKeepClear } from "./cutterUtils.js";
 import { checkJobIdentities } from "./assetIdentity.js";
@@ -23,6 +23,49 @@ export const MAX_COPIES_PER_ENTRY = 500;
 export const MIN_QR_MODULE_MM = { Roll: 0.375, sheet: 0.25 };
 
 const EPS = 1e-6;
+
+// Smallest trimmed sheet piece to feed through the inkjet: most printers refuse smaller paper.
+export const MIN_PIECE_MM = { w: 89, h: 127 };
+
+const SAFE_SHEET_TEXT =
+  "Confirm the sheet is safe to feed: backing flat and not peeling, no lifted or missing labels near the edge that goes in first. Never re-feed used sheets through the thermal printer.";
+
+/** Checks a partly used sheet and returns { errors, used, pageW, pageH }. */
+export function checkReuse(reuse, { pageW, pageH, cutterOn }) {
+  const errors = [];
+  let used = [];
+  let w = pageW;
+  let h = pageH;
+  if (!reuse) return { errors, used, pageW: w, pageH: h };
+  if (reuse.mode === "trimmed") {
+    const pw = parseFloat(reuse.pageW);
+    const ph = parseFloat(reuse.pageH);
+    if (!Number.isFinite(pw) || !Number.isFinite(ph)) errors.push("Enter the width and height of the trimmed piece in mm.");
+    else if (pw < MIN_PIECE_MM.w || ph < MIN_PIECE_MM.h) errors.push(`A trimmed piece must be at least ${MIN_PIECE_MM.w} x ${MIN_PIECE_MM.h} mm for the printer to feed it.`);
+    else if (pw > pageW + EPS || ph > pageH + EPS) errors.push(`A trimmed piece cannot be bigger than the ${pageW} x ${pageH} mm sheet it came from.`);
+    else {
+      w = pw;
+      h = ph;
+    }
+    if (cutterOn) errors.push("Trimmed pieces cannot go through the cutter: the marks need a full sheet with straight factory edges. Turn off cutter marks.");
+  } else if (reuse.mode === "refeed") {
+    used = (reuse.used || [])
+      .map((r) => ({ x: +r.x, y: +r.y, w: +r.w, h: +r.h }))
+      .filter((r) => [r.x, r.y, r.w, r.h].every(Number.isFinite) && r.w > 0 && r.h > 0);
+    if (used.some((r) => r.x < -EPS || r.y < -EPS || r.x + r.w > pageW + EPS || r.y + r.h > pageH + EPS)) {
+      errors.push("A used area reaches past the edge of the sheet. Check its position and size.");
+    }
+    if (!used.length) errors.push("Mark the used areas of the sheet, or turn off partly used sheet.");
+    if (cutterOn) {
+      const marks = cutterKeepClear(pageW, pageH);
+      if (used.some((r) => marks.some((m) => overlaps(r, m)))) {
+        errors.push("A used area covers a cutter mark or the ruler, so this sheet cannot be cut. Print it without cutter marks, or use a fresh sheet.");
+      }
+    }
+  }
+  if (!reuse.confirmedSafe) errors.push(SAFE_SHEET_TEXT);
+  return { errors, used, pageW: w, pageH: h };
+}
 
 /** Number of labels a queue line asks for, within the per-line limit. */
 export function entryCount(entry) {
@@ -126,6 +169,7 @@ export function planJob(queue = [], opts = {}) {
     settings = null,
     items = [],
     batch: requestedBatch = 0,
+    reuse = null,
     maxLabels = MAX_LABELS_PER_JOB,
     now = new Date(),
   } = opts;
@@ -147,14 +191,20 @@ export function planJob(queue = [], opts = {}) {
   const labels = expandQueue(queue, { batch, maxLabels });
   const isRoll = paperSize === "Roll";
   const dims = getPaperDimensions(paperSize, labels[0]?.templateId);
-  const pageW = dims.w;
-  const pageH = dims.h;
+  // A partly used sheet: either a used sheet fed again (its used areas kept clear on page 1), or a
+  // trimmed piece (the whole job printed on pieces of that size).
+  const reuseCheck = isRoll ? checkReuse(null, dims) : checkReuse(reuse, { pageW: dims.w, pageH: dims.h, cutterOn: Boolean(cutter) });
+  errors.push(...reuseCheck.errors);
+  const pageW = reuseCheck.pageW;
+  const pageH = reuseCheck.pageH;
+  const usedAreas = reuseCheck.used;
   const jobId = makeJobId(labels, paperSize, now);
   const unplaced = [];
   let pages = [];
   let keepClear = [];
   let margin = 0;
   let gap = 0;
+  let packMs = 0;
   const bleed = !isRoll && cutter ? cutter.bleed || 0 : 0;
 
   if (isRoll) {
@@ -167,13 +217,15 @@ export function planJob(queue = [], opts = {}) {
     margin = cutter ? cutter.margin : sheetMargin;
     gap = cutter ? Math.max(cutter.gap, sheetGap) : sheetGap;
     keepClear = cutter ? cutterKeepClear(pageW, pageH, bleed) : [];
+    const started = Date.now();
     const packed = packSheets(
       labels.map((label) => {
         const t = TEMPLATES[label.templateId];
         return { label, t, w: t.w, h: t.h };
       }),
-      { pageW, pageH, margin, gap, keepClear, allowRotate: true }
+      { pageW, pageH, margin, gap, keepClear, firstPageKeepClear: usedAreas, allowRotate: true }
     );
+    packMs = Date.now() - started;
     pages = packed.pages.map((page) => ({
       items: page.items.map((pl) => ({ entry: pl.item.label, t: pl.item.t, x: pl.x, y: pl.y, w: pl.w, h: pl.h, rotated: pl.rotated })),
     }));
@@ -210,6 +262,7 @@ export function planJob(queue = [], opts = {}) {
           errors.push(`${where} is inside the page margin.`);
         }
         if (keepClear.some((r) => overlaps(a, r))) errors.push(`${where} covers a cutter mark or the ruler.`);
+        if (pi === 0 && usedAreas.some((r) => overlaps(a, r))) errors.push(`${where} lands on a used part of the sheet.`);
         page.items.slice(ai + 1).forEach((b) => {
           const grown = { x: a.x - gap / 2 + EPS, y: a.y - gap / 2 + EPS, w: a.w + gap - 2 * EPS, h: a.h + gap - 2 * EPS };
           const other = { x: b.x - gap / 2, y: b.y - gap / 2, w: b.w + gap, h: b.h + gap };
@@ -259,6 +312,10 @@ export function planJob(queue = [], opts = {}) {
   }
 
   const counts = { requested: labels.length, placed: placedCount, unplaced: unplaced.length, queueTotal: requestedTotal };
+  const usedArea = Math.min(pageW * pageH, usedAreas.reduce((sum, r) => sum + r.w * r.h, 0));
+  const stats = isRoll
+    ? { sheets: pages.length, utilization: 1, wasteArea: 0, perPageFill: pages.map(() => 1), rotated: 0, packMs }
+    : { ...packingStats(pages, { pageW, pageH, usedArea }), packMs };
   const expectedMap = new Map();
   pages.forEach((page) =>
     page.items.forEach((p) => {
@@ -291,6 +348,8 @@ export function planJob(queue = [], opts = {}) {
       })),
     })),
     expected: [...expectedMap.values()],
+    reuse: isRoll || !reuse ? null : { mode: reuse.mode, used: usedAreas, pageW, pageH },
+    stats: { sheets: stats.sheets, utilization: Number(stats.utilization.toFixed(4)), wasteArea: Math.round(stats.wasteArea) },
     counts: { requested: counts.requested, placed: counts.placed, unplaced: counts.unplaced },
   };
 
@@ -308,6 +367,8 @@ export function planJob(queue = [], opts = {}) {
     warnings,
     identity,
     counts,
+    stats,
+    usedAreas,
     batch,
     batches,
     manifest,
