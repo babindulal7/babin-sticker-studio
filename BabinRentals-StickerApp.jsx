@@ -22,6 +22,7 @@ import {
 } from "./src/config/tokens.js";
 import { storeLoad, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
+import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
 
@@ -275,6 +276,11 @@ export default function App() {
       return true;
     } catch(error) { showToast(error.message,"error"); return false; }
   },[queue,showToast]);
+
+  const handleLibraryBatch=useCallback(requests=>{
+    try{const r=appendLibraryBatch(queue,requests,{theme:settings.defaultTheme||"light",codeType:settings.defaultCodeType||"qr"},items);setQueue(r.queue);showToast(r.added?`Added ${r.added} stickers to print queue`:"Selected stickers are already queued.");return true;}
+    catch(error){showToast(error.message,"error");return false;}
+  },[queue,settings,items,showToast]);
 
   // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
   const { store: mediaStore } = useMediaStore();
@@ -567,6 +573,7 @@ export default function App() {
             setItems={setItems}
             onOpenDesigner={handleOpenDesigner}
             onAddToQueue={handleAddToQueue}
+            onAddLibraryBatch={handleLibraryBatch}
             showToast={showToast}
             isMobile={isMobile}
             isPhone={isPhone}

@@ -313,3 +313,29 @@ test("light grey workspace keeps controls on left and preview available at all s
 });
 
 test("production tool navigation and desktop layout editor inspector are on the left",async({page})=>{await openApp(page);await nav(page,/Production/).click();const tools=page.getByTestId("production-controls"),content=page.locator(".studio-production-content");let a=await tools.boundingBox(),b=await content.boundingBox();expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);await tools.getByRole("button",{name:"Layout draft",exact:true}).click();a=await page.getByTestId("layout-draft-controls").boundingBox();b=await page.getByTestId("draft-layout").boundingBox();expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);});
+
+test("Library can save item sizes and queue several equipment items in several sizes",async({page})=>{
+ await openApp(page);const rows=page.locator("tbody tr");
+ await rows.first().getByRole("button",{name:"Sizes",exact:true}).click();
+ let panel=page.getByTestId("library-batch-controls");
+ await panel.getByLabel("Select size Equipment Tag",{exact:true}).check();
+ await panel.getByRole("button",{name:"Save preferred sizes",exact:true}).click();
+ await panel.getByRole("button",{name:"Close size controls",exact:true}).click();
+ await rows.first().getByRole("button",{name:"Sizes",exact:true}).click();
+ await expect(panel.getByLabel("Select size Equipment Tag",{exact:true})).toBeChecked();
+ await panel.getByRole("button",{name:"Close size controls",exact:true}).click();
+ await rows.nth(0).getByRole("checkbox").check();await rows.nth(1).getByRole("checkbox").check();
+ await page.getByRole("button",{name:"Choose sizes for selected",exact:true}).click();
+ await panel.getByLabel("Select size Equipment Tag",{exact:true}).check();
+ await panel.getByLabel("Select size Studio Flagship",{exact:true}).check();
+ await panel.getByLabel("Copies of Studio Flagship",{exact:true}).fill("2");
+ await expect(panel.getByRole("button",{name:"Queue 6 selected stickers",exact:true})).toBeEnabled();
+ await panel.getByRole("button",{name:"Queue & open print",exact:true}).click();
+ await expect(page.getByTestId("primary-print-button")).toContainText("Print 6 Stickers");
+ await expect(page.getByTestId("primary-print-button")).toBeEnabled();
+ const rowsInQueue=page.getByTestId("print-queue-row");
+ await page.getByLabel("Sort queue").selectOption("qty:desc");
+ await expect(rowsInQueue).toHaveCount(4);
+ await rowsInQueue.first().getByTitle("Remove from queue").click();
+ await expect(page.getByTestId("primary-print-button")).toContainText("Print 4 Stickers");
+});

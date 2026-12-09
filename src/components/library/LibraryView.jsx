@@ -19,15 +19,19 @@ import {
   TEMPLATES,
   uid,
   labelCountFor,
+  TEMPLATE_IDS,
 } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
+import { preferredSizes } from "../../utils/libraryBatch.js";
+import { isOsUnit } from "../../utils/osUnitImport.js";
 
 export function LibraryView({
   items,
   setItems,
   onOpenDesigner,
   onAddToQueue,
+  onAddLibraryBatch,
   showToast,
   isMobile,
   isPhone,
@@ -40,6 +44,18 @@ export function LibraryView({
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [batchTarget,setBatchTarget]=useState(null);
+  const [batchSizes,setBatchSizes]=useState([]);
+  const [batchQty,setBatchQty]=useState({});
+  const [batchMode,setBatchMode]=useState("copies");
+  const batchItems=batchTarget===null?[]:items.filter(i=>batchTarget.includes(i.id||i.sku));
+  const openSizes=rows=>{if(!rows.length)return;setBatchTarget(rows.map(i=>i.id||i.sku));setBatchSizes(rows.length===1?preferredSizes(rows[0]):[]);setBatchQty({});setBatchMode("copies");};
+  const toggleSize=id=>setBatchSizes(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id]);
+  const qtyFor=id=>batchQty[id]??1;
+  const batchInvalid=!batchItems.length||batchItems.some(isOsUnit)||!batchSizes.length||(batchMode==="inventory"&&batchSizes.length!==1)||batchSizes.some(id=>!Number.isInteger(Number(qtyFor(id)))||Number(qtyFor(id))<1||Number(qtyFor(id))>500);
+  const batchTotal=batchMode==="inventory"?batchItems.reduce((n,i)=>n+labelCountFor(i),0):batchItems.length*batchSizes.reduce((n,id)=>n+(Number(qtyFor(id))||0),0);
+  const submitSizes=open=>{if(batchInvalid)return;const requests=batchItems.map(item=>({item,sizes:batchSizes,mode:batchMode,quantities:Object.fromEntries(batchSizes.map(id=>[id,Number(qtyFor(id))]))}));if(onAddLibraryBatch?.(requests)){setBatchTarget(null);setSelectedIds(new Set());if(open)onOpenPrintQueue?.();}};
+  const saveSizes=()=>{if(batchItems.length!==1||!batchSizes.length||batchItems.some(isOsUnit))return;const key=batchItems[0].id;setItems(prev=>prev.map(i=>i.id===key?{...i,preferredStickerSizes:[...batchSizes]}:i));showToast("Preferred sticker sizes saved.");};
 
   // Filter items
   const filtered = items.filter((item) => {
@@ -170,6 +186,7 @@ export function LibraryView({
           >
             + Queue
           </button>
+          <button onClick={()=>openSizes([item])} style={cardButton}>Sizes</button>
           <button onClick={() => onOpenDesigner(item, suggested)} style={cardButton}>
             Design
           </button>
@@ -372,7 +389,7 @@ export function LibraryView({
             background: "var(--tint-blue)",
             borderBottom: `1px solid color-mix(in srgb, ${C.blue} 27%, transparent)`,
             padding: "8px 16px",
-            display: "flex",
+            display: "flex",flexWrap:"wrap",gap:8,
             alignItems: "center",
             justifyContent: "space-between",
           }}
@@ -380,7 +397,7 @@ export function LibraryView({
           <div style={{ fontSize: 13, color: C.white, fontWeight: 600 }}>
             {selectedIds.size} item{selectedIds.size > 1 ? "s" : ""} selected
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8,flexWrap:"wrap" }}>
             <button
               onClick={() => handleBulkQueue(false)}
               style={{
@@ -400,6 +417,7 @@ export function LibraryView({
               <Plus size={13} />
               Add to Print Queue
             </button>
+            <button onClick={()=>openSizes(items.filter(i=>selectedIds.has(i.id||i.sku)))} style={{...cardButton,flex:"none",padding:"6px 10px",fontSize:12}}>Choose sizes for selected</button>
             <button
               onClick={() => handleBulkQueue(true)}
               style={{
@@ -473,6 +491,20 @@ export function LibraryView({
         </div>
       )}
 
+      <div className={batchTarget!==null?"library-batch-layout":"library-list-content"}>
+      {batchTarget!==null&&<aside className="library-batch-panel" data-testid="library-batch-controls" aria-label="Sticker size controls">
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><strong>Choose sticker sizes</strong><button style={{...cardButton,flex:"none",padding:6}} onClick={()=>setBatchTarget(null)} aria-label="Close size controls"><X size={16}/></button></div>
+        <p style={{fontSize:12,color:C.muted}}>{batchItems.length} equipment item(s) · {batchTotal} label(s)</p>
+        <label style={{display:"block",fontSize:12}}>Quantity mode<select aria-label="Quantity mode" value={batchMode} onChange={e=>setBatchMode(e.target.value)} style={{display:"block",width:"100%",marginTop:4}}><option value="copies">Copies of each asset SKU</option><option value="inventory">Numbered inventory units (one size)</option></select></label>
+        <p style={{fontSize:11,color:C.muted}}>{batchMode==="copies"?"Every selected size keeps the same equipment SKU.":"Uses each item's inventory quantity and numbers units. Choose exactly one size."}</p>
+        {TEMPLATE_IDS.map(id=><div key={id} style={{display:"flex",alignItems:"center",gap:6,padding:"6px 0",borderBottom:"1px solid "+C.border}}><label style={{flex:1,fontSize:12}}><input type="checkbox" checked={batchSizes.includes(id)} onChange={()=>toggleSize(id)} aria-label={"Select size "+TEMPLATES[id].name}/> {TEMPLATES[id].name}<span style={{display:"block",marginLeft:20,color:C.muted,fontSize:11}}>{TEMPLATES[id].size}</span></label>{batchMode==="copies"&&batchSizes.includes(id)&&<input type="number" min="1" max="500" value={qtyFor(id)} onChange={e=>setBatchQty(prev=>({...prev,[id]:e.target.value}))} aria-label={"Copies of "+TEMPLATES[id].name}/>}</div>)}
+        {batchItems.some(isOsUnit)&&<p role="alert" style={{color:C.yellow,fontSize:12}}>Rental OS imported units must use their authoritative label workflow.</p>}
+        <div style={{display:"grid",gap:6,marginTop:10}}>
+        {batchItems.length===1&&<button style={cardButton} onClick={saveSizes} disabled={!batchSizes.length||batchItems.some(isOsUnit)}>Save preferred sizes</button>}
+        <button style={{...cardButton,background:C.red,color:"#fff"}} disabled={batchInvalid} onClick={()=>submitSizes(false)}>Queue {batchTotal} selected stickers</button>
+        <button style={cardButton} disabled={batchInvalid} onClick={()=>submitSizes(true)}>Queue & open print</button></div>
+      </aside>}
+      <div className="library-list-content">
       {/* Phones get cards; desktop keeps the table */}
       {isPhone ? (
         <div style={{ flex: 1, overflowY: "auto", padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -530,7 +562,7 @@ export function LibraryView({
                     }}
                   >
                     <td style={{ padding: "10px 14px", textAlign: "center" }}>
-                      <input type="checkbox" checked={isChecked} onChange={() => toggleSelect(idKey)} />
+                      <input aria-label={`Select ${item.name}`} type="checkbox" checked={isChecked} onChange={()=>toggleSelect(idKey)} />
                     </td>
                     <td style={{ padding: "10px 14px", fontSize: 12, fontFamily: "'BR Inter', sans-serif", color: C.yellow, fontWeight: 600 }}>
                       {item.sku}
@@ -542,7 +574,7 @@ export function LibraryView({
                       <CategoryTypeBadge category={item.category} name={item.name} />
                     </td>
                     <td style={{ padding: "10px 14px", fontSize: 12, color: C.muted }}>
-                      <span style={{ color: C.white, fontWeight: 500 }}>{tpl?.name}</span> ({tpl?.size})
+                      <span style={{ color: C.white, fontWeight: 500 }}>{tpl?.name}</span> ({tpl?.size}){Array.isArray(item.preferredStickerSizes)&&<div style={{fontSize:11,color:C.blue}}>{preferredSizes(item).length} preferred size(s)</div>}
                     </td>
                     <td style={{ padding: "10px 14px" }}>
                       {item.needsReprint ? (
@@ -600,6 +632,7 @@ export function LibraryView({
                         >
                           <Palette size={11} /> Design
                         </button>
+                        <button style={{...cardButton,flex:"none",padding:"4px 8px",fontSize:11}} onClick={()=>openSizes([item])}>Sizes</button>
                         <button
                           onClick={() => {
                             setEditingItem(item);
@@ -631,6 +664,7 @@ export function LibraryView({
       </div>
       )}
 
+      </div></div>
       {/* Add / Edit Modal */}
       {showAddModal && (
         <ItemModal

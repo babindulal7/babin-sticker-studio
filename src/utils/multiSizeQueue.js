@@ -33,18 +33,20 @@ export function validateSizeVariants(queue){
   used.add(key);
  }
 }
-export function appendMultiSizeQueue(queue,{item,templateIds,qty=1,options={}}){
+export function appendMultiSizeQueue(queue,{item,templateIds,qty=1,qtyBySize=null,options={}}){
  if(isOsUnit(item))throw Error("Rental OS unit labels keep one authoritative size per unit.");
  if(!Array.isArray(templateIds)||new Set(templateIds).size!==templateIds.length||templateIds.length<2||templateIds.some(id=>!Object.hasOwn(TEMPLATES,id)||slot(id)===null)||!Number.isInteger(qty)||qty<1||qty>500)throw Error("Select at least two supported sizes and a valid quantity per size.");
  const next=[...queue],additions=[];
  for(const templateId of templateIds){
+  const count=qtyBySize===null?qty:qtyBySize[templateId];
+  if(!Number.isInteger(count)||count<1||count>500)throw Error("Each selected size needs 1–500 copies.");
   const copyOffset=slot(templateId);
   const existing=next.find(e=>norm(e.item?.sku)===norm(item.sku)&&e.sizeVariant===true&&e.templateId===templateId);
   if(existing){
-   if(existing.item?.id!==item.id||existing.item?.sku!==item.sku||existing.copyOffset!==copyOffset||Number(existing.qty)!==qty||JSON.stringify(existing.options??{})!==JSON.stringify(options))throw Error("This asset size is already queued with different settings. Remove that line before adding it again.");
+   if(existing.item?.id!==item.id||existing.item?.sku!==item.sku||existing.copyOffset!==copyOffset||Number(existing.qty)!==count||JSON.stringify(existing.options??{})!==JSON.stringify(options))throw Error("This asset size is already queued with different settings. Remove that line before adding it again.");
    continue;
   }
-  const entry={item:{...item},templateId,qty,sequenceConfig:{enabled:false},options:{...options},sizeVariant:true,copyOffset,...(qty>1?{copies:true}:{})};
+  const entry={item:{...item},templateId,qty:count,sequenceConfig:{enabled:false},options:{...options},sizeVariant:true,copyOffset,...(count>1?{copies:true}:{})};
   next.push(entry);additions.push(entry);
  }
  validateSizeVariants(next);validateOsQueue(next);
