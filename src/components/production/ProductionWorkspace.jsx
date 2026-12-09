@@ -26,9 +26,9 @@ function Dimensions() {
   const safe=size.ok?safeAreaMm(size.size):null;
   return <section style={panel}><h2>Custom size check</h2><p>Draft preflight and geometry proof. Custom printing/export remains disabled.</p>
     <div style={fields}><NumberField label="Width (mm)" value={w} onChange={W} step=".5"/><NumberField label="Height (mm)" value={h} onChange={H} step=".5"/>
-      <label>Shape<select style={control} value={shape} onChange={e=>Shape(e.target.value)}><option value="rect">Rectangle</option><option value="rounded">Rounded</option><option value="cable">Cable flag</option></select></label>
+      <label>Shape<select aria-label="Shape" style={control} value={shape} onChange={e=>Shape(e.target.value)}><option value="rect">Rectangle</option><option value="rounded">Rounded</option><option value="cable">Cable flag</option></select></label>
       {shape==="rounded"&&<NumberField label="Radius (mm)" value={radius} onChange={R} step=".5"/>}
-      <label>Paper<select style={control} value={paper} onChange={e=>Paper(e.target.value)}><option>A4</option><option>Roll</option></select></label>
+      <label>Paper<select aria-label="Paper" style={control} value={paper} onChange={e=>Paper(e.target.value)}><option>A4</option><option>Roll</option></select></label>
       <label>Actual asset tag<input style={control} value={code} onChange={e=>Code(e.target.value)} maxLength={118}/></label>
     </div><Problems messages={size.errors}/>{safe&&<p>Safe area: {safe.w.toFixed(1)} × {safe.h.toFixed(1)} mm</p>}{check&&<><p>QR module: {check.moduleMm.toFixed(3)} mm · {check.ok?"Size check passed":"Size check failed"}</p><Problems messages={check.warnings}/></>}
     {size.ok&&<CustomGeometryProof size={size.size} paper={paper}/> }
