@@ -203,7 +203,8 @@ export function mergeHistories(local, incoming) {
 
 function newState() {
   // reserved: reprint job id -> the job whose reprint requested it, from the moment it is requested
-  return { revisions: new Map(), jobs: new Map(), labels: new Map(), reserved: new Map(), rejected: [] };
+  // failures: label key -> { at, revisionId } of the last print that failed for it, until it is sent again
+  return { revisions: new Map(), jobs: new Map(), labels: new Map(), reserved: new Map(), failures: new Map(), rejected: [] };
 }
 
 function jobFor(state, jobId) {
@@ -314,12 +315,16 @@ function submitLabels(state, ev) {
     if (label && GOOD.has(label.status)) return `${key} is already confirmed printed.`;
     if (label?.submitted && label.submitted.revisionId !== rev.id) return `${key} is waiting for the result of another print.`;
   }
-  for (const key of ev.labels) labelFor(state, key).submitted = { jobId: ev.jobId, revisionId: rev.id, at: ev.at };
+  for (const key of ev.labels) {
+    labelFor(state, key).submitted = { jobId: ev.jobId, revisionId: rev.id, at: ev.at };
+    state.failures.delete(key);
+  }
   jobFor(state, ev.jobId).lastAt = ev.at;
   return null;
 }
 
-// A cancelled or failed print leaves the labels as they were: nothing is counted.
+// A cancelled or failed print leaves the labels as they were: nothing is counted as printed. A failed
+// print is also remembered in state.failures, so the dashboard can show the labels waiting to go again.
 function clearSubmitted(state, ev) {
   const found = revisionOf(state, ev);
   if (found.error) return found.error;
@@ -332,7 +337,10 @@ function clearSubmitted(state, ev) {
     const label = state.labels.get(key);
     if (!label?.submitted || label.submitted.revisionId !== rev.id) return `${key} was not sent to the printer for this revision.`;
   }
-  for (const key of keys) state.labels.get(key).submitted = null;
+  for (const key of keys) {
+    state.labels.get(key).submitted = null;
+    if (ev.type === "print_failed") state.failures.set(key, { at: ev.at, revisionId: rev.id });
+  }
   jobFor(state, ev.jobId).lastAt = ev.at;
   return null;
 }
@@ -493,6 +501,7 @@ function viewOf(state) {
     jobs,
     labels: state.labels,
     revisions: state.revisions,
+    failures: state.failures,
     totals: {
       jobs: jobs.length,
       goodLabels: labels.filter((l) => GOOD.has(l.status)).length,
@@ -506,6 +515,29 @@ function viewOf(state) {
 /** The state of every job and label, folded from the events. Counts come only from here. */
 export function deriveHistory(events = []) {
   return viewOf(deriveState(events));
+}
+
+/**
+ * Each label's steps on its current sticker, from the events the history accepts. A refused event leaves
+ * no step, and a new print starts the steps again. Returns Map(key -> { printed, cut, verified, applied }),
+ * each a time as an ISO string or null.
+ */
+export function deriveLabelSteps(events = []) {
+  const state = newState();
+  const steps = new Map();
+  for (const ev of normalizeHistory({ events }).events) {
+    if (applyEvent(state, ev)) continue;
+    if (ev.type === "printed") {
+      for (const key of ev.labels) steps.set(key, { printed: ev.at, cut: null, verified: null, applied: null });
+    }
+    const field = { cut_confirmed: "cut", verified: "verified", applied: "applied" }[ev.type];
+    if (field) {
+      for (const key of ev.labels) {
+        if (steps.has(key)) steps.get(key)[field] = ev.at;
+      }
+    }
+  }
+  return steps;
 }
 
 /**
