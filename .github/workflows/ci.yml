@@ -23,6 +23,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          persist-credentials: false
           fetch-depth: 0 # the hygiene check compares this pull request with origin/main
 
       - name: Setup Node.js 22
@@ -30,6 +31,17 @@ jobs:
         with:
           node-version: '22' # vitest 5 needs Node 22.12 or newer; Node 20 is past end of life
           cache: 'npm'
+
+      # TEMPORARY PROPOSAL STEP: remove before marking this PR ready.
+      # Generate candidate manifest/lock on the existing Linux CI runner, no write credentials.
+      - name: Generate dependency candidate (not a release)
+        run: |
+          cp package.json /tmp/babin-before-package.json
+          cp package-lock.json /tmp/babin-before-lock.json
+          npm install --package-lock-only --ignore-scripts --save-exact --save-dev electron@45.7.0 electron-builder@26.18.0 --no-fund --no-audit
+          npm install --package-lock-only --ignore-scripts --save-exact https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz --no-fund --no-audit
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || test "$?" -eq 1
+          node scripts/emit-dependency-candidate.mjs
 
       - name: Install dependencies
         run: npm ci
