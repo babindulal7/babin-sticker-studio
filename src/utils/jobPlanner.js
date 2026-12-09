@@ -189,6 +189,9 @@ export function planJob(queue = [], opts = {}) {
   } = opts;
   const errors = [];
   const warnings = [];
+  if(!["A4","A3","Letter","Roll"].includes(paperSize)) errors.push("Unsupported paper format; choose A4, A3, Letter or Roll.");
+  if(!Number.isFinite(sheetMargin)||sheetMargin<0||sheetMargin>20||!Number.isFinite(sheetGap)||sheetGap<0||sheetGap>10) errors.push("Sheet margin must be 0–20 mm and gap 0–10 mm.");
+  if(media&&media.paper!==paperSize) errors.push("Loaded stock does not match the selected paper format.");
   // Validate the entire queue, not just the selected print batch. OS unit tags
   // are authoritative for this file handoff and must not be generated from stock counts.
   try {

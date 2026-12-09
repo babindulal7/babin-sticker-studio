@@ -11,7 +11,7 @@ import { CUT_BLEED_MM, CUT_MARGIN_MM, MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM, cutterSp
 
 export const MEDIA_SCHEMA = 1;
 export const MEDIA_FAMILIES = ["inkjet", "vinyl", "thermal"];
-export const SHEET_PAPERS = ["A4", "Letter"];
+export const SHEET_PAPERS = ["A4", "A3", "Letter"];
 export const ROLL_GEOMETRIES = ["continuous", "die_cut"];
 export const MARGIN_LIMIT_MM = [0, 20];
 export const GAP_LIMIT_MM = [0, 10];
@@ -48,6 +48,15 @@ const PRESET_DEFS = [
     notes: "Inkjet sticker sheet for the A4 printer.",
   },
   {
+    id: "media-inkjet-a3",
+    name: "Inkjet sticker sheet, A3",
+    family: "inkjet",
+    paper: "A3",
+    marginMm: SHEET_DEFAULT_MARGIN_MM,
+    gapMm: SHEET_DEFAULT_GAP_MM,
+    notes: "Requires an A3-capable printer. Print a calibration sheet at actual size first.",
+  },
+  {
     id: "media-inkjet-letter",
     name: "Inkjet sticker sheet, US Letter",
     family: "inkjet",
@@ -62,6 +71,13 @@ const PRESET_DEFS = [
     family: "vinyl",
     paper: "A4",
     notes: "Print-and-cut sheet with cutter marks. Bleed and gap come from Settings until a value is set here.",
+  },
+  {
+    id: "media-vinyl-a3",
+    name: "Vinyl print-and-cut, A3",
+    family: "vinyl",
+    paper: "A3",
+    notes: "Requires A3-capable printer and cutter. Verify registration and cut geometry on scrap stock.",
   },
   {
     id: "media-vinyl-letter",
@@ -135,7 +151,7 @@ export function mediaSlot(p) {
 /** The slot for the paper in use. Print-and-cut sheets are the ones printed with the cutter marks on. */
 export function slotFor(paperSize, cutterOn = false) {
   if (paperSize === "Roll") return "thermal:Roll";
-  return `${cutterOn ? "vinyl" : "inkjet"}:${paperSize === "Letter" ? "Letter" : "A4"}`;
+  return `${cutterOn ? "vinyl" : "inkjet"}:${SHEET_PAPERS.includes(paperSize) ? paperSize : "A4"}`;
 }
 
 /** One line on what a stock is, for the print screen. */
@@ -163,7 +179,7 @@ export function validateMediaProfile(raw) {
   if (!p.name) errors.push("Give the stock profile a name.");
   if (p.name.length > NAME_LIMIT) errors.push(`The stock profile name is longer than ${NAME_LIMIT} characters.`);
   if (!MEDIA_FAMILIES.includes(p.family)) errors.push("Choose inkjet sheet, vinyl print-and-cut or thermal roll for this stock.");
-  else if (p.family !== "thermal" && !SHEET_PAPERS.includes(p.paper)) errors.push("Choose A4 or US Letter for a sheet stock.");
+  else if (p.family !== "thermal" && !SHEET_PAPERS.includes(p.paper)) errors.push("Choose A4, A3 or US Letter for a sheet stock.");
   if (p.marginMm != null && !inRange(p.marginMm, MARGIN_LIMIT_MM)) {
     errors.push(`Margin must be from ${MARGIN_LIMIT_MM[0]} to ${MARGIN_LIMIT_MM[1]} mm, or blank for ${SHEET_DEFAULT_MARGIN_MM} mm.`);
   }

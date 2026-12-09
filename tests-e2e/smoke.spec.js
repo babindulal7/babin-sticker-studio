@@ -432,3 +432,17 @@ test("smart 7-step is opt-in and requires review of exact quantities before queu
  await expect(page.getByTestId("print-queue-row")).toHaveCount(3);await expect(page.getByTestId("primary-print-button")).toContainText("Print 22 Stickers");
  await expect(page.getByTestId("primary-print-button")).toBeEnabled();
 });
+
+test("A3 sheet has separate stock and adjustable spacing without changing labels",async({page})=>{
+ await openApp(page);await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();await page.getByRole("button",{name:"Add 1 to Print Queue",exact:true}).click();await nav(page,/Print Queue/).click();
+ await page.getByLabel("Paper Format",{exact:true}).selectOption("A3");
+ await expect(page.getByTestId("a3-stock-notice")).toContainText("297 × 420 mm");
+ await expect(page.getByTestId("print-preview")).toContainText("A3 sheet");
+ const gap=page.getByLabel("Sticker gap in mm");await gap.fill("6");
+ const margin=page.getByLabel("Sheet margin in mm");await margin.fill("8");
+ await expect(page.getByTestId("primary-print-button")).toContainText("Print 1 Stickers");
+ await expect(page.getByTestId("primary-print-button")).toBeEnabled();
+ await page.getByLabel("Paper Format",{exact:true}).selectOption("A4");
+ await expect(page.getByTestId("a3-stock-notice")).toHaveCount(0);
+ await expect(page.getByTestId("primary-print-button")).toBeEnabled();
+});

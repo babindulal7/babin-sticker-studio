@@ -47,8 +47,10 @@ describe("stock presets", () => {
     const presets = presetMediaProfiles();
     expect(presets.map((p) => p.id)).toEqual([
       "media-inkjet-a4",
+      "media-inkjet-a3",
       "media-inkjet-letter",
       "media-vinyl-a4",
+      "media-vinyl-a3",
       "media-vinyl-letter",
       "media-thermal-continuous",
       "media-thermal-62x29-die-cut",
@@ -62,6 +64,8 @@ describe("stock presets", () => {
 
   it("files each stock under one slot per paper and printing family, and one for the roll", () => {
     expect(slotFor("A4", false)).toBe("inkjet:A4");
+    expect(slotFor("A3", false)).toBe("inkjet:A3");
+    expect(slotFor("A3", true)).toBe("vinyl:A3");
     expect(slotFor("Letter", false)).toBe("inkjet:Letter");
     expect(slotFor("A4", true)).toBe("vinyl:A4");
     expect(slotFor("Letter", true)).toBe("vinyl:Letter");
@@ -80,8 +84,8 @@ describe("validating a stock profile", () => {
     expect(validateMediaProfile({ ...inkjetA4(), family: "laser" }).join(" ")).toContain("inkjet sheet");
   });
 
-  it("limits sheet papers to A4 and US Letter", () => {
-    expect(validateMediaProfile({ ...inkjetA4(), paper: "Roll" }).join(" ")).toContain("A4 or US Letter");
+  it("limits sheet papers to A4, A3 and US Letter", () => {
+    expect(validateMediaProfile({ ...inkjetA4(), paper: "Roll" }).join(" ")).toContain("A4, A3 or US Letter");
   });
 
   it("rejects out-of-range margins and gaps, and accepts blanks", () => {
@@ -182,7 +186,7 @@ describe("choosing and saving stock", () => {
   it("saves under its own storage key and loads it back", async () => {
     const mem = memoryStore();
     const empty = await loadMediaProfiles(mem.load);
-    expect(empty.profiles).toHaveLength(6);
+    expect(empty.profiles).toHaveLength(8);
     expect(empty.schema).toBe(MEDIA_SCHEMA);
     await saveMediaProfiles(upsertMediaProfile(empty, { ...dieCut(), name: "Roll on the shelf" }), mem.save);
     expect(Object.keys(mem.data)).toEqual([STORE_KEYS.mediaProfiles]);

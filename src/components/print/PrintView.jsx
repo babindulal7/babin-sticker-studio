@@ -682,7 +682,7 @@ export function PrintView({
             <select
               aria-label="Paper Format"
               value={paperSize}
-              onChange={(e) => {clearScope();setPaperSize(e.target.value);}}
+              onChange={(e) => {clearScope();setReuse(null);setPaperSize(e.target.value);}}
               disabled={Boolean(reprint)}
               style={{
                 width: "100%",
@@ -696,12 +696,14 @@ export function PrintView({
               }}
             >
               <option value="A4">A4 Sheet (Sheet Packing)</option>
+              <option value="A3">A3 Sheet (297 × 420 mm)</option>
               <option value="Letter">US Letter Sheet</option>
               <option value="Roll">Thermal Roll (1 Label/Page)</option>
             </select>
           </div>
 
           <div style={{ gridColumn: "1 / -1" }}>
+            {paperSize==="A3"&&<p data-testid="a3-stock-notice" style={{fontSize:12,color:C.muted}}>A3 · 297 × 420 mm. Use an A3-capable printer at 100% actual size and a matching stock profile. {cutterOn?"Check cutter registration on scrap vinyl first.":""}</p>}
             <StockProfileEditor media={media} profiles={mediaChoices} onChoose={chooseStock} onSave={saveStock} />
           </div>
 
@@ -745,14 +747,16 @@ export function PrintView({
                 <input
                   type="range"
                   min="0"
-                  max="5"
-                  step="0.5"
+                  max="10"
+                  aria-label="Sticker gap in mm"
+                  step="0.1"
                   value={sheetGap}
                   onChange={(e) => setSheetGap(parseFloat(e.target.value))}
                   style={{ width: "100%" }}
                 />
               </div>
 
+              {!cutterOn&&<div><label style={{display:"block",fontSize:10,fontWeight:700,color:C.muted,marginBottom:3}}>Sheet margin: {sheetMargin} mm</label><input type="range" min="0" max="20" step=".5" aria-label="Sheet margin in mm" value={sheetMargin} onChange={e=>setSheetMargin(Number(e.target.value))} style={{width:"100%"}}/></div>}
               <div>
                 <label style={{ display: "block", fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 3 }}>
                   Crop Cut Marks

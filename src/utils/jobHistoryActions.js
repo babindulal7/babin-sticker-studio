@@ -45,7 +45,7 @@ export function labelText(key) {
 
 /** A paper format as people read it. */
 export function paperText(paperSize) {
-  return { A4: "A4 sheet", Letter: "US Letter sheet", Roll: "thermal roll" }[paperSize] ?? String(paperSize ?? "");
+  return { A4: "A4 sheet", A3: "A3 sheet", Letter: "US Letter sheet", Roll: "thermal roll" }[paperSize] ?? String(paperSize ?? "");
 }
 
 // Keys grouped by a value (a revision id), each group's keys sorted.

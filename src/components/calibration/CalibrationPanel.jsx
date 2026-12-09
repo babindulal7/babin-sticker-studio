@@ -23,8 +23,8 @@ import { announceCalibrationChange } from "./useCalibrationProfiles.js";
 // what the ruler measured, check the corrected geometry, then save or reset.
 
 const STEPS = ["Printer profile", "Print test sheet", "Measurements", "Preview", "Save or reset"];
-const KIND_LABEL = { a4: "A4 sheet printer", letter: "US Letter sheet printer", thermal: "Thermal roll printer" };
-const PAPER_FOR_KIND = { a4: "A4", letter: "Letter", thermal: "Roll" };
+const KIND_LABEL = { a4: "A4 sheet printer", a3: "A3-capable sheet printer", letter: "US Letter sheet printer", thermal: "Thermal roll printer" };
+const PAPER_FOR_KIND = { a4: "A4", a3: "A3", letter: "Letter", thermal: "Roll" };
 
 const box = { background: "var(--control)", border: `1px solid ${C.border}`, borderRadius: 5, color: C.white, fontSize: 12, padding: "6px 8px", outline: "none" };
 const label = { fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: 0.4 };

@@ -557,6 +557,7 @@ export function SettingsModal({
                   onChange={(e) => handleChange("paperSize", e.target.value)}
                 >
                   <option value="A4">A4 Sheet (Optimal 2D Bin Packing)</option>
+                  <option value="A3">A3 Sheet (297 × 420 mm; compatible printer required)</option>
                   <option value="Letter">US Letter Sheet</option>
                   <option value="Roll">Continuous Thermal Roll (1 Label / Page)</option>
                 </select>
@@ -642,7 +643,7 @@ export function SettingsModal({
               Measure a printed test sheet and a cut test once, and save the correction. Printing and cutting use it from then on.
               Nothing changes until you save, and each save keeps the previous version.
             </div>
-            <CalibrationPanel settings={currentSettings} showToast={showToast} paperSize="A4" />
+            <CalibrationPanel settings={currentSettings} showToast={showToast} paperSize={currentSettings.paperSize} />
             <div style={{ marginTop: 18, borderTop: `1px solid ${C.border}`, paddingTop: 14 }}>
               <CutterCalibration showToast={showToast} />
             </div>
