@@ -76,11 +76,9 @@ Sony A7S III Body	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Sony Alpha 7 IV/ A7IV	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Sigma 24-70/F2.8 DG DN II	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Samyang VAF lens	F1.8	AF
-Camera Caretaker - Contact no. 982-0418147 (Pratik Puri)	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Samyang VAF lens	F1.8	AF
 Samyang VAF lens	F1.8	AF
 Accsoon Cineviw SDI 2 Transmitter(TX)	medium	2.0" x 0.75" (approx 51mm x 19mm)
-Camera Caretaker - Contact no. 9828588667 (Sunil Lama)	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Samyang Vaf 45mm lens	F1.8	AF
 Samyang Vaf 35mm lens	F1.8	AF
 Samyang V-Af 100mm	AF	E mount
@@ -155,7 +153,6 @@ Desview Blade 5 Pro	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Clap Board	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Clap Board	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Camera Caretaker	medium	2.0" x 0.75" (approx 51mm x 19mm)
-Camera Caretaker - Contact no. 974-8249945 (Shisir Parkhi)	medium	2.0" x 0.75" (approx 51mm x 19mm)
 DJI RS 3 Gimbal	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Jib Operator	medium	2.0" x 0.75" (approx 51mm x 19mm)
 NiSi ATHENA PRIME Cinema Lens Series	medium	2.0" x 0.75" (approx 51mm x 19mm)
