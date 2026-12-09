@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { storeSave, storeLoad, STORAGE_ERROR_EVENT } from "../src/utils/storage.js";
+import { storeSave, storeLoad, storeLoadChecked, STORAGE_ERROR_EVENT } from "../src/utils/storage.js";
 
 // A stand-in for the browser window: an event target with optional desktop storage and localStorage.
 function makeLocalStorage({ full = false } = {}) {
@@ -144,5 +144,57 @@ describe("storeLoad", () => {
     await desktop.set("a", JSON.stringify("from-desktop"));
     expect(await storeLoad("a")).toBe("from-desktop");
     expect(await storeLoad("missing")).toBeNull();
+  });
+});
+
+describe("storeLoadChecked", () => {
+  it("returns a saved value, read from the desktop copy", async () => {
+    installWindow({ desktop: makeDesktopStorage("ok") });
+    await window.storage.set("babin_job_history", JSON.stringify({ version: 1, events: [] }));
+    expect(await storeLoadChecked("babin_job_history")).toEqual({ ok: true, value: { version: 1, events: [] }, error: null });
+  });
+
+  it("reports nothing saved as ok with no value, so the first save may begin", async () => {
+    installWindow({ desktop: makeDesktopStorage("ok"), local: makeLocalStorage() });
+    expect(await storeLoadChecked("babin_job_history")).toEqual({ ok: true, value: null, error: null });
+  });
+
+  it("falls back to localStorage when the desktop has nothing", async () => {
+    const local = makeLocalStorage();
+    local.setItem("babin_job_history", JSON.stringify({ version: 1, events: [] }));
+    installWindow({ desktop: makeDesktopStorage("ok"), local });
+    const r = await storeLoadChecked("babin_job_history");
+    expect(r.ok).toBe(true);
+    expect(r.value).toEqual({ version: 1, events: [] });
+  });
+
+  it("reports a desktop read that failed, instead of an empty store", async () => {
+    installWindow({ desktop: { async get() { return { error: "disk offline" }; } }, local: makeLocalStorage() });
+    const r = await storeLoadChecked("babin_job_history");
+    expect(r.ok).toBe(false);
+    expect(r.value).toBeNull();
+    expect(r.error).toMatch(/disk offline/);
+  });
+
+  it("reports a desktop read that throws", async () => {
+    installWindow({
+      desktop: {
+        async get() {
+          throw new Error("IPC channel closed");
+        },
+      },
+    });
+    const r = await storeLoadChecked("babin_job_history");
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/IPC channel closed/);
+  });
+
+  it("reports a saved value that cannot be read as JSON", async () => {
+    const desktop = makeDesktopStorage("ok");
+    installWindow({ desktop });
+    await desktop.set("babin_job_history", "{not json");
+    const r = await storeLoadChecked("babin_job_history");
+    expect(r.ok).toBe(false);
+    expect(r.value).toBeNull();
   });
 });

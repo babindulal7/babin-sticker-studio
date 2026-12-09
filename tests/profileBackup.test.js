@@ -1,9 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
+  collectJobHistoryBackup,
   collectProfileBackup,
   applyProfileBackup,
   pickProfileBackup,
   profileBackupErrors,
+  profileBackupSummary,
 } from "../src/utils/profileBackup.js";
 import { validateBackupPayload } from "../src/utils/backupUtils.js";
 import {
@@ -19,9 +21,11 @@ import { STORE_KEYS } from "../src/config/tokens.js";
 function memoryStore(initial = {}) {
   const data = {};
   for (const [key, value] of Object.entries(initial)) data[key] = JSON.stringify(value);
+  const read = (key) => (key in data ? JSON.parse(data[key]) : null);
   return {
     data,
-    load: async (key) => (key in data ? JSON.parse(data[key]) : null),
+    load: async (key) => read(key),
+    loadChecked: async (key) => ({ ok: true, value: read(key), error: null }),
     save: async (key, value) => {
       data[key] = JSON.stringify(value);
       return { ok: true };
@@ -137,5 +141,83 @@ describe("restoring profiles from a backup", () => {
     const { written } = await applyProfileBackup({ items: [], queue: [] }, "replace", mem);
     expect(written).toEqual([]);
     expect(mem.data).toEqual({});
+  });
+});
+
+describe("job history in backups", () => {
+  const event = (id, extra = {}) => ({
+    id,
+    type: "note",
+    jobId: "J-20261209-abc123",
+    at: "2026-12-09T10:00:00.000Z",
+    note: "x",
+    ...extra,
+  });
+
+  it("a backup carries the saved job events, with their version", async () => {
+    const mem = memoryStore({ [STORE_KEYS.jobHistory]: { version: 1, events: [event("ev-1"), event("ev-2")] } });
+    const out = await collectJobHistoryBackup(mem.loadChecked);
+    expect(out.jobHistory.version).toBe(1);
+    expect(out.jobHistory.events.map((e) => e.id)).toEqual(["ev-1", "ev-2"]);
+  });
+
+  it("a backup is not made when the saved job history cannot be read", async () => {
+    let refused = null;
+    try {
+      await collectJobHistoryBackup(async () => ({ ok: false, value: null, error: "disk offline" }));
+    } catch (e) {
+      refused = e;
+    }
+    expect(refused).toBeTruthy();
+    expect(refused.message).toMatch(/disk offline/);
+  });
+
+  it("a backup from a newer version of the app is refused rather than read", async () => {
+    let refused = null;
+    try {
+      await collectJobHistoryBackup(async () => ({ ok: true, value: { version: 2, events: [] }, error: null }));
+    } catch (e) {
+      refused = e;
+    }
+    expect(refused).toBeTruthy();
+    expect(refused.message).toMatch(/newer version/);
+  });
+
+  it("a restore adds the events a backup has and keeps the events on this computer, in either mode", async () => {
+    for (const mode of ["replace", "merge"]) {
+      const mem = memoryStore({ [STORE_KEYS.jobHistory]: { version: 1, events: [event("ev-a"), event("ev-b")] } });
+      const { written } = await applyProfileBackup({ jobHistory: { version: 1, events: [event("ev-b"), event("ev-c")] } }, mode, mem);
+      expect(written).toEqual(["job history"]);
+      const saved = JSON.parse(mem.data[STORE_KEYS.jobHistory]);
+      expect(saved.events.map((e) => e.id).sort()).toEqual(["ev-a", "ev-b", "ev-c"]);
+    }
+  });
+
+  it("a restore leaves the job history alone when this computer cannot read it", async () => {
+    const mem = memoryStore();
+    mem.loadChecked = async () => ({ ok: false, value: null, error: "disk offline" });
+    const { written, skipped } = await applyProfileBackup({ jobHistory: { version: 1, events: [event("ev-c")] } }, "replace", mem);
+    expect(written).toEqual([]);
+    expect(skipped).toEqual(["job history"]);
+    expect(mem.data[STORE_KEYS.jobHistory]).toBeUndefined();
+  });
+
+  it("a restore does not take a history from a newer version of the app", async () => {
+    const mem = memoryStore();
+    const { skipped } = await applyProfileBackup({ jobHistory: { version: 2, events: [event("ev-z")] } }, "replace", mem);
+    expect(skipped).toEqual(["job history"]);
+    expect(mem.data[STORE_KEYS.jobHistory]).toBeUndefined();
+  });
+
+  it("validation rejects a malformed job history section and counts its events", () => {
+    expect(profileBackupErrors({ jobHistory: "nope" }).join(" ")).toContain("'jobHistory'");
+    expect(profileBackupErrors({ jobHistory: { version: 1, events: [event("ev-1")] } })).toEqual([]);
+    expect(profileBackupSummary({ jobHistory: { version: 1, events: [event("ev-1"), event("ev-2")] } })).toMatchObject({
+      jobEventsCount: 2,
+    });
+  });
+
+  it("the pre-restore snapshot leaves the job history out", () => {
+    expect(pickProfileBackup({ jobHistory: { version: 1, events: [event("ev-1")] } })).toEqual({});
   });
 });

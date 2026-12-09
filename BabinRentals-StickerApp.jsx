@@ -44,6 +44,7 @@ import { applyProfileBackup } from "./src/utils/profileBackup.js";
 import { announceMediaChange, useMediaStore } from "./src/components/print/useMediaProfiles.js";
 import { activeMediaFor, slotFor } from "./src/utils/mediaProfiles.js";
 import { announceCalibrationChange } from "./src/components/calibration/useCalibrationProfiles.js";
+import { announceJobHistoryChange } from "./src/components/print/useJobHistory.js";
 
 // Sheet layout for "Print Now" on A4 or Letter: the Print page's default margin and gap.
 const DIRECT_SHEET_MARGIN_MM = 5;
@@ -633,10 +634,15 @@ export default function App() {
         onRestoreBackup={(backup, mode = "replace") => {
           // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
           applyProfileBackup(backup, mode)
-            .then(({ written }) => {
+            .then(({ written, skipped }) => {
               if (written.length) {
                 announceMediaChange();
                 announceCalibrationChange();
+              }
+              // The job history is merged, never replaced: a restore adds the events the backup has.
+              if (written.includes("job history")) announceJobHistoryChange();
+              if (skipped.includes("job history")) {
+                showToast("The backup's job history was not restored. The job history on this computer is unchanged.", "error");
               }
             })
             .catch(() => showToast("The backup's stock profiles or calibration could not be saved.", "error"));

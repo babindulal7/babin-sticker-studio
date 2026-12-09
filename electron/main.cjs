@@ -102,9 +102,10 @@ ipcMain.handle("storage:get", async (event, key) => {
     const value = data[key];
     return value == null ? null : { value };
   } catch (err) {
-    // The app falls back to its browser copy when this returns nothing.
+    // The app falls back to its browser copy when this returns nothing. The error is also sent back, so a
+    // caller that must not treat a failed read as an empty store (the job history) can tell the two apart.
     console.warn("Could not read saved data:", err);
-    return null;
+    return { error: String(err?.message || err) };
   }
 });
 

@@ -159,7 +159,9 @@ const sizeText = (t) => `${t.w} x ${t.h} mm`;
  * Plans a job.
  * opts: paperSize ("A4" | "Letter" | "Roll"), sheetMargin, sheetGap, cutter (null or
  *   { bleed, gap, margin } from cutterSpacing), settings (for code rules), items (library, for
- *   identity checks), batch, maxLabels, now (Date), media (the stock profile in use, or null).
+ *   identity checks), batch, maxLabels, now (Date), media (the stock profile in use, or null), jobId
+ *   (optional: the id the job prints under. A reprint passes the id it reprints under; otherwise the id is made from
+ *   the labels and the date).
  *   A thermal stock checks each label's size against the loaded roll; a sheet stock adds nothing
  *   here, because its margin and gap are passed in as sheetMargin and sheetGap.
  * Returns { ok, jobId, createdAt, paperSize, pageW, pageH, labels, pages, unplaced, errors,

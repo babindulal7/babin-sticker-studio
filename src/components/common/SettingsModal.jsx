@@ -22,7 +22,7 @@ import {
   canSafelyRestore,
 } from "../../utils/backupUtils.js";
 import { MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM } from "../../utils/cutterUtils.js";
-import { collectProfileBackup } from "../../utils/profileBackup.js";
+import { collectJobHistoryBackup, collectProfileBackup } from "../../utils/profileBackup.js";
 import { CalibrationPanel } from "../calibration/CalibrationPanel.jsx";
 import { CutterCalibration } from "../calibration/CutterCalibration.jsx";
 
@@ -82,6 +82,14 @@ export function SettingsModal({
       showToast?.("The backup was not made: the saved stock profiles and calibration could not be read.", "error");
       return;
     }
+    // The job history travels with the backup too (ST-11). If it cannot be read, no backup is made without it.
+    let jobHistory;
+    try {
+      jobHistory = await collectJobHistoryBackup();
+    } catch (_) {
+      showToast?.("The backup was not made: the job history could not be read.", "error");
+      return;
+    }
     const backupPayload = {
       version: "1.0",
       timestamp: new Date().toISOString(),
@@ -89,6 +97,7 @@ export function SettingsModal({
       items: allItems,
       queue: allQueue,
       ...profiles,
+      ...jobHistory,
     };
     exportBackupJson(
       backupPayload,

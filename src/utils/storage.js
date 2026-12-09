@@ -112,3 +112,35 @@ export async function storeLoad(key) {
   }
   return null;
 }
+
+/**
+ * Like storeLoad, but says when a saved value could not be read, instead of returning null for it:
+ * { ok: true, value, error: null } (value is null when nothing is saved) or { ok: false, value: null, error }.
+ * Use it wherever writing back over a value that failed to read would lose the value.
+ */
+export async function storeLoadChecked(key) {
+  const failed = (e) => ({ ok: false, value: null, error: `The saved data could not be read (${errorText(e)}).` });
+  let raw = null;
+  if (typeof window !== "undefined" && window?.storage?.get) {
+    try {
+      const r = await window.storage.get(key);
+      if (r?.error) return failed(r.error);
+      raw = r?.value ?? null;
+    } catch (e) {
+      return failed(e);
+    }
+  }
+  if (raw == null && typeof window !== "undefined" && window?.localStorage) {
+    try {
+      raw = window.localStorage.getItem(key);
+    } catch (e) {
+      return failed(e);
+    }
+  }
+  if (raw == null) return { ok: true, value: null, error: null };
+  try {
+    return { ok: true, value: JSON.parse(raw), error: null };
+  } catch (e) {
+    return failed(e);
+  }
+}
