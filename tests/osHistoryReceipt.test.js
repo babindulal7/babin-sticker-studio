@@ -30,13 +30,25 @@ describe("Offline Rental OS history receipt",()=>{
     const r=buildOsHistoryReceipt([revision,submitted,printed,verified,applied,invalid],jobId);
     expect(r.schema).toBe("babin.sticker-history.v1");
     expect(r.events.map(x=>x.action)).toEqual(["submitted","printed","verified","applied"]);
-    expect(r.events.every(x=>x.unit_id===unit&&x.asset_tag===tag&&x.source_job_id===jobId)).toBe(true);
+    expect(r.events.every(x=>x.unit_id===unit&&x.asset_tag===tag&&x.source_job_id==="A-ev-2")).toBe(true);
     expect(Object.keys(r.events[0]).sort()).toEqual(["action","asset_tag","reported_at","source_event_id","source_job_id","unit_id"]);
   });
   it("does not count a submitted or failed job as printed",()=>{
     const {jobId,revision,event}=fixture();
     const events=[revision,event("print_submitted",2),event("print_failed",3)];
     expect(buildOsHistoryReceipt(events,jobId).events.map(x=>x.action)).toEqual(["submitted","failed"]);
+  });
+  it("uses a different stable attempt ID after a failed print is retried",()=>{
+    const {jobId,revision,event}=fixture();
+    const reports=buildOsHistoryReceipt([revision,event("print_submitted",2),event("print_failed",3,{labels:[]}),event("print_submitted",4),event("printed",5),event("verified",6)],jobId).events;
+    expect(reports.map(x=>[x.action,x.source_job_id])).toEqual([
+      ["submitted","A-ev-2"],["failed","A-ev-2"],["submitted","A-ev-4"],["printed","A-ev-4"],["verified","A-ev-4"]
+    ]);
+  });
+  it("does not double count a repeated pending submission",()=>{
+    const {jobId,revision,event}=fixture();
+    const reports=buildOsHistoryReceipt([revision,event("print_submitted",2),event("print_submitted",3),event("printed",4)],jobId).events;
+    expect(reports.map(x=>[x.action,x.source_job_id])).toEqual([["submitted","A-ev-2"],["printed","A-ev-2"]]);
   });
   it("keeps unit selection exact and handles repeated export deterministically",()=>{
     const {jobId,revision,event}=fixture();

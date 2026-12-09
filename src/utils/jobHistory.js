@@ -539,7 +539,12 @@ export function acceptedHistoryEvents(events = []) {
   const state = newState();
   const accepted = [];
   for (const ev of normalizeHistory({ events }).events) {
-    if (!applyEvent(state, ev)) accepted.push(ev);
+    // Legacy cancel/failure events may omit the labels: the reducer resolves them
+    // from the pending revision. Preserve that accepted scope in the receipt projection.
+    const labels = (ev.type === "print_failed" || ev.type === "print_cancelled") && ev.labels.length === 0
+      ? [...state.labels.values()].filter(l => l.submitted?.revisionId === ev.revisionId).map(l => l.key)
+      : ev.labels;
+    if (!applyEvent(state, ev)) accepted.push({ ...ev, labels });
   }
   return accepted;
 }

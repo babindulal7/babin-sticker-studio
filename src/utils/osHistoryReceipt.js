@@ -45,21 +45,58 @@ export function buildOsHistoryReceipt(events, jobId, unitId = null) {
     }
   }
   const maps = new Map(), rows = [], seen = new Set();
+  // A local job may be submitted again after failure or cancellation. Bind each
+  // physical label to its accepted submission event, not its reusable job ID.
+  // Track all jobs to prevent a later reprint from being attributed to an older revision.
+  const attempts = new Map();
   for (const event of accepted) {
+    if (event.type === "reprint_requested") {
+      for (const key of event.labels) attempts.delete(key);
+      continue;
+    }
     const action = ACTION[event.type];
-    if (!action || event.jobId !== jobId) continue;
-    const revision = revisions.get(event.revisionId);
-    if (!revision) throw new Error("A recorded outcome has no matching saved revision.");
-    if (!maps.has(revision.id)) maps.set(revision.id, unitsOf(revision));
-    const units = maps.get(revision.id);
+    if (!action) continue;
+    const chosenJob = event.jobId === jobId;
+    let units = null;
+    if (chosenJob) {
+      const revision = revisions.get(event.revisionId);
+      if (!revision) throw new Error("A recorded outcome has no matching saved revision.");
+      if (!maps.has(revision.id)) maps.set(revision.id, unitsOf(revision));
+      units = maps.get(revision.id);
+    }
     for (const key of event.labels) {
-      const identity = units.get(key);
-      if (!identity || (unitId !== null && identity.unit_id !== unitId)) continue;
-      const unique = identity.unit_id + ":" + event.id;
-      if (seen.has(unique)) throw new Error("Duplicate unit/event report.");
-      seen.add(unique);
-      rows.push({source_event_id:event.id,source_job_id:event.jobId,...identity,action,reported_at:event.at});
-      if (rows.length > RECEIPT_MAX) throw new Error("Too many reports for one file. Export one unit at a time.");
+      let attempt = attempts.get(key);
+      let emit = true;
+      if (action === "submitted") {
+        if (attempt?.pending && attempt.revisionId === event.revisionId) {
+          // An already pending submission remains one attempt.
+          emit = false;
+        } else {
+          attempt = { id:"A-"+event.id, revisionId:event.revisionId, jobId:event.jobId, pending:true, printed:false };
+          attempts.set(key, attempt);
+        }
+      }
+      const identity = units?.get(key);
+      const selected = identity && (unitId === null || identity.unit_id === unitId);
+      const matches = attempt?.revisionId === event.revisionId && attempt?.jobId === event.jobId;
+      const validStep = matches && (action === "submitted" ||
+        (["printed","failed","cancelled"].includes(action) && attempt.pending) ||
+        (["verified","applied"].includes(action) && attempt.printed));
+      if (selected && !validStep) throw new Error("Outcome does not belong to the accepted print attempt. Review local history.");
+      if (selected && emit) {
+        if (!SOURCE_JOB.test(attempt.id)) throw new Error("Legacy submission ID cannot be exported safely.");
+        const unique = identity.unit_id + ":" + event.id;
+        if (seen.has(unique)) throw new Error("Duplicate unit/event report.");
+        seen.add(unique);
+        rows.push({source_event_id:event.id,source_job_id:attempt.id,...identity,action,reported_at:event.at});
+        if (rows.length > RECEIPT_MAX) throw new Error("Too many reports for one file. Export one unit at a time.");
+      }
+      if (matches && action === "printed" && validStep) {
+        attempt.pending = false;
+        attempt.printed = true;
+      } else if (matches && ["failed","cancelled"].includes(action) && validStep) {
+        attempts.delete(key);
+      }
     }
   }
   const file = {schema:RECEIPT_SCHEMA, events:rows};
