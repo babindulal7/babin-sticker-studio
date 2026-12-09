@@ -184,7 +184,7 @@ export function ImportView({
               Drop CSV or Excel spreadsheet here
             </div>
             <div style={{ fontSize: 12, color: C.muted }}>or click to browse from your Mac (.csv, .xlsx, .xls)</div>
-            <input
+            <input data-testid="inventory-file-input"
               ref={fileRef}
               type="file"
               accept=".csv,.xlsx,.xls"

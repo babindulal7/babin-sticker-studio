@@ -26,7 +26,7 @@ test("import a CSV, design the item, queue it and see it on the Print page", asy
   await nav(page, /Import/).click();
 
   const csv = "Item Name,SKU,Category\nE2E Import Light,E2E-IMP-01,Lighting\n";
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.getByTestId("inventory-file-input").setInputFiles({
     name: "e2e-import.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(csv, "utf8"),
@@ -68,4 +68,24 @@ test("add an item by hand, queue it, and the queue survives a reload", async ({ 
   await expect(page.getByRole("button", { name: /Print 1 Stickers/ })).toBeVisible();
   await nav(page, /Library/).click();
   await expect(page.locator("tr", { hasText: "E2E-HAND-01" })).toBeVisible();
+});
+
+test("import a physical-unit JSON file, preview, confirm and retry without duplicates", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Import/).click();
+  const unit = { unit_id: "e2e-unit-1", product_id: "e2e-product", asset_code: "E2E-PRODUCT", asset_tag: "E2E-PRODUCT-09", name: "Synthetic camera", category: "Camera", status: "In Stock" };
+  const upload = { name: "e2e-units.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ schema: "babin.unit-labels.v1", units: [unit] })) };
+  const input = page.getByLabel("Choose JSON file");
+  await input.setInputFiles(upload);
+  await expect(page.getByText("1 unit labels · 0 retired skipped")).toBeVisible();
+  await expect(page.getByText("E2E-PRODUCT-09 — Synthetic camera")).toBeVisible();
+  await page.getByRole("button", { name: "Add to print queue" }).click();
+  await expect(page.getByText(/1 added; 0 already queued/)).toBeVisible();
+  await input.setInputFiles(upload);
+  await page.getByRole("button", { name: "Add to print queue" }).click();
+  await expect(page.getByText(/0 added; 1 already queued/)).toBeVisible();
+  await page.getByRole("button", { name: "Open print queue" }).click();
+  await expect(page.getByRole("button", { name: /Print 1 Stickers/ })).toBeVisible();
+  await expect(page.getByText("E2E-PRODUCT-09").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "OS asset: use job history for a deliberate reprint" })).toBeDisabled();
 });
