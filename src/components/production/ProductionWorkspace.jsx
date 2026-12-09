@@ -9,6 +9,7 @@ import { CustomGeometryProof } from "./CustomGeometryProof.jsx";
 import { validateCustomSize, codeSizeCheck, safeAreaMm } from "../../utils/customDimensions.js";
 import { estimateCost, formatNpr, lowStockWarnings } from "../../utils/costCalculator.js";
 import { PlacementEditor } from "./PlacementEditor.jsx";
+import { LayoutLibrary } from "./LayoutLibrary.jsx";
 import { DEFAULT_LAYOUT_DRAFT, DRAFT_SIZE, moveDraftElement, setDraftLock } from "../../utils/layoutDraft.js";
 const panel = { padding:16,border:"1px solid "+C.border,borderRadius:8,background:C.card,minWidth:0 };
 const control = { display:"block",width:"100%",boxSizing:"border-box",minHeight:44,marginTop:4 };
@@ -56,7 +57,7 @@ function LayoutEditor() {
   const move=(id,x,y)=>change(moveDraftElement(state.present,id,x,y));
   const undo=()=>Set(s=>s.past.length?{past:s.past.slice(0,-1),present:s.past[s.past.length-1],future:[s.present,...s.future]}:s);
   const redo=()=>Set(s=>s.future.length?{past:[...s.past,s.present],present:s.future[0],future:s.future.slice(1)}:s);
-  return <section style={panel}><h2>Constrained layout draft</h2><p>70 × 30 mm prototype. Drag elements or use arrow keys. Code footprint is locked and deliberately non-scannable; not a saved or exportable production template.</p>
+  return <section style={panel}><h2>Constrained layout draft</h2><p>70 × 30 mm prototype. Drag elements or use arrow keys. Code footprint is locked and deliberately non-scannable; saved designs are draft-only, not production templates.</p>
     <div ref={canvas} data-testid="draft-layout" style={{position:"relative",width:"100%",maxWidth:560,aspectRatio:"70/30",background:"#fff",color:"#111",border:"1px solid #888",overflow:"hidden",marginBottom:12}}>
       {state.present.map(e=><button key={e.id} type="button" aria-label={"Layout "+e.id} aria-pressed={selected===e.id} onClick={()=>Select(e.id)}
         onKeyDown={ev=>{const dirs={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,-.5],ArrowDown:[0,.5]};if(dirs[ev.key]){ev.preventDefault();const [dx,dy]=dirs[ev.key];move(e.id,e.x+dx,e.y+dy)}}}
@@ -68,7 +69,9 @@ function LayoutEditor() {
       </button>)}
     </div>
     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button style={button} onClick={undo} disabled={!state.past.length}>Undo</button><button style={button} onClick={redo} disabled={!state.future.length}>Redo</button><button style={button} disabled={selected==="code"} onClick={()=>change(setDraftLock(state.present,selected,!current.locked))}>{current.locked?"Unlock":"Lock"} selected</button><button style={button} onClick={()=>{Set({past:[],present:DEFAULT_LAYOUT_DRAFT,future:[]});Select("logo");M("Reset draft.")}}>Reset draft</button></div>
+    <div style={fields}><NumberField label="Selected X (mm)" value={String(current.x)} step=".5" onChange={v=>move(selected,numeric(v),current.y)}/><NumberField label="Selected Y (mm)" value={String(current.y)} step=".5" onChange={v=>move(selected,current.x,numeric(v))}/></div>
     <p role="status">{message}</p>
+    <LayoutLibrary elements={state.present} onLoad={elements=>{Set(s=>({past:[...s.past,s.present].slice(-50),present:elements,future:[]}));M("Saved draft loaded.");}}/>
   </section>;
 }
 function ScanObservation({label,history}) {
@@ -122,7 +125,7 @@ export function ProductionWorkspace({items=[],onOpenPrint}) {
       {found.labels.map(label=><div key={label.key} style={{...panel,marginTop:8}}><strong>{label.key}</strong><p>Status: {label.status||"planned"}</p><p>Verified: {label.steps.verified||"Not recorded"} · Applied: {label.steps.applied||"Not recorded"}</p><Problems messages={label.discrepancies.map(d=>d.message)}/>{found.status!=="clash"&&<ScanObservation key={label.key+"-"+label.printedAt} label={label} history={history}/>}</div>)}</>}
       </>}
       <button style={button} onClick={onOpenPrint}>Open print queue & job history</button></section>}
-    {tab==="size"&&<Dimensions/>}{tab==="cost"&&<Costs/>}{tab==="placement"&&<PlacementEditor items={items}/>}
+    {tab==="size"&&<Dimensions/>}{tab==="cost"&&<Costs/>}{tab==="placement"&&<PlacementEditor items={items} history={history}/>}
     {tab==="layout"&&<LayoutEditor/>}
   </div>;
 }

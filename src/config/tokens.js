@@ -118,6 +118,7 @@ export const STORE_KEYS = {
   // ST-11: the print and cut history of jobs (append-only events; see src/utils/jobHistory.js)
   jobHistory: "babin_job_history",
   placementGuides: "babin_placement_guides",
+  layoutDrafts: "babin_layout_drafts",
 };
 
 export const DEFAULT_SETTINGS = {

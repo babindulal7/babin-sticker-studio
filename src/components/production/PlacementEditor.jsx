@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from "react";
 import {C,STORE_KEYS} from "../../config/tokens.js";
 import {storeLoadChecked,storeSave} from "../../utils/storage.js";
 import {AVOID_ZONES,placementAdvice} from "../../utils/placementGuide.js";
+import {placementApplicationDrafts} from "../../utils/placementApplication.js";
 import {placementKey,readPlacementStore,putPlacementRecord,MAX_PHOTO_CHARS,PLACEMENT_CHANGED} from "../../utils/placementRecords.js";
 const control={display:"block",width:"100%",minHeight:44,boxSizing:"border-box",marginTop:4};
 const grid={display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:12};
@@ -22,9 +23,10 @@ async function resizePhoto(file){
   return out;
  }finally{URL.revokeObjectURL(url);}
 }
-export function PlacementEditor({items=[]}){
+export function PlacementEditor({items=[],history}){
  const [asset,A]=useState(""),[form,F]=useState(blank),[loaded,L]=useState(false),[expected,E]=useState(null),[busy,B]=useState(false),[message,M]=useState(""),[error,Err]=useState("");
  const gen=useRef(0);
+ const [copy,Copy]=useState(""),[confirmed,Confirm]=useState(false);
  const selected=items.find(i=>placementKey(i)===asset);
  const unique=selected&&items.filter(i=>String(i.id??"")===String(selected.id??"")||String(i.sku??"").trim().toUpperCase()===String(selected.sku??"").trim().toUpperCase()).length===1;
  const advice=placementAdvice({...form,widthMm:num(form.widthMm),heightMm:num(form.heightMm)});
@@ -52,6 +54,20 @@ export function PlacementEditor({items=[]}){
    E(next.records.find(r=>placementKey({id:r.itemId,sku:r.sku})===asset));M("Placement guide saved locally.");
   }catch(e){Err(e.message);}finally{B(false);}
  };
+ const eligible=expected&&history?.status==="ready"?[...history.view.labels.values()].filter(l=>l.sku===expected.sku&&l.status==="verified"):[];
+ const chosen=eligible.find(l=>l.key===copy);
+ useEffect(()=>{Copy("");Confirm(false);},[asset,expected]);
+ const apply=async()=>{
+  if(!unique||!loaded||busy||!expected||!chosen||!confirmed)return;
+  B(true);Err("");M("");try{
+   const disk=await storeLoadChecked(STORE_KEYS.placementGuides);if(!disk.ok)throw Error(disk.error);
+   const guide=readPlacementStore(disk.value).records.find(r=>placementKey({id:r.itemId,sku:r.sku})===asset);
+   if(JSON.stringify(guide)!==JSON.stringify(expected))throw Error("Saved placement guide changed. Reopen before confirming.");
+   const result=await history.recordAll(view=>placementApplicationDrafts(view,{guide,key:chosen.key,printedAt:chosen.printedAt,confirmed:true}));
+   if(!result.ok)throw Error(result.errors.join("; "));
+   M("Physical application recorded in local print history.");Copy("");Confirm(false);
+  }catch(e){Err(e.message);}finally{B(false);}
+ };
  const marker=(x,y)=>set("marker",{x:Math.max(0,Math.min(100,x)),y:Math.max(0,Math.min(100,y))});
  const field=(label,k)=><label>{label}<input style={control} type="number" value={form[k]} disabled={busy} onChange={e=>set(k,e.target.value)}/></label>;
  return <section style={{padding:16,border:"1px solid "+C.border,borderRadius:8,background:C.card,minWidth:0}}><h2>Equipment placement guide</h2>
@@ -73,6 +89,7 @@ export function PlacementEditor({items=[]}){
  <div style={grid}>{["x","y"].map(axis=><label key={axis}>Marker {axis.toUpperCase()} (%)<input style={control} type="number" min="0" max="100" disabled={busy} value={form.marker?Math.round(form.marker[axis]):""} onChange={e=>{const v=num(e.target.value);if(Number.isFinite(v))marker(axis==="x"?v:form.marker?.x??50,axis==="y"?v:form.marker?.y??50)}}/></label>)}</div><button disabled={busy} onClick={()=>F(old=>({...old,photo:null,marker:null}))}>Remove photo</button></>}
  <p>Photos are resized and saved on this device and included in backup. Avoid people and customer details in photos.</p>
  <button type="button" style={{minHeight:44,padding:"8px 12px"}} disabled={busy||(form.choice==="candidate"?!advice.ok:!advice.alternative||!form.note.trim())} onClick={save}>Save placement guide</button></>}
+ {selected&&unique&&loaded&&expected&&<div style={{borderTop:"1px solid "+C.border,marginTop:16,paddingTop:12}}><h3>Confirm application using saved guide</h3><p>Save any edits first. This explicit action requires a verified sticker, successful current scan and a measured clear surface. Existing manual history controls are unchanged.</p><label>Verified sticker<select aria-label="Verified sticker" style={control} disabled={busy} value={copy} onChange={ev=>{Copy(ev.target.value);Confirm(false);}}><option value="">Choose printed copy</option>{eligible.map(l=><option key={l.key} value={l.key}>{l.key}</option>)}</select></label><label><input type="checkbox" checked={confirmed} disabled={!chosen||busy} onChange={ev=>Confirm(ev.target.checked)}/> I physically applied the verified sticker in the saved clear area after checking clearance, adhesion and scan.</label><button type="button" style={{minHeight:44}} disabled={!chosen||!confirmed||busy||expected.choice!=="candidate"} onClick={apply}>Record physical application</button></div>}
  {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
  </section>;
 }
