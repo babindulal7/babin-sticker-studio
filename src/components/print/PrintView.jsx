@@ -17,6 +17,7 @@ import {
   C,
   TEMPLATES,
   resolveTemplateId,
+  parseSkuSeed,
   blackOnThermal,
 } from "../../config/tokens.js";
 import { StickerRender } from "../sticker/StickerRender.jsx";
@@ -35,6 +36,8 @@ import {
 } from "../../utils/jobBundle.js";
 // ST-11: the job history of printed and cut labels, and the records the print page makes
 import { labelKeysOfPlan } from "../../utils/jobHistory.js";
+import { editableNumbering, editQueueNumbering, keyOfLabel, maxQueueQuantity, queueQuantity, queueForSelectedKeys, sequenceRange, validateQueueIdentity } from "../../utils/queueEditing.js";
+import { isOsUnit } from "../../utils/osUnitImport.js";
 import { bundleDrafts, exportDrafts, printDrafts, printEndDrafts, printReadiness } from "../../utils/jobHistoryActions.js";
 import { useJobHistory } from "./useJobHistory.js";
 import { AwaitingPrints, JobHistoryPanel, ReprintNotice } from "./JobHistoryPanel.jsx";
@@ -139,6 +142,7 @@ export function PrintView({
     return ORIGIN_CORNERS[saved] ? saved : "bottom-right";
   });
   const setCutterMode = (on) => {
+    if(on)setScope(null);
     setCutterModeState(on);
     writePref("babin_cutter_mode", on ? "on" : "off");
   };
@@ -160,7 +164,14 @@ export function PrintView({
   const isElectron = Boolean(typeof window !== "undefined" && window.desktopPrint?.isElectron);
   // A reprint takes its queue from a saved job, so each label keeps its SKU and copy number. null when not reprinting.
   const [reprint, setReprint] = useState(null);
-  const activeQueue = reprint ? reprint.queue : queue;
+  const [scope,setScope]=useState(null);
+  const [rowSelection,setRowSelection]=useState([]);
+  const [labelSelection,setLabelSelection]=useState([]);
+  const [editLine,setEditLine]=useState(null);
+  const [showThumbnails,setShowThumbnails]=useState(true);
+  const selection=scope?.source===queue&&!reprint?scope:null;
+  const activeQueue = reprint ? reprint.queue : selection ? selection.entries : queue;
+  useEffect(()=>{setScope(null);setRowSelection([]);setLabelSelection([]);setEditLine(null);},[queue]);
 
   // One plan for the preview, printing and cut files: every label, where it goes, and anything
   // that must be fixed first (see src/utils/jobPlanner.js).
@@ -191,11 +202,11 @@ export function PrintView({
         settings,
         items,
         // A reprint is a sheet set of its own: it starts fresh, under the job id it reprints.
-        batch: reprint ? 0 : batch,
-        reuse: reprint ? null : reuse,
+        batch: reprint || selection ? 0 : batch,
+        reuse: reprint || selection ? null : reuse,
         jobId: reprint?.reprintJobId,
       }),
-    [activeQueue, paperSize, sheetMargin, sheetGap, cutterOn, settings, items, batch, reuse, media, reprint]
+    [activeQueue, paperSize, sheetMargin, sheetGap, cutterOn, settings, items, batch, reuse, media, reprint, selection]
   );
   const stickerList = plan.labels;
   const previewPages = plan.pages;
@@ -290,6 +301,16 @@ export function PrintView({
   const totalPages = Math.max(1, previewPages.length);
   const activePageIdx = Math.min(previewPage, totalPages - 1);
   const currentPage = previewPages[activePageIdx];
+  const pageLabels=currentPage?.items?.map(p=>p.entry)||[];
+  const pageKeys=pageLabels.map(keyOfLabel);
+  useEffect(()=>setLabelSelection([]),[plan,activePageIdx]);
+  const toggleRow=idx=>setRowSelection(prev=>prev.includes(idx)?prev.filter(i=>i!==idx):[...prev,idx]);
+  const toggleLabel=key=>setLabelSelection(prev=>prev.includes(key)?prev.filter(k=>k!==key):[...prev,key]);
+  const selectJob=(kind)=>{try{if(reprint||selection||reuse||cutterOn)throw Error("Selection jobs require fresh sheets without cutter marks. Finish the existing layout first.");const all=validateQueueIdentity(queue,items);const keys=kind==="rows"?all.filter(l=>rowSelection.includes(l.entryIndex)).map(keyOfLabel):kind==="page"?pageKeys:labelSelection;const entries=queueForSelectedKeys(queue,keys,items);setScope({source:queue,entries,kind});setPreviewPage(0);setBatch(0);setDispatchError("");showToast(`Selected ${keys.length} labels for a new layout. Review preview before printing.`);}catch(error){showToast(error.message,"error");}};
+  const clearScope=()=>{setScope(null);setLabelSelection([]);setRowSelection([]);setPreviewPage(0);setBatch(0);setDispatchError("");};
+  const changeQty=(idx,raw)=>{try{if(reprint||selection||printing||exporting)return;const entry=queue[idx],qty=Number(raw);const updated=queueQuantity(entry,qty);setQueue(prev=>prev===queue?prev.map((q,i)=>i===idx?updated:q):prev);}catch(error){showToast(error.message,"error");}};
+  const openNumbering=(entry,idx)=>{const seed=parseSkuSeed(entry.item?.sku);setEditLine({idx,entry,enabled:Boolean(entry.sequenceConfig?.enabled),start:entry.sequenceConfig?.start??seed?.start??1,pad:entry.sequenceConfig?.pad??seed?.pad??2});};
+  const saveNumbering=()=>{try{if(editLine.entry!==queue[editLine.idx])throw Error("Queue changed. Reopen the editor.");const updated=editQueueNumbering(queue,editLine.idx,editLine,items,history.view);setQueue(updated);setEditLine(null);showToast("Numbering updated. Review the generated codes before printing.");}catch(error){showToast(error.message,"error");}};
   const fitPreview=()=>{const el=previewViewport.current;if(!el)return;const style=getComputedStyle(el),w=el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),h=el.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);const dims=paperSize==="Roll"?getPaperDimensions("Roll",currentPage?.items?.[0]?.entry?.templateId):paperDims;const factor=(isPhone ? .45 : 1)*(paperSize==="Roll"?1.5:1);setPreviewZoom(Math.max(.05,Math.min(2,Math.min(w/(dims.w*3.78*factor),h/(dims.h*3.78*factor))*.94)));el.scrollTo(0,0);};
 
   // One placed label on a sheet, in px (k = px per mm).
@@ -470,7 +491,7 @@ export function PrintView({
 
   // ST-11: a reprint is started from the job history. Its queue is the saved one, so the labels keep their numbers.
   const startReprint = (result) => {
-    setReprint(result);
+    clearScope();setReprint(result);
     setPreviewPage(0);
     showToast(`Reprint ready: ${result.keys.length} label${result.keys.length === 1 ? "" : "s"}. Check the sheet, then print.`);
   };
@@ -501,6 +522,7 @@ export function PrintView({
             <div style={{ fontSize: 11, color: C.muted }}>
               {queue.length} equipment entries queued
             </div>
+            {selection&&<div data-testid="selection-job" style={{fontSize:11,color:C.blue}}>Selected-label job · remaining queue unchanged</div>}
           </div>
           <div style={{ display: "flex", gap: 6 }}>
           <button
@@ -625,6 +647,15 @@ export function PrintView({
             </div>
           </div>
 
+        {!reprint&&<section style={{padding:10,borderBottom:`1px solid ${C.border}`,display:"grid",gap:6}} aria-label="Selective printing">
+          {selection?<><span style={{fontSize:12}}>Selected labels are repacked into a new job; check this preview before printing.</span><button type="button" style={cutterButton} onClick={clearScope}>Back to full queue</button></>:<>
+          <span style={{fontSize:12,fontWeight:700}}>Print a selection</span><span style={{fontSize:11,color:C.muted}}>Choose queue rows, all labels on this preview page, or individual labels. Selected labels are repacked on fresh stock.</span>
+          <button type="button" style={cutterButton} disabled={!rowSelection.length||Boolean(reuse)||cutterOn||printing||exporting} onClick={()=>selectJob("rows")}>Prepare selected rows ({rowSelection.length})</button>
+          <button type="button" style={cutterButton} disabled={!plan.ok||!pageKeys.length||Boolean(reuse)||cutterOn||printing||exporting} onClick={()=>selectJob("page")}>Prepare labels on this page ({pageKeys.length})</button>
+          <details><summary style={{fontSize:12,cursor:"pointer"}}>Choose individual labels on this page</summary><div style={{maxHeight:150,overflow:"auto",display:"grid",gap:4}}>{pageLabels.map(label=><label key={keyOfLabel(label)} style={{fontSize:11}}><input type="checkbox" checked={labelSelection.includes(keyOfLabel(label))} onChange={()=>toggleLabel(keyOfLabel(label))}/> {label.sku} · {TEMPLATES[resolveTemplateId(label.templateId)]?.size} · copy {label.copyIndex+1}</label>)}</div><button type="button" style={cutterButton} disabled={!plan.ok||!labelSelection.length||Boolean(reuse)||cutterOn||printing||exporting} onClick={()=>selectJob("labels")}>Prepare selected labels ({labelSelection.length})</button></details>
+          {(reuse||cutterOn)&&<span style={{fontSize:11,color:C.muted}}>Selective repacking is unavailable with cutter marks or used-sheet layouts.</span>}
+          </>}
+        </section>}
         {/* Paper & Layout Options */}
         <div
           style={{
@@ -643,7 +674,7 @@ export function PrintView({
             <select
               aria-label="Paper Format"
               value={paperSize}
-              onChange={(e) => setPaperSize(e.target.value)}
+              onChange={(e) => {clearScope();setPaperSize(e.target.value);}}
               disabled={Boolean(reprint)}
               style={{
                 width: "100%",
@@ -826,6 +857,7 @@ export function PrintView({
 
         {/* Queued Items List */}
         <div style={{ padding: 8 }}>
+          {!reprint&&queue.length>0&&<label style={{fontSize:12,display:"block",marginBottom:6}}><input type="checkbox" checked={showThumbnails} onChange={e=>setShowThumbnails(e.target.checked)}/> Show label thumbnails</label>}
           {!reprint&&queue.length>0&&<label style={{display:"block",fontSize:12,marginBottom:8}}>Sort queue <select aria-label="Sort queue" value={queueSort} onChange={e=>setQueueSort(e.target.value)} style={{width:"100%",marginTop:4,padding:6,background:"var(--control)",color:C.white,border:`1px solid ${C.border}`,borderRadius:6}}><option value="original">Original order</option>{[["name","Equipment name"],["sku","SKU"],["size","Sticker size"],["qty","Quantity"]].flatMap(([key,label])=>[<option key={key+":asc"} value={key+":asc"}>{label} ↑</option>,<option key={key+":desc"} value={key+":desc"}>{label} ↓</option>])}</select></label>}
           {reprint ? (
             <ReprintNotice reprint={reprint} onCancel={cancelReprint} />
@@ -837,7 +869,7 @@ export function PrintView({
               Go to <strong>Library</strong> or <strong>Designer</strong> to add stickers here.
             </div>
           ) : (
-            sortedQueue.map(({entry, idx}) => {
+            (selection?selection.entries.map((entry,idx)=>({entry,idx})):sortedQueue).map(({entry, idx}) => {
               const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
               return (
                 <div
@@ -849,13 +881,15 @@ export function PrintView({
                     border: `1px solid ${C.border}`,
                     borderRadius: 8,
                     marginBottom: 6,
-                    display: "flex",
+                    display: "flex",flexWrap:"wrap",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    gap: 10,
+                    gap: 8,
                   }}
                 >
-                  <div style={{ minWidth: 0 }}>
+                  {!selection&&<input type="checkbox" aria-label={"Select queue row "+(entry.item?.sku||"")+" "+t.name} checked={rowSelection.includes(idx)} onChange={()=>toggleRow(idx)}/>}
+                  {showThumbnails&&idx<100&&<div data-testid="queue-thumbnail" aria-hidden="true" style={{flexShrink:0,pointerEvents:"none",background:"#fff",overflow:"hidden",width:Math.min(100,t.w*1.3)}}><StickerRender templateId={entry.templateId} item={{...entry.item,sku:sequenceRange(entry).first}} scale={Math.min(1.3,100/t.w)} theme={themeOverride!=="auto"?themeOverride:entry.options?.theme||"light"} codeType={codeOverride!=="auto"?codeOverride:entry.options?.codeType||"qr"} logoPlacement={entry.options?.logoPlacement||settings?.logoPlacement||"left"} fontScale={entry.options?.fontScale||settings?.fontScale||"standard"} settings={settings}/></div>}
+                  <div style={{ minWidth: 0,flex:"1 1 120px" }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: C.white, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {entry.item?.name}
                     </div>
@@ -865,16 +899,18 @@ export function PrintView({
                       </span>
                       <span style={{ fontSize: 10, color: C.muted }}>• {t.name} ({t.size})</span>
                     </div>
+                    {entry.sequenceConfig?.enabled&&<div style={{fontSize:10,color:C.muted}}>{sequenceRange(entry).first} → {sequenceRange(entry).last}</div>}
+                    {!selection&&editableNumbering(entry)&&<button type="button" style={{...cutterButton,marginTop:4}} disabled={!historyReady||printing||exporting} onClick={()=>openNumbering(entry,idx)}>Numbering</button>}
                   </div>
 
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                  {!selection&&<div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
                     {/* Quantity controls */}
                     <div style={{ display: "flex", alignItems: "center" }}>
                       <button
                         onClick={() => {
                           const qty = parseInt(entry.qty, 10) || 1;
                           if (qty > 1) {
-                            setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty - 1 } : q)));
+                            changeQty(idx,qty-1);
                           } else {
                             setQueue(queue.filter((_, i) => i !== idx));
                           }
@@ -889,19 +925,15 @@ export function PrintView({
                           display: "flex",
                           alignItems: "center",
                         }}
-                        title="Decrease quantity"
+                        disabled={printing||exporting||isOsUnit(entry.item)} title="Decrease quantity"
                       >
                         <Minus size={11} />
                       </button>
-                      <span style={{ padding: "2px 8px", background: "var(--control)", borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, fontSize: 11, color: C.white, fontWeight: 700 }}>
-                        {parseInt(entry.qty, 10) || 1}
-                      </span>
+                      <input key={`${idx}:${entry.qty}`} aria-label={"Quantity for "+entry.item?.sku+" "+t.name} type="number" min="1" max={maxQueueQuantity(entry)} defaultValue={parseInt(entry.qty,10)||1} disabled={isOsUnit(entry.item)||printing||exporting} onBlur={e=>{if(Number(e.target.value)!==Number(entry.qty)){changeQty(idx,e.target.value);e.target.value=String(Number(entry.qty)||1);}}} onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur();}} style={{width:44,padding:"4px 2px",background:"var(--control)",border:`1px solid ${C.border}`,color:C.white,fontSize:12,textAlign:"center"}}/>
                       <button
                         onClick={() => {
                           const qty = parseInt(entry.qty, 10) || 1;
-                          // Raising the count of an un-numbered line asks for copies of the same label.
-                          const copies = entry.copies || !entry.sequenceConfig?.enabled;
-                          setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty + 1, copies } : q)));
+                          changeQty(idx,qty+1);
                         }}
                         style={{
                           padding: "3px 6px",
@@ -913,7 +945,7 @@ export function PrintView({
                           display: "flex",
                           alignItems: "center",
                         }}
-                        disabled={Boolean(entry.item?.osUnitId)||Number(entry.qty)>=500}
+                        disabled={printing||exporting||isOsUnit(entry.item)||Number(entry.qty)>=maxQueueQuantity(entry)}
                         title={entry.item?.osUnitId ? "OS asset: use job history for a deliberate reprint" : "Increase quantity"}
                       >
                         <Plus size={11} />
@@ -923,11 +955,12 @@ export function PrintView({
                     <button
                       onClick={() => setQueue(queue.filter((_, i) => i !== idx))}
                       style={{ background: "none", border: "none", color: C.muted, cursor: "pointer", display: "flex", alignItems: "center", padding: 3 }}
-                      title="Remove from queue"
+                      disabled={printing||exporting} title="Remove from queue"
                     >
                       <X size={14} />
                     </button>
-                  </div>
+                  </div>}
+                  {!selection&&editLine?.idx===idx&&<div style={{width:"100%",padding:8,border:`1px solid ${C.border}`,borderRadius:5,display:"grid",gap:6}}><label style={{fontSize:12}}><input type="checkbox" checked={editLine.enabled} onChange={e=>setEditLine(prev=>({...prev,enabled:e.target.checked}))}/> Number each unit</label>{editLine.enabled&&<><label style={{fontSize:12}}>Start number <input aria-label="Start number" type="number" min="1" max="999999" value={editLine.start} onChange={e=>setEditLine(prev=>({...prev,start:e.target.value}))} style={{width:70}}/></label><label style={{fontSize:12}}>Number padding <input aria-label="Number padding" type="number" min="1" max="8" value={editLine.pad} onChange={e=>setEditLine(prev=>({...prev,pad:e.target.value}))} style={{width:55}}/></label><span style={{fontSize:11,color:C.muted}}>Uses the existing SKU prefix. Previously recorded labels cannot be renumbered.</span></>}<button type="button" style={cutterButton} onClick={saveNumbering}>Save numbering</button><button type="button" style={cutterButton} onClick={()=>setEditLine(null)}>Cancel numbering</button></div>}
                 </div>
               );
             })
@@ -952,7 +985,7 @@ export function PrintView({
         <div style={{padding:12}}>
           {paperSize==="Roll"&&!plan.ok&&!reprint&&<button style={{...cutterButton,width:"100%",minHeight:44,marginBottom:8}} onClick={()=>{setPaperSize("A4");setPreviewPage(0);}}>Use A4 sheet instead</button>}
           {stickerList.length > 0 && (
-            <PreflightPanel plan={plan} batch={batch} setBatch={setBatch} onMarkCopies={reprint ? null : markAsCopies} media={media} />
+            <PreflightPanel plan={plan} batch={batch} setBatch={setBatch} onMarkCopies={reprint||selection ? null : markAsCopies} media={media} />
           )}
           <AwaitingPrints history={history} showToast={showToast} />
           {history.status === "error" && (
@@ -997,6 +1030,7 @@ export function PrintView({
           {(!canPrint||dispatchError)&&<div role="status" data-testid="print-block-reason" style={{fontSize:11,color:C.yellow,lineHeight:1.35,marginBottom:6,maxHeight:64,overflowY:"auto",overflowWrap:"anywhere"}}>{dispatchError||(!stickerList.length?"Add stickers to the queue first.":printBlockedReason())}</div>}
           {repair&&<button data-testid="repair-mixed-sizes" style={{...cutterButton,width:"100%",minHeight:36,marginBottom:6}} onClick={()=>{setQueue(repair.queue);setDispatchError("");showToast("Mixed sizes prepared with separate physical label identities.");}}>Prepare existing mixed sizes ({repair.changed} lines)</button>}
           {isElectron&&stickerList.length>0&&<button type="button" style={{...cutterButton,width:"100%",minHeight:34,marginBottom:6}} disabled={!canPrint} onClick={()=>exportJobBundle("pdf")}>{exporting?"Exporting…":"Save print-ready PDF"}</button>}
+          {selection&&<div style={{fontSize:11,color:C.muted,marginBottom:4}}>Printing selected labels only · original queue retained.</div>}
           {canPrint&&readiness?.warnings?.length>0&&<div role="status" data-testid="already-printed-warning" style={{fontSize:11,lineHeight:1.35,color:C.yellow,marginBottom:6}}>⚠ {readiness.warnings.length} selected sticker(s) were already printed. You can print them again; the earlier history is kept.</div>}
           <button
             data-testid="primary-print-button"

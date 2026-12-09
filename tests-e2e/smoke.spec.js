@@ -369,3 +369,28 @@ test("Library remembers bulk defaults, supports custom categories and safe quick
  await expect(panel.getByLabel("Select size Studio Flagship",{exact:true})).toBeChecked();
  await expect(panel.getByLabel("Select size Equipment Tag",{exact:true})).toBeChecked();
 });
+
+test("print queue thumbnails, editable quantities and selective row/label jobs",async({page})=>{
+ await openApp(page);
+ const rows=page.locator("tbody tr");
+ await rows.nth(0).getByTestId("queue-item").click();
+ await rows.nth(1).getByTestId("queue-item").click();
+ await nav(page,/Print Queue/).click();
+ const queueRows=page.getByTestId("print-queue-row");
+ await expect(queueRows).toHaveCount(2);
+ await expect(queueRows.first().getByTestId("queue-thumbnail")).toBeVisible();
+ const q=queueRows.first().getByRole("spinbutton");await q.fill("2");await q.press("Enter");
+ await expect(page.getByTestId("primary-print-button")).toContainText("Print 3 Stickers");
+ await queueRows.first().getByRole("checkbox").check();
+ await page.getByRole("button",{name:"Prepare selected rows (1)",exact:true}).click();
+ await expect(page.getByTestId("selection-job")).toBeVisible();
+ await expect(page.getByTestId("primary-print-button")).toContainText("Print 2 Stickers");
+ await page.getByRole("button",{name:"Back to full queue",exact:true}).click();
+ await expect(page.getByTestId("primary-print-button")).toContainText("Print 3 Stickers");
+ await page.getByText("Choose individual labels on this page",{exact:true}).click();
+ await page.getByRole("region",{name:"Selective printing"}).getByRole("checkbox").first().check();
+ await page.getByRole("button",{name:"Prepare selected labels (1)",exact:true}).click();
+ await expect(page.getByTestId("primary-print-button")).toContainText("Print 1 Stickers");
+ await page.getByRole("button",{name:"Back to full queue",exact:true}).click();
+ await expect(queueRows).toHaveCount(2);
+});
