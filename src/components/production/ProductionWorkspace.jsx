@@ -3,7 +3,7 @@ import { C } from "../../config/tokens.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { useJobHistory } from "../print/useJobHistory.js";
 import { productionCounts } from "../../utils/productionCounts.js";
-import { labelLifecycles, findByScan } from "../../utils/labelLifecycle.js";
+import { labelLifecycles, findByScan, scanRecordDrafts } from "../../utils/labelLifecycle.js";
 import { buildAssetIndex } from "../../utils/assetIdentity.js";
 import { validateCustomSize, codeSizeCheck, safeAreaMm } from "../../utils/customDimensions.js";
 import { estimateCost, formatNpr, lowStockWarnings } from "../../utils/costCalculator.js";
@@ -80,6 +80,30 @@ function LayoutEditor() {
     <p role="status">{message}</p>
   </section>;
 }
+function ScanObservation({label,history}) {
+  const [observed,Observe]=useState(""),[reason,Reason]=useState(""),[busy,Busy]=useState(false),[message,Message]=useState("");
+  const locked=busy||history.status!=="ready";
+  const save=async ok=>{
+    Busy(true);Message("");
+    try {
+      const result=await history.recordAll(view=>scanRecordDrafts(view,{key:label.key,printedAt:label.printedAt,ok,observed,reason}));
+      if(result.ok){Message("Scan observation saved locally.");Observe("");Reason("");}
+      else Message(result.errors.join("; "));
+    } catch {Message("Scan observation could not be saved.");}
+    finally {Busy(false);}
+  };
+  if(!["printed","cut","verified","applied"].includes(label.status))return null;
+  return <div style={{borderTop:"1px solid "+C.border,paddingTop:8}}>
+    <p>{label.recordedScanCount} saved scan observations for this sticker</p>
+    {label.lastGoodScanAt&&<p>Last successful scan: {label.lastGoodScanAt}</p>}
+    <label>Observed scanner value<input style={control} value={observed} maxLength={118} onChange={e=>Observe(e.target.value)} disabled={locked}/></label>
+    <label>Failed scan reason<input style={control} value={reason} maxLength={200} onChange={e=>Reason(e.target.value)} disabled={locked}/></label>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
+      <button style={button} disabled={locked||observed!==label.sku} onClick={()=>save(true)}>Record successful scan</button>
+      <button style={button} disabled={locked||!reason.trim()} onClick={()=>save(false)}>Record failed scan</button>
+    </div><p role="status">{message}</p>
+  </div>;
+}
 export function ProductionWorkspace({items=[],onOpenPrint}) {
   const history=useJobHistory();
   const [tab,Tab]=useState("overview"),[scan,Scan]=useState(""),[looked,Look]=useState("");
@@ -100,11 +124,11 @@ export function ProductionWorkspace({items=[],onOpenPrint}) {
         <p>Counts are not additive; failed labels may also be queued. Unsaved print queue items are not included.</p>
       </>}
       <button style={button} onClick={onOpenPrint}>Open print queue & job history</button></section>}
-    {tab==="verify"&&<section style={panel}><h2>Label verification lookup</h2><p>Lookup by existing bare SKU. Record actual verification or application through the existing job history panel; typing a code does not verify it.</p>
+    {tab==="verify"&&<section style={panel}><h2>Label verification lookup</h2><p>Lookup by existing bare SKU. Record an observed scan result against the specific printed copy. A scan is not automatic verification or application; those actions stay in job history.</p>
       {!ready?<p role="status">{history.status==="error"?history.error:"Loading job history…"}</p>:<>
       <form onSubmit={e=>{e.preventDefault();Look(scan.trim())}}><label>Asset tag<input style={control} value={scan} maxLength={118} onChange={e=>Scan(e.target.value)}/></label><button style={button} type="submit" disabled={!scan.trim()}>Find label</button></form>
       {found&&<><p role="status">Lookup: {found.status.replaceAll("_"," ")}</p>{found.asset&&<p>{found.asset.name}</p>}
-      {found.labels.map(label=><div key={label.key} style={{...panel,marginTop:8}}><strong>{label.key}</strong><p>Status: {label.status||"planned"}</p><p>Verified: {label.steps.verified||"Not recorded"} · Applied: {label.steps.applied||"Not recorded"}</p><Problems messages={label.discrepancies.map(d=>d.message)}/></div>)}</>}
+      {found.labels.map(label=><div key={label.key} style={{...panel,marginTop:8}}><strong>{label.key}</strong><p>Status: {label.status||"planned"}</p><p>Verified: {label.steps.verified||"Not recorded"} · Applied: {label.steps.applied||"Not recorded"}</p><Problems messages={label.discrepancies.map(d=>d.message)}/>{found.status!=="clash"&&<ScanObservation key={label.key+"-"+label.printedAt} label={label} history={history}/>}</div>)}</>}
       </>}
       <button style={button} onClick={onOpenPrint}>Open print queue & job history</button></section>}
     {tab==="size"&&<Dimensions/>}{tab==="cost"&&<Costs/>}{tab==="placement"&&<Placement items={items}/>}

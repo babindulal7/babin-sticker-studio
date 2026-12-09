@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { C } from "../../config/tokens.js";
+import { StickerRender } from "../sticker/StickerRender.jsx";
 import { previewLabelCatalog, MAX_CATALOG_BYTES } from "../../utils/labelCatalogPreview.js";
 
 const TYPES = { equipment: "Equipment", kit: "Kit / case", accessory: "Child accessory", rack: "Rack / shelf", warehouse: "Warehouse" };
@@ -58,7 +59,13 @@ export function LabelCatalogPreview() {
               <small style={{ fontWeight: 700 }}>BABIN RENTALS · PREVIEW ONLY</small>
               <strong>{current.name}</strong>
               <span>{current.code}</span>
-              <small>Code rendering disabled in this preview</small>
+              <small>{current.codeKind === "proposed-location-code" ? "Location code rendering disabled" : "Existing asset artwork preview — not a print instruction"}</small>
+              <div style={{overflowX:"auto",maxWidth:"100%",padding:"4px 0"}}>
+                <StickerRender templateId={current.templateId} item={{sku:current.code,name:current.name,category:current.category}}
+                  scale={Math.min(3,210/current.sizeMm.width)} theme="light"
+                  codeType={current.codeKind==="proposed-location-code"?"none":"qr"} showPhone={false}
+                  settings={{codeOnSmallLabels:true,showPhone:false}}/>
+              </div>
             </div>
             <p>{current.codeKind === "proposed-location-code" ? "Proposed location identifier — not approved for printing" : "Existing asset tag — unchanged"}</p>
             <p><strong>Parent:</strong> {current.parent ? current.parent.name : "None"}</p>

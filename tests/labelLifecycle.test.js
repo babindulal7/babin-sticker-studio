@@ -258,3 +258,49 @@ describe("label lifecycle: replacement requests", () => {
     expect(reprintRequests(labels)).toEqual([]);
   });
 });
+
+describe("persistent scan observations", () => {
+  it("records a scan on only the selected printed copy, without changing status", async () => {
+    const { scanRecordDrafts } = await import("../src/utils/labelLifecycle.js");
+    const { deriveHistory } = await import("../src/utils/jobHistory.js");
+    const job = printedJob({count:2});
+    const key = job.keys[0];
+    const view = deriveHistory(job.events);
+    const label = view.labels.get(key);
+    const made = scanRecordDrafts(view,{key,printedAt:label.printedAt,ok:false,reason:"Unreadable"});
+    const events = add(job.events,made.drafts[0],3);
+    const restored = JSON.parse(JSON.stringify(events));
+    const result = labelLifecycles(restored);
+    expect(labelOf(result,key).recordedScanCount).toBe(1);
+    expect(codes(labelOf(result,key))).toContain("scan_failed");
+    expect(labelOf(result,key).status).toBe("printed");
+    expect(labelOf(result,job.keys[1]).recordedScanCount).toBe(0);
+    const passed = scanRecordDrafts(deriveHistory(restored),{key,printedAt:label.printedAt,ok:true,observed:label.sku});
+    const after = labelOf(labelLifecycles(add(restored,passed.drafts[0],4)),key);
+    expect(after.recordedScanCount).toBe(2);
+    expect(codes(after)).toEqual([]);
+    expect(after.steps.verified).toBeNull();
+  });
+  it("rejects mismatched observations, missing failure reasons and stale print instances", async () => {
+    const { scanRecordDrafts } = await import("../src/utils/labelLifecycle.js");
+    const { deriveHistory } = await import("../src/utils/jobHistory.js");
+    const job = printedJob({count:1}),key=job.keys[0];
+    const view=deriveHistory(job.events),label=view.labels.get(key);
+    expect(scanRecordDrafts(view,{key,printedAt:label.printedAt,ok:true,observed:"OTHER"}).errors).toBeTruthy();
+    expect(scanRecordDrafts(view,{key,printedAt:label.printedAt,ok:false,reason:" "}).errors).toBeTruthy();
+    expect(scanRecordDrafts(view,{key,printedAt:iso(0),ok:false,reason:"Failed"}).errors).toBeTruthy();
+    const made=scanRecordDrafts(view,{key,printedAt:label.printedAt,ok:true,observed:label.sku});
+    const replaced=reprint(job,job.events,key,4).events;
+    expect(appendHistoryEvent(replaced,made.drafts[0],{now:clock(10)}).ok).toBe(false);
+  });
+  it("keeps a prior scan as history but excludes it from the replacement sticker", async () => {
+    const { scanRecordDrafts } = await import("../src/utils/labelLifecycle.js");
+    const { deriveHistory } = await import("../src/utils/jobHistory.js");
+    const job=printedJob({count:1}),key=job.keys[0],view=deriveHistory(job.events),label=view.labels.get(key);
+    const made=scanRecordDrafts(view,{key,printedAt:label.printedAt,ok:false,reason:"Damaged"});
+    const scanned=add(job.events,made.drafts[0],3);
+    const replaced=reprint(job,scanned,key,4).events;
+    expect(deriveHistory(replaced).scans).toHaveLength(1);
+    expect(labelOf(labelLifecycles(replaced),key).recordedScanCount).toBe(0);
+  });
+});

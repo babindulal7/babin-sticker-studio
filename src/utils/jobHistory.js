@@ -204,7 +204,7 @@ export function mergeHistories(local, incoming) {
 function newState() {
   // reserved: reprint job id -> the job whose reprint requested it, from the moment it is requested
   // failures: label key -> { at, revisionId } of the last print that failed for it, until it is sent again
-  return { revisions: new Map(), jobs: new Map(), labels: new Map(), reserved: new Map(), failures: new Map(), rejected: [] };
+  return { revisions: new Map(), jobs: new Map(), labels: new Map(), reserved: new Map(), failures: new Map(), scans: [], rejected: [] };
 }
 
 function jobFor(state, jobId) {
@@ -287,6 +287,20 @@ function noteOn(state, ev) {
   const job = state.jobs.get(ev.jobId);
   if (!job) return "The job is not in the history.";
   if (!ev.note) return "The note is empty.";
+  // Typed note records are backward-compatible with the existing version-1 backup format.
+  // The selected copy and print instance must still be current when the event is accepted.
+  const scan = ev.data.scan;
+  if (scan !== undefined) {
+    if (!isPlain(scan) || scan.version !== 1 || typeof scan.ok !== "boolean" ||
+        typeof scan.key !== "string" || ev.labels.length !== 1 || ev.labels[0] !== scan.key ||
+        (scan.reason != null && (typeof scan.reason !== "string" || scan.reason.length > HISTORY_LIMITS.reasonChars))) return "Invalid scan record.";
+    const label = state.labels.get(scan.key);
+    if (!label || !GOOD.has(label.status) || label.printedIn !== ev.revisionId ||
+        label.printedAt !== scan.printedAt || state.revisions.get(label.printedIn)?.jobId !== ev.jobId) return "The selected physical sticker is no longer current.";
+    if (scan.ok && scan.observed !== label.sku) return "Scanned code must exactly match the selected asset tag.";
+    if (!scan.ok && (!scan.reason?.trim() || scan.observed != null)) return "A failed scan needs a reason and no claimed scan value.";
+    state.scans.push({ key: label.key, sku: label.sku, at: ev.at, ok: scan.ok, reason: scan.reason ?? null, printedAt: label.printedAt, revisionId: label.printedIn });
+  }
   job.notes.push({ at: ev.at, text: ev.note });
   job.lastAt = ev.at;
   return null;
@@ -502,6 +516,7 @@ function viewOf(state) {
     labels: state.labels,
     revisions: state.revisions,
     failures: state.failures,
+    scans: state.scans.slice(),
     totals: {
       jobs: jobs.length,
       goodLabels: labels.filter((l) => GOOD.has(l.status)).length,
