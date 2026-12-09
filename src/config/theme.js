@@ -2,9 +2,9 @@ import { FONT_FACE_CSS, FONT_FAMILY } from "./fonts.js";
 
 // Colours for the app screens. Printed stickers use their own fixed colours.
 const LIGHT = {
-  bg: "#F6F6F4", "bg-subtle": "#FFFFFF", card: "#FFFFFF", surface: "#FFFFFF", surface2: "#FFFFFF",
-  control: "#EFEFEC", control2: "#E4E4E0", canvas: "#EAEAE6", dot: "#CFCFC9",
-  border: "#DEDED9", "border-hover": "#C4C4BE", text: "#161618", muted: "#5F5F66", disabled: "#A8A8AE",
+  bg: "#E9EBED", "bg-subtle": "#F0F1F3", card: "#F5F6F7", surface: "#F1F2F4", surface2: "#ECEEF0",
+  control: "#E2E5E8", control2: "#D7DBDF", canvas: "#E6E8EB", dot: "#C9CDD2",
+  border: "#D0D4D9", "border-hover": "#AEB5BD", text: "#20262D", muted: "#59636E", disabled: "#939BA3",
   wash: "rgba(0,0,0,0.05)", red: "#C8141B", "red-dim": "#8B0F13", accent: "#C81E30", orange: "#B45F06",
   yellow: "#8A6100", gray: "#5C636E", green: "#137A41", cyan: "#0B7285", blue: "#1C62C4", purple: "#6D3FD1",
   "tint-green": "#E6F4EB", "tint-blue": "#E7F0FC", "tint-red": "#FCEAEB", "tint-amber": "#FDF3DC",
@@ -26,11 +26,41 @@ export const APP_CSS = `${FONT_FACE_CSS}
 html,body,#root{margin:0;height:100%}
 body{background:var(--bg);color:var(--text);font-family:${FONT_FAMILY};-webkit-font-smoothing:antialiased}
 button,input,select,textarea,kbd{font-family:inherit}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed}
+.studio-workspace{flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(290px,360px) minmax(0,1fr);grid-template-areas:"controls preview";overflow:hidden;background:var(--bg)}
+.studio-controls{grid-area:controls;min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--border);background:var(--surface);overflow:hidden}
+.studio-controls-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
+.studio-section{padding:12px 14px;border-bottom:1px solid var(--border);min-width:0}
+.studio-section-title{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+.studio-action-bar{flex-shrink:0;padding:12px 14px;border-top:1px solid var(--border);background:var(--surface);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.studio-preview{grid-area:preview;min-width:0;min-height:0;background:var(--canvas);display:flex;flex-direction:column;overflow:hidden}
+.studio-preview-head{padding:12px 18px;border-bottom:1px solid var(--border);font-size:12px;font-weight:650;color:var(--muted);background:var(--surface);display:flex;justify-content:space-between;gap:8px}
+.studio-preview-scroll{min-width:0;min-height:0;flex:1;overflow:auto;padding:22px;display:flex;align-items:safe center;justify-content:safe center}
+.studio-size-grid{display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px!important}
+.studio-size-grid>button{white-space:normal!important;text-align:left;min-height:36px}
+.studio-size-grid>select{width:100%;min-height:36px}
+.studio-controls select,.studio-controls input:not([type=checkbox]):not([type=range]){max-width:100%;box-sizing:border-box}
+.studio-controls button,.studio-controls summary{max-width:100%}
+.studio-controls summary{cursor:pointer;line-height:1.4}
+.studio-control-group{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.studio-header{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border);padding:8px 12px;min-width:0}
+.studio-header nav{min-width:0;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.studio-header nav button{min-height:36px}
+.studio-global-tools{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.studio-production{display:grid;grid-template-columns:200px minmax(0,1fr);flex:1;min-height:0;min-width:0;overflow:hidden}
+.studio-production-nav{border-right:1px solid var(--border);background:var(--surface);padding:14px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.studio-production-nav button,.studio-production-content button:not([aria-label^="Layout "]){border:1px solid var(--border);border-radius:6px;background:var(--control);color:var(--text)}
+.studio-production-nav button[aria-pressed=true]{border-color:var(--red);color:var(--red);background:var(--tint-red)}
+.studio-production-content{min-width:0;overflow:auto;padding:16px}
+.studio-production-content input:not([type=checkbox]):not([type=file]),.studio-production-content select,.studio-production-content textarea{background:var(--control);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px}
+.studio-draft-split{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:16px}
+@media(min-width:641px) and (max-width:1000px){.studio-workspace{grid-template-columns:minmax(270px,42%) minmax(0,1fr)}.studio-preview-scroll{padding:12px}.studio-draft-split{grid-template-columns:1fr}}
+@media(max-width:640px){.studio-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(88px,24%) minmax(0,1fr);grid-template-areas:"preview" "controls"}.studio-controls{border-right:0;border-top:1px solid var(--border)}.studio-preview-head{padding:5px 10px;font-size:11px}.studio-preview-scroll{padding:6px}.studio-section{padding:10px 12px}.studio-action-bar{padding:8px 12px}.studio-header{padding:5px 8px;gap:4px}.studio-header nav{order:2;width:100%;justify-content:space-between;gap:2px}.studio-header nav button{min-height:36px}.studio-global-tools{gap:4px}.studio-production{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.studio-production-nav{border-right:0;border-bottom:1px solid var(--border);padding:8px;flex-direction:row;flex-wrap:wrap;gap:4px}.studio-production-content{padding:10px}.studio-draft-split{grid-template-columns:1fr}.studio-size-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
 
-/** Saved choice wins, otherwise follow the computer's setting. */
+/** Explicit saved choice wins; new profiles start light grey. */
 export function initialAppTheme(saved) {
   if (saved === "light" || saved === "dark") return saved;
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return "light";
 }

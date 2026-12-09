@@ -283,3 +283,31 @@ test("already printed local labels show a warning and remain printable",async({p
  await expect(print).toBeEnabled();await print.click();
  await expect.poll(()=>page.evaluate(()=>window.__printCalls)).toBe(2);
 });
+
+test("light grey workspace keeps controls on left and preview available at all sizes",async({page})=>{
+ await page.emulateMedia({colorScheme:"dark"});
+ await openApp(page);
+ await expect(page.locator("html")).toHaveAttribute("data-theme","light");
+ await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();
+ const controls=page.getByTestId("designer-controls"),preview=page.getByTestId("designer-preview");
+ await expect(controls.getByRole("button",{name:"Zoom in",exact:true})).toBeVisible();
+ await expect(preview.getByRole("button")).toHaveCount(0);
+ await page.getByLabel("Select multiple sticker sizes",{exact:true}).check();
+ await page.getByRole("button",{name:/Lens \/ monitor/}).click();
+ await expect(preview.getByText(/51 × 25 mm/)).toBeVisible();
+ await expect(preview.getByText(/70 × 30 mm/)).toBeVisible();
+ for(const size of [{width:1440,height:900},{width:1024,height:600},{width:768,height:1024},{width:390,height:650}]){
+  await page.setViewportSize(size);await expect(preview).toBeInViewport();
+  await expect(page.getByRole("button",{name:"Add 2 to Print Queue",exact:true})).toBeInViewport();
+  if(size.width>640){const a=await controls.boundingBox(),b=await preview.boundingBox();expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);}
+ }
+ await page.getByRole("button",{name:"Add 2 to Print Queue",exact:true}).click();
+ await nav(page,/Print Queue/).click();
+ const pc=page.getByTestId("print-controls"),pp=page.getByTestId("print-preview");
+ await expect(pc.getByRole("button",{name:"Next page",exact:true})).toBeVisible();
+ await expect(pp.getByRole("button")).toHaveCount(0);
+ for(const size of [{width:1440,height:900},{width:1024,height:600},{width:768,height:1024},{width:390,height:650}]){
+  await page.setViewportSize(size);await expect(pp).toBeInViewport();await expect(page.getByTestId("primary-print-button")).toBeInViewport();
+  if(size.width>640){const a=await pc.boundingBox(),b=await pp.boundingBox();expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);}
+ }
+});

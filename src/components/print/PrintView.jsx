@@ -467,22 +467,9 @@ export function PrintView({
   };
 
   return (
-    <div style={{ flex: 1, minHeight:0, minWidth:0, display: "flex", overflow: "hidden", background: C.bg }}>
-      {/* Left: Queue Table & Settings (Width: 420px) */}
-      <div
-        style={{
-          width: isMobile ? "100%" : 420,
-          borderRight: `1px solid ${C.border}`,
-          background: "var(--surface)",
-          display: "flex",
-          flexDirection: "column",
-          flexShrink: 0,
-          minHeight:0,
-          minWidth:0,
-          overflow:"hidden",
-        }}
-      >
-        <div data-testid="print-scroll-area" style={{flex:"1 1 0",minHeight:0,overflowY:"auto",overflowX:"hidden"}}>
+    <div className="studio-workspace" data-testid="print-workspace">
+      <aside className="studio-controls" data-testid="print-controls" aria-label="Print controls">
+        <div data-testid="print-scroll-area" className="studio-controls-scroll">
         {/* Queue Header */}
         <div
           style={{
@@ -548,6 +535,80 @@ export function PrintView({
           )}
           </div>
         </div>
+
+          {/* Preview controls are kept with print settings. */}
+          <div
+            style={{
+              padding: "10px 16px",
+              borderBottom: `1px solid ${C.border}`,
+              background: "var(--surface)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",flexWrap:"wrap",gap:8,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontSize: 12, color: C.muted }}>
+                {paperSize === "Roll" ? `Label ${activePageIdx + 1} of ${totalPages}` : `Page ${activePageIdx + 1} of ${totalPages}`}
+              </span>
+              <div style={{ display: "flex", gap: 4 }}>
+                <button
+                  onClick={() => setPreviewPage((p) => Math.max(0, p - 1))}
+                  disabled={activePageIdx === 0}
+                  style={{
+                    padding: "4px 8px",
+                    background: "var(--control)",
+                    border: `1px solid ${C.border}`,
+                    color: activePageIdx === 0 ? "var(--disabled)" : C.white,
+                    borderRadius: 4,
+                    fontSize: 11,
+                    cursor: activePageIdx === 0 ? "not-allowed" : "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                  }}
+                  title="Previous page" aria-label="Previous page"
+                >
+                  <ChevronLeft size={13} />
+                </button>
+                <button
+                  onClick={() => setPreviewPage((p) => Math.min(totalPages - 1, p + 1))}
+                  disabled={activePageIdx >= totalPages - 1}
+                  style={{
+                    padding: "4px 8px",
+                    background: "var(--control)",
+                    border: `1px solid ${C.border}`,
+                    color: activePageIdx >= totalPages - 1 ? "var(--disabled)" : C.white,
+                    borderRadius: 4,
+                    fontSize: 11,
+                    cursor: activePageIdx >= totalPages - 1 ? "not-allowed" : "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                  }}
+                  title="Next page" aria-label="Next page"
+                >
+                  <ChevronRight size={13} />
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <button
+                onClick={() => setPreviewZoom((z) => Math.max(0.6, z - 0.15))}
+                style={{ padding: "4px 8px", background: "var(--control)", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
+                title="Zoom out" aria-label="Zoom out"
+              >
+                <ZoomOut size={13} />
+              </button>
+              <span style={{ fontSize: 11, color: C.muted }}>{Math.round(previewZoom * 100)}%</span>
+              <button
+                onClick={() => setPreviewZoom((z) => Math.min(2.0, z + 0.15))}
+                style={{ padding: "4px 8px", background: "var(--control)", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
+                title="Zoom in" aria-label="Zoom in"
+              >
+                <ZoomIn size={13} />
+              </button>
+            </div>
+          </div>
 
         {/* Paper & Layout Options */}
         <div
@@ -946,111 +1007,20 @@ export function PrintView({
           </button>
 
         </div>
-      </div>
+      </aside>
 
       {/* Right: Print Sheet & Roll Visual Preview */}
-      {!isMobile && (
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            background: "var(--canvas)",
-            overflow: "hidden",
-          }}
-        >
-          {/* Top Pagination & Zoom controls */}
-          <div
-            style={{
-              padding: "10px 16px",
-              borderBottom: `1px solid ${C.border}`,
-              background: "var(--surface)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ fontSize: 12, color: C.muted }}>
-                {paperSize === "Roll" ? `Label ${activePageIdx + 1} of ${totalPages}` : `Page ${activePageIdx + 1} of ${totalPages}`}
-              </span>
-              <div style={{ display: "flex", gap: 4 }}>
-                <button
-                  onClick={() => setPreviewPage((p) => Math.max(0, p - 1))}
-                  disabled={activePageIdx === 0}
-                  style={{
-                    padding: "4px 8px",
-                    background: "var(--control)",
-                    border: `1px solid ${C.border}`,
-                    color: activePageIdx === 0 ? "var(--disabled)" : C.white,
-                    borderRadius: 4,
-                    fontSize: 11,
-                    cursor: activePageIdx === 0 ? "not-allowed" : "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                  title="Previous page"
-                >
-                  <ChevronLeft size={13} />
-                </button>
-                <button
-                  onClick={() => setPreviewPage((p) => Math.min(totalPages - 1, p + 1))}
-                  disabled={activePageIdx >= totalPages - 1}
-                  style={{
-                    padding: "4px 8px",
-                    background: "var(--control)",
-                    border: `1px solid ${C.border}`,
-                    color: activePageIdx >= totalPages - 1 ? "var(--disabled)" : C.white,
-                    borderRadius: 4,
-                    fontSize: 11,
-                    cursor: activePageIdx >= totalPages - 1 ? "not-allowed" : "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                  title="Next page"
-                >
-                  <ChevronRight size={13} />
-                </button>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <button
-                onClick={() => setPreviewZoom((z) => Math.max(0.6, z - 0.15))}
-                style={{ padding: "4px 8px", background: "var(--control)", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
-                title="Zoom out"
-              >
-                <ZoomOut size={13} />
-              </button>
-              <span style={{ fontSize: 11, color: C.muted }}>{Math.round(previewZoom * 100)}%</span>
-              <button
-                onClick={() => setPreviewZoom((z) => Math.min(2.0, z + 0.15))}
-                style={{ padding: "4px 8px", background: "var(--control)", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
-                title="Zoom in"
-              >
-                <ZoomIn size={13} />
-              </button>
-            </div>
-          </div>
-
+        <section className="studio-preview" data-testid="print-preview" aria-label="Print preview">
+          <div className="studio-preview-head"><span>Print preview</span><span>{paperSize==="Roll"?"Thermal roll":paperSize+" sheet"} · {stickerList.length} labels</span></div>
           {/* Visual Sheet Canvas */}
-          <div
-            style={{
-              flex: 1,
-              overflow: "auto",
-              padding: 30,
-              display: "flex",
-              backgroundImage: "radial-gradient(var(--dot) 1px, transparent 1px)",
-              backgroundSize: "20px 20px",
-            }}
-          >
+          <div className="studio-preview-scroll" style={{justifyContent:"flex-start",alignItems:"flex-start"}}>
             {stickerList.length === 0 ? (
               <div style={{ color: C.muted, fontSize: 13, margin: "auto" }}>No stickers to display</div>
             ) : paperSize === "Roll" ? (
               // Continuous Roll Single Label Preview
               <div
                 style={{
-                  transform: `scale(${previewZoom * 1.5})`,
+                  transform: `scale(${(previewZoom*(isPhone ? .45 : 1)) * 1.5})`,
                   transformOrigin: "center center",
                   margin: "auto",
                   boxShadow: "0 15px 40px rgba(0,0,0,0.25)",
@@ -1075,8 +1045,8 @@ export function PrintView({
               // A4 / Letter Sheet Preview
               <div
                 style={{
-                  width: paperDims.w * 3.78 * previewZoom,
-                  height: paperDims.h * 3.78 * previewZoom,
+                  width: paperDims.w * 3.78 * (previewZoom*(isPhone ? .45 : 1)),
+                  height: paperDims.h * 3.78 * (previewZoom*(isPhone ? .45 : 1)),
                   backgroundColor: "#FFFFFF",
                   margin: "auto",
                   flexShrink: 0,
@@ -1092,22 +1062,22 @@ export function PrintView({
                       title="Already used"
                       style={{
                         position: "absolute",
-                        left: r.x * 3.78 * previewZoom,
-                        top: r.y * 3.78 * previewZoom,
-                        width: r.w * 3.78 * previewZoom,
-                        height: r.h * 3.78 * previewZoom,
+                        left: r.x * 3.78 * (previewZoom*(isPhone ? .45 : 1)),
+                        top: r.y * 3.78 * (previewZoom*(isPhone ? .45 : 1)),
+                        width: r.w * 3.78 * (previewZoom*(isPhone ? .45 : 1)),
+                        height: r.h * 3.78 * (previewZoom*(isPhone ? .45 : 1)),
                         background: "repeating-linear-gradient(45deg, rgba(0,0,0,0.18) 0 4px, rgba(0,0,0,0.05) 4px 8px)",
                       }}
                     />
                   ))}
-                {currentPage?.items?.map((placed, pIdx) => renderPlaced(placed, pIdx, 3.78 * previewZoom))}
+                {currentPage?.items?.map((placed, pIdx) => renderPlaced(placed, pIdx, 3.78 * (previewZoom*(isPhone ? .45 : 1))))}
                 {cutterMode && (
                   <CutterMarks
                     pageW={paperDims.w}
                     pageH={paperDims.h}
                     corner={cutterCorner}
-                    width={paperDims.w * 3.78 * previewZoom}
-                    height={paperDims.h * 3.78 * previewZoom}
+                    width={paperDims.w * 3.78 * (previewZoom*(isPhone ? .45 : 1))}
+                    height={paperDims.h * 3.78 * (previewZoom*(isPhone ? .45 : 1))}
                     sheetNo={activePageIdx + 1}
                     sheetCount={totalPages}
                     cutLines={(currentPage?.items || []).map((pl) => ({ x: pl.x, y: pl.y, w: pl.w, h: pl.h, templateId: pl.t.id, labelH: pl.t.h }))}
@@ -1116,8 +1086,7 @@ export function PrintView({
               </div>
             )}
           </div>
-        </div>
-      )}
+        </section>
 
       {/* Offscreen Staging Container Rendered for Printing Extraction */}
       <div
