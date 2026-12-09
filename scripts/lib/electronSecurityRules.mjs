@@ -3,7 +3,7 @@
 // scripts/check-electron-security.mjs (run in CI). Returns a list of problems; empty means fine.
 
 const ALLOWED_WORLD_NAMES = ["desktopPrint", "storage"];
-const ALLOWED_CHANNELS = ["print:html", "storage:get", "storage:set"];
+const ALLOWED_CHANNELS = ["print:html", "print:pdf", "storage:get", "storage:set"];
 
 // Remove // and /* */ comments so a comment cannot hide or fake a setting.
 function stripComments(src) {

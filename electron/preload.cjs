@@ -8,4 +8,5 @@ contextBridge.exposeInMainWorld("storage", {
 contextBridge.exposeInMainWorld("desktopPrint", {
   isElectron: true,
   printHtml: (payload) => ipcRenderer.invoke("print:html", payload),
+  printPdf: (payload) => ipcRenderer.invoke("print:pdf", payload),
 });

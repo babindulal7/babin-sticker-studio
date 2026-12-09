@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld("storage", {
 contextBridge.exposeInMainWorld("desktopPrint", {
   isElectron: true,
   printHtml: (payload) => ipcRenderer.invoke("print:html", payload),
+  printPdf: (payload) => ipcRenderer.invoke("print:pdf", payload),
 });
 `;
 
@@ -93,6 +94,13 @@ describe("the rules catch mistakes", () => {
     const problems = checkMainSource(src);
     expect(problems.join(" ")).toContain("storage:set does not check the sender");
     expect(problems.join(" ")).not.toContain("storage:get does not check the sender");
+  });
+
+  it("flags a PDF handler that does not check the sender, and an unknown channel", () => {
+    const unguarded = `ipcMain.handle("print:pdf", async (event, payload) => { return render(payload); });`;
+    expect(checkMainSource(unguarded).join(" ")).toContain("print:pdf does not check the sender");
+    const unknown = `ipcMain.handle("shell:run", async (event) => { if (!isTrustedSender(event, t)) return null; });`;
+    expect(checkMainSource(unknown).join(" ")).toContain("shell:run");
   });
 
   it("flags print windows that are not sandboxed", () => {

@@ -25,6 +25,7 @@ import { SheetReuseEditor } from "./SheetReuseEditor.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
 import { ScanCheck } from "../verify/ScanCheck.jsx";
 import { planJob, planBlockReason } from "../../utils/jobPlanner.js";
+import { ARTWORK_PX_PER_MM } from "../../utils/jobBundle.js";
 import { identityReportCsv } from "../../utils/assetIdentity.js";
 import {
   ORIGIN_CORNERS,
@@ -927,11 +928,17 @@ export function PrintView({
               const item = page.items[0];
               if (!item) return null;
               return (
-                <div key={pIdx} className="roll-label" style={{ page: rollPageName(item.entry.templateId) }}>
+                <div
+                  key={pIdx}
+                  className="roll-label"
+                  data-sku={item.entry.sku}
+                  data-template-id={item.t.id}
+                  style={{ page: rollPageName(item.entry.templateId) }}
+                >
                   <StickerRender
                     templateId={item.entry.templateId}
                     item={item.entry.item}
-                    scale={3.7795} // 96 DPI exact conversion
+                    scale={ARTWORK_PX_PER_MM} // 96 DPI exact conversion
                     theme={themeOverride !== "auto" ? themeOverride : item.entry.options?.theme || "light"}
                     codeType={codeOverride !== "auto" ? codeOverride : item.entry.options?.codeType || "qr"}
                     logoPlacement={item.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
@@ -945,7 +952,7 @@ export function PrintView({
 
             return (
               <div key={pIdx} className="page-sheet" style={{ padding: 0 }}>
-                {page.items.map((placed, itemIdx) => renderPlaced(placed, itemIdx, 3.7795))}
+                {page.items.map((placed, itemIdx) => renderPlaced(placed, itemIdx, ARTWORK_PX_PER_MM))}
                 {cutterMode && (
                   <CutterMarks
                     pageW={paperDims.w}

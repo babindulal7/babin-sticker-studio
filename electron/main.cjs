@@ -131,6 +131,20 @@ ipcMain.handle("storage:set", (event, key, value) => {
   return run;
 });
 
+// Waits until a loaded print page has its document fonts and images, so a print or PDF has them all.
+async function waitForPrintReady(win) {
+  try {
+    await win.webContents.executeJavaScript(`
+      Promise.all([
+        document.fonts ? document.fonts.ready : Promise.resolve(),
+        Promise.all(Array.from(document.images).map(function(img) {
+          return img.complete ? Promise.resolve() : new Promise(function(r) { img.onload = img.onerror = r; });
+        }))
+      ])
+    `);
+  } catch (_) {}
+}
+
 // Native Desktop Printing IPC Handler
 ipcMain.handle("print:html", async (event, payload) => {
   if (!isTrustedSender(event, trustedOrigins)) return rejectSender("print:html");
@@ -159,18 +173,7 @@ ipcMain.handle("print:html", async (event, payload) => {
 
     await fs.writeFile(tmpHtml, html, "utf8");
     await printWin.loadFile(tmpHtml);
-
-    // Wait deterministically for document fonts and images to load
-    try {
-      await printWin.webContents.executeJavaScript(`
-        Promise.all([
-          document.fonts ? document.fonts.ready : Promise.resolve(),
-          Promise.all(Array.from(document.images).map(function(img) {
-            return img.complete ? Promise.resolve() : new Promise(function(r) { img.onload = img.onerror = r; });
-          }))
-        ])
-      `);
-    } catch (_) {}
+    await waitForPrintReady(printWin);
 
     return new Promise((resolve) => {
       let settled = false;
@@ -204,6 +207,43 @@ ipcMain.handle("print:html", async (event, payload) => {
     }
     removeTmp();
     return { ok: false, error: err.message || "Desktop print error" };
+  }
+});
+
+// PDF of a print document (ST-10): the same page the print uses, written by Chromium's PDF writer.
+// Nothing is printed. The bytes go back to the app, which pairs the PDF with its cut files.
+ipcMain.handle("print:pdf", async (event, payload) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("print:pdf");
+  const problem = checkPrintPayload(payload);
+  if (problem) return { ok: false, error: problem };
+  const { html, title = "Babin job" } = payload;
+
+  let pdfWin = null;
+  const tmpHtml = path.join(app.getPath("temp"), `babin-print-${process.pid}-${crypto.randomUUID()}.html`);
+  let tmpRemoved = false;
+  const removeTmp = () => {
+    if (tmpRemoved) return;
+    tmpRemoved = true;
+    fs.unlink(tmpHtml).catch(() => {});
+  };
+  try {
+    pdfWin = new BrowserWindow({
+      show: false,
+      title: String(title),
+      webPreferences: { ...PRINT_WINDOW_WEB_PREFERENCES },
+    });
+    pdfWin.on("closed", removeTmp);
+    await fs.writeFile(tmpHtml, html, "utf8");
+    await pdfWin.loadFile(tmpHtml);
+    await waitForPrintReady(pdfWin);
+    // Each page takes the size its @page rule gives, so the PDF pages are the planned sheets.
+    const bytes = await pdfWin.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true });
+    return { ok: true, bytes };
+  } catch (err) {
+    return { ok: false, error: (err && err.message) || "PDF export failed" };
+  } finally {
+    if (pdfWin && !pdfWin.isDestroyed()) pdfWin.close();
+    removeTmp();
   }
 });
 

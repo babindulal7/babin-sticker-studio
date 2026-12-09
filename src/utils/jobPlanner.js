@@ -98,10 +98,13 @@ export function expandQueue(queue = [], { batch = 0, maxLabels = MAX_LABELS_PER_
     index += count;
     if (index <= from || start >= to) return;
     const seq = entry.sequenceConfig || { enabled: false };
-    const numbered = Boolean(seq.enabled) && count > 1;
+    // A reprint keeps the numbers of the labels it reprints: copyOffset is the copy number the line
+    // starts from, and numberedOverride keeps the numbered look the original label had.
+    const offset = Number.isInteger(entry.copyOffset) && entry.copyOffset > 0 ? entry.copyOffset : 0;
+    const numbered = typeof entry.numberedOverride === "boolean" ? entry.numberedOverride : Boolean(seq.enabled) && count > 1;
     const templateId = resolveTemplateId(entry.templateId);
     for (let copy = Math.max(0, from - start); copy < Math.min(count, to - start); copy++) {
-      const sku = makeSequencedSku(entry.item?.sku, seq, copy);
+      const sku = makeSequencedSku(entry.item?.sku, seq, copy + offset);
       labels.push({
         ...entry,
         templateId,
@@ -110,7 +113,7 @@ export function expandQueue(queue = [], { batch = 0, maxLabels = MAX_LABELS_PER_
         baseSku: entry.item?.sku,
         baseId: entry.item?.id,
         entryIndex,
-        copyIndex: copy,
+        copyIndex: copy + offset,
         numbered,
         _uniqueId: `${entryIndex}-${copy}-${sku}`,
       });
@@ -176,6 +179,7 @@ export function planJob(queue = [], opts = {}) {
     media = null,
     maxLabels = MAX_LABELS_PER_JOB,
     now = new Date(),
+    jobId: jobIdOverride = null, // a reprint passes the job id it reprints
   } = opts;
   const errors = [];
   const warnings = [];
@@ -205,7 +209,8 @@ export function planJob(queue = [], opts = {}) {
   const pageW = reuseCheck.pageW;
   const pageH = reuseCheck.pageH;
   const usedAreas = reuseCheck.used;
-  const jobId = makeJobId(labels, paperSize, now);
+  const jobId = jobIdOverride ? String(jobIdOverride) : makeJobId(labels, paperSize, now);
+  if (!/^[A-Za-z0-9-]{1,64}$/.test(jobId)) errors.push("The job ID is not valid. Start the job again from the queue.");
   const unplaced = [];
   let pages = [];
   let keepClear = [];

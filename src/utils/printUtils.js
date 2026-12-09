@@ -300,3 +300,23 @@ export async function executePrintHtml(html, title = "Print Stickers", reservedW
     return { ok: false, error: err.message || "Failed to write print document" };
   }
 }
+
+/**
+ * A PDF of a print document, made by the desktop app's PDF writer. Nothing is printed. The PDF's
+ * pages take the sizes the document's @page rules give, which is what the job bundle checks.
+ * Returns { ok: true, bytes: Uint8Array } or { ok: false, error }. Only the desktop app can make one.
+ */
+export async function renderPrintPdf(html, title = "Babin job") {
+  if (typeof window === "undefined" || typeof window.desktopPrint?.printPdf !== "function") {
+    return { ok: false, error: "The print-ready PDF is made by the Babin desktop app. Open the app to export a job bundle." };
+  }
+  try {
+    const res = await window.desktopPrint.printPdf({ html, title });
+    if (!res?.ok) return { ok: false, error: res?.error || "The PDF could not be made." };
+    const bytes = res.bytes instanceof Uint8Array ? res.bytes : new Uint8Array(res.bytes || []);
+    if (!bytes.length) return { ok: false, error: "The PDF came back empty." };
+    return { ok: true, bytes };
+  } catch (err) {
+    return { ok: false, error: err?.message || "The PDF could not be made." };
+  }
+}
