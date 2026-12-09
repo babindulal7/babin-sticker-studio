@@ -509,6 +509,29 @@ export function deriveHistory(events = []) {
 }
 
 /**
+ * Each label's steps on its current sticker, from the events the history accepts. A refused event leaves
+ * no step, and a new print starts the steps again. Returns Map(key -> { printed, cut, verified, applied }),
+ * each a time as an ISO string or null.
+ */
+export function deriveLabelSteps(events = []) {
+  const state = newState();
+  const steps = new Map();
+  for (const ev of normalizeHistory({ events }).events) {
+    if (applyEvent(state, ev)) continue;
+    if (ev.type === "printed") {
+      for (const key of ev.labels) steps.set(key, { printed: ev.at, cut: null, verified: null, applied: null });
+    }
+    const field = { cut_confirmed: "cut", verified: "verified", applied: "applied" }[ev.type];
+    if (field) {
+      for (const key of ev.labels) {
+        if (steps.has(key)) steps.get(key)[field] = ev.at;
+      }
+    }
+  }
+  return steps;
+}
+
+/**
  * Adds one event after checking it against the history. A draft may carry its own id (so a revision
  * can be named before it is saved); an id already present makes the append a no-op with duplicate: true.
  * Returns { ok, duplicate, events, event, errors }.
