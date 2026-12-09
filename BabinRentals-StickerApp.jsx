@@ -573,6 +573,9 @@ export default function App() {
 
         {page === "import" && (
           <ImportView
+            queue={queue}
+            setQueue={setQueue}
+            onOpenPrintQueue={() => setPage("print")}
             items={items}
             setItems={setItems}
             showToast={showToast}

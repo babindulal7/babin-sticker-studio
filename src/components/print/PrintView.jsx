@@ -24,6 +24,7 @@ import { StickerRender } from "../sticker/StickerRender.jsx";
 import { PlacedSticker } from "./PlacedSticker.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
 import { packSheets } from "../../utils/sheetPacking.js";
+import { validateOsQueue } from "../../utils/osUnitImport.js";
 import {
   ORIGIN_CORNERS,
   CUT_MARGIN_MM,
@@ -176,6 +177,19 @@ export function PrintView({
     }));
   }, [stickerList, paperSize, paperDims, sheetMargin, sheetGap, cutterMode]);
 
+  // Compare the final geometry against the requested label count, and protect OS tags
+  // even when the queue was restored from a local backup or contains legacy rows.
+  const preflightError = useMemo(() => {
+    try {
+      validateOsQueue(queue, stickerList);
+      const placed = previewPages.reduce((n, page) => n + page.items.length, 0);
+      if (placed !== stickerList.length) return "Some labels cannot fit the selected media. Adjust layout before printing or cutting.";
+      return "";
+    } catch (error) {
+      return error.message || "Invalid OS label queue.";
+    }
+  }, [queue, stickerList, previewPages]);
+
   const totalPages = Math.max(1, previewPages.length);
   const activePageIdx = Math.min(previewPage, totalPages - 1);
   const currentPage = previewPages[activePageIdx];
@@ -203,6 +217,7 @@ export function PrintView({
       items: page.items.map((pl) => ({ x: pl.x, y: pl.y, w: pl.w, h: pl.h, templateId: pl.t.id, labelH: pl.t.h })),
     }));
   const downloadCutFiles = (kind) => {
+    if (preflightError) { showToast(preflightError, "error"); return; }
     const pages = cutPages();
     if (!pages.length || !pages[0].items.length) {
       showToast("Add stickers to the queue first.", "error");
@@ -234,6 +249,7 @@ export function PrintView({
 
   // Print function
   const handlePrint = async () => {
+    if (preflightError) { showToast(preflightError, "error"); return; }
     if (stickerList.length === 0) {
       showToast("Print queue is empty. Add stickers from Designer or Library first.", "error");
       return;
@@ -615,7 +631,8 @@ export function PrintView({
                           display: "flex",
                           alignItems: "center",
                         }}
-                        title="Increase quantity"
+                        disabled={Boolean(entry.item?.osUnitId)}
+                        title={entry.item?.osUnitId ? "OS unit: remove and reimport for a deliberate reprint" : "Increase quantity"}
                       >
                         <Plus size={11} />
                       </button>
@@ -637,9 +654,10 @@ export function PrintView({
 
         {/* Print Button Footer */}
         <div style={{ padding: 14, borderTop: `1px solid ${C.border}`, background: "var(--surface)" }}>
+          {preflightError && <div role="alert" style={{ color: C.white, marginBottom: 8 }}>{preflightError}</div>}
           <button
             onClick={handlePrint}
-            disabled={stickerList.length === 0}
+            disabled={stickerList.length === 0 || Boolean(preflightError)}
             style={{
               width: "100%",
               padding: "12px",

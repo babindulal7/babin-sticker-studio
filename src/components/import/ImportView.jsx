@@ -3,6 +3,7 @@ import { UploadCloud, ArrowRight, ArrowLeft, Check, AlertTriangle, Info, AlertCi
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import { C } from "../../config/tokens.js";
+import { OsUnitImport } from "./OsUnitImport.jsx";
 import {
   APP_FIELDS,
   autoMapHeaders,
@@ -11,6 +12,9 @@ import {
 } from "../../utils/importUtils.js";
 
 export function ImportView({
+  queue,
+  setQueue,
+  onOpenPrintQueue,
   items,
   setItems,
   showToast,
@@ -152,6 +156,7 @@ export function ImportView({
             The studio protects existing items: unique IDs, print history, and custom notes are strictly preserved.
           </p>
 
+          <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
           {/* Drop Zone */}
           <div
             onDragOver={(e) => {
