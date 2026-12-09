@@ -97,7 +97,7 @@ export const SIZE_GROUPS = [
   { id: "case", label: "Case / big kit", templateId: "t4" },
 ];
 export const MORE_TEMPLATE_IDS = TEMPLATE_IDS.filter((id) => !SIZE_GROUPS.some((g) => g.templateId === id));
-export const PAGES = ["import", "library", "designer", "print"];
+export const PAGES = ["import", "library", "designer", "print", "production"];
 
 export const STORE_KEYS = {
   items: "babin_sticker_items",

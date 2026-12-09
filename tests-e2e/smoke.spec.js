@@ -138,3 +138,29 @@ test("all three import entry points coexist and catalog preview leaves OS queue 
   await expect(page.getByText(unit.asset_tag).first()).toBeVisible();
   await expect(page.getByText("LOC:WAREHOUSE:WH-TEST", { exact: true })).toHaveCount(0);
 });
+
+test("production workspace exposes history, dimension and placement checks without printing", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Production/).click();
+  await expect(page.getByRole("heading",{name:"Production workspace"})).toBeVisible();
+  await expect(page.getByText("0 jobs · 0 unique label keys in recorded history")).toBeVisible();
+  await page.getByRole("button",{name:"Dimensions",exact:true}).click();
+  await expect(page.getByText(/Safe area:/)).toBeVisible();
+  await page.getByLabel("Width (mm)",{exact:true}).fill("0");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("button",{name:"Placement",exact:true}).click();
+  await page.getByLabel("Clear width (mm)").fill("55");
+  await page.getByLabel("Clear height (mm)").fill("26");
+  await expect(page.getByText("Suggested size: 51 × 25 mm")).toBeVisible();
+  await page.getByLabel("vent",{exact:true}).check();
+  await expect(page.getByText("Do not cover a protected area.")).toBeVisible();
+  await page.getByRole("button",{name:"Layout draft",exact:true}).click();
+  await expect(page.getByTestId("draft-layout")).toBeVisible();
+  await page.getByRole("button",{name:"Layout logo",exact:true}).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("button",{name:"Undo",exact:true})).toBeEnabled();
+  await page.getByRole("button",{name:"Undo",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Redo",exact:true})).toBeEnabled();
+  await nav(page,/Print Queue/).click();
+  await expect(page.getByText("Your print queue is empty.")).toBeVisible();
+});

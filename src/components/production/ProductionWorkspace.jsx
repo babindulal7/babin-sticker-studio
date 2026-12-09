@@ -1,0 +1,113 @@
+import React, { useMemo, useRef, useState } from "react";
+import { C } from "../../config/tokens.js";
+import { STICKER_LOGO } from "../../config/stickerLogo.js";
+import { useJobHistory } from "../print/useJobHistory.js";
+import { productionCounts } from "../../utils/productionCounts.js";
+import { labelLifecycles, findByScan } from "../../utils/labelLifecycle.js";
+import { buildAssetIndex } from "../../utils/assetIdentity.js";
+import { validateCustomSize, codeSizeCheck, safeAreaMm } from "../../utils/customDimensions.js";
+import { estimateCost, formatNpr, lowStockWarnings } from "../../utils/costCalculator.js";
+import { AVOID_ZONES, placementAdvice } from "../../utils/placementGuide.js";
+import { DEFAULT_LAYOUT_DRAFT, DRAFT_SIZE, moveDraftElement, setDraftLock } from "../../utils/layoutDraft.js";
+const panel = { padding:16,border:"1px solid "+C.border,borderRadius:8,background:C.card,minWidth:0 };
+const control = { display:"block",width:"100%",boxSizing:"border-box",minHeight:44,marginTop:4 };
+const button = { minHeight:44,padding:"8px 12px",cursor:"pointer" };
+const fields = { display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:12 };
+const numeric = v => String(v).trim()==="" ? NaN : Number(v);
+function NumberField({label,value,onChange,step="1"}) {
+  return <label>{label}<input style={control} type="number" step={step} value={value} onChange={e=>onChange(e.target.value)} /></label>;
+}
+function Problems({messages}) { return messages?.length>0 ? <ul role="alert">{messages.map((m,i)=><li key={i}>{m}</li>)}</ul> : null; }
+function Dimensions() {
+  const [w,W]=useState("70"),[h,H]=useState("30"),[shape,Shape]=useState("rect"),[radius,R]=useState("3"),[code,Code]=useState(""),[paper,Paper]=useState("A4");
+  const size=validateCustomSize({w,h,shape,radius:shape==="rounded"?radius:0});
+  const check=size.ok&&code.trim()?codeSizeCheck({...size.size,text:code,paperSize:paper}):null;
+  const safe=size.ok?safeAreaMm(size.size):null;
+  return <section style={panel}><h2>Custom size check</h2><p>Draft preflight only. These dimensions cannot yet be queued or exported.</p>
+    <div style={fields}><NumberField label="Width (mm)" value={w} onChange={W} step=".5"/><NumberField label="Height (mm)" value={h} onChange={H} step=".5"/>
+      <label>Shape<select style={control} value={shape} onChange={e=>Shape(e.target.value)}><option value="rect">Rectangle</option><option value="rounded">Rounded</option><option value="cable">Cable flag</option></select></label>
+      {shape==="rounded"&&<NumberField label="Radius (mm)" value={radius} onChange={R} step=".5"/>}
+      <label>Paper<select style={control} value={paper} onChange={e=>Paper(e.target.value)}><option>A4</option><option>Roll</option></select></label>
+      <label>Actual asset tag<input style={control} value={code} onChange={e=>Code(e.target.value)} maxLength={118}/></label>
+    </div><Problems messages={size.errors}/>{safe&&<p>Safe area: {safe.w.toFixed(1)} × {safe.h.toFixed(1)} mm</p>}{check&&<><p>QR module: {check.moduleMm.toFixed(3)} mm · {check.ok?"Size check passed":"Size check failed"}</p><Problems messages={check.warnings}/></>}
+  </section>;
+}
+function Costs() {
+  const [labels,L]=useState(""),[per,P]=useState(""),[pack,Q]=useState(""),[price,S]=useState(""),[kind,K]=useState("sheet"),[stock,T]=useState(""),[reorder,R]=useState("");
+  const estimate=estimateCost({labelsRequested:numeric(labels),media:{id:"session-estimate",name:"Entered label stock",kind,labelsPerUnit:numeric(per),unitsPerPack:numeric(pack),packPriceNpr:numeric(price)}});
+  const stockValid=[stock,reorder].every(v=>v.trim()!==""&&Number.isInteger(Number(v))&&Number(v)>=0);
+  const warnings=stockValid?lowStockWarnings([{id:"session-estimate",name:"Entered stock",kind,onHandUnits:Number(stock),reorderLevelUnits:Number(reorder)}]):[];
+  return <section style={panel}><h2>Cost and stock estimate</h2><p>Entered stock only; no purchases, saved inventory or deductions. Default 5% failure allowance. Ink and lamination are excluded.</p>
+    <div style={fields}><NumberField label="Labels needed" value={labels} onChange={L}/><NumberField label="Labels per sheet / roll" value={per} onChange={P}/><NumberField label="Sheets / rolls per pack" value={pack} onChange={Q}/><NumberField label="Pack price (NPR)" value={price} onChange={S} step=".01"/>
+      <label>Stock type<select style={control} value={kind} onChange={e=>K(e.target.value)}><option value="sheet">Sheet</option><option value="roll">Roll</option></select></label>
+      <NumberField label="Units on hand" value={stock} onChange={T}/><NumberField label="Reorder threshold" value={reorder} onChange={R}/>
+    </div>{estimate.ok?<><p><strong>Estimated total: {formatNpr(estimate.totalNpr)}</strong></p><p>Estimated stock use: {estimate.stockUse.units} {kind}(s)</p><p>Per printed label: {formatNpr(estimate.perPrintedLabel.totalNpr)}</p></>:<Problems messages={estimate.errors}/>}
+    {warnings.length>0&&<p role="status">Low stock: entered quantity is at or below reorder threshold.</p>}{stockValid&&estimate.ok&&Number(stock)<estimate.stockUse.units&&<p role="status">Not enough stock for this estimate.</p>}
+  </section>;
+}
+function Placement({items}) {
+  const [asset,A]=useState(""),[surface,S]=useState("flat"),[w,W]=useState(""),[h,H]=useState(""),[avoid,V]=useState([]);
+  const advice=placementAdvice({surface,widthMm:numeric(w),heightMm:numeric(h),avoid});
+  return <section style={panel}><h2>Equipment placement guide</h2><p>Session-only recommendation. Measure the actual clear surface; do not assume it is safe from this tool alone.</p>
+    <label>Equipment<select style={control} value={asset} onChange={e=>A(e.target.value)}><option value="">Choose equipment (optional)</option>{items.map((i,n)=><option key={n} value={String(n)}>{i.name} — {i.sku}</option>)}</select></label>
+    <div style={fields}><label>Surface<select style={control} value={surface} onChange={e=>S(e.target.value)}><option value="flat">Flat</option><option value="curved">Curved</option><option value="tiny">Tiny</option><option value="case">Case</option></select></label><NumberField label="Clear width (mm)" value={w} onChange={W}/><NumberField label="Clear height (mm)" value={h} onChange={H}/></div>
+    <fieldset style={{marginTop:12}}><legend>Protected zones in the candidate area</legend>{AVOID_ZONES.map(z=><label key={z} style={{display:"block",padding:6}}><input type="checkbox" checked={avoid.includes(z)} onChange={e=>V(old=>e.target.checked?[...old,z]:old.filter(v=>v!==z))}/> {z.replaceAll("_"," ")}</label>)}</fieldset>
+    <p role="status">{advice.message}</p>{advice.sizeMm&&<p>Suggested size: {advice.sizeMm.join(" × ")} mm</p>}{advice.alternative&&<p>{advice.alternative}</p>}
+    <p>Photos and saved application annotations are not available in this preview.</p>
+  </section>;
+}
+function LayoutEditor() {
+  const [state,Set]=useState({past:[],present:DEFAULT_LAYOUT_DRAFT,future:[]});
+  const [selected,Select]=useState("logo"),[message,M]=useState("");
+  const canvas=useRef(null),drag=useRef(null);
+  const current=state.present.find(e=>e.id===selected);
+  const change=result=>{if(!result.ok){M("Move refused: keep elements inside safe area, apart from each other and clear of the locked code zone.");return}Set(s=>({past:[...s.past,s.present].slice(-50),present:result.elements,future:[]}));M("Draft updated.")};
+  const move=(id,x,y)=>change(moveDraftElement(state.present,id,x,y));
+  const undo=()=>Set(s=>s.past.length?{past:s.past.slice(0,-1),present:s.past[s.past.length-1],future:[s.present,...s.future]}:s);
+  const redo=()=>Set(s=>s.future.length?{past:[...s.past,s.present],present:s.future[0],future:s.future.slice(1)}:s);
+  return <section style={panel}><h2>Constrained layout draft</h2><p>70 × 30 mm prototype. Drag elements or use arrow keys. Code footprint is locked and deliberately non-scannable; not a saved or exportable production template.</p>
+    <div ref={canvas} data-testid="draft-layout" style={{position:"relative",width:"100%",maxWidth:560,aspectRatio:"70/30",background:"#fff",color:"#111",border:"1px solid #888",overflow:"hidden",marginBottom:12}}>
+      {state.present.map(e=><button key={e.id} type="button" aria-label={"Layout "+e.id} aria-pressed={selected===e.id} onClick={()=>Select(e.id)}
+        onKeyDown={ev=>{const dirs={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,-.5],ArrowDown:[0,.5]};if(dirs[ev.key]){ev.preventDefault();const [dx,dy]=dirs[ev.key];move(e.id,e.x+dx,e.y+dy)}}}
+        onPointerDown={ev=>{Select(e.id);if(e.locked)return;drag.current={id:e.id,startX:ev.clientX,startY:ev.clientY,x:e.x,y:e.y};ev.currentTarget.setPointerCapture(ev.pointerId)}}
+        onPointerUp={ev=>{const d=drag.current;drag.current=null;const rect=canvas.current?.getBoundingClientRect();if(d?.id===e.id&&rect?.width&&rect?.height&&(Math.abs(ev.clientX-d.startX)>2||Math.abs(ev.clientY-d.startY)>2))move(e.id,d.x+(ev.clientX-d.startX)*DRAFT_SIZE.w/rect.width,d.y+(ev.clientY-d.startY)*DRAFT_SIZE.h/rect.height)}}
+        onPointerCancel={()=>{drag.current=null}}
+        style={{position:"absolute",left:e.x/70*100+"%",top:e.y/30*100+"%",width:e.w/70*100+"%",height:e.h/30*100+"%",border:selected===e.id?"2px solid #c22":"1px dashed #555",background:e.id==="code"?"#eee":"white",color:"#111",padding:1,fontSize:"clamp(7px,1.5vw,12px)",overflow:"hidden",touchAction:"none",cursor:e.locked?"default":"move"}}>
+        {e.id==="logo"?<img src={STICKER_LOGO} alt="Babin Rentals" style={{maxWidth:"100%",maxHeight:"100%",objectFit:"contain"}}/>:{name:"Equipment name",sku:"ASSET-01",caption:"Property of Babin Rentals",code:"CODE RESERVED"}[e.id]}
+      </button>)}
+    </div>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button style={button} onClick={undo} disabled={!state.past.length}>Undo</button><button style={button} onClick={redo} disabled={!state.future.length}>Redo</button><button style={button} disabled={selected==="code"} onClick={()=>change(setDraftLock(state.present,selected,!current.locked))}>{current.locked?"Unlock":"Lock"} selected</button><button style={button} onClick={()=>{Set({past:[],present:DEFAULT_LAYOUT_DRAFT,future:[]});Select("logo");M("Reset draft.")}}>Reset draft</button></div>
+    <p role="status">{message}</p>
+  </section>;
+}
+export function ProductionWorkspace({items=[],onOpenPrint}) {
+  const history=useJobHistory();
+  const [tab,Tab]=useState("overview"),[scan,Scan]=useState(""),[looked,Look]=useState("");
+  const ready=history.status==="ready";
+  const counts=useMemo(()=>ready?productionCounts(history.events):null,[ready,history.events]);
+  const lifecycle=useMemo(()=>ready?labelLifecycles(history.events):null,[ready,history.events]);
+  const index=useMemo(()=>buildAssetIndex(items),[items]);
+  const found=looked&&lifecycle?findByScan(lifecycle.labels,looked,index):null;
+  const tabs=[["overview","Overview"],["verify","Verify / lookup"],["size","Dimensions"],["cost","Costs"],["placement","Placement"],["layout","Layout draft"]];
+  return <div style={{flex:1,minWidth:0,overflowY:"auto",padding:16,color:C.white}}><h1 style={{fontSize:20}}>Production workspace</h1>
+    <p style={{color:C.muted}}>Local history and draft tools. No changes to Rental OS.</p>
+    <div aria-label="Production sections" style={{display:"flex",flexWrap:"wrap",gap:8,margin:"12px 0"}}>{tabs.map(([id,label])=><button key={id} type="button" style={{...button,fontWeight:tab===id?700:400}} aria-pressed={tab===id} onClick={()=>Tab(id)}>{label}</button>)}</div>
+    {tab==="overview"&&<section style={panel}><h2>Recorded production totals</h2>
+      {!ready?<p role="status">{history.status==="error"?history.error:"Loading job history…"}</p>:<>
+        <p>{counts.jobs} jobs · {counts.labels.total} unique label keys in recorded history</p>
+        <div style={fields}>{Object.entries(counts.labels).filter(([key])=>key!=="total").map(([key,value])=><div key={key} style={panel}><span>{({queued:"Recorded queued",failed:"Print failed",inPrint:"In print",printed:"Printed",cut:"Cut confirmed",verified:"Verified",applied:"Applied",awaitingReprint:"Awaiting reprint"})[key]}</span><strong style={{display:"block",fontSize:24}}>{value}</strong></div>)}</div>
+        {!counts.reconciled&&<Problems messages={counts.mismatches.map(x=>x.name+" count differs from history")}/>}
+        <p>Counts are not additive; failed labels may also be queued. Unsaved print queue items are not included.</p>
+      </>}
+      <button style={button} onClick={onOpenPrint}>Open print queue & job history</button></section>}
+    {tab==="verify"&&<section style={panel}><h2>Label verification lookup</h2><p>Lookup by existing bare SKU. Record actual verification or application through the existing job history panel; typing a code does not verify it.</p>
+      {!ready?<p role="status">{history.status==="error"?history.error:"Loading job history…"}</p>:<>
+      <form onSubmit={e=>{e.preventDefault();Look(scan.trim())}}><label>Asset tag<input style={control} value={scan} maxLength={118} onChange={e=>Scan(e.target.value)}/></label><button style={button} type="submit" disabled={!scan.trim()}>Find label</button></form>
+      {found&&<><p role="status">Lookup: {found.status.replaceAll("_"," ")}</p>{found.asset&&<p>{found.asset.name}</p>}
+      {found.labels.map(label=><div key={label.key} style={{...panel,marginTop:8}}><strong>{label.key}</strong><p>Status: {label.status||"planned"}</p><p>Verified: {label.steps.verified||"Not recorded"} · Applied: {label.steps.applied||"Not recorded"}</p><Problems messages={label.discrepancies.map(d=>d.message)}/></div>)}</>}
+      </>}
+      <button style={button} onClick={onOpenPrint}>Open print queue & job history</button></section>}
+    {tab==="size"&&<Dimensions/>}{tab==="cost"&&<Costs/>}{tab==="placement"&&<Placement items={items}/>}
+    {tab==="layout"&&<LayoutEditor/>}
+  </div>;
+}
