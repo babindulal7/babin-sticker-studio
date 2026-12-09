@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from "react";
+import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
 import {
   Trash2,
   Scissors,
@@ -311,7 +312,11 @@ export function PrintView({
   const changeQty=(idx,raw)=>{try{if(reprint||selection||printing||exporting)return;const entry=queue[idx],qty=Number(raw);const updated=queueQuantity(entry,qty);setQueue(prev=>prev===queue?prev.map((q,i)=>i===idx?updated:q):prev);}catch(error){showToast(error.message,"error");}};
   const openNumbering=(entry,idx)=>{const seed=parseSkuSeed(entry.item?.sku);setEditLine({idx,entry,enabled:Boolean(entry.sequenceConfig?.enabled),start:entry.sequenceConfig?.start??seed?.start??1,pad:entry.sequenceConfig?.pad??seed?.pad??2});};
   const saveNumbering=()=>{try{if(editLine.entry!==queue[editLine.idx])throw Error("Queue changed. Reopen the editor.");const updated=editQueueNumbering(queue,editLine.idx,editLine,items,history.view);setQueue(updated);setEditLine(null);showToast("Numbering updated. Review the generated codes before printing.");}catch(error){showToast(error.message,"error");}};
-  const fitPreview=()=>{const el=previewViewport.current;if(!el)return;const style=getComputedStyle(el),w=el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),h=el.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);const dims=paperSize==="Roll"?getPaperDimensions("Roll",currentPage?.items?.[0]?.entry?.templateId):paperDims;const factor=(isPhone ? .45 : 1)*(paperSize==="Roll"?1.5:1);setPreviewZoom(Math.max(.05,Math.min(2,Math.min(w/(dims.w*3.78*factor),h/(dims.h*3.78*factor))*.94)));el.scrollTo(0,0);};
+  const viewDims=paperSize==="Roll"?getPaperDimensions("Roll",currentPage?.items?.[0]?.entry?.templateId):paperDims;
+  const viewFactor=3.78*(isPhone ? .45 : 1)*(paperSize==="Roll"?1.5:1);
+  const goPage=delta=>setPreviewPage(Math.min(totalPages-1,Math.max(0,activePageIdx+delta)));
+  const navigation=usePreviewNavigation({viewport:previewViewport,zoom:previewZoom,setZoom:setPreviewZoom,maxZoom:2,resetZoom:.7,step:.15,baseWidth:viewDims.w*viewFactor,baseHeight:viewDims.h*viewFactor,onPage:goPage});
+  useEffect(()=>{previewViewport.current?.scrollTo(0,0);},[activePageIdx,paperSize]);
 
   // One placed label on a sheet, in px (k = px per mm).
   const renderPlaced = (placed, key, k) => (
@@ -589,7 +594,7 @@ export function PrintView({
               </span>
               <div style={{ display: "flex", gap: 4 }}>
                 <button
-                  onClick={() => setPreviewPage((p) => Math.max(0, p - 1))}
+                  onClick={() => goPage(-1)}
                   disabled={activePageIdx === 0}
                   style={{
                     padding: "4px 8px",
@@ -607,7 +612,7 @@ export function PrintView({
                   <ChevronLeft size={13} />
                 </button>
                 <button
-                  onClick={() => setPreviewPage((p) => Math.min(totalPages - 1, p + 1))}
+                  onClick={() => goPage(1)}
                   disabled={activePageIdx >= totalPages - 1}
                   style={{
                     padding: "4px 8px",
@@ -629,22 +634,25 @@ export function PrintView({
 
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <button
-                onClick={() => setPreviewZoom((z) => Math.max(0.05, z - 0.15))}
+                onClick={() => navigation.manualZoom(z=>z-.15)}
                 style={{ padding: "4px 8px", background: "var(--control)", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
                 title="Zoom out" aria-label="Zoom out"
               >
                 <ZoomOut size={13} />
               </button>
-              <span style={{ fontSize: 11, color: C.muted }}>{Math.round(previewZoom * 100)}%</span>
+              <span data-testid="print-zoom" style={{ fontSize: 11, color: C.muted }}>{Math.round(previewZoom * 100)}%</span>
               <button
-                onClick={() => setPreviewZoom((z) => Math.min(2.0, z + 0.15))}
+                onClick={() => navigation.manualZoom(z=>z+.15)}
                 style={{ padding: "4px 8px", background: "var(--control)", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
                 title="Zoom in" aria-label="Zoom in"
               >
                 <ZoomIn size={13} />
               </button>
-              <button type="button" onClick={fitPreview} style={cutterButton}>Fit page</button><button type="button" onClick={()=>setPreviewZoom(.7)} style={cutterButton}>Reset zoom</button>
+              <button type="button" onClick={navigation.fitNow} style={cutterButton}>Fit page</button><button type="button" onClick={navigation.reset} style={cutterButton}>Reset zoom</button>
             </div>
+            <label style={{fontSize:12}}><input type="checkbox" checked={navigation.autoFit} onChange={e=>navigation.setAutoFit(e.target.checked)}/> Auto-fit preview</label>
+            {totalPages>1&&<label style={{fontSize:12}}>Go to {paperSize==="Roll"?"label":"page"} <select aria-label="Go to preview page" value={activePageIdx} onChange={e=>setPreviewPage(Number(e.target.value))} style={{...cutterButton,padding:4}}>{Array.from({length:totalPages},(_,i)=><option key={i} value={i}>{i+1}</option>)}</select></label>}
+            <p className="studio-preview-hint">Drag to pan. Focus canvas: + / −, F, 0, Page Up / Down.</p>
           </div>
 
         {!reprint&&<section style={{padding:10,borderBottom:`1px solid ${C.border}`,display:"grid",gap:6}} aria-label="Selective printing">
@@ -894,7 +902,7 @@ export function PrintView({
                       {entry.item?.name}
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
-                      <span style={{ fontSize: 11, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}>
+                      <span data-testid="queue-asset-sku" style={{ fontSize: 11, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}>
                         {entry.item?.sku}
                       </span>
                       <span style={{ fontSize: 10, color: C.muted }}>• {t.name} ({t.size})</span>
@@ -1065,7 +1073,7 @@ export function PrintView({
         <section className="studio-preview" data-testid="print-preview" aria-label="Print preview">
           <div className="studio-preview-head"><span>Print preview</span><span>{paperSize==="Roll"?"Thermal roll":paperSize+" sheet"} · {stickerList.length} labels</span></div>
           {/* Visual Sheet Canvas */}
-          <div ref={previewViewport} className="studio-preview-scroll" style={{justifyContent:"flex-start",alignItems:"flex-start"}}>
+          <div ref={previewViewport} className="studio-preview-scroll studio-pan-canvas" data-testid="print-preview-canvas" {...navigation.panProps} style={{justifyContent:"flex-start",alignItems:"flex-start"}}>
             {stickerList.length === 0 ? (
               <div style={{ color: C.muted, fontSize: 13, margin: "auto" }}>No stickers to display</div>
             ) : paperSize === "Roll" ? (
@@ -1081,7 +1089,7 @@ export function PrintView({
                 {currentPage?.items?.[0] && (
                   <StickerRender
                     templateId={currentPage.items[0].entry.templateId}
-                    item={currentPage.items[0].entry.item}
+                    item={{...currentPage.items[0].entry.item,sku:currentPage.items[0].entry.sku}}
                     scale={3.78*previewZoom*(isPhone ? .45 : 1)*1.5}
                     theme={themeOverride !== "auto" ? themeOverride : currentPage.items[0].entry.options?.theme || "light"}
                     codeType={codeOverride !== "auto" ? codeOverride : currentPage.items[0].entry.options?.codeType || "qr"}

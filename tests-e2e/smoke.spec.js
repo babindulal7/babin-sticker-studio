@@ -86,7 +86,7 @@ test("import a physical-unit JSON file, preview, confirm and retry without dupli
   await expect(page.getByText(/0 added; 1 already queued/)).toBeVisible();
   await page.getByRole("button", { name: "Open print queue" }).click();
   await expect(page.getByRole("button", { name: /Print 1 Stickers/ })).toBeVisible();
-  await expect(page.getByTestId("print-queue-row").getByText("E2E-PRODUCT-09",{exact:true})).toBeVisible();
+  await expect(page.getByTestId("queue-asset-sku")).toHaveText("E2E-PRODUCT-09");
   await expect(page.getByRole("button", { name: "OS asset: use job history for a deliberate reprint" })).toBeDisabled();
 });
 
@@ -135,7 +135,7 @@ test("all three import entry points coexist and catalog preview leaves OS queue 
   await page.getByRole("button", { name: "Clear preview" }).click();
   await nav(page, /Print Queue/).click();
   await expect(page.getByRole("button", { name: /Print 1 Stickers/ })).toBeVisible();
-  await expect(page.getByTestId("print-queue-row").getByText(unit.asset_tag,{exact:true})).toBeVisible();
+  await expect(page.getByTestId("queue-asset-sku")).toHaveText(unit.asset_tag);
   await expect(page.getByText("LOC:WAREHOUSE:WH-TEST", { exact: true })).toHaveCount(0);
 });
 
@@ -404,4 +404,15 @@ test("legacy migration previews and adds only reviewed new equipment without rep
  await panel.getByRole("checkbox",{name:/I reviewed/}).check();await panel.getByRole("button",{name:"Import reviewed legacy records"}).click();
  await nav(page,/Library/).click();await expect(page.getByText("LEGACY-NEW-01",{exact:true})).toBeVisible();await expect(page.getByText("CAM-FX3-01",{exact:true})).toBeVisible();
  await nav(page,/Print Queue/).click();await expect(page.getByText("Your print queue is empty.")).toBeVisible();
+});
+
+test("preview zoom, auto-fit, keyboard and drag stay visual-only",async({page})=>{
+ await openApp(page);await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();
+ const d=page.getByTestId("designer-preview-canvas"),dz=page.getByTestId("designer-zoom"),dc=page.getByTestId("designer-controls");
+ await expect(dc.getByLabel("Auto-fit preview")).toBeChecked();await d.focus();await d.press("0");await expect(dz).toHaveText("100%");await expect(dc.getByLabel("Auto-fit preview")).not.toBeChecked();await d.press("+");await expect(dz).toHaveText("120%");await d.press("f");await expect(dc.getByLabel("Auto-fit preview")).toBeChecked();
+ await page.getByRole("button",{name:"Add 1 to Print Queue",exact:true}).click();await nav(page,/Print Queue/).click();
+ const preview=page.getByTestId("print-preview-canvas"),controls=page.getByTestId("print-controls"),zoom=page.getByTestId("print-zoom");
+ await expect(controls.getByLabel("Auto-fit preview")).toBeChecked();await preview.focus();await preview.press("0");await expect(zoom).toHaveText("70%");for(let i=0;i<9;i++)await preview.press("+");await expect(zoom).toHaveText("200%");
+ const rect=await preview.boundingBox();await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await page.mouse.down();await expect(preview).toHaveAttribute("data-panning","true");await page.mouse.move(rect.x+rect.width/2-60,rect.y+rect.height/2-70,{steps:5});await page.mouse.up();await expect(preview).toHaveAttribute("data-panning","false");expect(await preview.evaluate(el=>el.scrollTop+el.scrollLeft)).toBeGreaterThan(0);
+ await preview.press("f");await expect(controls.getByLabel("Auto-fit preview")).toBeChecked();await page.setViewportSize({width:768,height:1024});await expect(page.getByTestId("primary-print-button")).toContainText("Print 1 Stickers");await expect(page.getByTestId("primary-print-button")).toBeEnabled();
 });
