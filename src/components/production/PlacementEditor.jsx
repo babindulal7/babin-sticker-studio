@@ -56,7 +56,7 @@ export function PlacementEditor({items=[]}){
  const field=(label,k)=><label>{label}<input style={control} type="number" value={form[k]} disabled={busy} onChange={e=>set(k,e.target.value)}/></label>;
  return <section style={{padding:16,border:"1px solid "+C.border,borderRadius:8,background:C.card,minWidth:0}}><h2>Equipment placement guide</h2>
  <p>Measure the actual clear surface. Guidance is not confirmation of safe or physical application.</p>
- <label>Equipment<select style={control} value={asset} disabled={busy} onChange={e=>A(e.target.value)}><option value="">Choose equipment (optional)</option>{items.map((i,n)=><option key={n} value={placementKey(i)}>{i.name} — {i.sku}</option>)}</select></label>
+ <label>Equipment<select aria-label="Equipment" style={control} value={asset} disabled={busy} onChange={e=>A(e.target.value)}><option value="">Choose equipment (optional)</option>{items.map((i,n)=><option key={n} value={placementKey(i)}>{i.name} — {i.sku}</option>)}</select></label>
  {selected&&!unique&&<p role="alert">Equipment identity is ambiguous. Resolve duplicate records before saving.</p>}
  {selected&&!loaded&&<button disabled={busy} onClick={()=>load(asset)}>Reopen guide</button>}
  <div style={grid}><label>Surface<select style={control} value={form.surface} disabled={busy} onChange={e=>set("surface",e.target.value)}><option value="flat">Flat</option><option value="curved">Curved</option><option value="tiny">Tiny</option><option value="case">Case</option></select></label>{field("Clear width (mm)","widthMm")}{field("Clear height (mm)","heightMm")}</div>
