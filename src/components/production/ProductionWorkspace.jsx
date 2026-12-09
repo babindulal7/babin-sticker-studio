@@ -58,7 +58,12 @@ function LayoutEditor() {
   const undo=()=>Set(s=>s.past.length?{past:s.past.slice(0,-1),present:s.past[s.past.length-1],future:[s.present,...s.future]}:s);
   const redo=()=>Set(s=>s.future.length?{past:[...s.past,s.present],present:s.future[0],future:s.future.slice(1)}:s);
   return <section style={panel}><h2>Constrained layout draft</h2><p>70 × 30 mm prototype. Drag elements or use arrow keys. Code footprint is locked and deliberately non-scannable; saved designs are draft-only, not production templates.</p>
-    <div ref={canvas} data-testid="draft-layout" style={{position:"relative",width:"100%",maxWidth:560,aspectRatio:"70/30",background:"#fff",color:"#111",border:"1px solid #888",overflow:"hidden",marginBottom:12}}>
+    <div className="studio-draft-split"><div data-testid="layout-draft-controls">
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button style={button} onClick={undo} disabled={!state.past.length}>Undo</button><button style={button} onClick={redo} disabled={!state.future.length}>Redo</button><button style={button} disabled={selected==="code"} onClick={()=>change(setDraftLock(state.present,selected,!current.locked))}>{current.locked?"Unlock":"Lock"} selected</button><button style={button} onClick={()=>{Set({past:[],present:DEFAULT_LAYOUT_DRAFT,future:[]});Select("logo");M("Reset draft.")}}>Reset draft</button></div>
+    <div style={fields}><NumberField label="Selected X (mm)" value={String(current.x)} step=".5" onChange={v=>move(selected,numeric(v),current.y)}/><NumberField label="Selected Y (mm)" value={String(current.y)} step=".5" onChange={v=>move(selected,current.x,numeric(v))}/></div>
+    <p role="status">{message}</p>
+    <LayoutLibrary elements={state.present} onLoad={elements=>{Set(s=>({past:[...s.past,s.present].slice(-50),present:elements,future:[]}));M("Saved draft loaded.");}}/>
+    </div><div style={{background:"var(--canvas)",padding:16,minWidth:0,borderRadius:8}}>    <div ref={canvas} data-testid="draft-layout" style={{position:"relative",width:"100%",maxWidth:560,aspectRatio:"70/30",background:"#fff",color:"#111",border:"1px solid #888",overflow:"hidden",marginBottom:12}}>
       {state.present.map(e=><button key={e.id} type="button" aria-label={"Layout "+e.id} aria-pressed={selected===e.id} onClick={()=>Select(e.id)}
         onKeyDown={ev=>{const dirs={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,-.5],ArrowDown:[0,.5]};if(dirs[ev.key]){ev.preventDefault();const [dx,dy]=dirs[ev.key];move(e.id,e.x+dx,e.y+dy)}}}
         onPointerDown={ev=>{Select(e.id);if(e.locked)return;drag.current={id:e.id,startX:ev.clientX,startY:ev.clientY,x:e.x,y:e.y};ev.currentTarget.setPointerCapture(ev.pointerId)}}
@@ -68,10 +73,7 @@ function LayoutEditor() {
         {e.id==="logo"?<img src={STICKER_LOGO} alt="Babin Rentals" style={{maxWidth:"100%",maxHeight:"100%",objectFit:"contain"}}/>:{name:"Equipment name",sku:"ASSET-01",caption:"Property of Babin Rentals",code:"CODE RESERVED"}[e.id]}
       </button>)}
     </div>
-    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button style={button} onClick={undo} disabled={!state.past.length}>Undo</button><button style={button} onClick={redo} disabled={!state.future.length}>Redo</button><button style={button} disabled={selected==="code"} onClick={()=>change(setDraftLock(state.present,selected,!current.locked))}>{current.locked?"Unlock":"Lock"} selected</button><button style={button} onClick={()=>{Set({past:[],present:DEFAULT_LAYOUT_DRAFT,future:[]});Select("logo");M("Reset draft.")}}>Reset draft</button></div>
-    <div style={fields}><NumberField label="Selected X (mm)" value={String(current.x)} step=".5" onChange={v=>move(selected,numeric(v),current.y)}/><NumberField label="Selected Y (mm)" value={String(current.y)} step=".5" onChange={v=>move(selected,current.x,numeric(v))}/></div>
-    <p role="status">{message}</p>
-    <LayoutLibrary elements={state.present} onLoad={elements=>{Set(s=>({past:[...s.past,s.present].slice(-50),present:elements,future:[]}));M("Saved draft loaded.");}}/>
+</div></div>
   </section>;
 }
 function ScanObservation({label,history}) {
@@ -107,9 +109,7 @@ export function ProductionWorkspace({items=[],onOpenPrint}) {
   const index=useMemo(()=>buildAssetIndex(items),[items]);
   const found=looked&&lifecycle?findByScan(lifecycle.labels,looked,index):null;
   const tabs=[["overview","Overview"],["verify","Verify / lookup"],["size","Dimensions"],["cost","Costs"],["placement","Placement"],["layout","Layout draft"]];
-  return <div style={{flex:1,minWidth:0,overflowY:"auto",padding:16,color:C.white}}><h1 style={{fontSize:20}}>Production workspace</h1>
-    <p style={{color:C.muted}}>Local history and draft tools. No changes to Rental OS.</p>
-    <div aria-label="Production sections" style={{display:"flex",flexWrap:"wrap",gap:8,margin:"12px 0"}}>{tabs.map(([id,label])=><button key={id} type="button" style={{...button,fontWeight:tab===id?700:400}} aria-pressed={tab===id} onClick={()=>Tab(id)}>{label}</button>)}</div>
+  return <div className="studio-production" data-testid="production-workspace"><aside className="studio-production-nav" data-testid="production-controls" aria-label="Production sections"><strong style={{fontSize:12,color:C.muted}}>Production tools</strong>{tabs.map(([id,label])=><button key={id} type="button" style={{...button,fontWeight:tab===id?700:400,textAlign:"left"}} aria-pressed={tab===id} onClick={()=>Tab(id)}>{label}</button>)}</aside><div className="studio-production-content"><h1 style={{fontSize:20,marginTop:0}}>Production workspace</h1><p style={{color:C.muted}}>Local history and draft tools. No changes to Rental OS.</p>
     {tab==="overview"&&<section style={panel}><h2>Recorded production totals</h2>
       {!ready?<p role="status">{history.status==="error"?history.error:"Loading job history…"}</p>:<>
         <p>{counts.jobs} jobs · {counts.labels.total} unique label keys in recorded history</p>
@@ -127,5 +127,5 @@ export function ProductionWorkspace({items=[],onOpenPrint}) {
       <button style={button} onClick={onOpenPrint}>Open print queue & job history</button></section>}
     {tab==="size"&&<Dimensions/>}{tab==="cost"&&<Costs/>}{tab==="placement"&&<PlacementEditor items={items} history={history}/>}
     {tab==="layout"&&<LayoutEditor/>}
-  </div>;
+  </div></div>;
 }

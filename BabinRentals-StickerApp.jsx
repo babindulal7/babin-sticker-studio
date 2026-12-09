@@ -411,23 +411,10 @@ export default function App() {
   const totalQueuedStickers = queue.reduce((acc, q) => acc + (q.qty || 1), 0);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100vh", background: C.bg, color: C.white, overflow: "hidden" }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: C.bg, color: C.white, overflow: "hidden" }}>
       <style>{APP_CSS}</style>
       {/* Top Application Header */}
-      <header
-        style={{
-          height: 56,
-          background: "var(--surface)",
-          borderBottom: `1px solid ${C.border}`,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: isPhone ? "0 8px" : "0 16px",
-          gap: 8,
-          flexShrink: 0,
-          zIndex: 10,
-        }}
-      >
+      <header className="studio-header">
         {/* Brand logo */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0, cursor: "pointer" }} onClick={() => setPage("library")}>
           <img
@@ -492,7 +479,7 @@ export default function App() {
                       padding: "1px 6px",
                       borderRadius: 10,
                       background: tab.badgeColor || "var(--wash)",
-                      color: C.white,
+                      color: tab.badgeColor ? "#fff" : C.white,
                     }}
                   >
                     {tab.count}
@@ -503,8 +490,8 @@ export default function App() {
           })}
         </nav>
 
-        {/* Right Tools (Quick Scan & Settings) */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        {/* Global tools sit at the right of the main navigation. */}
+        <div className="studio-global-tools">
           {/* Barcode Quick Scan Trigger */}
           <button
             onClick={() => setIsSearchOpen(true)}
@@ -572,7 +559,7 @@ export default function App() {
       </header>
 
       {/* Main View Area */}
-      <main style={{ flex: 1, display: "flex", overflow: "hidden", position: "relative" }}>
+      <main style={{ flex: 1,minHeight:0,minWidth:0, display: "flex", overflow: "hidden", position: "relative" }}>
         {page === "library" && (
           <LibraryView
             items={items}
