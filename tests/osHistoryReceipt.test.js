@@ -1,0 +1,54 @@
+import { describe, it, expect } from "vitest";
+import { appendOsLabels, previewOsFile } from "../src/utils/osUnitImport.js";
+import { planJob } from "../src/utils/jobPlanner.js";
+import { revisionDraft } from "../src/utils/jobHistory.js";
+import { buildOsHistoryReceipt, receiptUnitChoices } from "../src/utils/osHistoryReceipt.js";
+const unit="11111111-1111-4111-8111-111111111111";
+const product="22222222-2222-4222-8222-222222222222";
+const tag="EQ999999-09";
+const row={unit_id:unit,product_id:product,asset_code:"EQ999999",asset_tag:tag,name:"Synthetic camera",category:"Camera",status:"In Stock"};
+const date=n=>new Date(Date.UTC(2026,11,9,1,0,n)).toISOString();
+function fixture(){
+  const text=JSON.stringify({schema:"babin.unit-labels.v1",units:[row]});
+  const queue=appendOsLabels([],previewOsFile(text,new TextEncoder().encode(text).length).labels,()=>"t3").queue;
+  const plan=planJob(queue);
+  expect(plan.ok).toBe(true);
+  const made=revisionDraft({plan,geometryHash:"a".repeat(64),queue,id:"ev-revision"});
+  expect(made.ok).toBe(true);
+  const revision={...made.draft,at:date(1)};
+  const event=(type,n,patch={})=>({id:"ev-"+n,type,jobId:plan.jobId,revisionId:revision.id,labels:[tag+"#1"],at:date(n),data:{},...patch});
+  return {jobId:plan.jobId,revision,event};
+}
+describe("Offline Rental OS history receipt",()=>{
+  it("exports only accepted per-unit outcomes, never inferring physical printing or verification",()=>{
+    const {jobId,revision,event}=fixture();
+    const submitted=event("print_submitted",2);
+    const printed=event("printed",3);
+    const verified=event("verified",4);
+    const applied=event("applied",5);
+    const invalid=event("printed",1,{id:"ev-before-submit"});
+    const r=buildOsHistoryReceipt([revision,submitted,printed,verified,applied,invalid],jobId);
+    expect(r.schema).toBe("babin.sticker-history.v1");
+    expect(r.events.map(x=>x.action)).toEqual(["submitted","printed","verified","applied"]);
+    expect(r.events.every(x=>x.unit_id===unit&&x.asset_tag===tag&&x.source_job_id===jobId)).toBe(true);
+    expect(Object.keys(r.events[0]).sort()).toEqual(["action","asset_tag","reported_at","source_event_id","source_job_id","unit_id"]);
+  });
+  it("does not count a submitted or failed job as printed",()=>{
+    const {jobId,revision,event}=fixture();
+    const events=[revision,event("print_submitted",2),event("print_failed",3)];
+    expect(buildOsHistoryReceipt(events,jobId).events.map(x=>x.action)).toEqual(["submitted","failed"]);
+  });
+  it("keeps unit selection exact and handles repeated export deterministically",()=>{
+    const {jobId,revision,event}=fixture();
+    const events=[revision,event("print_submitted",2)];
+    expect(receiptUnitChoices(events,jobId)).toEqual([{unit_id:unit,asset_tag:tag}]);
+    expect(buildOsHistoryReceipt(events,jobId,unit)).toEqual(buildOsHistoryReceipt(events,jobId));
+    expect(buildOsHistoryReceipt(events,jobId,"33333333-3333-4333-8333-333333333333").events).toEqual([]);
+  });
+  it("refuses inconsistent saved OS identity rather than renumbering",()=>{
+    const {jobId,revision,event}=fixture();
+    const bad=structuredClone(revision);
+    bad.data.queue[0].item.osUnitId="invalid";
+    expect(()=>buildOsHistoryReceipt([bad,event("print_submitted",2)],jobId)).toThrow();
+  });
+});

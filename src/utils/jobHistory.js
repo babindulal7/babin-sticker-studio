@@ -532,6 +532,18 @@ export function deriveHistory(events = []) {
   return viewOf(deriveState(events));
 }
 
+/** Receipt handoff uses only events the existing ledger actually accepts.
+ * Unlike the UI's truncated rejection list, this fold evaluates every event.
+ */
+export function acceptedHistoryEvents(events = []) {
+  const state = newState();
+  const accepted = [];
+  for (const ev of normalizeHistory({ events }).events) {
+    if (!applyEvent(state, ev)) accepted.push(ev);
+  }
+  return accepted;
+}
+
 /**
  * Each label's steps on its current sticker, from the events the history accepts. A refused event leaves
  * no step, and a new print starts the steps again. Returns Map(key -> { printed, cut, verified, applied }),

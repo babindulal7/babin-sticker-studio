@@ -4,6 +4,7 @@
 import React, { useState } from "react";
 import { C } from "../../config/tokens.js";
 import { labelsForStep } from "../../utils/jobHistory.js";
+import { buildOsHistoryReceipt, receiptUnitChoices } from "../../utils/osHistoryReceipt.js";
 import {
   awaitingGroups,
   labelText,
@@ -111,6 +112,7 @@ export function JobHistoryPanel({ history, showToast, paperSize, cutterOn, repri
         <JobCard
           key={job.jobId}
           job={job}
+          historyEvents={history.events}
           view={view}
           record={record}
           showToast={showToast}
@@ -127,11 +129,26 @@ export function JobHistoryPanel({ history, showToast, paperSize, cutterOn, repri
   );
 }
 
-function JobCard({ job, view, record, showToast, paperSize, cutterOn, reprintBlocked, onStartReprint }) {
+function JobCard({ job, historyEvents, view, record, showToast, paperSize, cutterOn, reprintBlocked, onStartReprint }) {
   const [form, setForm] = useState(null); // "reprint", "note" or null
   const [picked, setPicked] = useState([]);
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
+  const [receiptUnit, setReceiptUnit] = useState("");
+  let receiptChoices = [], receiptProblem = "";
+  try { receiptChoices = receiptUnitChoices(historyEvents, job.jobId); }
+  catch (err) { receiptProblem = err.message || "Receipt identity unavailable."; }
+  const downloadReceipt = () => {
+    try {
+      const file = buildOsHistoryReceipt(historyEvents, job.jobId, receiptUnit || null);
+      if (!file.events.length) throw new Error("No recorded OS unit outcomes to export.");
+      const url = URL.createObjectURL(new Blob([JSON.stringify(file)], {type:"application/json"}));
+      const link = document.createElement("a");
+      link.href = url; link.download = "babin-sticker-history-" + job.jobId + ".json";
+      try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+      showToast("Receipt file prepared for review in Rental OS. Nothing synced automatically.");
+    } catch (err) { showToast(err.message || "Receipt export failed.", "error"); }
+  };
   const printed = job.labelKeys.filter((k) => PRINTED.has(view.labels.get(k)?.status));
   const spoiled = job.labelKeys.filter((k) => view.labels.get(k)?.status === "spoiled");
   // A reprint prints on the paper, and with the cutter setting, of the job it reprints.
@@ -187,6 +204,17 @@ function JobCard({ job, view, record, showToast, paperSize, cutterOn, reprintBlo
           {job.counts.submitted ? ` · ${job.counts.submitted} waiting for a result` : ""}
         </div>
       </div>
+      {receiptProblem && <div role="status" style={muted}>{receiptProblem}</div>}
+      {receiptChoices.length > 0 && !receiptProblem && <div style={{display:"grid",gap:6}}>
+        <div style={muted}>Rental OS receipt · operator review required</div>
+        <label style={line}>Unit
+          <select aria-label="Receipt unit" value={receiptUnit} onChange={e=>setReceiptUnit(e.target.value)} style={{...field,marginLeft:6}}>
+            <option value="">All units in this job</option>
+            {receiptChoices.map(u=><option key={u.unit_id} value={u.unit_id}>{u.asset_tag}</option>)}
+          </select>
+        </label>
+        <button type="button" style={button} onClick={downloadReceipt}>Export OS history receipt</button>
+      </div>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         {STEPS.map(([step, text]) => {
           const n = labelsForStep(view, job.jobId, step).length;
