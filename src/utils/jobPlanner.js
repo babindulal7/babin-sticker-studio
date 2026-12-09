@@ -11,6 +11,7 @@ import { packSheets, packingStats } from "./sheetPacking.js";
 import { getPaperDimensions } from "./printUtils.js";
 import { cutterKeepClear } from "./cutterUtils.js";
 import { checkJobIdentities } from "./assetIdentity.js";
+import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { checkLabelsForStock } from "./mediaProfiles.js";
 
 // The most labels one job may hold. Bigger queues print in batches of this size, so the app
@@ -185,6 +186,24 @@ export function planJob(queue = [], opts = {}) {
   } = opts;
   const errors = [];
   const warnings = [];
+  // Validate the entire queue, not just the selected print batch. OS unit tags
+  // are authoritative for this file handoff and must not be generated from stock counts.
+  try {
+    validateOsQueue(queue);
+    const osTags = new Set(queue.filter(entry => isOsUnit(entry.item)).map(entry => String(entry.item.sku).trim().toUpperCase()));
+    if (osTags.size) {
+      for (const entry of queue) {
+        if (isOsUnit(entry.item) || !entry.sequenceConfig?.enabled) continue;
+        const offset = Number.isInteger(entry.copyOffset) && entry.copyOffset > 0 ? entry.copyOffset : 0;
+        for (let copy = 0; copy < entryCount(entry); copy++) {
+          const sku = makeSequencedSku(entry.item?.sku, entry.sequenceConfig, copy + offset);
+          if (osTags.has(sku.trim().toUpperCase())) throw new Error("A numbered label would reuse an OS asset tag. Reconcile the queue before printing.");
+        }
+      }
+    }
+  } catch (error) {
+    errors.push(error.message || "Invalid Rental OS label queue.");
+  }
   const requestedTotal = queueLabelCount(queue);
   const batches = Math.max(1, Math.ceil(requestedTotal / maxLabels));
   const batch = Math.min(Math.max(0, requestedBatch | 0), batches - 1);
