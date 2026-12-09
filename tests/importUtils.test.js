@@ -225,3 +225,17 @@ describe("saved items after import", () => {
     expect(Object.keys(merged[0]).filter((k) => k.startsWith("_"))).toEqual([]);
   });
 });
+
+describe("short names in spreadsheets", () => {
+  it("map a Short Name column and keep it on the item", () => {
+    const mapping = autoMapHeaders(["Item Name", "SKU", "Short Name"]);
+    expect(mapping.shortName).toBe("Short Name");
+    const analysis = analyzeImport({
+      rawData: [{ "Item Name": "Sigma 24-70mm f/2.8 DG DN Art Lens", SKU: "LNS-SIG-2470", "Short Name": "Sigma 24-70" }],
+      mapping,
+      existingItems: [],
+    });
+    const merged = mergeImportedItems({ existingItems: [], preparedRows: analysis.preparedRows });
+    expect(merged[0].shortName).toBe("Sigma 24-70");
+  });
+});

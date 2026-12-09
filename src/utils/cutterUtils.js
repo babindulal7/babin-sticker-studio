@@ -16,6 +16,25 @@ export const CUT_GAP_MM = 2; // between labels, so two bleeds just meet
 const CORNER_CLEAR_MM = 15; // mark arms reach 4 mm past the centre, plus the bleed
 const FOOTER_BAND_MM = 18; // ruler and short note along the bottom edge
 const UNITS_PER_MM = 40; // HP-GL plotter units
+export const MAX_CUT_BLEED_MM = 2;
+export const MAX_CUT_GAP_MM = 10;
+
+const clampMm = (value, fallback, min, max) => {
+  const n = parseFloat(value);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+};
+
+/**
+ * Bleed, gap and margin for a cutter sheet, from Settings. The gap is never less than two bleeds,
+ * so one label's bleed cannot print onto its neighbour, and a wider bleed moves the labels in from
+ * the marks by the extra.
+ */
+export function cutterSpacing(settings = {}) {
+  const bleed = clampMm(settings.cutterBleedMm, CUT_BLEED_MM, 0, MAX_CUT_BLEED_MM);
+  const gap = Math.max(clampMm(settings.cutterGapMm, CUT_GAP_MM, 0, MAX_CUT_GAP_MM), bleed * 2);
+  const margin = CUT_MARGIN_MM + Math.max(0, bleed - CUT_BLEED_MM);
+  return { bleed, gap, margin };
+}
 
 export const ORIGIN_CORNERS = {
   "bottom-right": "Bottom right (top edge goes into the cutter first, cutter origin on the right)",
@@ -35,8 +54,9 @@ export function markCentres(pageW, pageH) {
 }
 
 /** Areas labels must leave free: the four corner marks and the ruler band. */
-export function cutterKeepClear(pageW, pageH) {
-  const c = CORNER_CLEAR_MM;
+export function cutterKeepClear(pageW, pageH, bleedMm = CUT_BLEED_MM) {
+  // A wider bleed reaches further toward the marks, so the corners grow by the extra.
+  const c = CORNER_CLEAR_MM + Math.max(0, bleedMm - CUT_BLEED_MM);
   return [
     { x: 0, y: 0, w: c, h: c },
     { x: pageW - c, y: 0, w: c, h: c },

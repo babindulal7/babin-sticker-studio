@@ -2,6 +2,7 @@ import { uid, getEquipmentType } from "../config/tokens.js";
 
 export const APP_FIELDS = [
   { key: "name", label: "Item Name", required: true },
+  { key: "shortName", label: "Short Name", required: false },
   { key: "category", label: "Category", required: true },
   { key: "subcategory", label: "Subcategory", required: false },
   { key: "sku", label: "SKU / Item Code", required: true },

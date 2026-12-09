@@ -9,6 +9,8 @@ import {
   originArms,
   labelRadiusMm,
   CUT_MARGIN_MM,
+  cutterSpacing,
+  cutterKeepClear,
 } from "../src/utils/cutterUtils.js";
 
 describe("cutterUtils", () => {
@@ -59,5 +61,26 @@ describe("cutterUtils", () => {
     const svg = buildSheetCutSvg(page, { pageW: 210, pageH: 297 });
     expect(svg).toContain('width="210mm" height="297mm"');
     expect(svg).toContain('id="cut-lines"');
+  });
+});
+
+describe("cutter spacing from Settings", () => {
+  it("uses 1 mm bleed and 2 mm gap by default", () => {
+    expect(cutterSpacing({})).toEqual({ bleed: 1, gap: 2, margin: CUT_MARGIN_MM });
+  });
+
+  it("keeps the gap at least two bleeds and moves labels in for a wider bleed", () => {
+    expect(cutterSpacing({ cutterBleedMm: 1.5, cutterGapMm: 1 })).toEqual({ bleed: 1.5, gap: 3, margin: CUT_MARGIN_MM + 0.5 });
+  });
+
+  it("clamps values out of range and ignores blanks", () => {
+    expect(cutterSpacing({ cutterBleedMm: "9", cutterGapMm: "" })).toEqual({ bleed: 2, gap: 4, margin: CUT_MARGIN_MM + 1 });
+    expect(cutterSpacing({ cutterBleedMm: "-1", cutterGapMm: "50" }).gap).toBe(10);
+  });
+
+  it("grows the corner zones by the extra bleed", () => {
+    const [corner] = cutterKeepClear(210, 297, 2);
+    const [base] = cutterKeepClear(210, 297);
+    expect(corner.w).toBe(base.w + 1);
   });
 });

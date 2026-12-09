@@ -7,6 +7,7 @@ export function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xls
   const data = items.map((item) => ({
     SKU: item.sku || "",
     "Item Name": item.name || "",
+    "Short Name": item.shortName || "",
     Category: item.category || "",
     "Recommended Template": suggestTemplate(item.category, item.name),
     "QR URL": item.qr_url || "",
@@ -19,7 +20,7 @@ export function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xls
   XLSX.utils.book_append_sheet(workbook, worksheet, "Inventory");
 
   // Auto-fit column widths
-  const maxProps = ["SKU", "Item Name", "Category", "Recommended Template", "QR URL", "Print Status", "Notes"];
+  const maxProps = ["SKU", "Item Name", "Short Name", "Category", "Recommended Template", "QR URL", "Print Status", "Notes"];
   worksheet["!cols"] = maxProps.map((key) => {
     const maxLen = Math.max(
       key.length,
@@ -38,6 +39,7 @@ export function exportItemsToCsv(items, filename = "BabinRentals-Inventory.csv")
   const data = items.map((item) => ({
     SKU: item.sku || "",
     "Item Name": item.name || "",
+    "Short Name": item.shortName || "",
     Category: item.category || "",
     "Recommended Template": suggestTemplate(item.category, item.name),
     "QR URL": item.qr_url || "",

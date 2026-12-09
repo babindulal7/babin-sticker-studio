@@ -124,6 +124,8 @@ export const DEFAULT_SETTINGS = {
   showCategoryBadge: true,
   showCutMarks: false,
   paperSize: "A4",
+  cutterBleedMm: 1, // vinyl cutter sheets: background printed past each cut line
+  cutterGapMm: 2, // vinyl cutter sheets: space between labels
 };
 
 // RULING 2026-12-08 (O-31, Babin): every label QR holds the bare SKU, the same value as its barcode.

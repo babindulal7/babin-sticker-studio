@@ -26,9 +26,7 @@ import { CutterMarks } from "./CutterMarks.jsx";
 import { packSheets } from "../../utils/sheetPacking.js";
 import {
   ORIGIN_CORNERS,
-  CUT_MARGIN_MM,
-  CUT_BLEED_MM,
-  CUT_GAP_MM,
+  cutterSpacing,
   cutterKeepClear,
   buildSheetHpgl,
   buildSheetCutSvg,
@@ -156,6 +154,7 @@ export function PrintView({
     // saves paper. Cutter sheets keep the four marks and the ruler clear, and space the
     // labels so each coloured label can print a little past its cut line.
     const cutting = cutterMode;
+    const cut = cutterSpacing(settings);
     const { pages } = packSheets(
       stickerList.map((entry) => {
         const templateId = resolveTemplateId(entry.templateId);
@@ -165,16 +164,16 @@ export function PrintView({
       {
         pageW: paperDims.w,
         pageH: paperDims.h,
-        margin: cutting ? CUT_MARGIN_MM : sheetMargin,
-        gap: cutting ? Math.max(CUT_GAP_MM, sheetGap) : sheetGap,
-        keepClear: cutting ? cutterKeepClear(paperDims.w, paperDims.h) : [],
+        margin: cutting ? cut.margin : sheetMargin,
+        gap: cutting ? Math.max(cut.gap, sheetGap) : sheetGap,
+        keepClear: cutting ? cutterKeepClear(paperDims.w, paperDims.h, cut.bleed) : [],
         allowRotate: true,
       }
     );
     return pages.map((page) => ({
       items: page.items.map((pl) => ({ ...pl, entry: pl.item.entry, t: pl.item.t })),
     }));
-  }, [stickerList, paperSize, paperDims, sheetMargin, sheetGap, cutterMode]);
+  }, [stickerList, paperSize, paperDims, sheetMargin, sheetGap, cutterMode, settings]);
 
   const totalPages = Math.max(1, previewPages.length);
   const activePageIdx = Math.min(previewPage, totalPages - 1);
@@ -186,7 +185,7 @@ export function PrintView({
       key={key}
       placed={placed}
       k={k}
-      bleed={cutterMode ? CUT_BLEED_MM : 0}
+      bleed={cutterMode ? cutterSpacing(settings).bleed : 0}
       entry={placed.entry}
       theme={themeOverride !== "auto" ? themeOverride : placed.entry.options?.theme || "light"}
       codeType={codeOverride !== "auto" ? codeOverride : placed.entry.options?.codeType || "qr"}

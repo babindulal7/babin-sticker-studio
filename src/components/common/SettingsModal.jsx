@@ -21,6 +21,7 @@ import {
   getPreRestoreSnapshot,
   canSafelyRestore,
 } from "../../utils/backupUtils.js";
+import { MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM } from "../../utils/cutterUtils.js";
 
 const SETTINGS_TABS = [
   { id: "brand", label: "Brand" },
@@ -511,6 +512,39 @@ export function SettingsModal({
                   <option value="Letter">US Letter Sheet</option>
                   <option value="Roll">Continuous Thermal Roll (1 Label / Page)</option>
                 </select>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div>
+                  <label style={labelStyle} htmlFor="cutterBleedInput">Cutter Sheet Bleed (mm)</label>
+                  <input
+                    id="cutterBleedInput"
+                    type="number"
+                    min="0"
+                    max={MAX_CUT_BLEED_MM}
+                    step="0.5"
+                    style={inputStyle}
+                    value={currentSettings.cutterBleedMm}
+                    onChange={(e) => handleChange("cutterBleedMm", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle} htmlFor="cutterGapInput">Cutter Sheet Gap (mm)</label>
+                  <input
+                    id="cutterGapInput"
+                    type="number"
+                    min="0"
+                    max={MAX_CUT_GAP_MM}
+                    step="0.5"
+                    style={inputStyle}
+                    value={currentSettings.cutterGapMm}
+                    onChange={(e) => handleChange("cutterGapMm", e.target.value)}
+                  />
+                </div>
+                <div style={{ gridColumn: "1 / -1", fontSize: 11, color: C.muted, lineHeight: 1.4 }}>
+                  Bleed: colour printed past each cut line, so a slightly off cut shows no white edge (0 to {MAX_CUT_BLEED_MM} mm).
+                  Gap: space between labels, never less than two bleeds. Used only on vinyl cutter sheets.
+                </div>
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
