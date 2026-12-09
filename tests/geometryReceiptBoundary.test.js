@@ -11,7 +11,8 @@ describe("geometry proof and receipt boundary",()=>{
   const made=revisionDraft({plan,queue,geometryHash:"a".repeat(64)});
   expect(made.ok).toBe(false);
   expect(made.draft).toBeNull();
-  expect(acceptedHistoryEvents([])).toEqual([]);
-  expect(typeof buildOsHistoryReceipt).toBe("function");
+  const orphan={id:"ev-synthetic-submission",type:"print_submitted",jobId:"DEMO-PROOF",revisionId:"ev-missing",labels:["DEMO-CUSTOM#1"],at:"2026-12-09T01:00:00.000Z",data:{}};
+  expect(acceptedHistoryEvents([orphan])).toEqual([]);
+  expect(buildOsHistoryReceipt([orphan],"DEMO-PROOF").events).toEqual([]);
  });
 });
