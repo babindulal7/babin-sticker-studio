@@ -1009,7 +1009,7 @@ export function PrintView({
         </div>
       </aside>
 
-      {/* Right: Print Sheet & Roll Visual Preview */}
+      {/* Left: Print Sheet & Roll Visual Preview */}
         <section className="studio-preview" data-testid="print-preview" aria-label="Print preview">
           <div className="studio-preview-head"><span>Print preview</span><span>{paperSize==="Roll"?"Thermal roll":paperSize+" sheet"} · {stickerList.length} labels</span></div>
           {/* Visual Sheet Canvas */}

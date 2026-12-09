@@ -490,7 +490,7 @@ export default function App() {
           })}
         </nav>
 
-        {/* Global tools stay next to the left-aligned navigation. */}
+        {/* Global tools sit at the right of the main navigation. */}
         <div className="studio-global-tools">
           {/* Barcode Quick Scan Trigger */}
           <button
