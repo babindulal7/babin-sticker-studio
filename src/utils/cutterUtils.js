@@ -8,6 +8,8 @@
 //
 // All page sizes are in mm, measured from the page's top-left corner.
 
+import { parseCustomTemplate } from "./customTemplate.js";
+
 export const MARK_INSET_MM = 10; // mark centre from each page edge
 export const MARK_RADIUS_MM = 3;
 export const CUT_MARGIN_MM = 11; // labels (with their bleed) stay inside the marks
@@ -68,7 +70,8 @@ export function cutterKeepClear(pageW, pageH, bleedMm = CUT_BLEED_MM) {
 
 /** Corner radius of a label's cut, matching the printed sticker. */
 export function labelRadiusMm(templateId, labelH) {
-  return templateId === "tc" ? 0 : Math.min(2, labelH * 0.12);
+  const custom = parseCustomTemplate(templateId);
+  return custom ? custom.radius : templateId === "tc" ? 0 : Math.min(2, labelH * 0.12);
 }
 
 /**

@@ -639,6 +639,7 @@ export function revisionDraft({
   extra = null, // more fields for the revision's data, such as the job bundle's geometry hash
   id = newHistoryId(),
 }) {
+  if (plan?.previewOnly) return { ok: false, errors: ["Preview-only geometry cannot create a production revision."], draft: null };
   const keys = labelKeysOfPlan(plan);
   if (!keys.ok) return { ok: false, errors: keys.errors, draft: null };
   const list = Array.isArray(queue) ? queue : [];

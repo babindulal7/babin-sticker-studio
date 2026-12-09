@@ -5,7 +5,7 @@
 // calibration.js and cutterUtils.js; a profile only names the printer kind it runs on. Plain data
 // and plain functions, no screen code, so it can be tested on its own.
 
-import { STORE_KEYS, TEMPLATES } from "../config/tokens.js";
+import { STORE_KEYS, layoutTemplate } from "../config/tokens.js";
 import { storeLoad, storeSave } from "./storage.js";
 import { CUT_BLEED_MM, CUT_MARGIN_MM, MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM, cutterSpacing } from "./cutterUtils.js";
 
@@ -305,7 +305,7 @@ export function checkLabelsForStock(labels = [], media = null) {
   if (!media || media.family !== "thermal") return { ok: true, errors: [], groups: [] };
   const byKey = new Map();
   for (const label of labels) {
-    const t = TEMPLATES[label.templateId];
+    const t = layoutTemplate(label.templateId);
     const problem = stockProblemFor(t, media);
     if (!problem) continue;
     const key = `${t.w}x${t.h}`;

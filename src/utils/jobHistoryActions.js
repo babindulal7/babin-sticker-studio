@@ -132,7 +132,7 @@ function printKeyOf({ geometryHash, settingsHash, profiles, queue }) {
  */
 export function revisionDrafts(view, ctx) {
   const { plan, geometryHash, settingsHash = null, queue = [], cutter = false, parentJobId = null, profiles = null } = ctx;
-  if (!plan?.ok || !geometryHash) return { errors: ["The job has problems to fix before it can be recorded."] };
+  if (!plan?.ok || plan.previewOnly || !geometryHash) return { errors: ["The job has problems to fix before it can be recorded. Preview-only geometry cannot create a production revision."] };
   const printKey = printKeyOf({ geometryHash, settingsHash, profiles, queue });
   const next = nextRevision(view, plan.jobId, printKey);
   if (next.repeat) return { drafts: [], revisionId: next.revisionId, number: next.number };

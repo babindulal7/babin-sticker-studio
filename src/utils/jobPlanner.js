@@ -6,7 +6,8 @@
 //
 // All sizes are in mm. Page coordinates start at the page's top-left corner.
 
-import { TEMPLATES, resolveTemplateId, makeSequencedSku, unitItem, resolveCodeType, labelQrValue, qrSizeMm } from "../config/tokens.js";
+import { layoutTemplate, resolveLayoutTemplateId, makeSequencedSku, unitItem, resolveCodeType, labelQrValue, qrSizeMm } from "../config/tokens.js";
+import { isCustomTemplateId, parseCustomTemplate } from "./customTemplate.js";
 import { packSheets, packingStats } from "./sheetPacking.js";
 import { getPaperDimensions } from "./printUtils.js";
 import { cutterKeepClear } from "./cutterUtils.js";
@@ -103,7 +104,7 @@ export function expandQueue(queue = [], { batch = 0, maxLabels = MAX_LABELS_PER_
     // starts from, and numberedOverride keeps the numbered look the original label had.
     const offset = Number.isInteger(entry.copyOffset) && entry.copyOffset > 0 ? entry.copyOffset : 0;
     const numbered = typeof entry.numberedOverride === "boolean" ? entry.numberedOverride : Boolean(seq.enabled) && count > 1;
-    const templateId = resolveTemplateId(entry.templateId);
+    const templateId = resolveLayoutTemplateId(entry.templateId);
     for (let copy = Math.max(0, from - start); copy < Math.min(count, to - start); copy++) {
       const sku = makeSequencedSku(entry.item?.sku, seq, copy + offset);
       labels.push({
@@ -182,6 +183,7 @@ export function planJob(queue = [], opts = {}) {
     media = null,
     maxLabels = MAX_LABELS_PER_JOB,
     now = new Date(),
+    customGeometryProof = false, // Only the read-only proof may plan custom labels; normal production is blocked.
     jobId: jobIdOverride = null, // a reprint passes the job id it reprints
   } = opts;
   const errors = [];
@@ -203,6 +205,12 @@ export function planJob(queue = [], opts = {}) {
     }
   } catch (error) {
     errors.push(error.message || "Invalid Rental OS label queue.");
+  }
+  for (const entry of queue) {
+    if (!isCustomTemplateId(entry.templateId)) continue;
+    if (!parseCustomTemplate(entry.templateId)) errors.push("Invalid custom label geometry. It must not be printed as a standard preset.");
+    else if (!customGeometryProof) errors.push("Custom label output is not enabled. Use the read-only geometry proof.");
+    else if (entry.options?.codeType && !["qr","none"].includes(entry.options.codeType)) errors.push("Custom geometry proof supports QR or text only.");
   }
   const requestedTotal = queueLabelCount(queue);
   const batches = Math.max(1, Math.ceil(requestedTotal / maxLabels));
@@ -243,7 +251,7 @@ export function planJob(queue = [], opts = {}) {
   if (isRoll) {
     // One label per page, each page the size of its label.
     pages = labels.map((label) => {
-      const t = TEMPLATES[label.templateId];
+      const t = layoutTemplate(label.templateId);
       return { items: [{ entry: label, t, x: 0, y: 0, w: t.w, h: t.h, rotated: false }] };
     });
   } else {
@@ -253,7 +261,7 @@ export function planJob(queue = [], opts = {}) {
     const started = Date.now();
     const packed = packSheets(
       labels.map((label) => {
-        const t = TEMPLATES[label.templateId];
+        const t = layoutTemplate(label.templateId);
         return { label, t, w: t.w, h: t.h };
       }),
       { pageW, pageH, margin, gap, keepClear, firstPageKeepClear: usedAreas, allowRotate: true }
@@ -320,17 +328,18 @@ export function planJob(queue = [], opts = {}) {
   const moduleMin = isRoll ? MIN_QR_MODULE_MM.Roll : MIN_QR_MODULE_MM.sheet;
   const smallQr = new Map();
   labels.forEach((label) => {
-    if (!labelQrValue(label.sku)) errors.push(`A ${sizeText(TEMPLATES[label.templateId])} label has no SKU, so its code would be empty.`);
+    if (!labelQrValue(label.sku)) errors.push(`A ${sizeText(layoutTemplate(label.templateId))} label has no SKU, so its code would be empty.`);
     const code = resolveCodeType({ templateId: label.templateId, requested: label.options?.codeType, settings });
     if (code !== "qr") return;
     const hasContents = String(label.item?.contents || "").trim().length > 0;
     const qrMm = qrSizeMm(label.templateId, { theme: label.options?.theme, hasContents });
     const version = qrVersionFor(labelQrValue(label.sku));
     const moduleMm = qrMm / (17 + 4 * version);
+    if (layoutTemplate(label.templateId).custom && (version > 10 || moduleMm < moduleMin - EPS)) errors.push("Custom QR is too dense for this paper size. Use a larger label or shorter identifier.");
     if (moduleMm < moduleMin - EPS) smallQr.set(`${label.templateId}|${label.sku}`, { label, moduleMm });
   });
   if (smallQr.size) {
-    const sample = [...smallQr.values()].slice(0, 3).map(({ label, moduleMm }) => `${label.sku} on ${sizeText(TEMPLATES[label.templateId])} (${moduleMm.toFixed(2)} mm per dot)`);
+    const sample = [...smallQr.values()].slice(0, 3).map(({ label, moduleMm }) => `${label.sku} on ${sizeText(layoutTemplate(label.templateId))} (${moduleMm.toFixed(2)} mm per dot)`);
     warnings.push(
       `${smallQr.size} QR ${smallQr.size === 1 ? "code is" : "codes are"} below the ${moduleMin} mm per dot that scans reliably${isRoll ? " on a 203 dpi thermal printer" : ""}: ${sample.join("; ")}. Test-scan them, use a shorter SKU, or a bigger label.`
     );
@@ -399,6 +408,7 @@ export function planJob(queue = [], opts = {}) {
 
   return {
     ok: errors.length === 0 && unplaced.length === 0 && labels.length > 0,
+    previewOnly: Boolean(customGeometryProof),
     jobId,
     createdAt,
     paperSize,
