@@ -89,3 +89,52 @@ test("import a physical-unit JSON file, preview, confirm and retry without dupli
   await expect(page.getByText("E2E-PRODUCT-09").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "OS asset: use job history for a deliberate reprint" })).toBeDisabled();
 });
+
+test("preview a label catalog without modifying the library or print queue", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Import/).click();
+  await page.getByText("Equipment & location label preview", { exact: true }).click();
+  const data = { schema: "babin.label-catalog.v1", rows: [
+    { id: "WH01", type: "warehouse", name: "Synthetic warehouse" },
+    { id: "R01", type: "rack", name: "Synthetic rack", parent_id: "WH01" },
+    { id: "E01", type: "equipment", name: "Synthetic camera", asset_tag: "E2E-ASSET-09", parent_id: "R01" }
+  ] };
+  await page.getByTestId("label-catalog-input").setInputFiles({ name: "catalog.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)) });
+  await expect(page.getByText("3 catalog labels · preview only")).toBeVisible();
+  await expect(page.getByTestId("catalog-label-layout")).toContainText("LOC:WAREHOUSE:WH01");
+  await page.getByLabel("Label type").selectOption("equipment");
+  await expect(page.getByTestId("catalog-label-layout")).toContainText("E2E-ASSET-09");
+  await expect(page.getByText("Parent: Synthetic rack")).toBeVisible();
+  await expect(page.getByText("Existing asset tag — unchanged")).toBeVisible();
+  await page.getByRole("button", { name: "Clear preview" }).click();
+  await expect(page.getByTestId("catalog-label-layout")).toHaveCount(0);
+  await nav(page, /Library/).click();
+  await expect(page.locator("tr", { hasText: "E2E-ASSET-09" })).toHaveCount(0);
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByText("Your print queue is empty.")).toBeVisible();
+});
+
+test("all three import entry points coexist and catalog preview leaves OS queue unchanged", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Import/).click();
+  const unit = { unit_id: "combined-u1", product_id: "combined-p1", asset_code: "COMBINED-P1", asset_tag: "COMBINED-P1-09", name: "Synthetic unit", category: "Camera", status: "In Stock" };
+  const input = page.getByLabel("Choose JSON file");
+  await expect(page.getByTestId("inventory-file-input")).toHaveCount(1);
+  await input.setInputFiles({ name: "units.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ schema: "babin.unit-labels.v1", units: [unit] })) });
+  await page.getByRole("button", { name: "Add to print queue" }).click();
+  await expect(page.getByText(/1 added; 0 already queued/)).toBeVisible();
+  await page.getByText("Equipment & location label preview", { exact: true }).click();
+  const catalog = { schema: "babin.label-catalog.v1", rows: [
+    { id: "WH-TEST", type: "warehouse", name: "Test warehouse" },
+    { id: "COMBINED-U1", type: "equipment", name: "Synthetic unit", asset_tag: unit.asset_tag, parent_id: "WH-TEST" }
+  ] };
+  await page.getByTestId("label-catalog-input").setInputFiles({ name: "catalog.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(catalog)) });
+  await expect(page.getByText("2 catalog labels · preview only")).toBeVisible();
+  await page.getByLabel("Label type").selectOption("equipment");
+  await expect(page.getByTestId("catalog-label-layout")).toContainText(unit.asset_tag);
+  await page.getByRole("button", { name: "Clear preview" }).click();
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByRole("button", { name: /Print 1 Stickers/ })).toBeVisible();
+  await expect(page.getByText(unit.asset_tag).first()).toBeVisible();
+  await expect(page.getByText("LOC:WAREHOUSE:WH-TEST", { exact: true })).toHaveCount(0);
+});
