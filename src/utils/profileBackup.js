@@ -1,0 +1,150 @@
+// Stock profiles, printer/cutter calibration and the job history in backup files. Backups made before
+// these existed have none of these keys, and restore exactly as they always did.
+// Calibration is measured on one printer, so a restore on another computer brings it back as saved;
+// a merge keeps the cutter profile already saved on this computer.
+// The job history is never replaced: a restore adds the events a backup has and keeps every event this
+// computer has. It is also kept out of the pre-restore snapshot, which is written to a small store.
+
+import { STORE_KEYS } from "../config/tokens.js";
+import { storeLoad, storeLoadChecked, storeSave } from "./storage.js";
+import { normalizeMediaStore } from "./mediaProfiles.js";
+import { normalizePrinterStore } from "./calibration.js";
+import { normalizeCutterStore } from "./cutterUtils.js";
+import { JOB_HISTORY_VERSION, historyVersionProblem, mergeHistories, storedEvents } from "./jobHistory.js";
+
+export const PROFILE_BACKUP_KEYS = ["mediaProfiles", "printerCalibration", "cutterCalibration"];
+
+const isPlainObject = (v) => v != null && typeof v === "object" && !Array.isArray(v);
+
+/** Only the profile keys of a backup or snapshot, and only those that are present. */
+export function pickProfileBackup(source = {}) {
+  const out = {};
+  for (const key of PROFILE_BACKUP_KEYS) {
+    if (isPlainObject(source[key])) out[key] = source[key];
+  }
+  return out;
+}
+
+/** The saved stock profiles and calibration, cleaned, ready to go into a backup file. */
+export async function collectProfileBackup(load = storeLoad) {
+  const [media, printer, cutter] = await Promise.all([
+    load(STORE_KEYS.mediaProfiles),
+    load(STORE_KEYS.printerCalibration),
+    load(STORE_KEYS.cutterCalibration),
+  ]);
+  return {
+    mediaProfiles: normalizeMediaStore(media),
+    printerCalibration: normalizePrinterStore(printer),
+    cutterCalibration: normalizeCutterStore(cutter),
+  };
+}
+
+/**
+ * The saved job history, ready to go into a backup file. Throws when it cannot be read or is from a
+ * newer version, so a backup is never made without it by mistake.
+ */
+export async function collectJobHistoryBackup(loadChecked = storeLoadChecked) {
+  const saved = await loadChecked(STORE_KEYS.jobHistory);
+  if (!saved.ok) throw new Error(saved.error);
+  const problem = historyVersionProblem(saved.value);
+  if (problem) throw new Error(problem);
+  return { jobHistory: { version: JOB_HISTORY_VERSION, events: storedEvents(saved.value?.events) } };
+}
+
+/** Problems with the profile sections of a backup file. Empty when they are absent or sound. */
+export function profileBackupErrors(data = {}) {
+  const errors = [];
+  const listShape = (v) => v == null || (isPlainObject(v) && (v.profiles == null || Array.isArray(v.profiles)));
+  if (!listShape(data.mediaProfiles)) errors.push("Invalid 'mediaProfiles' field: Expected the saved stock profiles.");
+  if (!listShape(data.printerCalibration)) errors.push("Invalid 'printerCalibration' field: Expected the saved printer profiles.");
+  if (data.cutterCalibration != null && !isPlainObject(data.cutterCalibration)) {
+    errors.push("Invalid 'cutterCalibration' field: Expected the saved cutter profile.");
+  }
+  if (data.jobHistory != null) {
+    if (!isPlainObject(data.jobHistory) || !Array.isArray(data.jobHistory.events)) {
+      errors.push("Invalid 'jobHistory' field: Expected the saved job history.");
+    } else if (historyVersionProblem(data.jobHistory)) {
+      errors.push(`Invalid 'jobHistory' field: ${historyVersionProblem(data.jobHistory)}`);
+    }
+  }
+  return errors;
+}
+
+/** How many stock profiles, printer profiles, cutter profiles and job events a backup holds. */
+export function profileBackupSummary(data = {}) {
+  return {
+    stockProfilesCount: Array.isArray(data.mediaProfiles?.profiles) ? data.mediaProfiles.profiles.length : 0,
+    printerProfilesCount: Array.isArray(data.printerCalibration?.profiles) ? data.printerCalibration.profiles.length : 0,
+    hasCutterProfile: Boolean(data.cutterCalibration?.profile),
+    jobEventsCount: Array.isArray(data.jobHistory?.events) ? data.jobHistory.events.length : 0,
+  };
+}
+
+// Profiles are kept by id. Where a profile is in both lists the newer version wins, and the chosen
+// profile for each paper stays the one already chosen on this computer.
+function mergeStores(local, incoming, normalize) {
+  const byId = new Map();
+  for (const p of local.profiles) byId.set(p.id, p);
+  for (const p of incoming.profiles) {
+    const current = byId.get(p.id);
+    if (!current || (p.version || 0) > (current.version || 0)) byId.set(p.id, p);
+  }
+  return normalize({ profiles: [...byId.values()], active: { ...incoming.active, ...local.active } });
+}
+
+/**
+ * Writes the profile sections of a backup to storage. "replace" takes the backup's stock and calibration;
+ * "merge" adds what is missing and keeps what is set on this computer. The job history is always merged,
+ * whichever mode is used, so a restore never removes an event.
+ * Returns { written, skipped }: the labels of what was saved, and of what was left alone because it could
+ * not be read, or was from a newer version of the app.
+ */
+export async function applyProfileBackup(
+  backup,
+  mode = "replace",
+  { load = storeLoad, save = storeSave, loadChecked = storeLoadChecked } = {}
+) {
+  const written = [];
+  const skipped = [];
+  if (!isPlainObject(backup)) return { written, skipped };
+  const merging = mode === "merge";
+
+  if (isPlainObject(backup.mediaProfiles)) {
+    const incoming = normalizeMediaStore(backup.mediaProfiles);
+    const next = merging
+      ? mergeStores(normalizeMediaStore(await load(STORE_KEYS.mediaProfiles)), incoming, normalizeMediaStore)
+      : incoming;
+    await save(STORE_KEYS.mediaProfiles, next);
+    written.push("stock profiles");
+  }
+
+  if (isPlainObject(backup.printerCalibration)) {
+    const incoming = normalizePrinterStore(backup.printerCalibration);
+    const next = merging
+      ? mergeStores(normalizePrinterStore(await load(STORE_KEYS.printerCalibration)), incoming, normalizePrinterStore)
+      : incoming;
+    await save(STORE_KEYS.printerCalibration, next);
+    written.push("printer profiles");
+  }
+
+  if (isPlainObject(backup.cutterCalibration)) {
+    const incoming = normalizeCutterStore(backup.cutterCalibration);
+    const local = merging ? normalizeCutterStore(await load(STORE_KEYS.cutterCalibration)) : null;
+    await save(STORE_KEYS.cutterCalibration, local?.profile ? local : incoming);
+    written.push("cutter profile");
+  }
+
+  if (isPlainObject(backup.jobHistory)) {
+    const local = await loadChecked(STORE_KEYS.jobHistory);
+    if (!local.ok || historyVersionProblem(local.value) || historyVersionProblem(backup.jobHistory)) {
+      skipped.push("job history");
+    } else {
+      const merged = mergeHistories(local.value, backup.jobHistory);
+      const saved = await save(STORE_KEYS.jobHistory, { version: JOB_HISTORY_VERSION, events: merged.events });
+      if (saved?.ok === false) skipped.push("job history");
+      else written.push("job history");
+    }
+  }
+
+  return { written, skipped };
+}

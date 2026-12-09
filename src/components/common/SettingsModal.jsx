@@ -21,6 +21,10 @@ import {
   getPreRestoreSnapshot,
   canSafelyRestore,
 } from "../../utils/backupUtils.js";
+import { MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM } from "../../utils/cutterUtils.js";
+import { collectJobHistoryBackup, collectProfileBackup } from "../../utils/profileBackup.js";
+import { CalibrationPanel } from "../calibration/CalibrationPanel.jsx";
+import { CutterCalibration } from "../calibration/CutterCalibration.jsx";
 
 const SETTINGS_TABS = [
   { id: "brand", label: "Brand" },
@@ -31,6 +35,7 @@ const SETTINGS_TABS = [
 export function SettingsModal({
   isOpen,
   onClose,
+  showToast,
   settings,
   onSaveSettings,
   allItems = [],
@@ -67,13 +72,32 @@ export function SettingsModal({
     reader.readAsDataURL(file);
   };
 
-  const handleBackupExport = () => {
+  const handleBackupExport = async () => {
+    // Stock profiles and printer/cutter calibration travel with the backup (ST-09). If they cannot be
+    // read, no backup is made: a backup that silently left them out would restore without them.
+    let profiles;
+    try {
+      profiles = await collectProfileBackup();
+    } catch (_) {
+      showToast?.("The backup was not made: the saved stock profiles and calibration could not be read.", "error");
+      return;
+    }
+    // The job history travels with the backup too (ST-11). If it cannot be read, no backup is made without it.
+    let jobHistory;
+    try {
+      jobHistory = await collectJobHistoryBackup();
+    } catch (_) {
+      showToast?.("The backup was not made: the job history could not be read.", "error");
+      return;
+    }
     const backupPayload = {
       version: "1.0",
       timestamp: new Date().toISOString(),
       settings: currentSettings,
       items: allItems,
       queue: allQueue,
+      ...profiles,
+      ...jobHistory,
     };
     exportBackupJson(
       backupPayload,
@@ -116,15 +140,25 @@ export function SettingsModal({
     reader.readAsText(file);
   };
 
-  const handleExecuteRestore = (mode) => {
+  const handleExecuteRestore = async (mode) => {
     if (!restoreCandidate?.data) return;
 
-    // 1. Create safety snapshot before altering live state
-    const snapResult = createPreRestoreSnapshot({
-      items: allItems,
-      queue: allQueue,
-      settings: currentSettings,
-    });
+    // 1. Create safety snapshot before altering live state. It holds the stock profiles and calibration
+    // too. If those cannot be read, the snapshot counts as failed, so a replace restore stays blocked.
+    let profiles = null;
+    try {
+      profiles = await collectProfileBackup();
+    } catch (_) {
+      profiles = null;
+    }
+    const snapResult = profiles
+      ? createPreRestoreSnapshot({
+          items: allItems,
+          queue: allQueue,
+          settings: currentSettings,
+          profiles,
+        })
+      : { ok: false, error: "The saved stock profiles and calibration could not be read, so no safety copy was saved." };
 
     if (snapResult.ok) {
       setSnapshotTimestamp(snapResult.timestamp);
@@ -513,6 +547,39 @@ export function SettingsModal({
                 </select>
               </div>
 
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div>
+                  <label style={labelStyle} htmlFor="cutterBleedInput">Cutter Sheet Bleed (mm)</label>
+                  <input
+                    id="cutterBleedInput"
+                    type="number"
+                    min="0"
+                    max={MAX_CUT_BLEED_MM}
+                    step="0.5"
+                    style={inputStyle}
+                    value={currentSettings.cutterBleedMm}
+                    onChange={(e) => handleChange("cutterBleedMm", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle} htmlFor="cutterGapInput">Cutter Sheet Gap (mm)</label>
+                  <input
+                    id="cutterGapInput"
+                    type="number"
+                    min="0"
+                    max={MAX_CUT_GAP_MM}
+                    step="0.5"
+                    style={inputStyle}
+                    value={currentSettings.cutterGapMm}
+                    onChange={(e) => handleChange("cutterGapMm", e.target.value)}
+                  />
+                </div>
+                <div style={{ gridColumn: "1 / -1", fontSize: 11, color: C.muted, lineHeight: 1.4 }}>
+                  Bleed: colour printed past each cut line, so a slightly off cut shows no white edge (0 to {MAX_CUT_BLEED_MM} mm).
+                  Gap: space between labels, never less than two bleeds. Used only on vinyl cutter sheets.
+                </div>
+              </div>
+
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
                 <input
                   type="checkbox"
@@ -528,6 +595,18 @@ export function SettingsModal({
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
                 <input
                   type="checkbox"
+                  id="showIfFoundCb"
+                  checked={currentSettings.showIfFound !== false}
+                  onChange={(e) => handleChange("showIfFound", e.target.checked)}
+                />
+                <label htmlFor="showIfFoundCb" style={{ fontSize: 12, color: C.white, cursor: "pointer" }}>
+                  Print "If found, please call" on Flight Case Labels
+                </label>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+                <input
+                  type="checkbox"
                   id="showCategoryCb"
                   checked={currentSettings.showCategoryBadge !== false}
                   onChange={(e) => handleChange("showCategoryBadge", e.target.checked)}
@@ -536,6 +615,21 @@ export function SettingsModal({
                   Display Equipment Category Badge & Icon
                 </label>
               </div>
+            </div>
+          </div>
+
+          {/* Section 3b: measured printer and cutter corrections (ST-04, ST-05) */}
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: C.red, marginBottom: 6, textTransform: "uppercase" }}>
+              3b. Printer & Cutter Calibration
+            </div>
+            <div style={{ fontSize: 11, color: C.muted, lineHeight: 1.4, marginBottom: 12 }}>
+              Measure a printed test sheet and a cut test once, and save the correction. Printing and cutting use it from then on.
+              Nothing changes until you save, and each save keeps the previous version.
+            </div>
+            <CalibrationPanel settings={currentSettings} showToast={showToast} paperSize="A4" />
+            <div style={{ marginTop: 18, borderTop: `1px solid ${C.border}`, paddingTop: 14 }}>
+              <CutterCalibration showToast={showToast} />
             </div>
           </div>
 

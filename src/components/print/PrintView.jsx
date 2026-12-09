@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from "react";
+import React, { useState, useRef, useMemo, useEffect } from "react";
 import {
   Trash2,
   Scissors,
@@ -17,29 +17,60 @@ import {
   C,
   TEMPLATES,
   resolveTemplateId,
-  makeSequencedSku,
   blackOnThermal,
 } from "../../config/tokens.js";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { PlacedSticker } from "./PlacedSticker.jsx";
+import { SheetReuseEditor } from "./SheetReuseEditor.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
-import { packSheets } from "../../utils/sheetPacking.js";
+import { ScanCheck } from "../verify/ScanCheck.jsx";
+import { planJob, planBlockReason } from "../../utils/jobPlanner.js";
+import {
+  ARTWORK_PX_PER_MM,
+  buildJobBundle,
+  bundleGeometryHash,
+  downloadBytesFile,
+  readArtworkPages,
+  sha256Hex,
+} from "../../utils/jobBundle.js";
+// ST-11: the job history of printed and cut labels, and the records the print page makes
+import { labelKeysOfPlan } from "../../utils/jobHistory.js";
+import { bundleDrafts, exportDrafts, printDrafts, printEndDrafts } from "../../utils/jobHistoryActions.js";
+import { useJobHistory } from "./useJobHistory.js";
+import { AwaitingPrints, JobHistoryPanel, ReprintNotice } from "./JobHistoryPanel.jsx";
+import { identityReportCsv } from "../../utils/assetIdentity.js";
 import {
   ORIGIN_CORNERS,
-  CUT_MARGIN_MM,
-  CUT_BLEED_MM,
-  CUT_GAP_MM,
-  cutterKeepClear,
   buildSheetHpgl,
   buildSheetCutSvg,
   buildAlignmentTestHpgl,
   downloadTextFile,
+  checkCutBounds,
+  cutFileName,
+  pageIdFor,
 } from "../../utils/cutterUtils.js";
+// ST-04 / ST-05: saved printer and cutter calibration
+import { usePrinterProfile, useCutterProfile } from "../calibration/useCalibrationProfiles.js";
+// ST-09: saved stock profiles (the stock loaded for this paper, and its editor)
+import { useMediaStore } from "./useMediaProfiles.js";
+import { StockProfileEditor } from "./StockProfileEditor.jsx";
+import {
+  SHEET_DEFAULT_GAP_MM,
+  SHEET_DEFAULT_MARGIN_MM,
+  activeMediaFor,
+  cutterSpacingFor,
+  describeMedia,
+  profilesForSlot,
+  setActiveMedia,
+  slotFor,
+  upsertMediaProfile,
+} from "../../utils/mediaProfiles.js";
 
 // One label of each size, for a test print: check sizes, scanning and cutting before real stock.
 const TEST_LABELS = [
   ["t1", "light"], ["t1l", "light"], ["t2", "light"], ["t2x", "light"], ["t2l", "light"],
-  ["t2m", "light"], ["t3", "light"], ["t4", "light"], ["tc", "light"], ["t2x", "dark"], ["t2x", "warning"],
+  ["t2m", "light"], ["t3", "light"], ["t4", "light"], ["tc", "light"], ["tp", "light"], ["tq", "light"],
+  ["t2x", "dark"], ["t2x", "warning"],
 ];
 
 const readPref = (key, fallback) => {
@@ -60,6 +91,7 @@ import {
   buildPrintDocumentHtml,
   executePrintHtml,
   getPaperDimensions,
+  renderPrintPdf,
   reservePrintWindow,
   rollPageName,
 } from "../../utils/printUtils.js";
@@ -85,6 +117,7 @@ export function PrintView({
   isMobile,
   isPhone,
   settings,
+  items = [],
 }) {
   const [paperSize, setPaperSize] = useState(() => settings?.paperSize || "A4"); // "A4" | "Letter" | "Roll"
   const [themeOverride, setThemeOverride] = useState("auto"); // "auto" | "dark" | "light" | "warning"
@@ -110,71 +143,136 @@ export function PrintView({
   };
 
   const printRef = useRef(null);
+  // ST-04 / ST-05: saved calibration (null = none saved, prints and cuts exactly as before)
+  const printerProfile = usePrinterProfile(paperSize);
+  const cutterProfile = useCutterProfile();
+  // ST-11: the job history. A print is recorded before the dialog opens, and counts only once the operator confirms
+  // the labels came out (see src/utils/jobHistory.js).
+  const history = useJobHistory();
+  const isElectron = Boolean(typeof window !== "undefined" && window.desktopPrint?.isElectron);
+  // A reprint takes its queue from a saved job, so each label keeps its SKU and copy number. null when not reprinting.
+  const [reprint, setReprint] = useState(null);
+  const activeQueue = reprint ? reprint.queue : queue;
 
-  // Expand queue items with sequenced SKUs
-  const stickerList = useMemo(() => {
-    return queue.flatMap((entry) => {
-      const count = Math.max(1, parseInt(entry.qty, 10) || 1);
-      const seqConfig = entry.sequenceConfig || { enabled: false };
-      return Array.from({ length: count }, (_, idx) => ({
-        ...entry,
-        item: {
-          ...entry.item,
-          sku: makeSequencedSku(entry.item?.sku, seqConfig, idx),
-        },
-        _uniqueId: `${entry.item?.sku || "item"}-${idx}-${Math.random()}`,
-      }));
-    });
-  }, [queue]);
+  // One plan for the preview, printing and cut files: every label, where it goes, and anything
+  // that must be fixed first (see src/utils/jobPlanner.js).
+  const [batch, setBatch] = useState(0);
+  // A partly used first sheet (ST-08): null for fresh sheets.
+  const [reuse, setReuse] = useState(null);
+  const cutterOn = cutterMode && paperSize !== "Roll";
+  // ST-09: the stock loaded for this paper (inkjet sheet, vinyl print-and-cut, or thermal roll).
+  // Until the saved stock has loaded, the job plans exactly as it did before stock profiles existed.
+  const { store: mediaStore, commit: commitMedia } = useMediaStore();
+  const mediaSlotKey = slotFor(paperSize, cutterOn);
+  const media = useMemo(() => (mediaStore ? activeMediaFor(mediaStore, mediaSlotKey) : null), [mediaStore, mediaSlotKey]);
+  const mediaChoices = useMemo(() => (mediaStore ? profilesForSlot(mediaStore, mediaSlotKey) : []), [mediaStore, mediaSlotKey]);
+  // A sheet stock sets the margin and gap a sheet starts with; the Sticker Gap slider can still change them.
+  useEffect(() => {
+    if (!media || paperSize === "Roll") return;
+    setSheetGap(media.gapMm ?? SHEET_DEFAULT_GAP_MM);
+    setSheetMargin(media.marginMm ?? SHEET_DEFAULT_MARGIN_MM);
+  }, [media?.id, media?.version, paperSize]);
+  const plan = useMemo(
+    () =>
+      planJob(activeQueue, {
+        paperSize,
+        sheetMargin,
+        sheetGap,
+        cutter: cutterOn ? cutterSpacingFor(settings, media) : null,
+        media,
+        settings,
+        items,
+        // A reprint is a sheet set of its own: it starts fresh, under the job id it reprints.
+        batch: reprint ? 0 : batch,
+        reuse: reprint ? null : reuse,
+        jobId: reprint?.reprintJobId,
+      }),
+    [activeQueue, paperSize, sheetMargin, sheetGap, cutterOn, settings, items, batch, reuse, media, reprint]
+  );
+  const stickerList = plan.labels;
+  const previewPages = plan.pages;
+
+  // ST-11: what the history records for this plan: the geometry, the settings and profiles it prints with, and the
+  // queue as printed. A change to any of them is a new revision, and never a repeat of a print already confirmed.
+  const keysInfo = useMemo(() => labelKeysOfPlan(plan), [plan]);
+  const geometryHash = useMemo(
+    () => (plan.ok ? bundleGeometryHash(plan, { cutterOn, corner: cutterCorner, profile: cutterProfile }) : null),
+    [plan, cutterOn, cutterCorner, cutterProfile]
+  );
+  const settingsHash = useMemo(() => sha256Hex(JSON.stringify(settings ?? {})), [settings]);
+  const profilesUsed = useMemo(
+    () => ({
+      printer: printerProfile
+        ? { id: printerProfile.id ?? null, name: printerProfile.name ?? null, version: printerProfile.version ?? null }
+        : null,
+      cutter: cutterOn && cutterProfile ? { name: cutterProfile.name ?? null, version: cutterProfile.version ?? null } : null,
+    }),
+    [printerProfile, cutterProfile, cutterOn]
+  );
+  const planCtx =
+    plan.ok && keysInfo.ok && geometryHash
+      ? {
+          plan,
+          geometryHash,
+          settingsHash,
+          queue: activeQueue,
+          cutter: cutterOn,
+          parentJobId: reprint?.parentJobId ?? null,
+          profiles: profilesUsed,
+          keys: keysInfo.keys,
+        }
+      : null;
+  const historyReady = history.status === "ready";
+  const canPrint = Boolean(planCtx) && historyReady;
+  const printBlockedReason = () => {
+    if (history.status === "error") return history.error;
+    if (history.status !== "ready") return "The job history is still loading. Try again in a moment.";
+    if (!plan.ok) return planBlockReason(plan);
+    return keysInfo.errors[0] || "This job cannot be recorded yet.";
+  };
+  // A reprint ends once the operator has confirmed all of its labels as printed.
+  useEffect(() => {
+    if (!reprint || !history.view) return;
+    const job = history.view.jobs.find((j) => j.jobId === reprint.reprintJobId);
+    if (job && job.counts.labels > 0 && job.counts.good === job.counts.labels) {
+      setReprint(null);
+      showToast(`Reprint ${reprint.reprintJobId} confirmed: ${job.counts.good} labels printed.`);
+    }
+  }, [reprint, history.view]);
+
+  // ST-09: choose the stock for this paper, or save an edit to a stock. Errors are shown, never silent.
+  const chooseStock = (id) => {
+    if (!mediaStore) return;
+    try {
+      commitMedia(setActiveMedia(mediaStore, mediaSlotKey, id)).catch(() => showToast("Could not save the stock choice.", "error"));
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  };
+  const saveStock = (profile) => {
+    if (!mediaStore) return;
+    try {
+      commitMedia(upsertMediaProfile(mediaStore, profile, true))
+        .then(() => showToast(`Saved stock: ${profile.name}`))
+        .catch(() => showToast("Could not save the stock profile.", "error"));
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  };
 
   // Paper Dimensions
+  // A trimmed piece prints on paper of its own size.
   const paperDims = useMemo(() => {
-    return getPaperDimensions(paperSize, stickerList[0]?.templateId);
-  }, [paperSize, stickerList]);
+    const dims = getPaperDimensions(paperSize, stickerList[0]?.templateId);
+    return paperSize === "Roll" ? dims : { ...dims, w: plan.pageW, h: plan.pageH };
+  }, [paperSize, stickerList, plan.pageW, plan.pageH]);
+  const sheetDims = getPaperDimensions(paperSize === "Roll" ? "A4" : paperSize);
 
-
-  // 2D Bin Packing for Sheet mode (A4/Letter)
-  const previewPages = useMemo(() => {
-    if (paperSize === "Roll") {
-      // In Roll Mode, each sticker gets its own dedicated single page
-      return stickerList.map((entry) => ({
-        items: [
-          {
-            entry,
-            t: TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3,
-            x: 0,
-            y: 0,
-            w: (TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3).w,
-            h: (TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3).h,
-            rotated: false,
-          },
-        ],
-      }));
-    }
-
-    // A4 / Letter: pack as many labels per sheet as fit, turning some 90 degrees when that
-    // saves paper. Cutter sheets keep the four marks and the ruler clear, and space the
-    // labels so each coloured label can print a little past its cut line.
-    const cutting = cutterMode;
-    const { pages } = packSheets(
-      stickerList.map((entry) => {
-        const templateId = resolveTemplateId(entry.templateId);
-        const t = TEMPLATES[templateId] || TEMPLATES.t3;
-        return { entry, t, w: t.w, h: t.h };
-      }),
-      {
-        pageW: paperDims.w,
-        pageH: paperDims.h,
-        margin: cutting ? CUT_MARGIN_MM : sheetMargin,
-        gap: cutting ? Math.max(CUT_GAP_MM, sheetGap) : sheetGap,
-        keepClear: cutting ? cutterKeepClear(paperDims.w, paperDims.h) : [],
-        allowRotate: true,
-      }
-    );
-    return pages.map((page) => ({
-      items: page.items.map((pl) => ({ ...pl, entry: pl.item.entry, t: pl.item.t })),
-    }));
-  }, [stickerList, paperSize, paperDims, sheetMargin, sheetGap, cutterMode]);
+  // Marks the queue lines behind a duplicate as deliberate copies.
+  const markAsCopies = (entryIndexes) => {
+    setQueue(queue.map((q, i) => (entryIndexes.includes(i) ? { ...q, copies: true } : q)));
+    showToast("Marked as deliberate copies");
+  };
 
   const totalPages = Math.max(1, previewPages.length);
   const activePageIdx = Math.min(previewPage, totalPages - 1);
@@ -186,7 +284,7 @@ export function PrintView({
       key={key}
       placed={placed}
       k={k}
-      bleed={cutterMode ? CUT_BLEED_MM : 0}
+      bleed={cutterMode ? cutterSpacingFor(settings, media).bleed : 0}
       entry={placed.entry}
       theme={themeOverride !== "auto" ? themeOverride : placed.entry.options?.theme || "light"}
       codeType={codeOverride !== "auto" ? codeOverride : placed.entry.options?.codeType || "qr"}
@@ -208,11 +306,30 @@ export function PrintView({
       showToast("Add stickers to the queue first.", "error");
       return;
     }
-    const opts = { pageW: paperDims.w, pageH: paperDims.h, corner: cutterCorner };
+    if (!plan.ok) {
+      showToast(planBlockReason(plan), "error");
+      return;
+    }
+    // ST-05: cut with the saved cutter profile, refuse cuts off the page or on a mark, and give the
+    // .plt and .svg for one sheet the same job and page id in their names (the planner's job id).
+    const opts = { pageW: paperDims.w, pageH: paperDims.h, corner: cutterCorner, profile: cutterProfile };
+    try {
+      const failed = pages.map((page) => checkCutBounds(page, opts)).findIndex((r) => !r.ok);
+      if (failed >= 0) {
+        const first = checkCutBounds(pages[failed], opts).errors[0];
+        showToast(`Cut files not saved. Sheet ${failed + 1}: ${first}`, "error");
+        return;
+      }
+    } catch (err) {
+      showToast(`Cut files not saved: ${err.message}`, "error");
+      return;
+    }
+    const jobId = plan.jobId;
     pages.forEach((page, i) => {
-      const name = `babin-cut-sheet-${i + 1}-of-${pages.length}`;
-      if (kind === "svg") downloadTextFile(`${name}.svg`, buildSheetCutSvg(page, opts), "image/svg+xml");
-      else downloadTextFile(`${name}.plt`, buildSheetHpgl(page, opts), "application/octet-stream");
+      const pageId = pageIdFor(jobId, i + 1);
+      const name = cutFileName(jobId, pageId, kind);
+      if (kind === "svg") downloadTextFile(name, buildSheetCutSvg(page, { ...opts, jobId, pageId }), "image/svg+xml");
+      else downloadTextFile(name, buildSheetHpgl(page, opts), "application/octet-stream");
     });
     showToast(`${pages.length} cut ${pages.length === 1 ? "file" : "files"} saved, one per sheet`);
   };
@@ -232,44 +349,132 @@ export function PrintView({
     showToast("Test labels added: one of each size, plus a black and a yellow 51 x 25");
   };
 
-  // Print function
-  const handlePrint = async () => {
-    if (stickerList.length === 0) {
-      showToast("Print queue is empty. Add stickers from Designer or Library first.", "error");
-      return;
-    }
-
-    if (!printRef.current) {
-      showToast("Print contents not ready yet, please wait a moment.", "error");
-      return;
-    }
-
-    const reservedWin = reservePrintWindow();
-    const isElectron = Boolean(typeof window !== "undefined" && window.desktopPrint?.isElectron);
-
-    const html = buildPrintDocumentHtml({
-      contentHtml: printRef.current.innerHTML,
+  // The print document for the labels on the sheet. A PDF is written without the print dialog and without auto-close.
+  const printDocument = ({ forPdf = false } = {}) =>
+    buildPrintDocumentHtml({
+      contentHtml: printRef.current?.innerHTML ?? "",
       paperSize,
       paperDims,
       sheetMargin,
       title: `Print Stickers - ${settings?.brand || "Babin Rentals"} (${stickerList.length} Labels)`,
       brandName: settings?.brand || "Babin Rentals",
-      autoClose: true,
-      suppressWindowPrint: isElectron,
+      autoClose: !forPdf,
+      suppressWindowPrint: forPdf || isElectron,
       rollTemplateIds: stickerList.map((entry) => entry.templateId),
+      calibration: printerProfile, // ST-04: active printer profile for this paper, or none
     });
 
+  // Print function. The labels are recorded as sent to the printer before the dialog opens, so a crash cannot lose the
+  // print. Nothing counts as printed until the operator confirms it in the job history.
+  const handlePrint = async () => {
+    if (stickerList.length === 0) {
+      showToast("Print queue is empty. Add stickers from Designer or Library first.", "error");
+      return;
+    }
+    if (!plan.ok) {
+      showToast(planBlockReason(plan), "error");
+      return;
+    }
+    if (!printRef.current) {
+      showToast("Print contents not ready yet, please wait a moment.", "error");
+      return;
+    }
+
+    // A browser's print window is reserved inside the click, and closed again when nothing is printed.
+    const reservedWin = reservePrintWindow();
+    if (!canPrint) {
+      reservedWin?.close?.();
+      showToast(printBlockedReason(), "error");
+      return;
+    }
+
+    const recorded = await history.recordAll((view) => printDrafts(view, planCtx));
+    if (!recorded.ok) {
+      reservedWin?.close?.();
+      showToast(`Not printed. ${recorded.errors[0]}`, "error");
+      return;
+    }
+    const { revisionId } = recorded.result;
+    const { keys } = planCtx;
     const res = await executePrintHtml(
-      html,
+      printDocument(),
       `Print Stickers - ${settings?.brand || "Babin Rentals"}`,
       reservedWin
     );
 
-    if (!res.ok) {
-      showToast(res.error || "Failed to launch print dialog", "error");
-    } else if (res.cancelled) {
-      showToast("Print cancelled");
+    if (res.ok && !res.cancelled) {
+      showToast("Sent to the printer. Confirm the labels in Job history once they are out.");
+      return;
     }
+    // Nothing was printed: the labels are free to print again, and the history says why.
+    const outcome = res.cancelled ? "print_cancelled" : "print_failed";
+    const ended = await history.recordAll((view) => printEndDrafts(plan.jobId, revisionId, keys, outcome));
+    if (!ended.ok) showToast(`Nothing was printed, but the history could not record that: ${ended.errors[0]}`, "error");
+    else if (res.cancelled) showToast("Print cancelled. Nothing was counted.");
+    else showToast(res.error || "Failed to launch print dialog", "error");
+  };
+
+  // ST-11: the job bundle for this job, saved as one zip: the print-ready PDF, the cut files, a README and a manifest.
+  // Only the desktop app makes the PDF, so the export is offered there. The revision is recorded first, and the zip's
+  // checksum once it is saved.
+  const exportJobBundle = async () => {
+    if (!canPrint) {
+      showToast(printBlockedReason(), "error");
+      return;
+    }
+    if (!printRef.current) {
+      showToast("Print contents not ready yet, please wait a moment.", "error");
+      return;
+    }
+    const recorded = await history.recordAll((view) => exportDrafts(view, planCtx));
+    if (!recorded.ok) {
+      showToast(recorded.errors[0], "error");
+      return;
+    }
+    const { revisionId, number } = recorded.result;
+    const pdf = await renderPrintPdf(printDocument({ forPdf: true }), `Babin job ${plan.jobId}`);
+    if (!pdf.ok) {
+      showToast(pdf.error, "error");
+      return;
+    }
+    const sheetEls = Array.from(printRef.current.querySelectorAll(paperSize === "Roll" ? ".roll-label" : ".page-sheet"));
+    const artworkPages = readArtworkPages(sheetEls, {
+      k: ARTWORK_PX_PER_MM,
+      bleedMm: cutterMode ? cutterSpacingFor(settings, media).bleed : 0, // the bleed the labels are drawn with
+    });
+    const built = buildJobBundle({
+      plan,
+      revision: number,
+      pdfBytes: pdf.bytes,
+      artworkPages,
+      cutterOn,
+      corner: cutterCorner,
+      profile: cutterProfile,
+      printer: printerProfile,
+      createdAt: new Date().toISOString(),
+    });
+    if (!built.ok) {
+      showToast(`The job bundle was not made: ${built.errors[0]}`, "error");
+      return;
+    }
+    downloadBytesFile(built.zipName, built.zip, "application/zip");
+    const saved = await history.recordAll((view) =>
+      bundleDrafts(plan.jobId, revisionId, { name: built.zipName, sha256: sha256Hex(built.zip), bytes: built.zip.length })
+    );
+    if (saved.ok) showToast(`Job bundle saved: ${built.zipName}`);
+    else showToast(`Job bundle saved, but its record was not kept: ${saved.errors[0]}`, "error");
+  };
+
+  // ST-11: a reprint is started from the job history. Its queue is the saved one, so the labels keep their numbers.
+  const startReprint = (result) => {
+    setReprint(result);
+    setPreviewPage(0);
+    showToast(`Reprint ready: ${result.keys.length} label${result.keys.length === 1 ? "" : "s"}. Check the sheet, then print.`);
+  };
+  const cancelReprint = () => {
+    setReprint(null);
+    setPreviewPage(0);
+    showToast("Reprint cancelled. The labels stay spoiled in the job history.");
   };
 
   return (
@@ -297,7 +502,7 @@ export function PrintView({
         >
           <div>
             <div style={{ fontSize: 15, fontWeight: 700, color: C.white }}>
-              Print Queue ({stickerList.length} Labels)
+              {reprint ? "Reprint" : "Print Queue"} ({stickerList.length} Labels)
             </div>
             <div style={{ fontSize: 11, color: C.muted }}>
               {queue.length} equipment entries queued
@@ -369,6 +574,7 @@ export function PrintView({
             <select
               value={paperSize}
               onChange={(e) => setPaperSize(e.target.value)}
+              disabled={Boolean(reprint)}
               style={{
                 width: "100%",
                 padding: "6px 8px",
@@ -384,6 +590,10 @@ export function PrintView({
               <option value="Letter">US Letter Sheet</option>
               <option value="Roll">Thermal Roll (1 Label/Page)</option>
             </select>
+          </div>
+
+          <div style={{ gridColumn: "1 / -1" }}>
+            <StockProfileEditor media={media} profiles={mediaChoices} onChoose={chooseStock} onSave={saveStock} />
           </div>
 
           <div>
@@ -463,6 +673,7 @@ export function PrintView({
               <div style={{ gridColumn: "1 / -1", display: "grid", gap: 6, paddingTop: 4, borderTop: `1px solid ${C.border}` }}>
                 <button
                   onClick={() => setCutterMode(!cutterMode)}
+                  disabled={Boolean(reprint)}
                   aria-pressed={cutterMode}
                   style={{
                     width: "100%",
@@ -509,7 +720,7 @@ export function PrintView({
                         <Download size={12} /> Cut file (.svg)
                       </button>
                       <button
-                        onClick={() => downloadTextFile("babin-cutter-alignment-test.plt", buildAlignmentTestHpgl(), "application/octet-stream")}
+                        onClick={() => downloadTextFile("babin-cutter-alignment-test.plt", buildAlignmentTestHpgl(cutterProfile), "application/octet-stream")}
                         style={{ ...cutterButton, gridColumn: "1 / -1" }}
                       >
                         <Download size={12} /> Alignment test (.plt)
@@ -528,13 +739,26 @@ export function PrintView({
                   </>
                 )}
               </div>
+
+              {!reprint && (
+                <SheetReuseEditor
+                  value={reuse}
+                  onChange={setReuse}
+                  pageW={sheetDims.w}
+                  pageH={sheetDims.h}
+                  paperSize={paperSize}
+                  showToast={showToast}
+                />
+              )}
             </>
           )}
         </div>
 
         {/* Queued Items List */}
         <div style={{ flex: 1, overflowY: "auto", padding: 8 }}>
-          {queue.length === 0 ? (
+          {reprint ? (
+            <ReprintNotice reprint={reprint} onCancel={cancelReprint} />
+          ) : queue.length === 0 ? (
             <div style={{ padding: 40, textAlign: "center", color: C.muted, fontSize: 12 }}>
               Your print queue is empty.
               <br />
@@ -603,7 +827,9 @@ export function PrintView({
                       <button
                         onClick={() => {
                           const qty = parseInt(entry.qty, 10) || 1;
-                          setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty + 1 } : q)));
+                          // Raising the count of an un-numbered line asks for copies of the same label.
+                          const copies = entry.copies || !entry.sequenceConfig?.enabled;
+                          setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty + 1, copies } : q)));
                         }}
                         style={{
                           padding: "3px 6px",
@@ -633,23 +859,47 @@ export function PrintView({
               );
             })
           )}
+          {/* ST-11: the job history of this page: totals, the steps taken on each job, and its reprints */}
+          <details style={{ marginTop: 10, border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", background: "var(--surface2)" }}>
+            <summary style={{ fontSize: 12, fontWeight: 800, color: C.white, cursor: "pointer" }}>Job history</summary>
+            <div style={{ marginTop: 8, maxHeight: 420, overflowY: "auto" }}>
+              <JobHistoryPanel
+                history={history}
+                showToast={showToast}
+                paperSize={paperSize}
+                cutterOn={cutterOn}
+                reprintBlocked={Boolean(reprint)}
+                onStartReprint={startReprint}
+              />
+            </div>
+          </details>
         </div>
 
         {/* Print Button Footer */}
         <div style={{ padding: 14, borderTop: `1px solid ${C.border}`, background: "var(--surface)" }}>
+          {stickerList.length > 0 && (
+            <PreflightPanel plan={plan} batch={batch} setBatch={setBatch} onMarkCopies={reprint ? null : markAsCopies} media={media} />
+          )}
+          <AwaitingPrints history={history} showToast={showToast} />
+          {history.status === "error" && (
+            <div role="alert" style={{ fontSize: 11, lineHeight: 1.4, color: C.red, marginBottom: 8 }}>
+              {history.error} Printing is paused until the job history can be read.
+            </div>
+          )}
           <button
             onClick={handlePrint}
-            disabled={stickerList.length === 0}
+            disabled={!canPrint}
+            title={canPrint ? undefined : printBlockedReason()}
             style={{
               width: "100%",
               padding: "12px",
-              background: stickerList.length > 0 ? C.red : "var(--control2)",
+              background: canPrint ? C.red : "var(--control2)",
               border: "none",
               borderRadius: 8,
               color: "#FFFFFF",
               fontSize: 14,
               fontWeight: 800,
-              cursor: stickerList.length > 0 ? "pointer" : "not-allowed",
+              cursor: canPrint ? "pointer" : "not-allowed",
               boxShadow: stickerList.length > 0 ? "0 4px 14px rgba(215,25,32,0.4)" : "none",
               display: "flex",
               alignItems: "center",
@@ -659,6 +909,36 @@ export function PrintView({
           >
             <Printer size={16} /> Print {stickerList.length} Stickers ({totalPages} {paperSize === "Roll" ? "Labels" : "Pages"})
           </button>
+          {isElectron && stickerList.length > 0 && (
+            <button
+              onClick={exportJobBundle}
+              disabled={!canPrint}
+              title={canPrint ? "Save the print PDF, the cut files and a manifest as one zip" : printBlockedReason()}
+              style={{
+                width: "100%",
+                marginTop: 8,
+                padding: "9px",
+                background: "var(--control)",
+                border: `1px solid ${C.border}`,
+                borderRadius: 8,
+                color: canPrint ? C.white : C.muted,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: canPrint ? "pointer" : "not-allowed",
+              }}
+            >
+              Save job bundle (.zip)
+            </button>
+          )}
+          {plan.ok && plan.manifest.expected.length > 0 && (
+            // ST-03: check the printed labels against this job. A new job gets a new check (key).
+            <details style={{ marginTop: 12 }}>
+              <summary style={{ fontSize: 12, fontWeight: 800, color: C.white, cursor: "pointer" }}>Scan check after printing</summary>
+              <div style={{ marginTop: 8 }}>
+                <ScanCheck key={plan.jobId} manifest={plan.manifest} />
+              </div>
+            </details>
+          )}
         </div>
       </div>
 
@@ -799,6 +1079,21 @@ export function PrintView({
                   boxSizing: "border-box",
                 }}
               >
+                {activePageIdx === 0 &&
+                  plan.usedAreas.map((r, i) => (
+                    <div
+                      key={`used${i}`}
+                      title="Already used"
+                      style={{
+                        position: "absolute",
+                        left: r.x * 3.78 * previewZoom,
+                        top: r.y * 3.78 * previewZoom,
+                        width: r.w * 3.78 * previewZoom,
+                        height: r.h * 3.78 * previewZoom,
+                        background: "repeating-linear-gradient(45deg, rgba(0,0,0,0.18) 0 4px, rgba(0,0,0,0.05) 4px 8px)",
+                      }}
+                    />
+                  ))}
                 {currentPage?.items?.map((placed, pIdx) => renderPlaced(placed, pIdx, 3.78 * previewZoom))}
                 {cutterMode && (
                   <CutterMarks
@@ -834,11 +1129,17 @@ export function PrintView({
               const item = page.items[0];
               if (!item) return null;
               return (
-                <div key={pIdx} className="roll-label" style={{ page: rollPageName(item.entry.templateId) }}>
+                <div
+                  key={pIdx}
+                  className="roll-label"
+                  data-sku={item.entry.sku}
+                  data-template-id={item.t.id}
+                  style={{ page: rollPageName(item.entry.templateId) }}
+                >
                   <StickerRender
                     templateId={item.entry.templateId}
                     item={item.entry.item}
-                    scale={3.7795} // 96 DPI exact conversion
+                    scale={ARTWORK_PX_PER_MM} // 96 DPI exact conversion
                     theme={themeOverride !== "auto" ? themeOverride : item.entry.options?.theme || "light"}
                     codeType={codeOverride !== "auto" ? codeOverride : item.entry.options?.codeType || "qr"}
                     logoPlacement={item.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
@@ -852,7 +1153,7 @@ export function PrintView({
 
             return (
               <div key={pIdx} className="page-sheet" style={{ padding: 0 }}>
-                {page.items.map((placed, itemIdx) => renderPlaced(placed, itemIdx, 3.7795))}
+                {page.items.map((placed, itemIdx) => renderPlaced(placed, itemIdx, ARTWORK_PX_PER_MM))}
                 {cutterMode && (
                   <CutterMarks
                     pageW={paperDims.w}
@@ -869,6 +1170,92 @@ export function PrintView({
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+// What the planner found, shown above the Print button: ready, or what to fix first.
+function PreflightPanel({ plan, batch, setBatch, onMarkCopies, media = null }) {
+  const problems = [
+    ...plan.unplaced.map((u) => `${u.sku} (${u.size}) ${u.reason}. ${u.fix}`),
+    ...plan.errors,
+  ];
+  const shown = problems.slice(0, 6);
+  const line = { fontSize: 11, lineHeight: 1.4, color: C.white, margin: "2px 0" };
+  const hasIdentityIssues = plan.identity.duplicates.length || plan.identity.collisions.length || plan.identity.clashes.length || plan.identity.newCodes.length;
+  return (
+    <div role="status" aria-live="polite" style={{ marginBottom: 10, padding: "8px 10px", border: `1px solid ${plan.ok ? C.border : C.red}`, borderRadius: 6, background: "var(--surface2)" }}>
+      <div style={{ fontSize: 12, fontWeight: 800, color: plan.ok ? C.green : C.red }}>
+        {plan.ok
+          ? `Ready: ${plan.counts.placed} label${plan.counts.placed === 1 ? "" : "s"} on ${plan.pages.length} ${plan.paperSize === "Roll" ? "roll label" : "sheet"}${plan.pages.length === 1 ? "" : "s"}`
+          : `Fix ${problems.length} problem${problems.length === 1 ? "" : "s"} before printing`}
+      </div>
+      <div style={{ fontSize: 10, color: C.muted, marginBottom: 4 }}>
+        Job {plan.jobId}
+        {plan.paperSize !== "Roll" && plan.pages.length > 0 && (
+          <>
+            {" · "}paper use {Math.round(plan.stats.utilization * 100)}% · waste {Math.round(plan.stats.wasteArea / 100)} cm²
+            {plan.stats.rotated ? ` · ${plan.stats.rotated} turned` : ""}
+          </>
+        )}
+      </div>
+      {media && (
+        <div style={{ fontSize: 10, color: C.muted, marginBottom: 4 }}>
+          Stock: {media.name}, version {media.version}. {describeMedia(media)}
+        </div>
+      )}
+      {shown.map((p, i) => (
+        <div key={i} style={line}>• {p}</div>
+      ))}
+      {problems.length > shown.length && <div style={{ ...line, color: C.muted }}>and {problems.length - shown.length} more</div>}
+      {onMarkCopies && plan.identity.duplicates.map((d) => (
+        <button
+          key={`${d.sku}|${d.templateId}`}
+          onClick={() => onMarkCopies(d.entryIndexes)}
+          style={{ ...cutterButton, marginTop: 4, width: "100%" }}
+          title="Use this when you want several labels with the same code, such as a reprint or two labels for one unit"
+        >
+          {d.sku} x {d.count} are deliberate copies
+        </button>
+      ))}
+      {plan.warnings.map((w, i) => (
+        <div key={`w${i}`} style={{ ...line, color: C.yellow }}>! {w}</div>
+      ))}
+      {plan.identity.sequences.length > 0 && (
+        <details style={{ marginTop: 4 }}>
+          <summary style={{ fontSize: 11, color: C.white, cursor: "pointer" }}>Numbered codes</summary>
+          {plan.identity.sequences.map((q) => (
+            <div key={q.entryIndex} style={line}>
+              {q.name}: {q.first} to {q.last} ({q.count})
+            </div>
+          ))}
+        </details>
+      )}
+      {hasIdentityIssues ? (
+        <button
+          onClick={() => downloadTextFile(`${plan.jobId}-code-report.csv`, identityReportCsv(plan.identity), "text/csv")}
+          style={{ ...cutterButton, marginTop: 6, width: "100%" }}
+        >
+          <Download size={12} /> Code report (.csv)
+        </button>
+      ) : null}
+      {plan.batches > 1 && (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+          <label htmlFor="print-batch" style={{ fontSize: 11, color: C.white }}>Batch</label>
+          <select
+            id="print-batch"
+            value={batch}
+            onChange={(e) => setBatch(parseInt(e.target.value, 10) || 0)}
+            style={{ flex: 1, padding: "4px 6px", background: "var(--control)", border: `1px solid ${C.border}`, borderRadius: 5, color: C.white, fontSize: 11 }}
+          >
+            {Array.from({ length: plan.batches }, (_, i) => (
+              <option key={i} value={i}>
+                {i + 1} of {plan.batches}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
     </div>
   );
 }

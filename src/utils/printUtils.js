@@ -1,5 +1,6 @@
-import { TEMPLATES, resolveTemplateId, makeSequencedSku } from "../config/tokens.js";
+import { TEMPLATES, resolveTemplateId, makeSequencedSku, unitItem } from "../config/tokens.js";
 import { FONT_FACE_CSS } from "../config/fonts.js";
+import { printerCalibrationCss } from "./calibration.js";
 
 /**
  * Escapes unsafe characters for HTML embedding
@@ -28,14 +29,12 @@ export function expandSequencedLabels({
   const count = Math.max(1, parseInt(qty, 10) || 1);
   const resolvedTemplate = resolveTemplateId(templateId);
 
+  const numbered = Boolean(sequenceConfig?.enabled) && count > 1;
   return Array.from({ length: count }, (_, idx) => {
     const sequencedSku = makeSequencedSku(item?.sku, sequenceConfig, idx);
     return {
       templateId: resolvedTemplate,
-      item: {
-        ...item,
-        sku: sequencedSku,
-      },
+      item: unitItem(item, sequencedSku, numbered),
       options: { ...options },
       _sequenceIndex: idx,
       _uniqueKey: `${item?.sku || "item"}-${idx}-${Date.now()}-${Math.random()}`,
@@ -102,7 +101,9 @@ export function buildPrintDocumentHtml({
   autoClose = true,
   suppressWindowPrint = false,
   rollTemplateIds = [],
+  calibration = null, // printer profile from calibration.js; none = no change to the page
 }) {
+  const calibrationCss = printerCalibrationCss(calibration);
   const isRoll = paperSize === "Roll";
   const pageSizeCss = `@page { size: ${paperDims.w}mm ${paperDims.h}mm; margin: 0mm; }${
     isRoll && rollTemplateIds.length ? `\n      ${rollPageRules(rollTemplateIds)}` : ""
@@ -165,7 +166,7 @@ export function buildPrintDocumentHtml({
         body { background: #E5E7EB; padding: 20px; }
         .page-sheet { background: #FFFFFF; box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-bottom: 20px; }
         .roll-label { background: #FFFFFF; box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-bottom: 20px; padding: 10px; }
-      }
+      }${calibrationCss}
     </style>
   </head>
   <body>
@@ -297,5 +298,25 @@ export async function executePrintHtml(html, title = "Print Stickers", reservedW
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err.message || "Failed to write print document" };
+  }
+}
+
+/**
+ * A PDF of a print document, made by the desktop app's PDF writer. Nothing is printed. The PDF's
+ * pages take the sizes the document's @page rules give, which is what the job bundle checks.
+ * Returns { ok: true, bytes: Uint8Array } or { ok: false, error }. Only the desktop app can make one.
+ */
+export async function renderPrintPdf(html, title = "Babin job") {
+  if (typeof window === "undefined" || typeof window.desktopPrint?.printPdf !== "function") {
+    return { ok: false, error: "The print-ready PDF is made by the Babin desktop app. Open the app to export a job bundle." };
+  }
+  try {
+    const res = await window.desktopPrint.printPdf({ html, title });
+    if (!res?.ok) return { ok: false, error: res?.error || "The PDF could not be made." };
+    const bytes = res.bytes instanceof Uint8Array ? res.bytes : new Uint8Array(res.bytes || []);
+    if (!bytes.length) return { ok: false, error: "The PDF came back empty." };
+    return { ok: true, bytes };
+  } catch (err) {
+    return { ok: false, error: err?.message || "The PDF could not be made." };
   }
 }

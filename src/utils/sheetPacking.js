@@ -59,7 +59,7 @@ function newPage(binW, binH, blocked) {
   return { free, items: [] };
 }
 
-function packOnce(items, { binW, binH, gap, blocked, rule, allowRotate }) {
+function packOnce(items, { binW, binH, gap, blocked, firstBlocked = [], rule, allowRotate }) {
   const score = RULES[rule];
   const pages = [];
   let remaining = items.slice();
@@ -71,7 +71,8 @@ function packOnce(items, { binW, binH, gap, blocked, rule, allowRotate }) {
     return fits;
   });
   while (remaining.length) {
-    const page = newPage(binW, binH, blocked);
+    // The first sheet may be partly used already: its used areas are kept clear too.
+    const page = newPage(binW, binH, pages.length === 0 ? blocked.concat(firstBlocked) : blocked);
     const left = [];
     for (const it of remaining) {
       let best = null;
@@ -125,24 +126,31 @@ function quality(result, rule) {
 /**
  * items: [{ w, h, ...anything }] in mm, in queue order.
  * options: pageW, pageH, margin (all four sides), gap (between labels),
- *          keepClear ([{x, y, w, h}] in page mm), allowRotate.
+ *          keepClear ([{x, y, w, h}] in page mm, every page), firstPageKeepClear (the same, first
+ *          page only: areas of a partly used sheet), allowRotate.
  * Returns { pages: [{ items: [{ item, x, y, w, h, rotated }] }], unplaced: [item] },
  * with x and y in page mm (margin included). w and h are the footprint on the page,
  * so a turned label has its width and height swapped.
  */
-export function packSheets(items, { pageW = 210, pageH = 297, margin = 5, gap = 1.5, keepClear = [], allowRotate = false } = {}) {
+export function packSheets(
+  items,
+  { pageW = 210, pageH = 297, margin = 5, gap = 1.5, keepClear = [], firstPageKeepClear = [], allowRotate = false } = {}
+) {
   // Gap is added to every label and to the usable area, so labels keep the gap
   // between them but not along the margin.
   const binW = pageW - margin * 2 + gap;
   const binH = pageH - margin * 2 + gap;
-  const blocked = keepClear
-    .map((r) => ({ x: r.x - margin, y: r.y - margin, w: r.w + gap, h: r.h + gap }))
-    .map((r) => {
-      const x = Math.max(0, r.x);
-      const y = Math.max(0, r.y);
-      return { x, y, w: Math.min(binW, r.x + r.w) - x, h: Math.min(binH, r.y + r.h) - y };
-    })
-    .filter((r) => r.w > 0 && r.h > 0);
+  const toBin = (rects) =>
+    rects
+      .map((r) => ({ x: r.x - margin, y: r.y - margin, w: r.w + gap, h: r.h + gap }))
+      .map((r) => {
+        const x = Math.max(0, r.x);
+        const y = Math.max(0, r.y);
+        return { x, y, w: Math.min(binW, r.x + r.w) - x, h: Math.min(binH, r.y + r.h) - y };
+      })
+      .filter((r) => r.w > 0 && r.h > 0);
+  const blocked = toBin(keepClear);
+  const firstBlocked = toBin(firstPageKeepClear);
   const indexed = items.map((it, i) => ({ ...it, __i: i }));
 
   let best = null;
@@ -151,7 +159,7 @@ export function packSheets(items, { pageW = 210, pageH = 297, margin = 5, gap = 
     const ordered = indexed.slice().sort((a, b) => SORTS[sortKey](a, b) || a.__i - b.__i);
     for (const rule of Object.keys(RULES)) {
       for (const allowTurn of allowRotate ? [false, true] : [false]) {
-        const r = packOnce(ordered, { binW, binH, gap, blocked, rule, allowRotate: allowTurn });
+        const r = packOnce(ordered, { binW, binH, gap, blocked, firstBlocked, rule, allowRotate: allowTurn });
         const q = quality(r, rule);
         if (!best || better(q, best.q)) best = { r, q };
       }
@@ -166,6 +174,31 @@ export function packSheets(items, { pageW = 210, pageH = 297, margin = 5, gap = 
       .sort((a, b) => a.y - b.y || a.x - b.x),
   }));
   return { pages, unplaced: best.r.unplaced.map(strip) };
+}
+
+/**
+ * Paper use for a packed job: label area, sheet area, waste and fill per sheet.
+ * usedArea: area already used on the first sheet (a partly used sheet), counted neither as
+ * label nor as waste.
+ */
+export function packingStats(pages, { pageW = 210, pageH = 297, usedArea = 0 } = {}) {
+  const sheetArea = pageW * pageH;
+  const perPage = pages.map((p, i) => {
+    const labelArea = p.items.reduce((s, it) => s + it.w * it.h, 0);
+    const available = sheetArea - (i === 0 ? usedArea : 0);
+    return { labelArea, fill: available > 0 ? labelArea / available : 0 };
+  });
+  const labelArea = perPage.reduce((s, p) => s + p.labelArea, 0);
+  const paperArea = pages.length * sheetArea - (pages.length ? usedArea : 0);
+  return {
+    sheets: pages.length,
+    labelArea,
+    paperArea,
+    wasteArea: Math.max(0, paperArea - labelArea),
+    utilization: paperArea > 0 ? labelArea / paperArea : 0,
+    perPageFill: perPage.map((p) => p.fill),
+    rotated: pages.reduce((n, p) => n + p.items.filter((it) => it.rotated).length, 0),
+  };
 }
 
 /** Share of the page area covered by labels, 0 to 1. */

@@ -9,6 +9,9 @@ export function PlacedSticker({ placed, k, bleed = 0, entry, theme, codeType, lo
   const t = placed.t;
   return (
     <div
+      // The artwork check reads these back from the printed markup and compares them with the plan.
+      data-sku={entry.sku}
+      data-template-id={t.id}
       style={{
         position: "absolute",
         left: (placed.x - b) * k,

@@ -82,9 +82,11 @@ export const TEMPLATES = {
   t3: { id: "t3", name: "Studio Flagship", size: "70 x 30 mm", w: 70, h: 30, bleed: 2, safe: 2.5, desc: "Cinema cameras, heavy gimbals, pro heads" },
   t4: { id: "t4", name: "Flight Case / Gear", size: "100 x 45 mm", w: 100, h: 45, bleed: 3, safe: 4, desc: "Pelican cases, road trunks, big light kits" },
   tc: { id: "tc", name: "Cable Wrap Flag", size: "98 x 15 mm", w: 98, h: 15, bleed: 1.2, safe: 1.6, desc: "Dual-sided flag for HDMI, SDI, XLR, Power" },
+  tp: { id: "tp", name: "Hidden Property Tag", size: "32 x 10 mm", w: 32, h: 10, bleed: 1, safe: 1, desc: "Second label out of sight: battery doors, under plates, inside cases" },
+  tq: { id: "tq", name: "Prep Check Tag", size: "51 x 25 mm", w: 51, h: 25, bleed: 1.4, safe: 2, desc: "Signed and dated when gear passes prep" },
 };
 
-export const TEMPLATE_IDS = ["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4"];
+export const TEMPLATE_IDS = ["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4", "tp", "tq"];
 
 // Sizes grouped by what they go on. The first five cover most gear; the rest sit under "More sizes".
 export const SIZE_GROUPS = [
@@ -107,6 +109,13 @@ export const STORE_KEYS = {
   libraryBulkTemplates: "babin_sticker_library_bulk_templates",
   libraryRowTemplateChoice: "babin_sticker_library_row_choice",
   theme: "babin_sticker_theme",
+  // ST-04 / ST-05: measured printer and cutter corrections
+  printerCalibration: "babin_sticker_printer_calibration",
+  cutterCalibration: "babin_sticker_cutter_calibration",
+  // ST-09: saved stock profiles (inkjet sheet, vinyl print-and-cut sheet, thermal roll)
+  mediaProfiles: "babin_sticker_media_profiles",
+  // ST-11: the print and cut history of jobs (append-only events; see src/utils/jobHistory.js)
+  jobHistory: "babin_job_history",
 };
 
 export const DEFAULT_SETTINGS = {
@@ -124,6 +133,9 @@ export const DEFAULT_SETTINGS = {
   showCategoryBadge: true,
   showCutMarks: false,
   paperSize: "A4",
+  showIfFound: true, // "If found, please call" on Flight Case labels
+  cutterBleedMm: 1, // vinyl cutter sheets: background printed past each cut line
+  cutterGapMm: 2, // vinyl cutter sheets: space between labels
 };
 
 // RULING 2026-12-08 (O-31, Babin): every label QR holds the bare SKU, the same value as its barcode.
@@ -155,16 +167,46 @@ export function codeQuietZoneMm(theme, labelHeightMm) {
   return labelHeightMm <= 15 ? 0.8 : 1.2;
 }
 
+// Inner padding of a label, by height: the general layouts (not the micro, cable or tag layouts).
+export function labelPadMm(t, hasContents = false) {
+  return t.h <= 19 ? 1.5 : t.h <= 30 ? 2.5 : hasContents ? 3 : 4;
+}
+
+// Outside size (mm) of a label's QR box, as StickerRender draws it. 0 for labels that draw no QR.
+export function qrOuterMm(templateId, { hasContents = false } = {}) {
+  const t = TEMPLATES[resolveTemplateId(templateId)];
+  if (TEXT_ONLY_TEMPLATES.includes(t.id)) return 0;
+  if (t.id === "t1") return t.h - 0.9 * 2;
+  if (t.id === "tc") return t.h - 3;
+  const inner = t.h - labelPadMm(t, hasContents) * 2;
+  return Math.min(inner, t.w * (t.h <= 25 && t.w <= 45 ? 0.38 : 0.44));
+}
+
+// Width (mm) of the QR modules themselves: the box minus its white margin and thin frame.
+export const QR_FRAME_MM = 0.3;
+export function qrSizeMm(templateId, { theme = "light", hasContents = false } = {}) {
+  const t = TEMPLATES[resolveTemplateId(templateId)];
+  const outer = qrOuterMm(t.id, { hasContents });
+  if (!outer) return 0;
+  const framed = theme !== "dark" && t.id !== "t1";
+  const inset = framed ? codeQuietZoneMm("warning", t.h) + QR_FRAME_MM : codeQuietZoneMm(theme, t.h);
+  return Math.max(0, outer - inset * 2);
+}
+
 // A full black fill on a direct-thermal roll prints patchy and wears the print head.
 export function blackOnThermal(paperSize, themes) {
   return paperSize === "Roll" && themes.some((t) => t === "dark");
 }
+
+// Labels that never carry a code: the hidden tag stays small and plain, the prep tag is for writing on.
+export const TEXT_ONLY_TEMPLATES = ["tp", "tq"];
 
 // Settings win over per-item choices: "none" turns codes off everywhere,
 // and small labels stay text-only unless explicitly enabled.
 export function resolveCodeType({ templateId, requested, settings }) {
   if (settings?.defaultCodeType === "none") return "none";
   const t = TEMPLATES[resolveTemplateId(templateId)];
+  if (TEXT_ONLY_TEMPLATES.includes(t.id)) return "none";
   if (t.h <= 19 && !settings?.codeOnSmallLabels) return "none";
   return requested || settings?.defaultCodeType || "qr";
 }
@@ -323,6 +365,26 @@ export function makeSequencedSku(baseSku, sequenceConfig, offset = 0) {
 // How many labels one queue action prints: one per unit owned.
 export function labelCountFor(item) {
   return Math.max(1, parseInt(item?.quantity, 10) || 1);
+}
+
+// The item one numbered label stands for. A serial number belongs to one physical unit, so it is
+// left off labels numbered across several units, where it would be wrong on all but one.
+export function unitItem(item, sku, numbered) {
+  const unit = { ...item, sku };
+  if (numbered) delete unit.serial_number;
+  return unit;
+}
+
+// Number of things in a case, from its contents list: "2x V-mount battery" counts as 2.
+export function contentsCount(text) {
+  return String(text || "")
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .reduce((sum, line) => {
+      const m = line.match(/^(\d+)\s*[x×]\s*\S/i);
+      return sum + (m ? Math.max(1, parseInt(m[1], 10)) : 1);
+    }, 0);
 }
 
 // Case contents for a Flight Case label: one line each, at most `max` lines.

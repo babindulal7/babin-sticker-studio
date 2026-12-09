@@ -15,18 +15,20 @@ permissions:
 
 jobs:
   test-and-build:
-    name: Test & Build (Node 20, Ubuntu)
+    name: Test & Build (Node 22, Ubuntu)
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the hygiene check compares this pull request with origin/main
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22' # vitest 5 needs Node 22.12 or newer; Node 20 is past end of life
           cache: 'npm'
 
       - name: Install dependencies
@@ -37,3 +39,47 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+      - name: Desktop security check
+        run: node scripts/check-electron-security.mjs
+
+      - name: Repository hygiene check (files this pull request adds)
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-repo-hygiene.mjs --base origin/${{ github.base_ref }}
+
+      - name: Dependency audit (report only, does not fail the build)
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+  browser-acceptance:
+    name: Browser acceptance (Chromium)
+    # Playwright 1.60 does not support the newer ubuntu-latest image, so pin the release it supports.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser acceptance tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

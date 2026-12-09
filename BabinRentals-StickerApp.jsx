@@ -18,9 +18,8 @@ import {
   DEFAULT_SETTINGS,
   resolveTemplateId,
   suggestTemplate,
-  TEMPLATES,
 } from "./src/config/tokens.js";
-import { storeLoad, storeSave } from "./src/utils/storage.js";
+import { storeLoad, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
 
@@ -32,15 +31,20 @@ import { SettingsModal } from "./src/components/common/SettingsModal.jsx";
 import { QuickSearchModal } from "./src/components/common/QuickSearchModal.jsx";
 import { StickerRender } from "./src/components/sticker/StickerRender.jsx";
 import {
-  expandSequencedLabels,
   buildPrintDocumentHtml,
   executePrintHtml,
   getPaperDimensions,
   rollPageName,
 } from "./src/utils/printUtils.js";
-import { packSheets } from "./src/utils/sheetPacking.js";
+import { planJob, planBlockReason } from "./src/utils/jobPlanner.js";
 import { PlacedSticker } from "./src/components/print/PlacedSticker.jsx";
 import { mergeBackupData } from "./src/utils/backupUtils.js";
+import { activePrinterProfile, loadPrinterProfiles } from "./src/utils/calibration.js";
+import { applyProfileBackup } from "./src/utils/profileBackup.js";
+import { announceMediaChange, useMediaStore } from "./src/components/print/useMediaProfiles.js";
+import { activeMediaFor, slotFor } from "./src/utils/mediaProfiles.js";
+import { announceCalibrationChange } from "./src/components/calibration/useCalibrationProfiles.js";
+import { announceJobHistoryChange } from "./src/components/print/useJobHistory.js";
 
 // Sheet layout for "Print Now" on A4 or Letter: the Print page's default margin and gap.
 const DIRECT_SHEET_MARGIN_MM = 5;
@@ -244,16 +248,23 @@ export default function App() {
             JSON.stringify(q.options) === JSON.stringify(opts) &&
             JSON.stringify(q.sequenceConfig || { enabled: false }) === JSON.stringify(seq)
         );
+        // Asking for several un-numbered labels at once means copies of one label, on purpose.
+        const copies = !seq.enabled && count > 1;
         if (existingIdx >= 0) {
           // A new entry object, never a change to the old one: React may run this updater twice.
-          return prev.map((q, i) => (i === existingIdx ? { ...q, qty: (parseInt(q.qty, 10) || 1) + count } : q));
+          return prev.map((q, i) =>
+            i === existingIdx ? { ...q, qty: (parseInt(q.qty, 10) || 1) + count, copies: Boolean(q.copies || copies) } : q
+          );
         }
-        return [...prev, { item, templateId: resolved, qty: count, sequenceConfig: seq, options: opts }];
+        return [...prev, { item, templateId: resolved, qty: count, sequenceConfig: seq, options: opts, ...(copies ? { copies } : {}) }];
       });
       showToast(`Added ${qty} sticker(s) of "${item.name}" to print queue`);
     },
     [settings, showToast]
   );
+
+  // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
+  const { store: mediaStore } = useMediaStore();
 
   // Instant Single Print Handler (direct label print - independent from print queue)
   const handleDirectPrintItem = useCallback(
@@ -268,38 +279,37 @@ export default function App() {
         return;
       }
 
-      const labels = expandSequencedLabels({
-        item,
-        templateId,
-        qty,
-        sequenceConfig,
-        options,
-      });
-
-      if (!labels.length) {
+      // Print Now runs the same planner and checks as the Print page.
+      const paperSize = settings.paperSize || "Roll";
+      const count = Math.max(1, parseInt(qty, 10) || 1);
+      const seq = sequenceConfig || { enabled: false };
+      // ST-09: the stock loaded for this paper sets the margin and gap, and decides which labels may go on it.
+      const media = mediaStore ? activeMediaFor(mediaStore, slotFor(paperSize, false)) : null;
+      const plan = planJob(
+        [{ item, templateId, qty: count, sequenceConfig: seq, options, copies: !seq.enabled && count > 1 }],
+        {
+          paperSize,
+          sheetMargin: media?.marginMm ?? DIRECT_SHEET_MARGIN_MM,
+          sheetGap: media?.gapMm ?? DIRECT_SHEET_GAP_MM,
+          media,
+          settings,
+          items,
+        }
+      );
+      if (!plan.ok) {
         if (reservedWindow && !reservedWindow.closed) {
           try {
             reservedWindow.close();
           } catch (_) {}
         }
-        showToast("No stickers to print", "error");
+        showToast(planBlockReason(plan) || "No stickers to print", "error");
         return;
       }
 
       isPrintingRef.current = true;
-      const paperSize = settings.paperSize || "Roll";
-      // On A4 or Letter, pack the labels onto as few sheets as fit, the same way the Print page does.
-      let sheets = null;
-      if (paperSize !== "Roll") {
-        const dims = getPaperDimensions(paperSize);
-        sheets = packSheets(
-          labels.map((entry) => {
-            const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
-            return { entry, t, w: t.w, h: t.h };
-          }),
-          { pageW: dims.w, pageH: dims.h, margin: DIRECT_SHEET_MARGIN_MM, gap: DIRECT_SHEET_GAP_MM, keepClear: [], allowRotate: true }
-        ).pages.map((page) => page.items.map((pl) => ({ ...pl, entry: pl.item.entry, t: pl.item.t })));
-      }
+      const labels = plan.labels;
+      // On A4 or Letter the labels go onto as few sheets as fit; on the roll, one per page.
+      const sheets = paperSize !== "Roll" ? plan.pages.map((page) => page.items) : null;
       setDirectPrintJob({
         labels,
         sheets,
@@ -309,8 +319,22 @@ export default function App() {
         reservedWindow,
       });
     },
-    [settings, showToast]
+    [settings, showToast, items, mediaStore]
   );
+
+  // A failed save is shown to the user, never left silent. Repeats are shown at most once every 8 seconds.
+  const lastStorageErrorAtRef = useRef(0);
+  useEffect(() => {
+    const onStorageError = (event) => {
+      const now = Date.now();
+      if (now - lastStorageErrorAtRef.current < 8000) return;
+      lastStorageErrorAtRef.current = now;
+      const reason = event?.detail?.error ? ` (${event.detail.error})` : "";
+      showToast(`Could not save your changes${reason}. The last saved copy is still in place. Try the change again.`, "error");
+    };
+    window.addEventListener(STORAGE_ERROR_EVENT, onStorageError);
+    return () => window.removeEventListener(STORAGE_ERROR_EVENT, onStorageError);
+  }, [showToast]);
 
   // Process direct print staging job once DOM and SVGs are mounted
   useEffect(() => {
@@ -323,6 +347,8 @@ export default function App() {
         const paperSize = directPrintJob.paperSize || "Roll";
         const paperDims = getPaperDimensions(paperSize, directPrintJob.templateId);
         const isElectron = Boolean(typeof window !== "undefined" && window.desktopPrint?.isElectron);
+        // ST-04: the saved printer calibration for this paper size, read at print time (same as the Print page).
+        const printerProfile = activePrinterProfile(await loadPrinterProfiles(), paperSize);
 
         const html = buildPrintDocumentHtml({
           contentHtml,
@@ -334,6 +360,7 @@ export default function App() {
           brandName: settings?.brand || "Babin Rentals",
           autoClose: true,
           suppressWindowPrint: isElectron, // Prevent double print in Electron desktop app
+          calibration: printerProfile,
         });
 
         const res = await executePrintHtml(
@@ -568,6 +595,7 @@ export default function App() {
             isMobile={isMobile}
             isPhone={isPhone}
             settings={settings}
+            items={items}
           />
         )}
 
@@ -598,11 +626,26 @@ export default function App() {
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+        showToast={showToast}
         settings={settings}
         onSaveSettings={setSettings}
         allItems={items}
         allQueue={queue}
         onRestoreBackup={(backup, mode = "replace") => {
+          // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
+          applyProfileBackup(backup, mode)
+            .then(({ written, skipped }) => {
+              if (written.length) {
+                announceMediaChange();
+                announceCalibrationChange();
+              }
+              // The job history is merged, never replaced: a restore adds the events the backup has.
+              if (written.includes("job history")) announceJobHistoryChange();
+              if (skipped.includes("job history")) {
+                showToast("The backup's job history was not restored. The job history on this computer is unchanged.", "error");
+              }
+            })
+            .catch(() => showToast("The backup's stock profiles or calibration could not be saved.", "error"));
           if (mode === "merge") {
             const merged = mergeBackupData({
               currentItems: items,
@@ -667,7 +710,7 @@ export default function App() {
                   <div key={pIdx} className="page-sheet" style={{ padding: 0 }}>
                     {placedItems.map((placed) => (
                       <PlacedSticker
-                        key={placed.entry._uniqueKey}
+                        key={placed.entry._uniqueId}
                         placed={placed}
                         k={3.7795}
                         entry={placed.entry}
@@ -683,7 +726,7 @@ export default function App() {
                   </div>
                 ))
               : directPrintJob.labels.map((entry) => (
-                  <div key={entry._uniqueKey} className="roll-label" style={{ page: rollPageName(entry.templateId) }}>
+                  <div key={entry._uniqueId} className="roll-label" style={{ page: rollPageName(entry.templateId) }}>
                     <StickerRender
                       templateId={entry.templateId}
                       item={entry.item}

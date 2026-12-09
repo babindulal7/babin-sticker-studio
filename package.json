@@ -12,7 +12,9 @@
     "test": "vitest run",
     "desktop:start": "npm run build && electron .",
     "desktop:mac": "npm run build && electron-builder --mac --dir",
-    "desktop:mac:dmg": "npm run build && electron-builder --mac dmg"
+    "desktop:mac:dmg": "npm run build && electron-builder --mac dmg",
+    "desktop:win": "npm run build && electron-builder --win nsis",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
@@ -50,6 +52,27 @@
         "zip"
       ],
       "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Babin Rentals Sticker App",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
     }
   }
 }

@@ -1,0 +1,183 @@
+// Small checks used by electron/main.cjs before it acts on a message from the app window.
+// This file must not require("electron"), so the tests can load it in plain Node.
+
+const { pathToFileURL } = require("node:url");
+
+// Limits for what the app window may send.
+const MAX_STORAGE_KEY_LENGTH = 200;
+const MAX_STORAGE_VALUE_LENGTH = 50 * 1024 * 1024; // 50 MB of text: the saved logo picture is the big part
+const MAX_PRINT_HTML_LENGTH = 200 * 1024 * 1024; // every label carries its logo, so big jobs run to tens of MB
+
+// Settings for the main app window and for print windows. main.cjs uses these, and the
+// security tests check them, so a change here is caught.
+const MAIN_WINDOW_WEB_PREFERENCES = Object.freeze({
+  contextIsolation: true,
+  nodeIntegration: false,
+  // The preload script only uses contextBridge and ipcRenderer, which also work sandboxed.
+  // Left off for now to keep behaviour the same; see docs/DEPENDENCY-ASSESSMENT.md.
+  sandbox: false,
+  webSecurity: true,
+  allowRunningInsecureContent: false,
+});
+
+const PRINT_WINDOW_WEB_PREFERENCES = Object.freeze({
+  contextIsolation: true,
+  nodeIntegration: false,
+  sandbox: true,
+});
+
+// Temporary print files are named babin-print-<pid>-<uuid>.html.
+const PRINT_TEMP_FILE_RE = /^babin-print-[A-Za-z0-9-]+\.html$/;
+const STALE_PRINT_FILE_AGE_MS = 24 * 60 * 60 * 1000; // one day
+
+// URL without the #part and ?part, so the same page compares equal.
+function stripUrl(url) {
+  try {
+    const u = new URL(String(url));
+    u.hash = "";
+    u.search = "";
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
+function normaliseFileUrl(url, platform) {
+  const stripped = stripUrl(url);
+  if (!stripped) return null;
+  let out;
+  try {
+    out = decodeURIComponent(stripped);
+  } catch {
+    out = stripped;
+  }
+  // Windows paths ignore letter case (C:\ and c:\ are the same folder).
+  return platform === "win32" ? out.toLowerCase() : out;
+}
+
+/**
+ * The places the app is allowed to be loaded from:
+ * - indexFilePath: the built app, dist/index.html (file://)
+ * - devUrl: ELECTRON_START_URL while developing (only its origin is compared)
+ */
+function makeTrustedOrigins({ indexFilePath, devUrl, platform = process.platform } = {}) {
+  let devOrigin = null;
+  if (devUrl) {
+    try {
+      devOrigin = new URL(devUrl).origin;
+    } catch {
+      devOrigin = null;
+    }
+  }
+  const indexUrl = indexFilePath ? normaliseFileUrl(pathToFileURL(indexFilePath).href, platform) : null;
+  return { indexUrl, devOrigin, platform };
+}
+
+/** True when a message came from the app's own page, not from a print window or another site. */
+function isTrustedSenderUrl(url, trusted) {
+  if (!url || typeof url !== "string" || !trusted) return false;
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol === "file:") {
+    return Boolean(trusted.indexUrl) && normaliseFileUrl(url, trusted.platform) === trusted.indexUrl;
+  }
+  if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+    return Boolean(trusted.devOrigin) && parsed.origin === trusted.devOrigin;
+  }
+  return false;
+}
+
+/** The page address of whoever sent an IPC message. Null when it cannot be told. */
+function senderUrlOf(event) {
+  if (!event) return null;
+  const frame = event.senderFrame;
+  if (frame && typeof frame.url === "string") return frame.url;
+  // senderFrame is null when the frame has already gone away; treat that as untrusted.
+  return null;
+}
+
+function isTrustedSender(event, trusted) {
+  return isTrustedSenderUrl(senderUrlOf(event), trusted);
+}
+
+/** Returns an error message, or null when the key is fine. */
+function checkStorageKey(key) {
+  if (typeof key !== "string") return "Storage key must be text";
+  if (key.length === 0) return "Storage key is empty";
+  if (key.length > MAX_STORAGE_KEY_LENGTH) return `Storage key is longer than ${MAX_STORAGE_KEY_LENGTH} characters`;
+  return null;
+}
+
+/** Returns an error message, or null when the value is fine. */
+function checkStorageValue(value) {
+  if (typeof value !== "string") return "Storage value must be text";
+  if (value.length > MAX_STORAGE_VALUE_LENGTH) return "Data is too large to save (over 50 MB)";
+  return null;
+}
+
+/** Returns an error message, or null when the print request is fine. */
+function checkPrintPayload(payload) {
+  if (!payload || typeof payload !== "object") return "Invalid print payload: expected object";
+  const { html } = payload;
+  if (typeof html !== "string" || !html.trim()) return "Invalid print payload: HTML content required";
+  if (html.length > MAX_PRINT_HTML_LENGTH) return "Print job is too large. Print fewer labels at a time.";
+  return null;
+}
+
+function isWebUrl(url) {
+  return typeof url === "string" && /^https?:\/\//i.test(url);
+}
+
+/**
+ * What to do when the page asks to open a new window:
+ * "print-window" for the blank print window, "external" for a web link (open in the browser),
+ * "deny" for anything else.
+ */
+function windowOpenDecision(url) {
+  if (url === "about:blank" || url === "") return "print-window";
+  if (isWebUrl(url)) return "external";
+  return "deny";
+}
+
+/**
+ * What to do when a window tries to go to another page:
+ * "allow" for a reload of the same page, "external" for a web link, "deny" for anything else.
+ */
+function navigationDecision(currentUrl, targetUrl) {
+  const a = stripUrl(currentUrl);
+  const b = stripUrl(targetUrl);
+  if (a && b && a === b) return "allow";
+  if (isWebUrl(targetUrl)) return "external";
+  return "deny";
+}
+
+/** True for one of our own print files that is older than a day. */
+function isStalePrintTempFile(name, mtimeMs, nowMs = Date.now()) {
+  if (!PRINT_TEMP_FILE_RE.test(String(name))) return false;
+  if (typeof mtimeMs !== "number" || !Number.isFinite(mtimeMs)) return false;
+  return nowMs - mtimeMs > STALE_PRINT_FILE_AGE_MS;
+}
+
+module.exports = {
+  MAX_STORAGE_KEY_LENGTH,
+  MAX_STORAGE_VALUE_LENGTH,
+  MAX_PRINT_HTML_LENGTH,
+  MAIN_WINDOW_WEB_PREFERENCES,
+  PRINT_WINDOW_WEB_PREFERENCES,
+  PRINT_TEMP_FILE_RE,
+  STALE_PRINT_FILE_AGE_MS,
+  makeTrustedOrigins,
+  isTrustedSenderUrl,
+  isTrustedSender,
+  senderUrlOf,
+  checkStorageKey,
+  checkStorageValue,
+  checkPrintPayload,
+  windowOpenDecision,
+  navigationDecision,
+  isStalePrintTempFile,
+};

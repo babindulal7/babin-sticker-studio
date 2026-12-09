@@ -4,6 +4,7 @@ import {
   analyzeImport,
   mergeImportedItems,
   autoMapHeaders,
+  normalizeQuantity,
 } from "../src/utils/importUtils.js";
 
 describe("importUtils - Inventory Reimport Integrity & Idempotence", () => {
@@ -223,5 +224,42 @@ describe("saved items after import", () => {
     const merged = mergeImportedItems({ existingItems: [], preparedRows: analysis.preparedRows });
     expect(merged).toHaveLength(1);
     expect(Object.keys(merged[0]).filter((k) => k.startsWith("_"))).toEqual([]);
+  });
+});
+
+describe("short names in spreadsheets", () => {
+  it("map a Short Name column and keep it on the item", () => {
+    const mapping = autoMapHeaders(["Item Name", "SKU", "Short Name"]);
+    expect(mapping.shortName).toBe("Short Name");
+    const analysis = analyzeImport({
+      rawData: [{ "Item Name": "Sigma 24-70mm f/2.8 DG DN Art Lens", SKU: "LNS-SIG-2470", "Short Name": "Sigma 24-70" }],
+      mapping,
+      existingItems: [],
+    });
+    const merged = mergeImportedItems({ existingItems: [], preparedRows: analysis.preparedRows });
+    expect(merged[0].shortName).toBe("Sigma 24-70");
+  });
+});
+
+describe("Babin Rentals OS inventory export", () => {
+  it("reads the stock count as the number of labels", () => {
+    expect(normalizeQuantity("3 units · 1 retired")).toBe("3");
+    expect(normalizeQuantity("1 unit")).toBe("1");
+    expect(normalizeQuantity("1,200")).toBe("1200");
+    expect(normalizeQuantity("12,000 metres")).toBe("1");
+    expect(normalizeQuantity("")).toBe("");
+  });
+
+  it("maps the export's columns, with the asset code as the SKU", () => {
+    const headers = ["Equipment", "Asset code", "Category", "Brand", "Model", "Tracking", "Stock", "Status", "Condition"];
+    const mapping = autoMapHeaders(headers);
+    expect(mapping).toMatchObject({ name: "Equipment", sku: "Asset code", category: "Category", quantity: "Stock" });
+    const analysis = analyzeImport({
+      rawData: [{ Equipment: "Sony FX3", "Asset code": "CAM-FX3-01", Category: "Camera", Stock: "2 units" }],
+      mapping,
+      existingItems: [],
+    });
+    const [item] = mergeImportedItems({ existingItems: [], preparedRows: analysis.preparedRows });
+    expect(item).toMatchObject({ name: "Sony FX3", sku: "CAM-FX3-01", quantity: "2" });
   });
 });

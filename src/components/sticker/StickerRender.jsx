@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents, labelQrValue, labelName, codeQuietZoneMm } from "../../config/tokens.js";
+import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents, contentsCount, labelQrValue, labelName, codeQuietZoneMm, qrOuterMm, labelPadMm, QR_FRAME_MM } from "../../config/tokens.js";
 import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
@@ -40,6 +40,8 @@ export function StickerRender({
 
   const sku = item?.sku || "SKU-XXXX";
   const name = item?.name || "Equipment Item";
+  const serial = String(item?.serial_number ?? "").trim();
+  const cableLength = String(item?.cableLength ?? "").trim();
   const website = (settings?.website || "babinrentals.com").replace(/^https?:\/\//, "");
   const qrValue = labelQrValue(sku);
   const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9712052571" : "";
@@ -65,7 +67,6 @@ export function StickerRender({
   // White and yellow stickers frame the QR in a thin black line, like the logo's. The frame sits inside the
   // code's space, so the code gets a little smaller; its white gap is the quiet zone the yellow stickers already use.
   // The 32x10 micro label keeps its plain code, since a frame would leave it too small to scan.
-  const QR_FRAME_MM = 0.3;
   const qrBox =
     theme !== "dark" && id !== "t1"
       ? {
@@ -188,10 +189,56 @@ export function StickerRender({
     </div>
   );
 
+  // Text sized to fill a width, no larger than maxMm.
+  const fitMm = (str, widthMm, maxMm) => Math.min(maxMm, (widthMm - 0.6) / Math.max(emWidth(str), 1));
+
+  // Hidden property tag 32x10: a second label out of sight, so ownership can be proved if the
+  // main label is peeled off. Owner, SKU and phone; no logo and no code.
+  if (id === "tp") {
+    const pad = 0.9;
+    const width = t.w - pad * 2;
+    return frame(
+      column(
+        <>
+          <div style={text(fitMm(property, width, 1.7), { fontWeight: 800 })}>{property}</div>
+          {skuLine(width, 3.2)}
+          <div style={text(fitMm(phone || website, width, 1.7), { fontWeight: 800 })}>{phone || website}</div>
+        </>
+      ),
+      pad
+    );
+  }
+
+  // Prep check tag 51x25: hung on gear that passed prep, signed and dated by hand.
+  if (id === "tq") {
+    const pad = 2;
+    const width = t.w - pad * 2;
+    const writeLine = (label) => (
+      <div style={{ display: "flex", alignItems: "flex-end", gap: px(1), height: px(3.4), flexShrink: 0 }}>
+        <div style={text(2, { fontWeight: 800 })}>{label}</div>
+        <div style={{ flex: 1, height: px(2.8), borderBottom: `${px(0.25)}px solid ${colors.fg}` }} />
+      </div>
+    );
+    return frame(
+      column(
+        <>
+          <div style={{ display: "flex", alignItems: "center", gap: px(1.2) }}>
+            {logo(6, 10)}
+            <div style={text(fitMm("PREP CHECKED", width - (placement === "hidden" ? 0 : 11.2), 3.2), { fontWeight: 800 })}>PREP CHECKED</div>
+          </div>
+          {skuLine(width, 2.8)}
+          {writeLine("BY")}
+          {writeLine("DATE")}
+        </>
+      ),
+      pad
+    );
+  }
+
   // Micro 32x10: SKU first, no logo (it would be unreadable at this size)
   if (id === "t1") {
     const pad = 0.9;
-    const codeMm = code === "qr" ? t.h - pad * 2 : 0;
+    const codeMm = code === "qr" ? qrOuterMm(id) : 0;
     const width = t.w - pad * 2 - (codeMm ? codeMm + 1.2 : 0);
     return frame(
       <>
@@ -228,8 +275,10 @@ export function StickerRender({
               <>
                 {skuLine(textW, 3.4)}
                 <div style={text(1.9, { fontWeight: 700 })}>{labelName(item, 1.9, textW)}</div>
+                {/* Crews pick a cable by length, so it takes the website's line, in larger type */}
+                {cableLength && <div style={text(fitMm(cableLength, textW, 2.6), { fontWeight: 800 })}>{cableLength}</div>}
                 <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
-                <div style={text(1.9, { fontWeight: 800 })}>{website}</div>
+                {!cableLength && <div style={text(1.9, { fontWeight: 800 })}>{website}</div>}
               </>
             )}
           </>
@@ -238,7 +287,7 @@ export function StickerRender({
         {half(
           code === "qr" ? (
             <>
-              <QrCodeSvg value={qrValue} size={px(t.h - 3)} {...qrBox} />
+              <QrCodeSvg value={qrValue} size={px(qrOuterMm(id))} {...qrBox} />
               {column(<>{skuLine(panel - t.h + 1.8, 3.4)}<div style={text(1.9, { fontWeight: 800 })}>{phone}</div><div style={text(1.9, { fontWeight: 800 })}>{website}</div></>)}
             </>
           ) : (
@@ -258,13 +307,22 @@ export function StickerRender({
   }
 
   // Flight Case labels (100 x 45) list the contents instead of the property line
-  const contentLines = t.h >= 45 ? parseContents(item?.contents) : [];
+  // A case label with a contents list gives the footer to the contents, not to the case's own serial.
+  const listsContents = t.h >= 45 && parseContents(item?.contents).length > 0;
+  const showSerial = Boolean(serial) && t.h >= 29 && !listsContents;
+  const showIfFound = t.h >= 45 && settings?.showIfFound !== false;
+  // Contents share the footer with the "If found" line; the footer keeps its four lines.
+  const contentsMax = Math.max(2, 3 - (showIfFound ? 1 : 0));
+  const contentLines = t.h >= 45 ? parseContents(item?.contents, contentsMax) : [];
   const hasContents = contentLines.length > 0;
+  // A case label says how many things belong inside, so a return can be checked complete.
+  const itemCount = hasContents ? contentsCount(item?.contents) : 0;
+  const categoryText = itemCount ? `${itemCount} ${itemCount === 1 ? "ITEM" : "ITEMS"}` : category;
   // Flight Case barcodes go in the top row beside the logo, so the text column keeps room for contents
   const topBarcode = code === "barcode" && t.h >= 45;
-  const pad = t.h <= 19 ? 1.5 : t.h <= 30 ? 2.5 : hasContents ? 3 : 4;
+  const pad = labelPadMm(t, hasContents);
   const inner = t.h - pad * 2;
-  const qrMm = code === "qr" ? Math.min(inner, t.w * (t.h <= 25 && t.w <= 45 ? 0.38 : 0.44)) : 0;
+  const qrMm = code === "qr" ? qrOuterMm(id, { hasContents }) : 0;
   // With no code the right side is free, so on labels 25 mm and taller the logo becomes a tall block
   // on the left and the text sits beside it. It takes at most 40% of the width so the SKU
   // stays large. Smaller labels keep the logo on top, so the SKU stays on one line.
@@ -279,7 +337,8 @@ export function StickerRender({
   const footMm = Math.max(1.8, t.h * 0.065);
   const badgeMm = t.h >= 45 ? 5 : Math.min(t.h * 0.22, 4.4);
   const nameMm = Math.max(1.9, t.h * 0.09) * mult;
-  const nameLines = t.h >= 25 && code !== "barcode" ? 2 : 1;
+  // A serial number takes a footer line, so below Flight Case size the name keeps to one line.
+  const nameLines = t.h >= 25 && code !== "barcode" && !(showSerial && (t.h < 45 || hasContents)) ? 2 : 1;
   // A 19 mm label has no height for the name as well as a barcode; the SKU and barcode identify the item.
   const showName = !(code === "barcode" && t.h <= 19);
   // Phone and website share the footer line, shrinking to fit the text column. Below 1.1 mm the
@@ -311,6 +370,8 @@ export function StickerRender({
             {line}
           </div>
         ))}
+        {showSerial && <div style={text(fitMm(`S/N ${serial}`, textW, footMm * 0.9), { fontWeight: 700, fontFeatureSettings: SKU_FEATURES })}>{`S/N ${serial}`}</div>}
+        {showIfFound && phone && <div style={text(footMm, { fontWeight: 800 })}>IF FOUND, PLEASE CALL</div>}
         <div style={text(footerMm, { fontWeight: 800 })}>{footerText}</div>
       </div>
     </>
@@ -348,9 +409,9 @@ export function StickerRender({
         <div style={{ alignSelf: "center", display: "flex", flexShrink: 0 }}>{logo(sideLogoH, sideLogoW)}</div>
         {column(
           <>
-            {category && (
+            {categoryText && (
               <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: px(0.9) }}>
-                {t.h >= 29 && <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{category}</div>}
+                {t.h >= 29 && <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>}
                 <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />
               </div>
             )}
@@ -373,10 +434,10 @@ export function StickerRender({
                 <BarcodeSvg value={sku} height={px(t.h * 0.12)} width={1} {...barBox} />
               </div>
             ) : (
-              category && (
+              categoryText && (
                 <div style={{ display: "flex", alignItems: "center", gap: px(0.9), flexShrink: 0 }}>
                   <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />
-                  {t.h >= 29 && <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{category}</div>}
+                  {t.h >= 29 && <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>}
                 </div>
               )
             )}
