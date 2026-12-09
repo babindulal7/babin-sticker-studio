@@ -1,6 +1,6 @@
 # ST-14 — Equipment, kit and location label types (read-only increment)
 
-This draft is a synthetic preview model, not an active import, print, or scanner feature. No UI wiring, device writes, production integration, or database migration. The model returns five types, recommended existing templates, parent/child relationships, and candidate identifiers. Equipment tags are preserved exactly.
+This draft provides a synthetic preview model and an optional read-only catalog panel on the Import page. No device writes, production integration, or database migration. The model returns five types, recommended existing templates, parent/child relationships, and candidate identifiers. Equipment tags are preserved exactly.
 
 | Type | Parent | Preview template |
 |---|---|---|
@@ -14,4 +14,4 @@ Input schema: babin.label-catalog.v1, up to 500 rows, 5 MB. Required id/type/nam
 
 Location codes LOC:RACK:<id> and LOC:WAREHOUSE:<id> are proposed namespaces, not approved production codes. Before enabling them, review actual Rental OS identifiers and collisions with existing inventory/order codes, approve the namespace, and verify scanners. Existing bare-SKU equipment QR policy is unchanged. No order label implementation.
 
-Next: after ST-13 review, connect the preview to a read-only interface, render relationship labels with the existing renderer, test layout and barcode/QR behavior, review authorization and data minimization, and verify physical print/scan. The fixture tests do not establish actual rendering or hardware acceptance. Do not mark ST-14 complete or merge automatically.
+The panel filters by type, shows the selected label size, identifier and relationships, and uses a non-scannable schematic explicitly marked preview only. It does not write to the library or queue. Next: reconcile with ST-13 ImportView changes, render approved relationship labels with the existing renderer, test layout and barcode/QR behavior, review authorization and data minimization, and verify physical print/scan. The fixture tests do not establish actual rendering or hardware acceptance. Do not mark ST-14 complete or merge automatically.

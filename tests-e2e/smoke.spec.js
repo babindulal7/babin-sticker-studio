@@ -26,7 +26,7 @@ test("import a CSV, design the item, queue it and see it on the Print page", asy
   await nav(page, /Import/).click();
 
   const csv = "Item Name,SKU,Category\nE2E Import Light,E2E-IMP-01,Lighting\n";
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.getByTestId("inventory-file-input").setInputFiles({
     name: "e2e-import.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(csv, "utf8"),
@@ -68,4 +68,28 @@ test("add an item by hand, queue it, and the queue survives a reload", async ({ 
   await expect(page.getByRole("button", { name: /Print 1 Stickers/ })).toBeVisible();
   await nav(page, /Library/).click();
   await expect(page.locator("tr", { hasText: "E2E-HAND-01" })).toBeVisible();
+});
+
+test("preview a label catalog without modifying the library or print queue", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Import/).click();
+  await page.getByText("Equipment & location label preview", { exact: true }).click();
+  const data = { schema: "babin.label-catalog.v1", rows: [
+    { id: "WH01", type: "warehouse", name: "Synthetic warehouse" },
+    { id: "R01", type: "rack", name: "Synthetic rack", parent_id: "WH01" },
+    { id: "E01", type: "equipment", name: "Synthetic camera", asset_tag: "E2E-ASSET-09", parent_id: "R01" }
+  ] };
+  await page.getByTestId("label-catalog-input").setInputFiles({ name: "catalog.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)) });
+  await expect(page.getByText("3 catalog labels · preview only")).toBeVisible();
+  await expect(page.getByTestId("catalog-label-layout")).toContainText("LOC:WAREHOUSE:WH01");
+  await page.getByLabel("Label type").selectOption("equipment");
+  await expect(page.getByTestId("catalog-label-layout")).toContainText("E2E-ASSET-09");
+  await expect(page.getByText("Parent: Synthetic rack")).toBeVisible();
+  await expect(page.getByText("Existing asset tag — unchanged")).toBeVisible();
+  await page.getByRole("button", { name: "Clear preview" }).click();
+  await expect(page.getByTestId("catalog-label-layout")).toHaveCount(0);
+  await nav(page, /Library/).click();
+  await expect(page.locator("tr", { hasText: "E2E-ASSET-09" })).toHaveCount(0);
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByText("Your print queue is empty.")).toBeVisible();
 });
