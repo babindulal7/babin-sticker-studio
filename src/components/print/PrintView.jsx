@@ -224,6 +224,7 @@ export function PrintView({
           parentJobId: reprint?.parentJobId ?? null,
           profiles: profilesUsed,
           keys: keysInfo.keys,
+          allowLocalRepeat:!reprint,
         }
       : null;
   const historyReady = history.status === "ready";
@@ -917,6 +918,7 @@ export function PrintView({
         <div data-testid="print-action-bar" style={{flexShrink:0,padding:"8px 12px",borderTop:`1px solid ${C.border}`,background:"var(--surface)",paddingBottom:"max(8px, env(safe-area-inset-bottom))"}}>
           {(!canPrint||dispatchError)&&<div role="status" data-testid="print-block-reason" style={{fontSize:11,color:C.yellow,lineHeight:1.35,marginBottom:6,maxHeight:64,overflowY:"auto",overflowWrap:"anywhere"}}>{dispatchError||(!stickerList.length?"Add stickers to the queue first.":printBlockedReason())}</div>}
           {repair&&<button data-testid="repair-mixed-sizes" style={{...cutterButton,width:"100%",minHeight:36,marginBottom:6}} onClick={()=>{setQueue(repair.queue);setDispatchError("");showToast("Mixed sizes prepared with separate physical label identities.");}}>Prepare existing mixed sizes ({repair.changed} lines)</button>}
+          {canPrint&&readiness?.warnings?.length>0&&<div role="status" data-testid="already-printed-warning" style={{fontSize:11,lineHeight:1.35,color:C.yellow,marginBottom:6}}>⚠ {readiness.warnings.length} selected sticker(s) were already printed. You can print them again; the earlier history is kept.</div>}
           <button
             data-testid="primary-print-button"
             onClick={handlePrint}

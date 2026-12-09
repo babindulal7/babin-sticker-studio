@@ -34,3 +34,13 @@ it("repairs only explicit legacy mixed standard sizes, preserving content and co
  expect(repairMixedSizeQueue([{...queue[0],sequenceConfig:{enabled:true}},queue[1]]).changed).toBe(0);
  expect(repairMixedSizeQueue([queue[0],{...queue[1],item:{...item,id:"different"}}]).changed).toBe(0);
 });
+
+import {printDrafts,printReadiness,resultDrafts} from "../src/utils/jobHistoryActions.js";
+it("explicit local warning-only mode also allows legacy same-size history aliases",()=>{
+ const q=[{item,qty:1,templateId:"t3"}],p=planJob(q),ctx={plan:p,queue:q,keys:labelKeysOfPlan(p).keys,geometryHash:"a".repeat(64)};
+ let events=appendHistoryEvents([],printDrafts(deriveHistory([]),ctx).drafts).events;
+ events=appendHistoryEvents(events,resultDrafts(deriveHistory(events),"printed").drafts).events;
+ const queue=multi(),plan=planJob(queue),next={plan,queue,keys:labelKeysOfPlan(plan).keys,geometryHash:"b".repeat(64),allowLocalRepeat:true};
+ const ready=printReadiness(events,deriveHistory(events),next);expect(ready.ok).toBe(true);expect(ready.warnings).toHaveLength(1);
+ expect(appendHistoryEvents(events,printDrafts(deriveHistory(events),next).drafts).ok).toBe(true);
+});

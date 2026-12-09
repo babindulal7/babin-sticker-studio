@@ -267,3 +267,19 @@ test("legacy mixed size queue can be explicitly repaired without dropping labels
  await expect(page.getByTestId("primary-print-button")).toBeEnabled();
  await expect(page.getByTestId("primary-print-button")).toContainText("Print 2 Stickers");
 });
+
+test("already printed local labels show a warning and remain printable",async({page})=>{
+ await page.addInitScript(()=>{window.__printCalls=0;window.desktopPrint={isElectron:true,printHtml:async()=>{window.__printCalls++;return {ok:true};}};});
+ await openApp(page);await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();
+ await page.getByLabel("Select multiple sticker sizes",{exact:true}).check();
+ await page.getByRole("button",{name:/Lens \/ monitor/}).click();
+ await page.getByRole("button",{name:"Add 2 to Print Queue",exact:true}).click();
+ await nav(page,/Print Queue/).click();
+ const print=page.getByTestId("primary-print-button");
+ await expect(print).toBeEnabled();await print.click();
+ await expect(page.getByRole("button",{name:"Confirm printed (2)",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Confirm printed (2)",exact:true}).click();
+ await expect(page.getByTestId("already-printed-warning")).toContainText("2 selected sticker(s) were already printed");
+ await expect(print).toBeEnabled();await print.click();
+ await expect.poll(()=>page.evaluate(()=>window.__printCalls)).toBe(2);
+});

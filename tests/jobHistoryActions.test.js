@@ -349,3 +349,28 @@ it("blocks repeat dispatch while waiting for the same revision and permits retry
  events=apply(events,printEndDrafts(job.jobId,first.result.revisionId,job.keys,"print_cancelled").drafts);
  expect(printReadiness(events,deriveHistory(events),ctx).ok).toBe(true);
 });
+
+it("queue warning allows already-confirmed local prints, keeps the old status on cancellation, and audits a successful repeat",()=>{
+ const job=jobOf({count:1}),ctx=ctxOf(job,{allowLocalRepeat:true});
+ let events=printedEvents(job);
+ const key=job.keys[0];
+ events=apply(events,stepDrafts(deriveHistory(events),job.jobId,"applied").drafts);
+ const before=deriveHistory(events).labels.get(key);
+ const ready=printReadiness(events,deriveHistory(events),ctx);expect(ready.ok).toBe(true);expect(ready.warnings).toEqual([key]);
+ let again=printDrafts(deriveHistory(events),ctx);events=apply(events,again.drafts);
+ expect(deriveHistory(events).labels.get(key).status).toBe("applied");
+ events=apply(events,printEndDrafts(job.jobId,again.result.revisionId,[key],"print_cancelled").drafts);
+ expect(deriveHistory(events).labels.get(key).printedAt).toBe(before.printedAt);
+ expect(deriveHistory(events).labels.get(key).status).toBe("applied");
+ again=printDrafts(deriveHistory(events),ctx);events=apply(events,again.drafts);
+ events=apply(events,resultDrafts(deriveHistory(events),"printed",[key]).drafts);
+ expect(deriveHistory(events).labels.get(key).status).toBe("printed");
+ expect(deriveHistory(events).labels.get(key).printedAt).not.toBe(before.printedAt);
+ expect(events.filter(e=>e.type==="printed")).toHaveLength(2);
+});
+it("does not permit the warning-only local route to bypass Rental OS receipt reprint rules",()=>{
+ const unit={id:"os-unit:unit1",osUnitId:"unit1",osProductId:"product1",osAssetTag:"UNIT-001",productCode:"PRODUCT-1",sku:"UNIT-001",name:"OS unit",category:"Camera"};
+ const job=jobOf({queue:[line(unit,TEMPLATE,1)]}),ctx=ctxOf(job,{allowLocalRepeat:true});
+ const events=printedEvents(job);
+ expect(printReadiness(events,deriveHistory(events),ctx).ok).toBe(false);
+});

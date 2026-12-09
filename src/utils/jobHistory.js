@@ -8,6 +8,7 @@
 
 import { expandQueue, queueLabelCount } from "./jobPlanner.js";
 import { sizeCopyInfo } from "./multiSizeQueue.js";
+import { isOsUnit } from "./osUnitImport.js";
 
 export const JOB_HISTORY_VERSION = 1;
 
@@ -245,7 +246,17 @@ function revisionOf(state, ev) {
 
 // A legacy label and a new size-slot label must not silently represent the same physical sticker.
  // Historical events retain their existing keys; compare the actual saved template for a legacy copy.
-function sizeAliasProblem(state,queue,keys) {
+// Repeat permission is local only. The OS receipt contract retains its original reprint workflow.
+// Compare the exact saved identity; a different item must never inherit another item's history.
+function localRepeatAllowed(state,queue,key,oldKey=key) {
+ const old=state.labels.get(oldKey),prior=state.revisions.get(old?.printedIn);
+ if(!prior||old?.submitted)return false;
+ const current=reprintEntriesFor(queue,[key]),before=reprintEntriesFor(prior.queue,[oldKey]);
+ if(!current.ok||!before.ok)return false;
+ const a=current.entries[0]?.item,b=before.entries[0]?.item;
+ return Boolean(a&&b&&!isOsUnit(a)&&!isOsUnit(b)&&a.sku===b.sku&&(a.id==null||b.id==null||a.id===b.id));
+}
+function sizeAliasProblem(state,queue,keys,allowRepeat=false,warnings=null) {
  const hasNew=keys.some(k=>sizeCopyInfo(parseLabelKey(k).copy));
  const active=[...state.labels.values()].filter(l=>GOOD.has(l.status)||l.status==="spoiled"||l.submitted);
  if(!hasNew&&!active.some(l=>sizeCopyInfo(l.copy)))return null;
@@ -267,10 +278,26 @@ function sizeAliasProblem(state,queue,keys) {
    const revision=state.revisions.get(old.submitted?.revisionId??old.printedIn);
    const prior=oldSize?.templateId??templateOf(revision?.queue,old.key);
    const current=newSize?.templateId??templateOf(queue,key);
-   if(!prior||!current||prior===current)return `${parsed.sku} already has this sticker size in print history. Use the existing history/reprint action.`;
+   if(!prior||!current||prior===current){
+    if(prior&&current&&allowRepeat&&GOOD.has(old.status)&&localRepeatAllowed(state,queue,key,old.key)){
+     warnings?.add(key);continue;
+    }
+    return `${parsed.sku} already has this sticker size in print history. ${old.submitted?"Confirm the pending printer result first.":"Use the existing history/reprint action."}`;
+   }
   }
  }
  return null;
+}
+
+/** Informational warning for previously confirmed local stickers. Never changes storage. */
+export function repeatPrintWarnings(view,queue,keys){
+ const warnings=new Set();
+ if(!view)return [];
+ for(const key of keys){
+  if(GOOD.has(view.labels.get(key)?.status)&&localRepeatAllowed(view,queue,key))warnings.add(key);
+ }
+ sizeAliasProblem(view,queue,keys,true,warnings);
+ return [...warnings];
 }
 
 function readyRevision(state, ev) {
@@ -291,9 +318,9 @@ function readyRevision(state, ev) {
   if (last && last.geometryHash === d.geometryHash) return "This geometry is already the latest revision of the job.";
   for (const key of ev.labels) {
     const label = state.labels.get(key);
-    if (label && GOOD.has(label.status)) return `${key} is already confirmed printed. Reprint it with a reason instead.`;
+    if (label && GOOD.has(label.status) && !(d.allowLocalRepeat===true&&localRepeatAllowed(state,d.queue,key))) return `${key} is already confirmed printed. Reprint it with a reason instead.`;
   }
-  const alias = sizeAliasProblem(state,d.queue,ev.labels);
+  const alias = sizeAliasProblem(state,d.queue,ev.labels,d.allowLocalRepeat===true);
   if(alias)return alias;
   const target = jobFor(state, ev.jobId);
   const parentJobId = d.parentJobId ?? null;
@@ -359,13 +386,14 @@ function submitLabels(state, ev) {
   for (const key of ev.labels) {
     if (!rev.labels.has(key)) return `${key} is not one of the labels of this revision.`;
     const label = state.labels.get(key);
-    if (label && GOOD.has(label.status)) return `${key} is already confirmed printed.`;
+    if (label && GOOD.has(label.status) && !(ev.data.allowLocalRepeat===true&&localRepeatAllowed(state,rev.queue,key))) return `${key} is already confirmed printed.`;
     if (label?.submitted && label.submitted.revisionId !== rev.id) return `${key} is waiting for the result of another print.`;
   }
-  const alias = sizeAliasProblem(state,rev.queue,ev.labels);
+  const alias = sizeAliasProblem(state,rev.queue,ev.labels,ev.data.allowLocalRepeat===true);
   if(alias)return alias;
   for (const key of ev.labels) {
-    labelFor(state, key).submitted = { jobId: ev.jobId, revisionId: rev.id, at: ev.at };
+    const label=labelFor(state,key);
+    label.submitted = { jobId: ev.jobId, revisionId: rev.id, at: ev.at, ...(ev.data.allowLocalRepeat===true&&GOOD.has(label.status)?{localRepeat:true}:{}) };
     state.failures.delete(key);
   }
   jobFor(state, ev.jobId).lastAt = ev.at;
@@ -405,7 +433,7 @@ function confirmPrinted(state, ev) {
     if (!label?.submitted || label.submitted.revisionId !== rev.id) {
       return `${key} was not in the last print sent for this revision, so it cannot be confirmed as printed.`;
     }
-    if (GOOD.has(label.status)) return `${key} is already confirmed printed. Reprint it with a reason instead.`;
+    if (GOOD.has(label.status) && label.submitted.localRepeat!==true) return `${key} is already confirmed printed. Reprint it with a reason instead.`;
   }
   for (const key of ev.labels) {
     Object.assign(labelFor(state, key), { status: "printed", submitted: null, printedIn: rev.id, printedAt: ev.at, spoiledReason: null });
@@ -424,7 +452,7 @@ function advance(state, ev, { from, to, needCutter = false }) {
     if (!rev.labels.has(key)) return `${key} is not one of the labels of this revision.`;
     const label = state.labels.get(key);
     if (!label || !from.includes(label.status)) return `${key} is not ready for this step (${label?.status ?? "not printed"}).`;
-    if (needCutter && label.printedIn !== rev.id) return `${key} was printed on another revision.`;
+    if (label.printedIn !== rev.id) return `${key} was printed on another revision.`;
   }
   for (const key of ev.labels) state.labels.get(key).status = to;
   jobFor(state, ev.jobId).lastAt = ev.at;

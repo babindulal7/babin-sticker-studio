@@ -17,6 +17,7 @@ import {
   parseLabelKey,
   reprintEntriesFor,
   revisionDraft,
+  repeatPrintWarnings,
   snapshotEntry,
   storedEvents,
 } from "./jobHistory.js";
@@ -148,7 +149,7 @@ export function revisionDrafts(view, ctx) {
     settingsHash,
     parentJobId,
     profiles,
-    extra: { bundleGeometryHash: geometryHash },
+    extra: { bundleGeometryHash: geometryHash, ...(ctx.allowLocalRepeat===true?{allowLocalRepeat:true}:{}) },
     id: revisionId,
   });
   if (!made.ok) return { errors: made.errors };
@@ -169,7 +170,7 @@ export function printDrafts(view, ctx) {
   return {
     drafts: [
       ...rev.drafts,
-      { type: "print_submitted", jobId: ctx.plan.jobId, revisionId: rev.revisionId, labels: keys },
+      { type: "print_submitted", jobId: ctx.plan.jobId, revisionId: rev.revisionId, labels: keys, ...(ctx.allowLocalRepeat===true?{data:{allowLocalRepeat:true}}:{}) },
     ],
     result: { revisionId: rev.revisionId, number: rev.number },
   };
@@ -182,7 +183,7 @@ export function printReadiness(events,view,ctx){
     const draft=printDrafts(view,ctx);
     if(draft.errors)return {ok:false,error:draft.errors[0]};
     const checked=appendHistoryEvents(events,draft.drafts);
-    return checked.ok?{ok:true,error:null}:{ok:false,error:checked.errors[0]};
+    return checked.ok?{ok:true,error:null,warnings:ctx.allowLocalRepeat===true?repeatPrintWarnings(view,ctx.queue,ctx.keys):[]}:{ok:false,error:checked.errors[0]};
   }catch(error){return {ok:false,error:error?.message||"The print history could not be checked."};}
 }
 
