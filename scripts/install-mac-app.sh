@@ -55,7 +55,15 @@ built="$build_dir/mac-arm64/$app_name"
 /usr/bin/ditto "$built" "$stage_dir/$app_name"
 exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$stage_dir/$app_name/Contents/Info.plist")"
 [[ -n "$exe" && -x "$stage_dir/$app_name/Contents/MacOS/$exe" ]] || fail "App executable missing."
-/usr/bin/codesign --verify --deep --strict "$stage_dir/$app_name" || fail "App signature verification failed; the installed copy was not changed."
+# This is a local build from reviewed source, not a distributable Developer ID release.
+# Electron Builder 24 can skip signing when no certificate is available, leaving
+# stale signatures on the modified Electron bundle. Keep valid signatures intact;
+# otherwise re-sign this freshly built staging bundle only, then verify again.
+if ! /usr/bin/codesign --verify --deep --strict "$stage_dir/$app_name"; then
+  printf 'Signing locally built app with an ad-hoc signature...\n'
+  /usr/bin/codesign --force --deep --sign - --timestamp=none --preserve-metadata=entitlements "$stage_dir/$app_name" || fail "Local signing failed; the installed copy was not changed."
+fi
+/usr/bin/codesign --verify --deep --strict --verbose=2 "$stage_dir/$app_name" || fail "App signature verification failed; the installed copy was not changed."
 
 check_closed
 [[ ! -L "$installed" ]] || fail "Installed app is a symbolic link; replace it manually."
