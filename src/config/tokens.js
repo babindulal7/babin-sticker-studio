@@ -160,6 +160,32 @@ export function codeQuietZoneMm(theme, labelHeightMm) {
   return labelHeightMm <= 15 ? 0.8 : 1.2;
 }
 
+// Inner padding of a label, by height: the general layouts (not the micro, cable or tag layouts).
+export function labelPadMm(t, hasContents = false) {
+  return t.h <= 19 ? 1.5 : t.h <= 30 ? 2.5 : hasContents ? 3 : 4;
+}
+
+// Outside size (mm) of a label's QR box, as StickerRender draws it. 0 for labels that draw no QR.
+export function qrOuterMm(templateId, { hasContents = false } = {}) {
+  const t = TEMPLATES[resolveTemplateId(templateId)];
+  if (TEXT_ONLY_TEMPLATES.includes(t.id)) return 0;
+  if (t.id === "t1") return t.h - 0.9 * 2;
+  if (t.id === "tc") return t.h - 3;
+  const inner = t.h - labelPadMm(t, hasContents) * 2;
+  return Math.min(inner, t.w * (t.h <= 25 && t.w <= 45 ? 0.38 : 0.44));
+}
+
+// Width (mm) of the QR modules themselves: the box minus its white margin and thin frame.
+export const QR_FRAME_MM = 0.3;
+export function qrSizeMm(templateId, { theme = "light", hasContents = false } = {}) {
+  const t = TEMPLATES[resolveTemplateId(templateId)];
+  const outer = qrOuterMm(t.id, { hasContents });
+  if (!outer) return 0;
+  const framed = theme !== "dark" && t.id !== "t1";
+  const inset = framed ? codeQuietZoneMm("warning", t.h) + QR_FRAME_MM : codeQuietZoneMm(theme, t.h);
+  return Math.max(0, outer - inset * 2);
+}
+
 // A full black fill on a direct-thermal roll prints patchy and wears the print head.
 export function blackOnThermal(paperSize, themes) {
   return paperSize === "Roll" && themes.some((t) => t === "dark");

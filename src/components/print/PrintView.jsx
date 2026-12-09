@@ -17,18 +17,16 @@ import {
   C,
   TEMPLATES,
   resolveTemplateId,
-  makeSequencedSku,
   blackOnThermal,
-  unitItem,
 } from "../../config/tokens.js";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { PlacedSticker } from "./PlacedSticker.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
-import { packSheets } from "../../utils/sheetPacking.js";
+import { planJob, planBlockReason } from "../../utils/jobPlanner.js";
+import { identityReportCsv } from "../../utils/assetIdentity.js";
 import {
   ORIGIN_CORNERS,
   cutterSpacing,
-  cutterKeepClear,
   buildSheetHpgl,
   buildSheetCutSvg,
   buildAlignmentTestHpgl,
@@ -85,6 +83,7 @@ export function PrintView({
   isMobile,
   isPhone,
   settings,
+  items = [],
 }) {
   const [paperSize, setPaperSize] = useState(() => settings?.paperSize || "A4"); // "A4" | "Letter" | "Roll"
   const [themeOverride, setThemeOverride] = useState("auto"); // "auto" | "dark" | "light" | "warning"
@@ -111,69 +110,36 @@ export function PrintView({
 
   const printRef = useRef(null);
 
-  // Expand queue items with sequenced SKUs
-  const stickerList = useMemo(() => {
-    return queue.flatMap((entry) => {
-      const count = Math.max(1, parseInt(entry.qty, 10) || 1);
-      const seqConfig = entry.sequenceConfig || { enabled: false };
-      const numbered = Boolean(seqConfig.enabled) && count > 1;
-      return Array.from({ length: count }, (_, idx) => ({
-        ...entry,
-        item: unitItem(entry.item, makeSequencedSku(entry.item?.sku, seqConfig, idx), numbered),
-        _uniqueId: `${entry.item?.sku || "item"}-${idx}-${Math.random()}`,
-      }));
-    });
-  }, [queue]);
+  // One plan for the preview, printing and cut files: every label, where it goes, and anything
+  // that must be fixed first (see src/utils/jobPlanner.js).
+  const [batch, setBatch] = useState(0);
+  const cutterOn = cutterMode && paperSize !== "Roll";
+  const plan = useMemo(
+    () =>
+      planJob(queue, {
+        paperSize,
+        sheetMargin,
+        sheetGap,
+        cutter: cutterOn ? cutterSpacing(settings) : null,
+        settings,
+        items,
+        batch,
+      }),
+    [queue, paperSize, sheetMargin, sheetGap, cutterOn, settings, items, batch]
+  );
+  const stickerList = plan.labels;
+  const previewPages = plan.pages;
 
   // Paper Dimensions
   const paperDims = useMemo(() => {
     return getPaperDimensions(paperSize, stickerList[0]?.templateId);
   }, [paperSize, stickerList]);
 
-
-  // 2D Bin Packing for Sheet mode (A4/Letter)
-  const previewPages = useMemo(() => {
-    if (paperSize === "Roll") {
-      // In Roll Mode, each sticker gets its own dedicated single page
-      return stickerList.map((entry) => ({
-        items: [
-          {
-            entry,
-            t: TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3,
-            x: 0,
-            y: 0,
-            w: (TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3).w,
-            h: (TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3).h,
-            rotated: false,
-          },
-        ],
-      }));
-    }
-
-    // A4 / Letter: pack as many labels per sheet as fit, turning some 90 degrees when that
-    // saves paper. Cutter sheets keep the four marks and the ruler clear, and space the
-    // labels so each coloured label can print a little past its cut line.
-    const cutting = cutterMode;
-    const cut = cutterSpacing(settings);
-    const { pages } = packSheets(
-      stickerList.map((entry) => {
-        const templateId = resolveTemplateId(entry.templateId);
-        const t = TEMPLATES[templateId] || TEMPLATES.t3;
-        return { entry, t, w: t.w, h: t.h };
-      }),
-      {
-        pageW: paperDims.w,
-        pageH: paperDims.h,
-        margin: cutting ? cut.margin : sheetMargin,
-        gap: cutting ? Math.max(cut.gap, sheetGap) : sheetGap,
-        keepClear: cutting ? cutterKeepClear(paperDims.w, paperDims.h, cut.bleed) : [],
-        allowRotate: true,
-      }
-    );
-    return pages.map((page) => ({
-      items: page.items.map((pl) => ({ ...pl, entry: pl.item.entry, t: pl.item.t })),
-    }));
-  }, [stickerList, paperSize, paperDims, sheetMargin, sheetGap, cutterMode, settings]);
+  // Marks the queue lines behind a duplicate as deliberate copies.
+  const markAsCopies = (entryIndexes) => {
+    setQueue(queue.map((q, i) => (entryIndexes.includes(i) ? { ...q, copies: true } : q)));
+    showToast("Marked as deliberate copies");
+  };
 
   const totalPages = Math.max(1, previewPages.length);
   const activePageIdx = Math.min(previewPage, totalPages - 1);
@@ -207,6 +173,10 @@ export function PrintView({
       showToast("Add stickers to the queue first.", "error");
       return;
     }
+    if (!plan.ok) {
+      showToast(planBlockReason(plan), "error");
+      return;
+    }
     const opts = { pageW: paperDims.w, pageH: paperDims.h, corner: cutterCorner };
     pages.forEach((page, i) => {
       const name = `babin-cut-sheet-${i + 1}-of-${pages.length}`;
@@ -235,6 +205,10 @@ export function PrintView({
   const handlePrint = async () => {
     if (stickerList.length === 0) {
       showToast("Print queue is empty. Add stickers from Designer or Library first.", "error");
+      return;
+    }
+    if (!plan.ok) {
+      showToast(planBlockReason(plan), "error");
       return;
     }
 
@@ -602,7 +576,9 @@ export function PrintView({
                       <button
                         onClick={() => {
                           const qty = parseInt(entry.qty, 10) || 1;
-                          setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty + 1 } : q)));
+                          // Raising the count of an un-numbered line asks for copies of the same label.
+                          const copies = entry.copies || !entry.sequenceConfig?.enabled;
+                          setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty + 1, copies } : q)));
                         }}
                         style={{
                           padding: "3px 6px",
@@ -636,19 +612,22 @@ export function PrintView({
 
         {/* Print Button Footer */}
         <div style={{ padding: 14, borderTop: `1px solid ${C.border}`, background: "var(--surface)" }}>
+          {stickerList.length > 0 && (
+            <PreflightPanel plan={plan} batch={batch} setBatch={setBatch} onMarkCopies={markAsCopies} />
+          )}
           <button
             onClick={handlePrint}
-            disabled={stickerList.length === 0}
+            disabled={!plan.ok}
             style={{
               width: "100%",
               padding: "12px",
-              background: stickerList.length > 0 ? C.red : "var(--control2)",
+              background: plan.ok ? C.red : "var(--control2)",
               border: "none",
               borderRadius: 8,
               color: "#FFFFFF",
               fontSize: 14,
               fontWeight: 800,
-              cursor: stickerList.length > 0 ? "pointer" : "not-allowed",
+              cursor: plan.ok ? "pointer" : "not-allowed",
               boxShadow: stickerList.length > 0 ? "0 4px 14px rgba(215,25,32,0.4)" : "none",
               display: "flex",
               alignItems: "center",
@@ -868,6 +847,79 @@ export function PrintView({
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+// What the planner found, shown above the Print button: ready, or what to fix first.
+function PreflightPanel({ plan, batch, setBatch, onMarkCopies }) {
+  const problems = [
+    ...plan.unplaced.map((u) => `${u.sku} (${u.size}) ${u.reason}. ${u.fix}`),
+    ...plan.errors,
+  ];
+  const shown = problems.slice(0, 6);
+  const line = { fontSize: 11, lineHeight: 1.4, color: C.white, margin: "2px 0" };
+  const hasIdentityIssues = plan.identity.duplicates.length || plan.identity.collisions.length || plan.identity.clashes.length || plan.identity.newCodes.length;
+  return (
+    <div role="status" aria-live="polite" style={{ marginBottom: 10, padding: "8px 10px", border: `1px solid ${plan.ok ? C.border : C.red}`, borderRadius: 6, background: "var(--surface2)" }}>
+      <div style={{ fontSize: 12, fontWeight: 800, color: plan.ok ? C.green : C.red }}>
+        {plan.ok
+          ? `Ready: ${plan.counts.placed} label${plan.counts.placed === 1 ? "" : "s"} on ${plan.pages.length} ${plan.paperSize === "Roll" ? "roll label" : "sheet"}${plan.pages.length === 1 ? "" : "s"}`
+          : `Fix ${problems.length} problem${problems.length === 1 ? "" : "s"} before printing`}
+      </div>
+      <div style={{ fontSize: 10, color: C.muted, marginBottom: 4 }}>Job {plan.jobId}</div>
+      {shown.map((p, i) => (
+        <div key={i} style={line}>• {p}</div>
+      ))}
+      {problems.length > shown.length && <div style={{ ...line, color: C.muted }}>and {problems.length - shown.length} more</div>}
+      {plan.identity.duplicates.map((d) => (
+        <button
+          key={`${d.sku}|${d.templateId}`}
+          onClick={() => onMarkCopies(d.entryIndexes)}
+          style={{ ...cutterButton, marginTop: 4, width: "100%" }}
+          title="Use this when you want several labels with the same code, such as a reprint or two labels for one unit"
+        >
+          {d.sku} x {d.count} are deliberate copies
+        </button>
+      ))}
+      {plan.warnings.map((w, i) => (
+        <div key={`w${i}`} style={{ ...line, color: C.yellow }}>! {w}</div>
+      ))}
+      {plan.identity.sequences.length > 0 && (
+        <details style={{ marginTop: 4 }}>
+          <summary style={{ fontSize: 11, color: C.white, cursor: "pointer" }}>Numbered codes</summary>
+          {plan.identity.sequences.map((q) => (
+            <div key={q.entryIndex} style={line}>
+              {q.name}: {q.first} to {q.last} ({q.count})
+            </div>
+          ))}
+        </details>
+      )}
+      {hasIdentityIssues ? (
+        <button
+          onClick={() => downloadTextFile(`${plan.jobId}-code-report.csv`, identityReportCsv(plan.identity), "text/csv")}
+          style={{ ...cutterButton, marginTop: 6, width: "100%" }}
+        >
+          <Download size={12} /> Code report (.csv)
+        </button>
+      ) : null}
+      {plan.batches > 1 && (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+          <label htmlFor="print-batch" style={{ fontSize: 11, color: C.white }}>Batch</label>
+          <select
+            id="print-batch"
+            value={batch}
+            onChange={(e) => setBatch(parseInt(e.target.value, 10) || 0)}
+            style={{ flex: 1, padding: "4px 6px", background: "var(--control)", border: `1px solid ${C.border}`, borderRadius: 5, color: C.white, fontSize: 11 }}
+          >
+            {Array.from({ length: plan.batches }, (_, i) => (
+              <option key={i} value={i}>
+                {i + 1} of {plan.batches}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
     </div>
   );
 }

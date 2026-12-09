@@ -18,7 +18,6 @@ import {
   DEFAULT_SETTINGS,
   resolveTemplateId,
   suggestTemplate,
-  TEMPLATES,
 } from "./src/config/tokens.js";
 import { storeLoad, storeSave } from "./src/utils/storage.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
@@ -32,13 +31,12 @@ import { SettingsModal } from "./src/components/common/SettingsModal.jsx";
 import { QuickSearchModal } from "./src/components/common/QuickSearchModal.jsx";
 import { StickerRender } from "./src/components/sticker/StickerRender.jsx";
 import {
-  expandSequencedLabels,
   buildPrintDocumentHtml,
   executePrintHtml,
   getPaperDimensions,
   rollPageName,
 } from "./src/utils/printUtils.js";
-import { packSheets } from "./src/utils/sheetPacking.js";
+import { planJob, planBlockReason } from "./src/utils/jobPlanner.js";
 import { PlacedSticker } from "./src/components/print/PlacedSticker.jsx";
 import { mergeBackupData } from "./src/utils/backupUtils.js";
 
@@ -244,11 +242,15 @@ export default function App() {
             JSON.stringify(q.options) === JSON.stringify(opts) &&
             JSON.stringify(q.sequenceConfig || { enabled: false }) === JSON.stringify(seq)
         );
+        // Asking for several un-numbered labels at once means copies of one label, on purpose.
+        const copies = !seq.enabled && count > 1;
         if (existingIdx >= 0) {
           // A new entry object, never a change to the old one: React may run this updater twice.
-          return prev.map((q, i) => (i === existingIdx ? { ...q, qty: (parseInt(q.qty, 10) || 1) + count } : q));
+          return prev.map((q, i) =>
+            i === existingIdx ? { ...q, qty: (parseInt(q.qty, 10) || 1) + count, copies: Boolean(q.copies || copies) } : q
+          );
         }
-        return [...prev, { item, templateId: resolved, qty: count, sequenceConfig: seq, options: opts }];
+        return [...prev, { item, templateId: resolved, qty: count, sequenceConfig: seq, options: opts, ...(copies ? { copies } : {}) }];
       });
       showToast(`Added ${qty} sticker(s) of "${item.name}" to print queue`);
     },
@@ -268,38 +270,28 @@ export default function App() {
         return;
       }
 
-      const labels = expandSequencedLabels({
-        item,
-        templateId,
-        qty,
-        sequenceConfig,
-        options,
-      });
-
-      if (!labels.length) {
+      // Print Now runs the same planner and checks as the Print page.
+      const paperSize = settings.paperSize || "Roll";
+      const count = Math.max(1, parseInt(qty, 10) || 1);
+      const seq = sequenceConfig || { enabled: false };
+      const plan = planJob(
+        [{ item, templateId, qty: count, sequenceConfig: seq, options, copies: !seq.enabled && count > 1 }],
+        { paperSize, sheetMargin: DIRECT_SHEET_MARGIN_MM, sheetGap: DIRECT_SHEET_GAP_MM, settings, items }
+      );
+      if (!plan.ok) {
         if (reservedWindow && !reservedWindow.closed) {
           try {
             reservedWindow.close();
           } catch (_) {}
         }
-        showToast("No stickers to print", "error");
+        showToast(planBlockReason(plan) || "No stickers to print", "error");
         return;
       }
 
       isPrintingRef.current = true;
-      const paperSize = settings.paperSize || "Roll";
-      // On A4 or Letter, pack the labels onto as few sheets as fit, the same way the Print page does.
-      let sheets = null;
-      if (paperSize !== "Roll") {
-        const dims = getPaperDimensions(paperSize);
-        sheets = packSheets(
-          labels.map((entry) => {
-            const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
-            return { entry, t, w: t.w, h: t.h };
-          }),
-          { pageW: dims.w, pageH: dims.h, margin: DIRECT_SHEET_MARGIN_MM, gap: DIRECT_SHEET_GAP_MM, keepClear: [], allowRotate: true }
-        ).pages.map((page) => page.items.map((pl) => ({ ...pl, entry: pl.item.entry, t: pl.item.t })));
-      }
+      const labels = plan.labels;
+      // On A4 or Letter the labels go onto as few sheets as fit; on the roll, one per page.
+      const sheets = paperSize !== "Roll" ? plan.pages.map((page) => page.items) : null;
       setDirectPrintJob({
         labels,
         sheets,
@@ -309,7 +301,7 @@ export default function App() {
         reservedWindow,
       });
     },
-    [settings, showToast]
+    [settings, showToast, items]
   );
 
   // Process direct print staging job once DOM and SVGs are mounted
@@ -568,6 +560,7 @@ export default function App() {
             isMobile={isMobile}
             isPhone={isPhone}
             settings={settings}
+            items={items}
           />
         )}
 
@@ -667,7 +660,7 @@ export default function App() {
                   <div key={pIdx} className="page-sheet" style={{ padding: 0 }}>
                     {placedItems.map((placed) => (
                       <PlacedSticker
-                        key={placed.entry._uniqueKey}
+                        key={placed.entry._uniqueId}
                         placed={placed}
                         k={3.7795}
                         entry={placed.entry}
@@ -683,7 +676,7 @@ export default function App() {
                   </div>
                 ))
               : directPrintJob.labels.map((entry) => (
-                  <div key={entry._uniqueKey} className="roll-label" style={{ page: rollPageName(entry.templateId) }}>
+                  <div key={entry._uniqueId} className="roll-label" style={{ page: rollPageName(entry.templateId) }}>
                     <StickerRender
                       templateId={entry.templateId}
                       item={entry.item}

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents, contentsCount, labelQrValue, labelName, codeQuietZoneMm } from "../../config/tokens.js";
+import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents, contentsCount, labelQrValue, labelName, codeQuietZoneMm, qrOuterMm, labelPadMm, QR_FRAME_MM } from "../../config/tokens.js";
 import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
@@ -67,7 +67,6 @@ export function StickerRender({
   // White and yellow stickers frame the QR in a thin black line, like the logo's. The frame sits inside the
   // code's space, so the code gets a little smaller; its white gap is the quiet zone the yellow stickers already use.
   // The 32x10 micro label keeps its plain code, since a frame would leave it too small to scan.
-  const QR_FRAME_MM = 0.3;
   const qrBox =
     theme !== "dark" && id !== "t1"
       ? {
@@ -239,7 +238,7 @@ export function StickerRender({
   // Micro 32x10: SKU first, no logo (it would be unreadable at this size)
   if (id === "t1") {
     const pad = 0.9;
-    const codeMm = code === "qr" ? t.h - pad * 2 : 0;
+    const codeMm = code === "qr" ? qrOuterMm(id) : 0;
     const width = t.w - pad * 2 - (codeMm ? codeMm + 1.2 : 0);
     return frame(
       <>
@@ -288,7 +287,7 @@ export function StickerRender({
         {half(
           code === "qr" ? (
             <>
-              <QrCodeSvg value={qrValue} size={px(t.h - 3)} {...qrBox} />
+              <QrCodeSvg value={qrValue} size={px(qrOuterMm(id))} {...qrBox} />
               {column(<>{skuLine(panel - t.h + 1.8, 3.4)}<div style={text(1.9, { fontWeight: 800 })}>{phone}</div><div style={text(1.9, { fontWeight: 800 })}>{website}</div></>)}
             </>
           ) : (
@@ -321,9 +320,9 @@ export function StickerRender({
   const categoryText = itemCount ? `${itemCount} ${itemCount === 1 ? "ITEM" : "ITEMS"}` : category;
   // Flight Case barcodes go in the top row beside the logo, so the text column keeps room for contents
   const topBarcode = code === "barcode" && t.h >= 45;
-  const pad = t.h <= 19 ? 1.5 : t.h <= 30 ? 2.5 : hasContents ? 3 : 4;
+  const pad = labelPadMm(t, hasContents);
   const inner = t.h - pad * 2;
-  const qrMm = code === "qr" ? Math.min(inner, t.w * (t.h <= 25 && t.w <= 45 ? 0.38 : 0.44)) : 0;
+  const qrMm = code === "qr" ? qrOuterMm(id, { hasContents }) : 0;
   // With no code the right side is free, so on labels 25 mm and taller the logo becomes a tall block
   // on the left and the text sits beside it. It takes at most 40% of the width so the SKU
   // stays large. Smaller labels keep the logo on top, so the SKU stays on one line.
