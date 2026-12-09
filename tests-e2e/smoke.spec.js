@@ -86,7 +86,7 @@ test("import a physical-unit JSON file, preview, confirm and retry without dupli
   await expect(page.getByText(/0 added; 1 already queued/)).toBeVisible();
   await page.getByRole("button", { name: "Open print queue" }).click();
   await expect(page.getByRole("button", { name: /Print 1 Stickers/ })).toBeVisible();
-  await expect(page.getByText("E2E-PRODUCT-09").first()).toBeVisible();
+  await expect(page.getByTestId("print-queue-row").getByText("E2E-PRODUCT-09",{exact:true})).toBeVisible();
   await expect(page.getByRole("button", { name: "OS asset: use job history for a deliberate reprint" })).toBeDisabled();
 });
 
@@ -135,7 +135,7 @@ test("all three import entry points coexist and catalog preview leaves OS queue 
   await page.getByRole("button", { name: "Clear preview" }).click();
   await nav(page, /Print Queue/).click();
   await expect(page.getByRole("button", { name: /Print 1 Stickers/ })).toBeVisible();
-  await expect(page.getByText(unit.asset_tag).first()).toBeVisible();
+  await expect(page.getByTestId("print-queue-row").getByText(unit.asset_tag,{exact:true})).toBeVisible();
   await expect(page.getByText("LOC:WAREHOUSE:WH-TEST", { exact: true })).toHaveCount(0);
 });
 
@@ -393,4 +393,15 @@ test("print queue thumbnails, editable quantities and selective row/label jobs",
  await expect(page.getByTestId("primary-print-button")).toContainText("Print 1 Stickers");
  await page.getByRole("button",{name:"Back to full queue",exact:true}).click();
  await expect(queueRows).toHaveCount(2);
+});
+
+test("legacy migration previews and adds only reviewed new equipment without replacing current inventory",async({page})=>{
+ await openApp(page);await nav(page,/Import/).click();const panel=page.getByTestId("legacy-migration");await panel.getByText("Legacy app migration",{exact:true}).click();
+ const item={id:"legacy-e2e",sku:"LEGACY-NEW-01",name:"Legacy test camera",category:"Camera",quantity:1,isPrinted:true};
+ await panel.getByLabel("Legacy JSON file").setInputFiles({name:"legacy.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({br_items:[item],br_queue:[{itemId:item.id,item,templateId:"t3",qty:1}]}))});
+ await expect(panel.getByTestId("legacy-summary")).toContainText("1 new items");
+ await expect(panel.getByRole("button",{name:"Import reviewed legacy records"})).toBeDisabled();
+ await panel.getByRole("checkbox",{name:/I reviewed/}).check();await panel.getByRole("button",{name:"Import reviewed legacy records"}).click();
+ await nav(page,/Library/).click();await expect(page.getByText("LEGACY-NEW-01",{exact:true})).toBeVisible();await expect(page.getByText("CAM-FX3-01",{exact:true})).toBeVisible();
+ await nav(page,/Print Queue/).click();await expect(page.getByText("Your print queue is empty.")).toBeVisible();
 });

@@ -5,6 +5,7 @@ import * as XLSX from "xlsx";
 import { C } from "../../config/tokens.js";
 import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
+import { LegacyMigration } from "./LegacyMigration.jsx";
 import {
   APP_FIELDS,
   autoMapHeaders,
@@ -160,6 +161,7 @@ export function ImportView({
           <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
           <p style={{ color: C.muted, fontSize: 12 }}>CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON handoff above for individual Rental OS assets.</p>
           <LabelCatalogPreview />
+          <LegacyMigration items={items} queue={queue} setItems={setItems} setQueue={setQueue} settings={settings} showToast={showToast}/>
           {/* Drop Zone */}
           <div
             onDragOver={(e) => {
