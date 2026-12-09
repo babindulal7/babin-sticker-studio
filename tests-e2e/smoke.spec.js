@@ -222,3 +222,48 @@ test("choose several sizes of the same asset and queue distinct physical sticker
  await nav(page,/Print Queue/).click();
  await expect(page.getByRole("button",{name:/Print 2 Stickers/})).toBeVisible();
 });
+
+test("mixed sizes actually dispatch printable artwork, cancel safely and keep Print reachable",async({page})=>{
+ await page.addInitScript(()=>{
+  window.__printCalls=[];
+  window.desktopPrint={isElectron:true,printHtml:async payload=>{
+   window.__printCalls.push(payload);
+   return window.__printCalls.length===1?{ok:false,cancelled:true}:{ok:true};
+  }};
+ });
+ await openApp(page);await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();
+ await page.getByLabel("Select multiple sticker sizes",{exact:true}).check();
+ await page.getByRole("button",{name:/Lens \/ monitor/}).click();
+ await page.getByRole("button",{name:"Add 2 to Print Queue",exact:true}).click();
+ await nav(page,/Print Queue/).click();
+ const button=page.getByTestId("primary-print-button");
+ await expect(button).toBeEnabled();
+ for(const size of [{width:1440,height:900},{width:1024,height:600},{width:768,height:1024},{width:390,height:650}]){
+  await page.setViewportSize(size);
+  await expect(button).toBeInViewport();
+ }
+ await button.click();
+ await expect.poll(()=>page.evaluate(()=>window.__printCalls.length)).toBe(1);
+ await expect(button).toBeEnabled();
+ await expect(page.getByText("Print cancelled. Nothing was counted.")).toBeVisible();
+ await button.click();
+ await expect.poll(()=>page.evaluate(()=>window.__printCalls.length)).toBe(2);
+ await expect(page.getByText(/2 labels sent to the printer/)).toBeVisible();
+ await expect(button).toBeDisabled();
+ await expect(page.getByTestId("print-block-reason")).toContainText(/waiting|already/i);
+ const payload=await page.evaluate(()=>window.__printCalls[1]);
+ expect(payload.html).toContain("CAM-FX3-01");
+ expect(payload.html).toContain("t3");expect(payload.html).toContain("t2x");
+ await expect(button).toBeInViewport();
+});
+test("legacy mixed size queue can be explicitly repaired without dropping labels",async({page})=>{
+ await page.addInitScript(()=>{
+ const item={id:"demo-1",sku:"CAM-FX3-01",name:"Sony FX3 Cinema Line Camera Kit",category:"Camera"};
+ localStorage.setItem("babin_sticker_queue",JSON.stringify([{item,templateId:"t3",qty:1},{item,templateId:"t2x",qty:1}]));
+ });
+ await openApp(page);await nav(page,/Print Queue/).click();
+ await expect(page.getByTestId("primary-print-button")).toBeDisabled();
+ await page.getByTestId("repair-mixed-sizes").click();
+ await expect(page.getByTestId("primary-print-button")).toBeEnabled();
+ await expect(page.getByTestId("primary-print-button")).toContainText("Print 2 Stickers");
+});

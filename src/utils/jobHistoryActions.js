@@ -174,6 +174,17 @@ export function printDrafts(view, ctx) {
   };
 }
 
+/** Read-only print readiness: simulate the same append-only events without persisting anything. */
+export function printReadiness(events,view,ctx){
+  if(!ctx)return {ok:false,error:"This job cannot be recorded yet."};
+  try {
+    const draft=printDrafts(view,ctx);
+    if(draft.errors)return {ok:false,error:draft.errors[0]};
+    const checked=appendHistoryEvents(events,draft.drafts);
+    return checked.ok?{ok:true,error:null}:{ok:false,error:checked.errors[0]};
+  }catch(error){return {ok:false,error:error?.message||"The print history could not be checked."};}
+}
+
 /** The revision for a job bundle export. The export itself is recorded once its zip has been saved (bundleDrafts). */
 export function exportDrafts(view, ctx) {
   const rev = revisionDrafts(view, ctx);

@@ -50,3 +50,23 @@ export function appendMultiSizeQueue(queue,{item,templateIds,qty=1,options={}}){
  validateSizeVariants(next);validateOsQueue(next);
  return {queue:next,added:additions.reduce((n,e)=>n+e.qty,0),sizesAdded:additions.length};
 }
+
+// Explicit repair for old queues: only unnumbered standard labels of one exact local asset.
+// No history is rewritten; the existing legacy alias guard still prevents printing a recorded copy again.
+export function repairMixedSizeQueue(queue){
+ const groups=new Map();
+ for(const e of queue){
+  const tag=norm(e.item?.sku);if(!tag)continue;
+  const rows=groups.get(tag)||[];rows.push(e);groups.set(tag,rows);
+ }
+ const changed=new Map();
+ for(const rows of groups.values()){
+  if(new Set(rows.map(e=>e.templateId)).size<2||!rows.some(e=>e.sizeVariant!==true))continue;
+  const first=rows[0].item;
+  if(!first?.id||rows.some(e=>isOsUnit(e.item)||e.item?.id!==first.id||e.item?.sku!==first.sku||e.sequenceConfig?.enabled||e.numberedOverride===true||slot(e.templateId)===null||(!e.sizeVariant&&e.copyOffset!=null&&e.copyOffset!==0)||!Number.isInteger(Number(e.qty))||Number(e.qty)<1||Number(e.qty)>500)||new Set(rows.map(e=>e.templateId)).size!==rows.length)continue;
+  for(const e of rows)if(e.sizeVariant!==true)changed.set(e,{...e,sizeVariant:true,copyOffset:slot(e.templateId),...(Number(e.qty)>1&&e.copies===true?{copies:true}:{})});
+ }
+ const next=queue.map(e=>changed.get(e)||e);
+ if(changed.size){validateSizeVariants(next);validateOsQueue(next);}
+ return {queue:next,changed:changed.size};
+}

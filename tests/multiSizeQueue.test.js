@@ -24,3 +24,13 @@ describe("multiple sticker sizes",()=>{
   expect(appendHistoryEvents(events,[r.draft]).ok).toBe(false);
  });
 });
+
+import {repairMixedSizeQueue} from "../src/utils/multiSizeQueue.js";
+it("repairs only explicit legacy mixed standard sizes, preserving content and counts",()=>{
+ const queue=[{item,templateId:"t3",qty:2,copies:true},{item,templateId:"t2x",qty:1}];
+ const result=repairMixedSizeQueue(queue);
+ expect(result.changed).toBe(2);expect(result.queue.map(q=>q.qty)).toEqual([2,1]);
+ expect(planJob(result.queue).ok).toBe(true);expect(labelKeysOfPlan(planJob(result.queue)).keys).toHaveLength(3);
+ expect(repairMixedSizeQueue([{...queue[0],sequenceConfig:{enabled:true}},queue[1]]).changed).toBe(0);
+ expect(repairMixedSizeQueue([queue[0],{...queue[1],item:{...item,id:"different"}}]).changed).toBe(0);
+});
