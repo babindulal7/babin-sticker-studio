@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Search,
   FileSpreadsheet,
@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import {
   C,
-  CATEGORIES,
+  STORE_KEYS,
   suggestTemplate,
   TEMPLATES,
   uid,
@@ -23,7 +23,8 @@ import {
 } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
-import { preferredSizes } from "../../utils/libraryBatch.js";
+import { preferredSizes, libraryCategories, normalizeBatchPreference, quickEditMetadata } from "../../utils/libraryBatch.js";
+import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
 
 export function LibraryView({
@@ -48,18 +49,28 @@ export function LibraryView({
   const [batchSizes,setBatchSizes]=useState([]);
   const [batchQty,setBatchQty]=useState({});
   const [batchMode,setBatchMode]=useState("copies");
+  const [savedBatch,setSavedBatch]=useState(null);
+  const [prefReady,setPrefReady]=useState(false);
+  const [prefError,setPrefError]=useState("");
+  const [quickEdit,setQuickEdit]=useState(null);
+  const [quickError,setQuickError]=useState("");
+  const categories=libraryCategories(items);
+  useEffect(()=>{let live=true;storeLoadChecked(STORE_KEYS.libraryBatchPreference).then(r=>{if(!live)return;if(!r.ok){setPrefError(r.error);return;}const pref=normalizeBatchPreference(r.value);if(r.value!==null&&!pref){setPrefError("Saved batch preference is invalid. Existing data has been left untouched.");return;}setSavedBatch(pref);setPrefReady(true);});return()=>{live=false;};},[]);
+  const beginQuickEdit=item=>{if(isOsUnit(item))return;setQuickEdit({id:item.id,sku:item.sku,name:item.name||"",category:item.category||"Other",quantity:labelCountFor(item)});setQuickError("");};
+  const commitQuickEdit=()=>{try{const item=items.find(i=>i.id===quickEdit?.id&&i.sku===quickEdit?.sku);if(!item)throw Error("Equipment identity has changed. Reopen the editor.");const changed=quickEditMetadata(item,quickEdit);setItems(prev=>prev.map(i=>i.id===item.id&&i.sku===item.sku?{...i,name:changed.name,category:changed.category,quantity:changed.quantity}:i));setQuickEdit(null);showToast("Equipment details updated. Existing queued artwork is unchanged.");}catch(error){setQuickError(error.message);}};
   const batchItems=batchTarget===null?[]:items.filter(i=>batchTarget.includes(i.id||i.sku));
-  const openSizes=rows=>{if(!rows.length)return;setBatchTarget(rows.map(i=>i.id||i.sku));setBatchSizes(rows.length===1?preferredSizes(rows[0]):[]);setBatchQty({});setBatchMode("copies");};
+  const openSizes=rows=>{if(!rows.length)return;setBatchTarget(rows.map(i=>i.id||i.sku));const pref=rows.length>1?savedBatch:null;setBatchSizes(rows.length===1?preferredSizes(rows[0]):pref?.sizes||[]);setBatchQty(pref?.quantities||{});setBatchMode(pref?.mode||"copies");};
+  const rememberBatch=async()=>{if(!prefReady)return;const pref=normalizeBatchPreference({sizes:batchSizes,mode:batchMode,quantities:batchMode==="copies"?Object.fromEntries(batchSizes.map(id=>[id,Number(qtyFor(id))])):{}});if(!pref){showToast("Choose valid sizes and quantities first.","error");return;}const saved=await storeSave(STORE_KEYS.libraryBatchPreference,pref);if(saved.ok){setSavedBatch(pref);showToast("Bulk size and quantity defaults saved.");}else showToast(saved.error||"Could not save bulk defaults.","error");};
   const toggleSize=id=>setBatchSizes(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id]);
   const qtyFor=id=>batchQty[id]??1;
-  const batchInvalid=!batchItems.length||batchItems.some(isOsUnit)||!batchSizes.length||(batchMode==="inventory"&&batchSizes.length!==1)||batchSizes.some(id=>!Number.isInteger(Number(qtyFor(id)))||Number(qtyFor(id))<1||Number(qtyFor(id))>500);
-  const batchTotal=batchMode==="inventory"?batchItems.reduce((n,i)=>n+labelCountFor(i),0):batchItems.length*batchSizes.reduce((n,id)=>n+(Number(qtyFor(id))||0),0);
+  const batchInvalid=!batchItems.length||batchItems.some(isOsUnit)||!batchSizes.length||(batchMode==="inventory"&&batchSizes.length!==1)||(batchMode==="copies"?batchSizes.some(id=>!Number.isInteger(Number(qtyFor(id)))||Number(qtyFor(id))<1||Number(qtyFor(id))>500):batchItems.some(i=>labelCountFor(i)>500));
+  const batchTotal=batchMode==="copies"?batchItems.length*batchSizes.reduce((n,id)=>n+(Number(qtyFor(id))||0),0):batchItems.reduce((n,i)=>n+labelCountFor(i),0)*batchSizes.length;
   const submitSizes=open=>{if(batchInvalid)return;const requests=batchItems.map(item=>({item,sizes:batchSizes,mode:batchMode,quantities:Object.fromEntries(batchSizes.map(id=>[id,Number(qtyFor(id))]))}));if(onAddLibraryBatch?.(requests)){setBatchTarget(null);setSelectedIds(new Set());if(open)onOpenPrintQueue?.();}};
   const saveSizes=()=>{if(batchItems.length!==1||!batchSizes.length||batchItems.some(isOsUnit))return;const key=batchItems[0].id;setItems(prev=>prev.map(i=>i.id===key?{...i,preferredStickerSizes:[...batchSizes]}:i));showToast("Preferred sticker sizes saved.");};
 
   // Filter items
   const filtered = items.filter((item) => {
-    const matchCat = catFilter === "All" || item.category === catFilter;
+    const matchCat = catFilter === "All" || String(item.category??"").trim().toLowerCase() === catFilter.toLowerCase();
     const matchStatus =
       statusFilter === "all" ||
       (statusFilter === "printed" && item.isPrinted) ||
@@ -75,13 +86,11 @@ export function LibraryView({
   });
 
   const allSelected = filtered.length > 0 && filtered.every((i) => selectedIds.has(i.id || i.sku));
+  const visibleIds=new Set(filtered.map(i=>i.id||i.sku));
+  const hiddenSelected=[...selectedIds].filter(id=>!visibleIds.has(id)).length;
 
   const toggleSelectAll = () => {
-    if (allSelected) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filtered.map((i) => i.id || i.sku)));
-    }
+    setSelectedIds(prev=>{const next=new Set(prev);for(const id of visibleIds){if(allSelected)next.delete(id);else next.add(id);}return next;});
   };
 
   const toggleSelect = (id) => {
@@ -138,6 +147,7 @@ export function LibraryView({
     cursor: "pointer",
   };
 
+  const renderQuickFields=item=>quickEdit?.id===item.id&&quickEdit?.sku===item.sku?<div data-testid="quick-edit-fields" style={{display:"grid",gap:5,minWidth:0}}><label style={{fontSize:11}}>Name<input aria-label="Quick edit name" style={{width:"100%",boxSizing:"border-box"}} value={quickEdit.name} onChange={e=>setQuickEdit(prev=>({...prev,name:e.target.value}))}/></label><label style={{fontSize:11}}>Category<input aria-label="Quick edit category" list="library-category-options" style={{width:"100%",boxSizing:"border-box"}} value={quickEdit.category} onChange={e=>setQuickEdit(prev=>({...prev,category:e.target.value}))}/></label><label style={{fontSize:11}}>Inventory quantity<input aria-label="Quick edit quantity" type="number" min="1" max="500" style={{width:70}} value={quickEdit.quantity} onChange={e=>setQuickEdit(prev=>({...prev,quantity:e.target.value}))}/></label><div style={{display:"flex",gap:4,flexWrap:"wrap"}}><button type="button" style={{...cardButton,padding:5}} onClick={commitQuickEdit}>Save details</button><button type="button" style={{...cardButton,padding:5}} onClick={()=>setQuickEdit(null)}>Cancel</button></div>{quickError&&<span role="alert" style={{fontSize:11,color:C.red}}>{quickError}</span>}</div>:null;
   const renderCard = (item) => {
     const idKey = item.id || item.sku;
     const checked = selectedIds.has(idKey);
@@ -166,7 +176,7 @@ export function LibraryView({
             style={{ marginTop: 4 }}
           />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: C.white }}>{item.name}</div>
+            {renderQuickFields(item)||<div style={{ fontSize: 14, fontWeight: 700, color: C.white }}>{item.name}</div>}
             <div style={{ fontSize: 12, color: C.yellow, fontWeight: 600, marginTop: 2 }}>{item.sku}</div>
           </div>
           <CategoryTypeBadge category={item.category} name={item.name} compact />
@@ -175,7 +185,7 @@ export function LibraryView({
           {tpl?.name} ({tpl?.size}) · {status}
           {labelCountFor(item) > 1 ? ` · ${labelCountFor(item)} units` : ""}
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8,flexWrap:"wrap" }}>
           <button
             data-testid="queue-item"
             onClick={() => {
@@ -187,6 +197,7 @@ export function LibraryView({
             + Queue
           </button>
           <button onClick={()=>openSizes([item])} style={cardButton}>Sizes</button>
+          {!isOsUnit(item)&&<button onClick={()=>beginQuickEdit(item)} style={cardButton}>Quick edit</button>}
           <button onClick={() => onOpenDesigner(item, suggested)} style={cardButton}>
             Design
           </button>
@@ -213,6 +224,7 @@ export function LibraryView({
 
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: C.bg }}>
+      <datalist id="library-category-options">{categories.filter(c=>c!=="All").map(c=><option key={c} value={c}/>)}</datalist>
       {/* Top Filter and Search Bar */}
       <div
         style={{
@@ -317,7 +329,7 @@ export function LibraryView({
 
         {/* Categories Bar */}
         <div style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", paddingBottom: 2 }}>
-          {CATEGORIES.map((cat) => {
+          {categories.map((cat) => {
             const active = catFilter === cat;
             return (
               <button
@@ -395,7 +407,7 @@ export function LibraryView({
           }}
         >
           <div style={{ fontSize: 13, color: C.white, fontWeight: 600 }}>
-            {selectedIds.size} item{selectedIds.size > 1 ? "s" : ""} selected
+            {selectedIds.size} item{selectedIds.size > 1 ? "s" : ""} selected{hiddenSelected>0&&<span> · {hiddenSelected} hidden by filters <button style={{...cardButton,flex:"none",padding:4,fontSize:11}} onClick={()=>setSelectedIds(prev=>new Set([...prev].filter(id=>visibleIds.has(id))))}>Clear hidden selection</button></span>}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8,flexWrap:"wrap" }}>
             <button
@@ -495,12 +507,14 @@ export function LibraryView({
       {batchTarget!==null&&<aside className="library-batch-panel" data-testid="library-batch-controls" aria-label="Sticker size controls">
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><strong>Choose sticker sizes</strong><button style={{...cardButton,flex:"none",padding:6}} onClick={()=>setBatchTarget(null)} aria-label="Close size controls"><X size={16}/></button></div>
         <p style={{fontSize:12,color:C.muted}}>{batchItems.length} equipment item(s) · {batchTotal} label(s)</p>
-        <label style={{display:"block",fontSize:12}}>Quantity mode<select aria-label="Quantity mode" value={batchMode} onChange={e=>setBatchMode(e.target.value)} style={{display:"block",width:"100%",marginTop:4}}><option value="copies">Copies of each asset SKU</option><option value="inventory">Numbered inventory units (one size)</option></select></label>
-        <p style={{fontSize:11,color:C.muted}}>{batchMode==="copies"?"Every selected size keeps the same equipment SKU.":"Uses each item's inventory quantity and numbers units. Choose exactly one size."}</p>
+        <label style={{display:"block",fontSize:12}}>Quantity mode<select aria-label="Quantity mode" value={batchMode} onChange={e=>setBatchMode(e.target.value)} style={{display:"block",width:"100%",marginTop:4}}><option value="copies">Copies of each asset SKU</option><option value="inventory">Numbered inventory units (one size)</option><option value="inventory-copies">Inventory quantity as same-SKU copies per size</option></select></label>
+        <p style={{fontSize:11,color:C.muted}}>{batchMode==="copies"?"Every selected size keeps the same equipment SKU.":batchMode==="inventory-copies"?"Uses each item’s own inventory quantity for every selected size. Copies share that item’s SKU.":"Uses each item’s inventory quantity and numbers units. Choose exactly one size."}</p>
         {TEMPLATE_IDS.map(id=><div key={id} style={{display:"flex",alignItems:"center",gap:6,padding:"6px 0",borderBottom:"1px solid "+C.border}}><label style={{flex:1,fontSize:12}}><input type="checkbox" checked={batchSizes.includes(id)} onChange={()=>toggleSize(id)} aria-label={"Select size "+TEMPLATES[id].name}/> {TEMPLATES[id].name}<span style={{display:"block",marginLeft:20,color:C.muted,fontSize:11}}>{TEMPLATES[id].size}</span></label>{batchMode==="copies"&&batchSizes.includes(id)&&<input type="number" min="1" max="500" value={qtyFor(id)} onChange={e=>setBatchQty(prev=>({...prev,[id]:e.target.value}))} aria-label={"Copies of "+TEMPLATES[id].name}/>}</div>)}
         {batchItems.some(isOsUnit)&&<p role="alert" style={{color:C.yellow,fontSize:12}}>Rental OS imported units must use their authoritative label workflow.</p>}
         <div style={{display:"grid",gap:6,marginTop:10}}>
         {batchItems.length===1&&<button style={cardButton} onClick={saveSizes} disabled={!batchSizes.length||batchItems.some(isOsUnit)}>Save preferred sizes</button>}
+        <button style={cardButton} onClick={rememberBatch} disabled={!prefReady||batchInvalid}>Remember as bulk defaults</button>
+        {prefError&&<p role="status" style={{fontSize:11,color:C.yellow}}>{prefError}</p>}
         <button style={{...cardButton,background:C.red,color:"#fff"}} disabled={batchInvalid} onClick={()=>submitSizes(false)}>Queue {batchTotal} selected stickers</button>
         <button style={cardButton} disabled={batchInvalid} onClick={()=>submitSizes(true)}>Queue & open print</button></div>
       </aside>}
@@ -568,7 +582,7 @@ export function LibraryView({
                       {item.sku}
                     </td>
                     <td style={{ padding: "10px 14px", fontSize: 13, fontWeight: 600, color: C.white }}>
-                      {item.name}
+                      {renderQuickFields(item)||<div>{item.name}{!isOsUnit(item)&&<button type="button" onClick={()=>beginQuickEdit(item)} aria-label={"Quick edit "+item.sku} title="Edit name, category and quantity without changing the SKU" style={{border:0,background:"transparent",color:C.muted,cursor:"pointer",marginLeft:4}}><Edit3 size={12}/></button>}</div>}
                     </td>
                     <td style={{ padding: "10px 14px" }}>
                       <CategoryTypeBadge category={item.category} name={item.name} />
@@ -808,17 +822,8 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
           </div>
           <div>
             <label style={labelStyle}>Category</label>
-            <select
-              style={inputStyle}
-              value={formData.category}
-              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-            >
-              {CATEGORIES.filter((c) => c !== "All").map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <input aria-label="Equipment category" list="item-category-options" style={inputStyle} value={formData.category} maxLength={100} onChange={e=>setFormData({...formData,category:e.target.value})}/>
+            <datalist id="item-category-options">{libraryCategories(existingItems).filter(c=>c!=="All").map(c=><option key={c} value={c}/>)}</datalist>
           </div>
         </div>
 
@@ -930,7 +935,8 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
                 alert(`SKU ${sku} is already used by "${clash.name}". Give this item its own SKU.`);
                 return;
               }
-              onSave({ ...formData, name, sku });
+              const category=String(formData.category??"").trim();if(!category||category.toLowerCase()==="all"||category.length>100){alert("Enter a valid equipment category.");return;}
+              onSave({ ...formData, name, sku, category });
             }}
             style={{ padding: "8px 20px", background: C.red, border: "none", borderRadius: 6, color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}
           >

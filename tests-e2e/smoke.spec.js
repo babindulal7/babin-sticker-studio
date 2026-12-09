@@ -341,3 +341,31 @@ test("Library can save item sizes and queue several equipment items in several s
 });
 
 test("fit preview controls stay left and do not alter physical print count",async({page})=>{await openApp(page);await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();await page.getByTestId("designer-controls").getByRole("button",{name:"Fit preview",exact:true}).click();await page.getByRole("button",{name:"Add 1 to Print Queue",exact:true}).click();await nav(page,/Print Queue/).click();await page.getByTestId("print-controls").getByRole("button",{name:"Fit page",exact:true}).click();await expect(page.getByTestId("primary-print-button")).toContainText("Print 1 Stickers");await expect(page.getByTestId("primary-print-button")).toBeEnabled();});
+
+test("Library remembers bulk defaults, supports custom categories and safe quick editing",async({page})=>{
+ await openApp(page);
+ const row=page.locator("tr",{hasText:"CAM-FX3-01"});
+ await row.getByRole("button",{name:"Quick edit CAM-FX3-01",exact:true}).click();
+ await row.getByLabel("Quick edit category").fill("Cinema Accessories");
+ await row.getByLabel("Quick edit quantity").fill("3");
+ await row.getByRole("button",{name:"Save details",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Cinema Accessories",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Cinema Accessories",exact:true}).click();
+ await expect(row).toBeVisible();await expect(page.locator("tbody tr")).toHaveCount(1);
+ await page.getByRole("button",{name:"All",exact:true}).click();
+ const rows=page.locator("tbody tr");
+ await rows.nth(0).getByRole("checkbox").check();await rows.nth(1).getByRole("checkbox").check();
+ await page.getByRole("button",{name:"Choose sizes for selected",exact:true}).click();
+ const panel=page.getByTestId("library-batch-controls");
+ await panel.getByLabel("Select size Studio Flagship",{exact:true}).check();
+ await panel.getByLabel("Select size Equipment Tag",{exact:true}).check();
+ await panel.getByLabel("Quantity mode").selectOption("inventory-copies");
+ await panel.getByRole("button",{name:"Remember as bulk defaults",exact:true}).click();
+ await expect(page.getByText("Bulk size and quantity defaults saved.")).toBeVisible();
+ await page.reload();await expect(page.getByRole("button",{name:"Cinema Accessories",exact:true})).toBeVisible();
+ await rows.nth(0).getByRole("checkbox").check();await rows.nth(1).getByRole("checkbox").check();
+ await page.getByRole("button",{name:"Choose sizes for selected",exact:true}).click();
+ await expect(panel.getByLabel("Quantity mode")).toHaveValue("inventory-copies");
+ await expect(panel.getByLabel("Select size Studio Flagship",{exact:true})).toBeChecked();
+ await expect(panel.getByLabel("Select size Equipment Tag",{exact:true})).toBeChecked();
+});
