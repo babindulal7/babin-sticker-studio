@@ -871,7 +871,6 @@ export function PrintView({
 
         {/* All long diagnostics remain scrollable, never push the main action offscreen. */}
         <div style={{padding:12}}>
-          {repair&&<button data-testid="repair-mixed-sizes" style={{...cutterButton,width:"100%",minHeight:44,marginBottom:8}} onClick={()=>{setQueue(repair.queue);setDispatchError("");showToast("Mixed sizes prepared with separate physical label identities.");}}>Prepare existing mixed sizes ({repair.changed} lines)</button>}
           {paperSize==="Roll"&&!plan.ok&&!reprint&&<button style={{...cutterButton,width:"100%",minHeight:44,marginBottom:8}} onClick={()=>{setPaperSize("A4");setPreviewPage(0);}}>Use A4 sheet instead</button>}
           {stickerList.length > 0 && (
             <PreflightPanel plan={plan} batch={batch} setBatch={setBatch} onMarkCopies={reprint ? null : markAsCopies} media={media} />
@@ -917,6 +916,7 @@ export function PrintView({
         {/* Fixed primary action; diagnostics above it scroll independently. */}
         <div data-testid="print-action-bar" style={{flexShrink:0,padding:"8px 12px",borderTop:`1px solid ${C.border}`,background:"var(--surface)",paddingBottom:"max(8px, env(safe-area-inset-bottom))"}}>
           {(!canPrint||dispatchError)&&<div role="status" data-testid="print-block-reason" style={{fontSize:11,color:C.yellow,lineHeight:1.35,marginBottom:6,maxHeight:64,overflowY:"auto",overflowWrap:"anywhere"}}>{dispatchError||(!stickerList.length?"Add stickers to the queue first.":printBlockedReason())}</div>}
+          {repair&&<button data-testid="repair-mixed-sizes" style={{...cutterButton,width:"100%",minHeight:36,marginBottom:6}} onClick={()=>{setQueue(repair.queue);setDispatchError("");showToast("Mixed sizes prepared with separate physical label identities.");}}>Prepare existing mixed sizes ({repair.changed} lines)</button>}
           <button
             data-testid="primary-print-button"
             onClick={handlePrint}

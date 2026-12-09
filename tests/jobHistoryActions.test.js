@@ -7,6 +7,7 @@ import {
   noteDrafts,
   paperText,
   printDrafts,
+  printReadiness,
   printEndDrafts,
   recordInSavedHistory,
   reprintRequest,
@@ -338,4 +339,13 @@ describe("job history actions: saving", () => {
     expect(store.box.value.events.length).toBe(3);
     expect(store.box.value.events[0]).toEqual(later);
   });
+});
+
+it("blocks repeat dispatch while waiting for the same revision and permits retry after cancellation",()=>{
+ const job=jobOf(),ctx=ctxOf(job),first=printDrafts(deriveHistory([]),ctx);
+ let events=apply([],first.drafts);
+ expect(printReadiness(events,deriveHistory(events),ctx).ok).toBe(false);
+ expect(printDrafts(deriveHistory(events),ctx).errors[0]).toContain("waiting");
+ events=apply(events,printEndDrafts(job.jobId,first.result.revisionId,job.keys,"print_cancelled").drafts);
+ expect(printReadiness(events,deriveHistory(events),ctx).ok).toBe(true);
 });

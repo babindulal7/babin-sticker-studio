@@ -165,6 +165,7 @@ export function printDrafts(view, ctx) {
   if (rev.errors) return rev;
   const keys = ctx.keys ?? [];
   if (keys.length === 0) return { errors: ["There are no labels to print."] };
+  if(keys.some(k=>view.labels.get(k)?.submitted))return {errors:["One or more labels are waiting for the printer result. Confirm printed or Did not print before retrying."]};
   return {
     drafts: [
       ...rev.drafts,
