@@ -18,11 +18,11 @@ export function LayoutLibrary({elements,onLoad}){
  const persist=async next=>{const r=await storeSave(STORE_KEYS.layoutDrafts,next);if(!r.ok)throw Error(r.error||"Draft could not be saved.");L(next);};
  const save=asNew=>transact(async disk=>{
   const id=asNew?"draft-"+crypto.randomUUID():selected;
-  const next=saveLayoutVersion(disk,{id,name:name.trim(),elements,expectedVersion:asNew?0:chosen?.versions.length??0});
+  const next=saveLayoutVersion(disk,{id,name:asNew?name.trim():chosen?.name,elements,expectedVersion:asNew?0:chosen?.versions.length??0});
   await persist(next);const d=next.designs.find(x=>x.id===id);S(id);V(d.versions.length);N(d.name);M("Draft version saved locally.");
  });
  const exportFile=()=>transact(async disk=>{
-  const url=URL.createObjectURL(new Blob([JSON.stringify(disk,null,2)],{type:"application/json"}));
+  const url=URL.createObjectURL(new Blob([JSON.stringify(disk)],{type:"application/json"}));
   const a=document.createElement("a");a.href=url;a.download="babin-layout-drafts.json";try{a.click();M("Draft library exported. Not a production print file.");}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
  });
  const importFile=e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;transact(async disk=>{
@@ -36,7 +36,7 @@ export function LayoutLibrary({elements,onLoad}){
   <label>Design name<input aria-label="Design name" style={control} value={name} maxLength={80} disabled={!lib||busy} onChange={e=>N(e.target.value)}/></label>
   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
    <button style={button} disabled={!chosen||busy} onClick={()=>{const v=chosen.versions.find(v=>v.version===version);if(v){onLoad(v.elements);M("Saved version loaded into editor.");}}}>Load selected version</button>
-   <button style={button} disabled={!chosen||busy||!name.trim()} onClick={()=>save(false)}>Save new version</button>
+   <button style={button} disabled={!chosen||busy} onClick={()=>save(false)}>Save new version</button>
    <button style={button} disabled={!lib||busy||!name.trim()} onClick={()=>save(true)}>Save as new / clone</button>
    <button style={button} disabled={!lib||busy} onClick={exportFile}>Export draft library</button>
    <button style={button} disabled={busy} onClick={async()=>{B(true);try{L(await read());S("");V(0);N("");M("Library reloaded.");}catch(e){L(null);M(e.message);}finally{B(false);}}}>Reload library</button>

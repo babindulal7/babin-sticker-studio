@@ -190,3 +190,25 @@ test("custom dimensions use shared geometry without adding production labels",as
  await expect(page.getByTestId("custom-geometry-status")).toContainText("2/2 labels placed");
  await nav(page,/Print Queue/).click();await expect(page.getByText("Your print queue is empty.")).toBeVisible();
 });
+
+
+test("reusable layout drafts persist and can be cloned without entering print queue",async({page})=>{
+ await openApp(page);await nav(page,/Production/).click();await page.getByRole("button",{name:"Layout draft",exact:true}).click();
+ await page.getByLabel("Design name",{exact:true}).fill("E2E camera draft");
+ await page.getByRole("button",{name:"Save as new / clone",exact:true}).click();
+ await expect(page.getByText("Draft version saved locally.")).toBeVisible();
+ await page.getByRole("button",{name:"Layout logo",exact:true}).focus();await page.keyboard.press("ArrowLeft");
+ await page.getByRole("button",{name:"Save new version",exact:true}).click();
+ await expect(page.getByLabel("Saved version",{exact:true})).toHaveValue("2");
+ await page.getByLabel("Saved version",{exact:true}).selectOption("1");
+ await page.getByRole("button",{name:"Load selected version",exact:true}).click();
+ await expect(page.getByLabel("Selected X (mm)",{exact:true})).toHaveValue("4");
+ await page.getByLabel("Design name",{exact:true}).fill("E2E clone");
+ await page.getByRole("button",{name:"Save as new / clone",exact:true}).click();
+ await expect(page.getByLabel("Saved design",{exact:true}).locator("option")).toHaveCount(3);
+ await nav(page,/Print Queue/).click();await expect(page.getByText("Your print queue is empty.")).toBeVisible();
+ await nav(page,/Production/).click();await page.getByRole("button",{name:"Layout draft",exact:true}).click();
+ await expect(page.getByLabel("Saved design",{exact:true}).locator("option")).toHaveCount(3);
+ await page.getByLabel("Saved design",{exact:true}).selectOption({label:"E2E camera draft"});
+ await expect(page.getByLabel("Saved version",{exact:true})).toHaveValue("2");
+});

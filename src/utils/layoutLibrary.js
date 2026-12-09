@@ -26,6 +26,7 @@ export function saveLayoutVersion(raw,{id,name,elements,expectedVersion=0,now=ne
  const lib=readLayoutLibrary(raw),old=lib.designs.find(d=>d.id===id);
  if(!idOk(id)||!nameOk(name)||!validateLayoutDraft(elements))fail();
  if((old?.versions.length??0)!==expectedVersion)throw Error("Draft changed. Reload the library before saving.");
+ if(old&&old.name!==name)throw Error("Use Save as new to create a design with a different name.");
  if(lib.designs.some(d=>d.id!==id&&d.name.toLowerCase()===name.toLowerCase()))throw Error("A draft with that name already exists.");
  const version={version:expectedVersion+1,savedAt:now.toISOString(),elements:copyElements(elements)};
  return readLayoutLibrary({schema:LAYOUT_LIBRARY_SCHEMA,designs:[...lib.designs.filter(d=>d.id!==id),{id,name,versions:[...(old?.versions??[]),version]}]});
