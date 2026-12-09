@@ -164,3 +164,20 @@ test("production workspace exposes history, dimension and placement checks witho
   await nav(page,/Print Queue/).click();
   await expect(page.getByText("Your print queue is empty.")).toBeVisible();
 });
+
+test("save and reopen an equipment placement guide with a photo",async({page})=>{
+ await openApp(page);await nav(page,/Production/).click();await page.getByRole("button",{name:"Placement",exact:true}).click();
+ await page.getByLabel("Equipment",{exact:true}).selectOption({label:"Sony FX3 Cinema Line Camera Kit — CAM-FX3-01"});
+ await expect(page.getByLabel("Placement instructions")).toBeVisible();
+ await page.getByLabel("Clear width (mm)").fill("55");await page.getByLabel("Clear height (mm)").fill("26");await page.getByLabel("Placement instructions").fill("Synthetic clear panel.");
+ const photo=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=40;c.height=30;const ctx=c.getContext("2d");ctx.fillStyle="#ccc";ctx.fillRect(0,0,40,30);return c.toDataURL("image/png").split(",")[1]});
+ await page.getByLabel("Equipment photo").setInputFiles({name:"synthetic.png",mimeType:"image/png",buffer:Buffer.from(photo,"base64")});
+ await expect(page.getByAltText("Equipment placement reference")).toBeVisible();
+ await page.getByLabel("Marker X (%)").fill("25");await page.getByLabel("Marker Y (%)").fill("60");
+ await page.getByRole("button",{name:"Save placement guide"}).click();await expect(page.getByText("Placement guide saved locally.")).toBeVisible();
+ await page.reload();await page.getByRole("button",{name:"Placement",exact:true}).click();
+ await page.getByLabel("Equipment",{exact:true}).selectOption({label:"Sony FX3 Cinema Line Camera Kit — CAM-FX3-01"});
+ await expect(page.getByLabel("Placement instructions")).toHaveValue("Synthetic clear panel.");
+ await expect(page.getByAltText("Equipment placement reference")).toBeVisible();await expect(page.getByLabel("Marker X (%)")).toHaveValue("25");await expect(page.getByLabel("Marker Y (%)")).toHaveValue("60");
+ await page.getByLabel("vent",{exact:true}).check();await expect(page.getByRole("button",{name:"Save placement guide"})).toBeDisabled();
+});

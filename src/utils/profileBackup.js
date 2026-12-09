@@ -6,6 +6,7 @@
 // computer has. It is also kept out of the pre-restore snapshot, which is written to a small store.
 
 import { STORE_KEYS } from "../config/tokens.js";
+import { readPlacementStore, mergePlacementStores } from "./placementRecords.js";
 import { storeLoad, storeLoadChecked, storeSave } from "./storage.js";
 import { normalizeMediaStore } from "./mediaProfiles.js";
 import { normalizePrinterStore } from "./calibration.js";
@@ -51,9 +52,17 @@ export async function collectJobHistoryBackup(loadChecked = storeLoadChecked) {
   return { jobHistory: { version: JOB_HISTORY_VERSION, events: storedEvents(saved.value?.events) } };
 }
 
+export async function collectPlacementBackup(loadChecked = storeLoadChecked) {
+  const saved = await loadChecked(STORE_KEYS.placementGuides);
+  if (!saved.ok) throw new Error(saved.error);
+  return saved.value == null ? {} : { placementGuides: readPlacementStore(saved.value) };
+}
 /** Problems with the profile sections of a backup file. Empty when they are absent or sound. */
 export function profileBackupErrors(data = {}) {
   const errors = [];
+  if (data.placementGuides != null) {
+    try { readPlacementStore(data.placementGuides); } catch (error) { errors.push("Invalid placementGuides: " + error.message); }
+  }
   const listShape = (v) => v == null || (isPlainObject(v) && (v.profiles == null || Array.isArray(v.profiles)));
   if (!listShape(data.mediaProfiles)) errors.push("Invalid 'mediaProfiles' field: Expected the saved stock profiles.");
   if (!listShape(data.printerCalibration)) errors.push("Invalid 'printerCalibration' field: Expected the saved printer profiles.");
@@ -146,5 +155,14 @@ export async function applyProfileBackup(
     }
   }
 
+  if (backup.placementGuides != null) {
+    try {
+      const local = await loadChecked(STORE_KEYS.placementGuides);
+      if (!local.ok) throw Error(local.error);
+      const saved = await save(STORE_KEYS.placementGuides, mergePlacementStores(local.value, backup.placementGuides));
+      if (!saved?.ok) throw Error(saved?.error || "Placement guides could not be saved.");
+      written.push("placement guides");
+    } catch { skipped.push("placement guides"); }
+  }
   return { written, skipped };
 }

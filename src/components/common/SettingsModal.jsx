@@ -22,7 +22,7 @@ import {
   canSafelyRestore,
 } from "../../utils/backupUtils.js";
 import { MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM } from "../../utils/cutterUtils.js";
-import { collectJobHistoryBackup, collectProfileBackup } from "../../utils/profileBackup.js";
+import { collectJobHistoryBackup, collectProfileBackup, collectPlacementBackup } from "../../utils/profileBackup.js";
 import { CalibrationPanel } from "../calibration/CalibrationPanel.jsx";
 import { CutterCalibration } from "../calibration/CutterCalibration.jsx";
 
@@ -90,6 +90,9 @@ export function SettingsModal({
       showToast?.("The backup was not made: the job history could not be read.", "error");
       return;
     }
+    let placement;
+    try { placement = await collectPlacementBackup(); }
+    catch (_) { showToast?.("The backup was not made: saved placement guides could not be read.", "error"); return; }
     const backupPayload = {
       version: "1.0",
       timestamp: new Date().toISOString(),
@@ -98,6 +101,7 @@ export function SettingsModal({
       queue: allQueue,
       ...profiles,
       ...jobHistory,
+      ...placement,
     };
     exportBackupJson(
       backupPayload,

@@ -7,7 +7,7 @@ import { labelLifecycles, findByScan, scanRecordDrafts } from "../../utils/label
 import { buildAssetIndex } from "../../utils/assetIdentity.js";
 import { validateCustomSize, codeSizeCheck, safeAreaMm } from "../../utils/customDimensions.js";
 import { estimateCost, formatNpr, lowStockWarnings } from "../../utils/costCalculator.js";
-import { AVOID_ZONES, placementAdvice } from "../../utils/placementGuide.js";
+import { PlacementEditor } from "./PlacementEditor.jsx";
 import { DEFAULT_LAYOUT_DRAFT, DRAFT_SIZE, moveDraftElement, setDraftLock } from "../../utils/layoutDraft.js";
 const panel = { padding:16,border:"1px solid "+C.border,borderRadius:8,background:C.card,minWidth:0 };
 const control = { display:"block",width:"100%",boxSizing:"border-box",minHeight:44,marginTop:4 };
@@ -43,17 +43,6 @@ function Costs() {
       <NumberField label="Units on hand" value={stock} onChange={T}/><NumberField label="Reorder threshold" value={reorder} onChange={R}/>
     </div>{estimate.ok?<><p><strong>Estimated total: {formatNpr(estimate.totalNpr)}</strong></p><p>Estimated stock use: {estimate.stockUse.units} {kind}(s)</p><p>Per printed label: {formatNpr(estimate.perPrintedLabel.totalNpr)}</p></>:<Problems messages={estimate.errors}/>}
     {warnings.length>0&&<p role="status">Low stock: entered quantity is at or below reorder threshold.</p>}{stockValid&&estimate.ok&&Number(stock)<estimate.stockUse.units&&<p role="status">Not enough stock for this estimate.</p>}
-  </section>;
-}
-function Placement({items}) {
-  const [asset,A]=useState(""),[surface,S]=useState("flat"),[w,W]=useState(""),[h,H]=useState(""),[avoid,V]=useState([]);
-  const advice=placementAdvice({surface,widthMm:numeric(w),heightMm:numeric(h),avoid});
-  return <section style={panel}><h2>Equipment placement guide</h2><p>Session-only recommendation. Measure the actual clear surface; do not assume it is safe from this tool alone.</p>
-    <label>Equipment<select style={control} value={asset} onChange={e=>A(e.target.value)}><option value="">Choose equipment (optional)</option>{items.map((i,n)=><option key={n} value={String(n)}>{i.name} — {i.sku}</option>)}</select></label>
-    <div style={fields}><label>Surface<select style={control} value={surface} onChange={e=>S(e.target.value)}><option value="flat">Flat</option><option value="curved">Curved</option><option value="tiny">Tiny</option><option value="case">Case</option></select></label><NumberField label="Clear width (mm)" value={w} onChange={W}/><NumberField label="Clear height (mm)" value={h} onChange={H}/></div>
-    <fieldset style={{marginTop:12}}><legend>Protected zones in the candidate area</legend>{AVOID_ZONES.map(z=><label key={z} style={{display:"block",padding:6}}><input type="checkbox" checked={avoid.includes(z)} onChange={e=>V(old=>e.target.checked?[...old,z]:old.filter(v=>v!==z))}/> {z.replaceAll("_"," ")}</label>)}</fieldset>
-    <p role="status">{advice.message}</p>{advice.sizeMm&&<p>Suggested size: {advice.sizeMm.join(" × ")} mm</p>}{advice.alternative&&<p>{advice.alternative}</p>}
-    <p>Photos and saved application annotations are not available in this preview.</p>
   </section>;
 }
 function LayoutEditor() {
@@ -131,7 +120,7 @@ export function ProductionWorkspace({items=[],onOpenPrint}) {
       {found.labels.map(label=><div key={label.key} style={{...panel,marginTop:8}}><strong>{label.key}</strong><p>Status: {label.status||"planned"}</p><p>Verified: {label.steps.verified||"Not recorded"} · Applied: {label.steps.applied||"Not recorded"}</p><Problems messages={label.discrepancies.map(d=>d.message)}/>{found.status!=="clash"&&<ScanObservation key={label.key+"-"+label.printedAt} label={label} history={history}/>}</div>)}</>}
       </>}
       <button style={button} onClick={onOpenPrint}>Open print queue & job history</button></section>}
-    {tab==="size"&&<Dimensions/>}{tab==="cost"&&<Costs/>}{tab==="placement"&&<Placement items={items}/>}
+    {tab==="size"&&<Dimensions/>}{tab==="cost"&&<Costs/>}{tab==="placement"&&<PlacementEditor items={items}/>}
     {tab==="layout"&&<LayoutEditor/>}
   </div>;
 }

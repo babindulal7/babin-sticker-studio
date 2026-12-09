@@ -47,6 +47,7 @@ import { announceMediaChange, useMediaStore } from "./src/components/print/useMe
 import { activeMediaFor, slotFor } from "./src/utils/mediaProfiles.js";
 import { announceCalibrationChange } from "./src/components/calibration/useCalibrationProfiles.js";
 import { announceJobHistoryChange } from "./src/components/print/useJobHistory.js";
+import { PLACEMENT_CHANGED } from "./src/utils/placementRecords.js";
 
 // Sheet layout for "Print Now" on A4 or Letter: the Print page's default margin and gap.
 const DIRECT_SHEET_MARGIN_MM = 5;
@@ -653,6 +654,8 @@ export default function App() {
               }
               // The job history is merged, never replaced: a restore adds the events the backup has.
               if (written.includes("job history")) announceJobHistoryChange();
+              if (written.includes("placement guides")) window.dispatchEvent(new Event(PLACEMENT_CHANGED));
+              if (skipped.includes("placement guides")) showToast("Placement guides were not restored; local guides are unchanged.", "error");
               if (skipped.includes("job history")) {
                 showToast("The backup's job history was not restored. The job history on this computer is unchanged.", "error");
               }
