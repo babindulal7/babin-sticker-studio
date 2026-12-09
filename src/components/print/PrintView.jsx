@@ -35,10 +35,11 @@ import {
 } from "../../utils/jobBundle.js";
 // ST-11: the job history of printed and cut labels, and the records the print page makes
 import { labelKeysOfPlan } from "../../utils/jobHistory.js";
-import { bundleDrafts, exportDrafts, printDrafts, printEndDrafts } from "../../utils/jobHistoryActions.js";
+import { bundleDrafts, exportDrafts, printDrafts, printEndDrafts, printReadiness } from "../../utils/jobHistoryActions.js";
 import { useJobHistory } from "./useJobHistory.js";
 import { AwaitingPrints, JobHistoryPanel, ReprintNotice } from "./JobHistoryPanel.jsx";
 import { identityReportCsv } from "../../utils/assetIdentity.js";
+import { repairMixedSizeQueue } from "../../utils/multiSizeQueue.js";
 import {
   ORIGIN_CORNERS,
   buildSheetHpgl,
@@ -143,6 +144,9 @@ export function PrintView({
   };
 
   const printRef = useRef(null);
+  const dispatchLock=useRef(false);
+  const [printing,setPrinting]=useState(false);
+  const [dispatchError,setDispatchError]=useState("");
   // ST-04 / ST-05: saved calibration (null = none saved, prints and cuts exactly as before)
   const printerProfile = usePrinterProfile(paperSize);
   const cutterProfile = useCutterProfile();
@@ -220,15 +224,19 @@ export function PrintView({
           parentJobId: reprint?.parentJobId ?? null,
           profiles: profilesUsed,
           keys: keysInfo.keys,
+          allowLocalRepeat:!reprint,
         }
       : null;
   const historyReady = history.status === "ready";
-  const canPrint = Boolean(planCtx) && historyReady;
+  const readiness=useMemo(()=>historyReady&&planCtx?printReadiness(history.events,history.view,planCtx):null,[historyReady,history.events,history.view,plan,geometryHash,settingsHash,activeQueue,profilesUsed,reprint]);
+  const canPrint = Boolean(planCtx) && historyReady && readiness?.ok===true && !printing;
+  const repair=useMemo(()=>{if(reprint)return null;try{const r=repairMixedSizeQueue(queue);return r.changed?r:null;}catch{return null;}},[queue,reprint]);
   const printBlockedReason = () => {
+    if(printing)return "Preparing or sending the print job…";
     if (history.status === "error") return history.error;
     if (history.status !== "ready") return "The job history is still loading. Try again in a moment.";
     if (!plan.ok) return planBlockReason(plan);
-    return keysInfo.errors[0] || "This job cannot be recorded yet.";
+    return keysInfo.errors[0] || readiness?.error || "This job cannot be recorded yet.";
   };
   // A reprint ends once the operator has confirmed all of its labels as printed.
   useEffect(() => {
@@ -367,51 +375,32 @@ export function PrintView({
   // Print function. The labels are recorded as sent to the printer before the dialog opens, so a crash cannot lose the
   // print. Nothing counts as printed until the operator confirms it in the job history.
   const handlePrint = async () => {
-    if (stickerList.length === 0) {
-      showToast("Print queue is empty. Add stickers from Designer or Library first.", "error");
+    if(dispatchLock.current)return;
+    if (!canPrint || !printRef.current) {
+      setDispatchError(!canPrint?printBlockedReason():"Print contents not ready yet. Try again.");
       return;
     }
-    if (!plan.ok) {
-      showToast(planBlockReason(plan), "error");
-      return;
-    }
-    if (!printRef.current) {
-      showToast("Print contents not ready yet, please wait a moment.", "error");
-      return;
-    }
-
-    // A browser's print window is reserved inside the click, and closed again when nothing is printed.
-    const reservedWin = reservePrintWindow();
-    if (!canPrint) {
+    dispatchLock.current=true;setPrinting(true);setDispatchError("");
+    let reservedWin=null,recorded=null,html;
+    try {
+      // Capture the exact artwork synchronously before awaiting storage; never print a changed selection.
+      html=printDocument();
+      if(!html||!printRef.current.innerHTML.trim())throw Error("Print contents are empty.");
+      reservedWin=reservePrintWindow();
+      recorded=await history.recordAll(view=>printDrafts(view,planCtx));
+      if(!recorded.ok){reservedWin?.close?.();throw Error(recorded.errors[0]);}
+      const res=await executePrintHtml(html,`Print Stickers - ${settings?.brand || "Babin Rentals"}`,reservedWin);
+      if(res.ok&&!res.cancelled){showToast("Sent to the printer. Confirm the labels in Job history once they are out.");return;}
       reservedWin?.close?.();
-      showToast(printBlockedReason(), "error");
-      return;
-    }
-
-    const recorded = await history.recordAll((view) => printDrafts(view, planCtx));
-    if (!recorded.ok) {
+      const ended=await history.recordAll(()=>printEndDrafts(plan.jobId,recorded.result.revisionId,planCtx.keys,res.cancelled?"print_cancelled":"print_failed"));
+      if(!ended.ok)throw Error("Printer did not report success, and history could not record the result: "+ended.errors[0]);
+      if(res.cancelled){showToast("Print cancelled. Nothing was counted.");return;}
+      throw Error(res.error||"Failed to launch print dialog. Check your printer and try again.");
+    }catch(error){
       reservedWin?.close?.();
-      showToast(`Not printed. ${recorded.errors[0]}`, "error");
-      return;
-    }
-    const { revisionId } = recorded.result;
-    const { keys } = planCtx;
-    const res = await executePrintHtml(
-      printDocument(),
-      `Print Stickers - ${settings?.brand || "Babin Rentals"}`,
-      reservedWin
-    );
-
-    if (res.ok && !res.cancelled) {
-      showToast("Sent to the printer. Confirm the labels in Job history once they are out.");
-      return;
-    }
-    // Nothing was printed: the labels are free to print again, and the history says why.
-    const outcome = res.cancelled ? "print_cancelled" : "print_failed";
-    const ended = await history.recordAll((view) => printEndDrafts(plan.jobId, revisionId, keys, outcome));
-    if (!ended.ok) showToast(`Nothing was printed, but the history could not record that: ${ended.errors[0]}`, "error");
-    else if (res.cancelled) showToast("Print cancelled. Nothing was counted.");
-    else showToast(res.error || "Failed to launch print dialog", "error");
+      const message=error?.message||"Print could not be started.";
+      setDispatchError(message);showToast(message,"error");
+    }finally{dispatchLock.current=false;setPrinting(false);}
   };
 
   // ST-11: the job bundle for this job, saved as one zip: the print-ready PDF, the cut files, a README and a manifest.
@@ -478,7 +467,7 @@ export function PrintView({
   };
 
   return (
-    <div style={{ flex: 1, display: "flex", overflow: "hidden", background: C.bg }}>
+    <div style={{ flex: 1, minHeight:0, minWidth:0, display: "flex", overflow: "hidden", background: C.bg }}>
       {/* Left: Queue Table & Settings (Width: 420px) */}
       <div
         style={{
@@ -488,8 +477,12 @@ export function PrintView({
           display: "flex",
           flexDirection: "column",
           flexShrink: 0,
+          minHeight:0,
+          minWidth:0,
+          overflow:"hidden",
         }}
       >
+        <div data-testid="print-scroll-area" style={{flex:"1 1 0",minHeight:0,overflowY:"auto",overflowX:"hidden"}}>
         {/* Queue Header */}
         <div
           style={{
@@ -572,6 +565,7 @@ export function PrintView({
               Paper Format
             </label>
             <select
+              aria-label="Paper Format"
               value={paperSize}
               onChange={(e) => setPaperSize(e.target.value)}
               disabled={Boolean(reprint)}
@@ -755,7 +749,7 @@ export function PrintView({
         </div>
 
         {/* Queued Items List */}
-        <div style={{ flex: 1, overflowY: "auto", padding: 8 }}>
+        <div style={{ padding: 8 }}>
           {reprint ? (
             <ReprintNotice reprint={reprint} onCancel={cancelReprint} />
           ) : queue.length === 0 ? (
@@ -876,8 +870,9 @@ export function PrintView({
           </details>
         </div>
 
-        {/* Print Button Footer */}
-        <div style={{ padding: 14, borderTop: `1px solid ${C.border}`, background: "var(--surface)" }}>
+        {/* All long diagnostics remain scrollable, never push the main action offscreen. */}
+        <div style={{padding:12}}>
+          {paperSize==="Roll"&&!plan.ok&&!reprint&&<button style={{...cutterButton,width:"100%",minHeight:44,marginBottom:8}} onClick={()=>{setPaperSize("A4");setPreviewPage(0);}}>Use A4 sheet instead</button>}
           {stickerList.length > 0 && (
             <PreflightPanel plan={plan} batch={batch} setBatch={setBatch} onMarkCopies={reprint ? null : markAsCopies} media={media} />
           )}
@@ -887,29 +882,6 @@ export function PrintView({
               {history.error} Printing is paused until the job history can be read.
             </div>
           )}
-          <button
-            onClick={handlePrint}
-            disabled={!canPrint}
-            title={canPrint ? undefined : printBlockedReason()}
-            style={{
-              width: "100%",
-              padding: "12px",
-              background: canPrint ? C.red : "var(--control2)",
-              border: "none",
-              borderRadius: 8,
-              color: "#FFFFFF",
-              fontSize: 14,
-              fontWeight: 800,
-              cursor: canPrint ? "pointer" : "not-allowed",
-              boxShadow: stickerList.length > 0 ? "0 4px 14px rgba(215,25,32,0.4)" : "none",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-            }}
-          >
-            <Printer size={16} /> Print {stickerList.length} Stickers ({totalPages} {paperSize === "Roll" ? "Labels" : "Pages"})
-          </button>
           {isElectron && stickerList.length > 0 && (
             <button
               onClick={exportJobBundle}
@@ -940,6 +912,39 @@ export function PrintView({
               </div>
             </details>
           )}
+        </div>
+        </div>
+        {/* Fixed primary action; diagnostics above it scroll independently. */}
+        <div data-testid="print-action-bar" style={{flexShrink:0,padding:"8px 12px",borderTop:`1px solid ${C.border}`,background:"var(--surface)",paddingBottom:"max(8px, env(safe-area-inset-bottom))"}}>
+          {(!canPrint||dispatchError)&&<div role="status" data-testid="print-block-reason" style={{fontSize:11,color:C.yellow,lineHeight:1.35,marginBottom:6,maxHeight:64,overflowY:"auto",overflowWrap:"anywhere"}}>{dispatchError||(!stickerList.length?"Add stickers to the queue first.":printBlockedReason())}</div>}
+          {repair&&<button data-testid="repair-mixed-sizes" style={{...cutterButton,width:"100%",minHeight:36,marginBottom:6}} onClick={()=>{setQueue(repair.queue);setDispatchError("");showToast("Mixed sizes prepared with separate physical label identities.");}}>Prepare existing mixed sizes ({repair.changed} lines)</button>}
+          {canPrint&&readiness?.warnings?.length>0&&<div role="status" data-testid="already-printed-warning" style={{fontSize:11,lineHeight:1.35,color:C.yellow,marginBottom:6}}>⚠ {readiness.warnings.length} selected sticker(s) were already printed. You can print them again; the earlier history is kept.</div>}
+          <button
+            data-testid="primary-print-button"
+            onClick={handlePrint}
+            disabled={!canPrint}
+            title={canPrint ? undefined : printBlockedReason()}
+            style={{
+              minHeight:44,
+              width: "100%",
+              padding: "12px",
+              background: canPrint ? C.red : "var(--control2)",
+              border: "none",
+              borderRadius: 8,
+              color: "#FFFFFF",
+              fontSize: 14,
+              fontWeight: 800,
+              cursor: canPrint ? "pointer" : "not-allowed",
+              boxShadow: stickerList.length > 0 ? "0 4px 14px rgba(215,25,32,0.4)" : "none",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+            }}
+          >
+            <Printer size={16} /> {printing?"Preparing print…":`Print ${stickerList.length} Stickers (${totalPages} ${paperSize === "Roll" ? "Labels" : "Pages"})`}
+          </button>
+
         </div>
       </div>
 

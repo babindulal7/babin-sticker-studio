@@ -1,3 +1,5 @@
+import { sizeCopyInfo } from "./multiSizeQueue.js";
+import { TEMPLATES } from "../config/tokens.js";
 // ST-11: the history events for each step a person takes on a job. Each builder reads a history view and returns
 // the events to add, or the errors that stop them. The history refuses any event that does not fit, so a builder
 // only says what is meant. Screens pass these builders to recordAll, which reads the saved history again inside the
@@ -15,6 +17,7 @@ import {
   parseLabelKey,
   reprintEntriesFor,
   revisionDraft,
+  repeatPrintWarnings,
   snapshotEntry,
   storedEvents,
 } from "./jobHistory.js";
@@ -36,7 +39,8 @@ const findJob = (view, jobId) => view.jobs.find((j) => j.jobId === jobId) ?? nul
 /** A label as people read it: its SKU and copy number. */
 export function labelText(key) {
   const { sku, copy } = parseLabelKey(key);
-  return `${sku}, copy ${copy}`;
+  const size = sizeCopyInfo(copy);
+  return size ? `${sku}, ${TEMPLATES[size.templateId].size}, copy ${size.ordinal}` : `${sku}, copy ${copy}`;
 }
 
 /** A paper format as people read it. */
@@ -145,7 +149,7 @@ export function revisionDrafts(view, ctx) {
     settingsHash,
     parentJobId,
     profiles,
-    extra: { bundleGeometryHash: geometryHash },
+    extra: { bundleGeometryHash: geometryHash, ...(ctx.allowLocalRepeat===true?{allowLocalRepeat:true}:{}) },
     id: revisionId,
   });
   if (!made.ok) return { errors: made.errors };
@@ -162,13 +166,25 @@ export function printDrafts(view, ctx) {
   if (rev.errors) return rev;
   const keys = ctx.keys ?? [];
   if (keys.length === 0) return { errors: ["There are no labels to print."] };
+  if(keys.some(k=>view.labels.get(k)?.submitted))return {errors:["One or more labels are waiting for the printer result. Confirm printed or Did not print before retrying."]};
   return {
     drafts: [
       ...rev.drafts,
-      { type: "print_submitted", jobId: ctx.plan.jobId, revisionId: rev.revisionId, labels: keys },
+      { type: "print_submitted", jobId: ctx.plan.jobId, revisionId: rev.revisionId, labels: keys, ...(ctx.allowLocalRepeat===true?{data:{allowLocalRepeat:true}}:{}) },
     ],
     result: { revisionId: rev.revisionId, number: rev.number },
   };
+}
+
+/** Read-only print readiness: simulate the same append-only events without persisting anything. */
+export function printReadiness(events,view,ctx){
+  if(!ctx)return {ok:false,error:"This job cannot be recorded yet."};
+  try {
+    const draft=printDrafts(view,ctx);
+    if(draft.errors)return {ok:false,error:draft.errors[0]};
+    const checked=appendHistoryEvents(events,draft.drafts);
+    return checked.ok?{ok:true,error:null,warnings:ctx.allowLocalRepeat===true?repeatPrintWarnings(view,ctx.queue,ctx.keys):[]}:{ok:false,error:checked.errors[0]};
+  }catch(error){return {ok:false,error:error?.message||"The print history could not be checked."};}
 }
 
 /** The revision for a job bundle export. The export itself is recorded once its zip has been saved (bundleDrafts). */

@@ -14,6 +14,7 @@ import { cutterKeepClear } from "./cutterUtils.js";
 import { checkJobIdentities } from "./assetIdentity.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { checkLabelsForStock } from "./mediaProfiles.js";
+import { validateSizeVariants } from "./multiSizeQueue.js";
 
 // The most labels one job may hold. Bigger queues print in batches of this size, so the app
 // never builds or lays out thousands of labels at once.
@@ -192,6 +193,7 @@ export function planJob(queue = [], opts = {}) {
   // are authoritative for this file handoff and must not be generated from stock counts.
   try {
     validateOsQueue(queue);
+    validateSizeVariants(queue);
     const osTags = new Set(queue.filter(entry => isOsUnit(entry.item)).map(entry => String(entry.item.sku).trim().toUpperCase()));
     if (osTags.size) {
       for (const entry of queue) {
