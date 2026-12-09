@@ -49,6 +49,7 @@ export function checkMainSource(rawSrc) {
   require_(/checkPrintPayload\s*\(/, "print payload is not checked");
   require_(/["']closed["']/, "print temporary file is not removed when the print window closes");
   require_(/isStalePrintTempFile\s*\(/, "old print temporary files are not cleaned up at start");
+  require_(/requestSingleInstanceLock\s*\(/, "main.cjs does not keep a single running copy (saves would overwrite each other)");
 
   // Every IPC handler must check who sent the message before doing anything.
   const parts = src.split(/ipcMain\.(?:handle|on|handleOnce|once)\s*\(/).slice(1);

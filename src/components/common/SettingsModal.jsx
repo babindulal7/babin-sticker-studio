@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Sliders,
   X,
@@ -49,10 +49,20 @@ export function SettingsModal({
   const [snapshotError, setSnapshotError] = useState(null);
   const [settingsTab, setSettingsTab] = useState("brand");
   const [hasSafetyBackupDownloaded, setHasSafetyBackupDownloaded] = useState(false);
-  const [snapshotTimestamp, setSnapshotTimestamp] = useState(() => {
-    const s = getPreRestoreSnapshot();
-    return s?.snapshotTimestamp || null;
-  });
+  const [snapshotTimestamp, setSnapshotTimestamp] = useState(null);
+
+  // The undo button shows only when a snapshot exists. It is read when the modal opens, because the
+  // desktop copy is read asynchronously.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let cancelled = false;
+    getPreRestoreSnapshot().then((s) => {
+      if (!cancelled) setSnapshotTimestamp(s?.snapshotTimestamp || null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -156,7 +166,7 @@ export function SettingsModal({
       profiles = null;
     }
     const snapResult = profiles
-      ? createPreRestoreSnapshot({
+      ? await createPreRestoreSnapshot({
           items: allItems,
           queue: allQueue,
           settings: currentSettings,
@@ -167,6 +177,7 @@ export function SettingsModal({
     if (snapResult.ok) {
       setSnapshotTimestamp(snapResult.timestamp);
       setSnapshotError(null);
+      if (snapResult.warning) showToast?.(snapResult.warning, "error");
     } else {
       // If snapshot creation failed and mode is "replace"
       const safetyCheck = canSafelyRestore({
@@ -190,8 +201,8 @@ export function SettingsModal({
     setHasSafetyBackupDownloaded(false);
   };
 
-  const handleRollbackSnapshot = () => {
-    const snapshot = getPreRestoreSnapshot();
+  const handleRollbackSnapshot = async () => {
+    const snapshot = await getPreRestoreSnapshot();
     if (!snapshot) {
       alert("No pre-restore snapshot found.");
       return;
