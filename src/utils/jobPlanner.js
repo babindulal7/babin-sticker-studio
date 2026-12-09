@@ -11,6 +11,7 @@ import { packSheets, packingStats } from "./sheetPacking.js";
 import { getPaperDimensions } from "./printUtils.js";
 import { cutterKeepClear } from "./cutterUtils.js";
 import { checkJobIdentities } from "./assetIdentity.js";
+import { checkLabelsForStock } from "./mediaProfiles.js";
 
 // The most labels one job may hold. Bigger queues print in batches of this size, so the app
 // never builds or lays out thousands of labels at once.
@@ -155,9 +156,11 @@ const sizeText = (t) => `${t.w} x ${t.h} mm`;
  * Plans a job.
  * opts: paperSize ("A4" | "Letter" | "Roll"), sheetMargin, sheetGap, cutter (null or
  *   { bleed, gap, margin } from cutterSpacing), settings (for code rules), items (library, for
- *   identity checks), batch, maxLabels, now (Date).
+ *   identity checks), batch, maxLabels, now (Date), media (the stock profile in use, or null).
+ *   A thermal stock checks each label's size against the loaded roll; a sheet stock adds nothing
+ *   here, because its margin and gap are passed in as sheetMargin and sheetGap.
  * Returns { ok, jobId, createdAt, paperSize, pageW, pageH, labels, pages, unplaced, errors,
- *   warnings, identity, counts, batch, batches, manifest }.
+ *   warnings, identity, counts, stock, batch, batches, manifest }.
  * pages: [{ pageId, items: [{ entry, t, x, y, w, h, rotated }] }] where entry is the label.
  */
 export function planJob(queue = [], opts = {}) {
@@ -170,6 +173,7 @@ export function planJob(queue = [], opts = {}) {
     items = [],
     batch: requestedBatch = 0,
     reuse = null,
+    media = null,
     maxLabels = MAX_LABELS_PER_JOB,
     now = new Date(),
   } = opts;
@@ -189,6 +193,9 @@ export function planJob(queue = [], opts = {}) {
   });
 
   const labels = expandQueue(queue, { batch, maxLabels });
+  // A thermal stock must take every label in the job: a label of another size blocks the job.
+  const stockCheck = checkLabelsForStock(labels, media);
+  errors.push(...stockCheck.errors);
   const isRoll = paperSize === "Roll";
   const dims = getPaperDimensions(paperSize, labels[0]?.templateId);
   // A partly used sheet: either a used sheet fed again (its used areas kept clear on page 1), or a
@@ -329,6 +336,17 @@ export function planJob(queue = [], opts = {}) {
   const manifest = {
     jobId,
     createdAt,
+    media: media
+      ? {
+          id: media.id,
+          name: media.name,
+          version: media.version,
+          family: media.family,
+          geometry: media.geometry ?? null,
+          rollWidthMm: media.rollWidthMm ?? null,
+          labelLengthMm: media.labelLengthMm ?? null,
+        }
+      : null,
     paperSize,
     pageW,
     pageH,
@@ -368,6 +386,7 @@ export function planJob(queue = [], opts = {}) {
     identity,
     counts,
     stats,
+    stock: { profile: media?.name ?? null, geometry: media?.geometry ?? null, groups: stockCheck.groups },
     usedAreas,
     batch,
     batches,

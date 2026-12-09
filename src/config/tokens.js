@@ -112,6 +112,8 @@ export const STORE_KEYS = {
   // ST-04 / ST-05: measured printer and cutter corrections
   printerCalibration: "babin_sticker_printer_calibration",
   cutterCalibration: "babin_sticker_cutter_calibration",
+  // ST-09: saved stock profiles (inkjet sheet, vinyl print-and-cut sheet, thermal roll)
+  mediaProfiles: "babin_sticker_media_profiles",
 };
 
 export const DEFAULT_SETTINGS = {

@@ -22,6 +22,7 @@ import {
   canSafelyRestore,
 } from "../../utils/backupUtils.js";
 import { MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM } from "../../utils/cutterUtils.js";
+import { collectProfileBackup } from "../../utils/profileBackup.js";
 import { CalibrationPanel } from "../calibration/CalibrationPanel.jsx";
 import { CutterCalibration } from "../calibration/CutterCalibration.jsx";
 
@@ -71,13 +72,23 @@ export function SettingsModal({
     reader.readAsDataURL(file);
   };
 
-  const handleBackupExport = () => {
+  const handleBackupExport = async () => {
+    // Stock profiles and printer/cutter calibration travel with the backup (ST-09). If they cannot be
+    // read, no backup is made: a backup that silently left them out would restore without them.
+    let profiles;
+    try {
+      profiles = await collectProfileBackup();
+    } catch (_) {
+      showToast?.("The backup was not made: the saved stock profiles and calibration could not be read.", "error");
+      return;
+    }
     const backupPayload = {
       version: "1.0",
       timestamp: new Date().toISOString(),
       settings: currentSettings,
       items: allItems,
       queue: allQueue,
+      ...profiles,
     };
     exportBackupJson(
       backupPayload,
@@ -120,15 +131,25 @@ export function SettingsModal({
     reader.readAsText(file);
   };
 
-  const handleExecuteRestore = (mode) => {
+  const handleExecuteRestore = async (mode) => {
     if (!restoreCandidate?.data) return;
 
-    // 1. Create safety snapshot before altering live state
-    const snapResult = createPreRestoreSnapshot({
-      items: allItems,
-      queue: allQueue,
-      settings: currentSettings,
-    });
+    // 1. Create safety snapshot before altering live state. It holds the stock profiles and calibration
+    // too. If those cannot be read, the snapshot counts as failed, so a replace restore stays blocked.
+    let profiles = null;
+    try {
+      profiles = await collectProfileBackup();
+    } catch (_) {
+      profiles = null;
+    }
+    const snapResult = profiles
+      ? createPreRestoreSnapshot({
+          items: allItems,
+          queue: allQueue,
+          settings: currentSettings,
+          profiles,
+        })
+      : { ok: false, error: "The saved stock profiles and calibration could not be read, so no safety copy was saved." };
 
     if (snapResult.ok) {
       setSnapshotTimestamp(snapResult.timestamp);

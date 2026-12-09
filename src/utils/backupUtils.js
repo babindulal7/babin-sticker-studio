@@ -1,4 +1,5 @@
 import { normalizeSku } from "./importUtils.js";
+import { pickProfileBackup, profileBackupErrors, profileBackupSummary } from "./profileBackup.js";
 
 const PRE_RESTORE_SNAPSHOT_KEY = "babin_pre_restore_snapshot";
 const MAX_BACKUP_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB max limit
@@ -76,6 +77,9 @@ export function validateBackupPayload(data, fileSizeBytes = 0) {
     errors.push("Invalid 'settings' field: Expected a configuration object.");
   }
 
+  // Stock profiles and calibration (ST-09). Backups made before these existed have none of them.
+  errors.push(...profileBackupErrors(data));
+
   const isValid = errors.length === 0;
 
   return {
@@ -90,6 +94,7 @@ export function validateBackupPayload(data, fileSizeBytes = 0) {
       hasSettings: Boolean(data.settings),
       duplicateSkusCount: duplicateSkus.size,
       duplicateSkus: Array.from(duplicateSkus),
+      ...profileBackupSummary(data),
     },
   };
 }
@@ -99,13 +104,15 @@ export function validateBackupPayload(data, fileSizeBytes = 0) {
  * accidental overwrite can be recovered.
  * Supports both browser localStorage and Electron storage IPC.
  */
-export function createPreRestoreSnapshot({ items = [], queue = [], settings = {} }) {
+export function createPreRestoreSnapshot({ items = [], queue = [], settings = {}, profiles = null }) {
   try {
     const snapshot = {
       snapshotTimestamp: new Date().toISOString(),
       items,
       queue,
       settings,
+      // Stock profiles and calibration, when the caller passes them (ST-09).
+      ...pickProfileBackup(profiles || {}),
     };
     const serialized = JSON.stringify(snapshot);
 

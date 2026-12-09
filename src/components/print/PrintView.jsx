@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from "react";
+import React, { useState, useRef, useMemo, useEffect } from "react";
 import {
   Trash2,
   Scissors,
@@ -28,7 +28,6 @@ import { planJob, planBlockReason } from "../../utils/jobPlanner.js";
 import { identityReportCsv } from "../../utils/assetIdentity.js";
 import {
   ORIGIN_CORNERS,
-  cutterSpacing,
   buildSheetHpgl,
   buildSheetCutSvg,
   buildAlignmentTestHpgl,
@@ -39,6 +38,20 @@ import {
 } from "../../utils/cutterUtils.js";
 // ST-04 / ST-05: saved printer and cutter calibration
 import { usePrinterProfile, useCutterProfile } from "../calibration/useCalibrationProfiles.js";
+// ST-09: saved stock profiles (the stock loaded for this paper, and its editor)
+import { useMediaStore } from "./useMediaProfiles.js";
+import { StockProfileEditor } from "./StockProfileEditor.jsx";
+import {
+  SHEET_DEFAULT_GAP_MM,
+  SHEET_DEFAULT_MARGIN_MM,
+  activeMediaFor,
+  cutterSpacingFor,
+  describeMedia,
+  profilesForSlot,
+  setActiveMedia,
+  slotFor,
+  upsertMediaProfile,
+} from "../../utils/mediaProfiles.js";
 
 // One label of each size, for a test print: check sizes, scanning and cutting before real stock.
 const TEST_LABELS = [
@@ -126,22 +139,55 @@ export function PrintView({
   // A partly used first sheet (ST-08): null for fresh sheets.
   const [reuse, setReuse] = useState(null);
   const cutterOn = cutterMode && paperSize !== "Roll";
+  // ST-09: the stock loaded for this paper (inkjet sheet, vinyl print-and-cut, or thermal roll).
+  // Until the saved stock has loaded, the job plans exactly as it did before stock profiles existed.
+  const { store: mediaStore, commit: commitMedia } = useMediaStore();
+  const mediaSlotKey = slotFor(paperSize, cutterOn);
+  const media = useMemo(() => (mediaStore ? activeMediaFor(mediaStore, mediaSlotKey) : null), [mediaStore, mediaSlotKey]);
+  const mediaChoices = useMemo(() => (mediaStore ? profilesForSlot(mediaStore, mediaSlotKey) : []), [mediaStore, mediaSlotKey]);
+  // A sheet stock sets the margin and gap a sheet starts with; the Sticker Gap slider can still change them.
+  useEffect(() => {
+    if (!media || paperSize === "Roll") return;
+    setSheetGap(media.gapMm ?? SHEET_DEFAULT_GAP_MM);
+    setSheetMargin(media.marginMm ?? SHEET_DEFAULT_MARGIN_MM);
+  }, [media?.id, media?.version, paperSize]);
   const plan = useMemo(
     () =>
       planJob(queue, {
         paperSize,
         sheetMargin,
         sheetGap,
-        cutter: cutterOn ? cutterSpacing(settings) : null,
+        cutter: cutterOn ? cutterSpacingFor(settings, media) : null,
+        media,
         settings,
         items,
         batch,
         reuse,
       }),
-    [queue, paperSize, sheetMargin, sheetGap, cutterOn, settings, items, batch, reuse]
+    [queue, paperSize, sheetMargin, sheetGap, cutterOn, settings, items, batch, reuse, media]
   );
   const stickerList = plan.labels;
   const previewPages = plan.pages;
+
+  // ST-09: choose the stock for this paper, or save an edit to a stock. Errors are shown, never silent.
+  const chooseStock = (id) => {
+    if (!mediaStore) return;
+    try {
+      commitMedia(setActiveMedia(mediaStore, mediaSlotKey, id)).catch(() => showToast("Could not save the stock choice.", "error"));
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  };
+  const saveStock = (profile) => {
+    if (!mediaStore) return;
+    try {
+      commitMedia(upsertMediaProfile(mediaStore, profile, true))
+        .then(() => showToast(`Saved stock: ${profile.name}`))
+        .catch(() => showToast("Could not save the stock profile.", "error"));
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  };
 
   // Paper Dimensions
   // A trimmed piece prints on paper of its own size.
@@ -167,7 +213,7 @@ export function PrintView({
       key={key}
       placed={placed}
       k={k}
-      bleed={cutterMode ? cutterSpacing(settings).bleed : 0}
+      bleed={cutterMode ? cutterSpacingFor(settings, media).bleed : 0}
       entry={placed.entry}
       theme={themeOverride !== "auto" ? themeOverride : placed.entry.options?.theme || "light"}
       codeType={codeOverride !== "auto" ? codeOverride : placed.entry.options?.codeType || "qr"}
@@ -389,6 +435,10 @@ export function PrintView({
               <option value="Letter">US Letter Sheet</option>
               <option value="Roll">Thermal Roll (1 Label/Page)</option>
             </select>
+          </div>
+
+          <div style={{ gridColumn: "1 / -1" }}>
+            <StockProfileEditor media={media} profiles={mediaChoices} onChoose={chooseStock} onSave={saveStock} />
           </div>
 
           <div>
@@ -654,7 +704,7 @@ export function PrintView({
         {/* Print Button Footer */}
         <div style={{ padding: 14, borderTop: `1px solid ${C.border}`, background: "var(--surface)" }}>
           {stickerList.length > 0 && (
-            <PreflightPanel plan={plan} batch={batch} setBatch={setBatch} onMarkCopies={markAsCopies} />
+            <PreflightPanel plan={plan} batch={batch} setBatch={setBatch} onMarkCopies={markAsCopies} media={media} />
           )}
           <button
             onClick={handlePrint}
@@ -917,7 +967,7 @@ export function PrintView({
 }
 
 // What the planner found, shown above the Print button: ready, or what to fix first.
-function PreflightPanel({ plan, batch, setBatch, onMarkCopies }) {
+function PreflightPanel({ plan, batch, setBatch, onMarkCopies, media = null }) {
   const problems = [
     ...plan.unplaced.map((u) => `${u.sku} (${u.size}) ${u.reason}. ${u.fix}`),
     ...plan.errors,
@@ -941,6 +991,11 @@ function PreflightPanel({ plan, batch, setBatch, onMarkCopies }) {
           </>
         )}
       </div>
+      {media && (
+        <div style={{ fontSize: 10, color: C.muted, marginBottom: 4 }}>
+          Stock: {media.name}, version {media.version}. {describeMedia(media)}
+        </div>
+      )}
       {shown.map((p, i) => (
         <div key={i} style={line}>• {p}</div>
       ))}

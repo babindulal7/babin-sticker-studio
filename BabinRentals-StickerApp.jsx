@@ -40,6 +40,10 @@ import { planJob, planBlockReason } from "./src/utils/jobPlanner.js";
 import { PlacedSticker } from "./src/components/print/PlacedSticker.jsx";
 import { mergeBackupData } from "./src/utils/backupUtils.js";
 import { activePrinterProfile, loadPrinterProfiles } from "./src/utils/calibration.js";
+import { applyProfileBackup } from "./src/utils/profileBackup.js";
+import { announceMediaChange, useMediaStore } from "./src/components/print/useMediaProfiles.js";
+import { activeMediaFor, slotFor } from "./src/utils/mediaProfiles.js";
+import { announceCalibrationChange } from "./src/components/calibration/useCalibrationProfiles.js";
 
 // Sheet layout for "Print Now" on A4 or Letter: the Print page's default margin and gap.
 const DIRECT_SHEET_MARGIN_MM = 5;
@@ -258,6 +262,9 @@ export default function App() {
     [settings, showToast]
   );
 
+  // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
+  const { store: mediaStore } = useMediaStore();
+
   // Instant Single Print Handler (direct label print - independent from print queue)
   const handleDirectPrintItem = useCallback(
     (item, templateId, qty, sequenceConfig, options, reservedWindow = null) => {
@@ -275,9 +282,18 @@ export default function App() {
       const paperSize = settings.paperSize || "Roll";
       const count = Math.max(1, parseInt(qty, 10) || 1);
       const seq = sequenceConfig || { enabled: false };
+      // ST-09: the stock loaded for this paper sets the margin and gap, and decides which labels may go on it.
+      const media = mediaStore ? activeMediaFor(mediaStore, slotFor(paperSize, false)) : null;
       const plan = planJob(
         [{ item, templateId, qty: count, sequenceConfig: seq, options, copies: !seq.enabled && count > 1 }],
-        { paperSize, sheetMargin: DIRECT_SHEET_MARGIN_MM, sheetGap: DIRECT_SHEET_GAP_MM, settings, items }
+        {
+          paperSize,
+          sheetMargin: media?.marginMm ?? DIRECT_SHEET_MARGIN_MM,
+          sheetGap: media?.gapMm ?? DIRECT_SHEET_GAP_MM,
+          media,
+          settings,
+          items,
+        }
       );
       if (!plan.ok) {
         if (reservedWindow && !reservedWindow.closed) {
@@ -302,7 +318,7 @@ export default function App() {
         reservedWindow,
       });
     },
-    [settings, showToast, items]
+    [settings, showToast, items, mediaStore]
   );
 
   // A failed save is shown to the user, never left silent. Repeats are shown at most once every 8 seconds.
@@ -615,6 +631,15 @@ export default function App() {
         allItems={items}
         allQueue={queue}
         onRestoreBackup={(backup, mode = "replace") => {
+          // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
+          applyProfileBackup(backup, mode)
+            .then(({ written }) => {
+              if (written.length) {
+                announceMediaChange();
+                announceCalibrationChange();
+              }
+            })
+            .catch(() => showToast("The backup's stock profiles or calibration could not be saved.", "error"));
           if (mode === "merge") {
             const merged = mergeBackupData({
               currentItems: items,
