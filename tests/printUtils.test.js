@@ -6,6 +6,7 @@ import {
   escapeHtml,
   reservePrintWindow,
   executePrintHtml,
+  rollPageName,
 } from "../src/utils/printUtils.js";
 
 describe("printUtils - Label Sequence Expansion & Document Generation", () => {
@@ -222,5 +223,25 @@ describe("printUtils - Label Sequence Expansion & Document Generation", () => {
 
       global.window = originalWindow;
     });
+  });
+});
+
+describe("roll pages for mixed label sizes", () => {
+  it("gives each label size its own named page", () => {
+    const html = buildPrintDocumentHtml({
+      paperSize: "Roll",
+      paperDims: { w: 70, h: 30 },
+      rollTemplateIds: ["t3", "t2x", "t3"],
+      suppressWindowPrint: true,
+    });
+    expect(html).toContain("@page br-t3 { size: 70mm 30mm; margin: 0mm; }");
+    expect(html).toContain("@page br-t2x { size: 51mm 25mm; margin: 0mm; }");
+    expect(html.match(/@page br-t3 /g)).toHaveLength(1);
+    expect(rollPageName("t3")).toBe("br-t3");
+  });
+
+  it("adds no named pages to sheet printing", () => {
+    const html = buildPrintDocumentHtml({ paperSize: "A4", paperDims: { w: 210, h: 297 }, rollTemplateIds: ["t3"], suppressWindowPrint: true });
+    expect(html).not.toContain("@page br-");
   });
 });

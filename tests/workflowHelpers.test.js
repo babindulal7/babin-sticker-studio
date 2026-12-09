@@ -7,6 +7,7 @@ import {
   labelCountFor,
   parseContents,
   makeSequencedSku,
+  parseSkuSeed,
 } from "../src/config/tokens.js";
 
 describe("size groups", () => {
@@ -58,5 +59,22 @@ describe("numbered copies", () => {
 
   it("does not number when copies are not numbered", () => {
     expect(makeSequencedSku("CAM-FX3-01", { enabled: false }, 1)).toBe("CAM-FX3-01");
+  });
+
+  it("never counts up a model number at the end of the SKU", () => {
+    const cfg = { enabled: true };
+    const copies = (sku) => [0, 1].map((i) => makeSequencedSku(sku, cfg, i));
+    expect(copies("LNS-SIG-2470")).toEqual(["LNS-SIG-2470-01", "LNS-SIG-2470-02"]);
+    expect(copies("A7S3")).toEqual(["A7S3-01", "A7S3-02"]);
+    expect(copies("LGT-APU-MC8")).toEqual(["LGT-APU-MC8-01", "LGT-APU-MC8-02"]);
+    expect(copies("CAB-DTAP-USBC")).toEqual(["CAB-DTAP-USBC-01", "CAB-DTAP-USBC-02"]);
+  });
+
+  it("counts up a zero-padded unit number after a separator", () => {
+    const cfg = { enabled: true };
+    expect(makeSequencedSku("KIT_001", cfg, 1)).toBe("KIT_002");
+    expect(makeSequencedSku("CAM-FX3-09", cfg, 1)).toBe("CAM-FX3-10");
+    expect(parseSkuSeed("LNS-SIG-2470")).toBe(null);
+    expect(parseSkuSeed("CAM-FX3-01")).toEqual({ prefix: "CAM-FX3-", start: 1, pad: 2 });
   });
 });

@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const crypto = require("node:crypto");
 
 const APP_STORE_FILE = "app-storage.json";
 let storeCache = null;
@@ -27,7 +28,7 @@ async function loadStore() {
 // Atomic file write to protect against power loss or crashes during save
 async function saveStore(nextStore) {
   const storePath = await getStorePath();
-  const tmpPath = `${storePath}.tmp-${Date.now()}`;
+  const tmpPath = `${storePath}.tmp-${process.pid}-${crypto.randomUUID()}`;
   storeCache = nextStore;
   await fs.writeFile(tmpPath, JSON.stringify(storeCache, null, 2), "utf8");
   await fs.rename(tmpPath, storePath);
@@ -90,11 +91,17 @@ ipcMain.handle("storage:get", async (_event, key) => {
   return value == null ? null : { value };
 });
 
-ipcMain.handle("storage:set", async (_event, key, value) => {
-  const store = await loadStore();
-  const next = { ...store, [String(key)]: value };
-  await saveStore(next);
-  return { ok: true };
+// Saves run one at a time. Two saves at once (a backup restore saves items, queue and settings
+// together) would each start from the same old store, and the later write would drop the other's change.
+let saveChain = Promise.resolve();
+ipcMain.handle("storage:set", (_event, key, value) => {
+  const run = saveChain.then(async () => {
+    const store = await loadStore();
+    await saveStore({ ...store, [String(key)]: value });
+    return { ok: true };
+  });
+  saveChain = run.catch(() => {});
+  return run;
 });
 
 // Native Desktop Printing IPC Handler
@@ -106,11 +113,15 @@ ipcMain.handle("print:html", async (_event, payload) => {
   if (typeof html !== "string" || !html.trim()) {
     return { ok: false, error: "Invalid print payload: HTML content required" };
   }
-  if (html.length > 10 * 1024 * 1024) {
-    return { ok: false, error: "Print payload exceeds maximum size limit (10MB)" };
+  // Every label carries its logo, so a big job runs to tens of MB. It is loaded from a temporary file:
+  // a data: URL stops working past about 2 MB.
+  if (html.length > 200 * 1024 * 1024) {
+    return { ok: false, error: "Print job is too large. Print fewer labels at a time." };
   }
 
   let printWin = null;
+  const tmpHtml = path.join(app.getPath("temp"), `babin-print-${process.pid}-${crypto.randomUUID()}.html`);
+  const removeTmp = () => fs.unlink(tmpHtml).catch(() => {});
   try {
     printWin = new BrowserWindow({
       show: false,
@@ -122,8 +133,8 @@ ipcMain.handle("print:html", async (_event, payload) => {
       },
     });
 
-    const encoded = Buffer.from(html, "utf8").toString("base64");
-    await printWin.loadURL(`data:text/html;charset=utf-8;base64,${encoded}`);
+    await fs.writeFile(tmpHtml, html, "utf8");
+    await printWin.loadFile(tmpHtml);
 
     // Wait deterministically for document fonts and images to load
     try {
@@ -148,6 +159,7 @@ ipcMain.handle("print:html", async (_event, payload) => {
           if (printWin && !printWin.isDestroyed()) {
             printWin.close();
           }
+          removeTmp();
           if (!success && failureReason !== "cancelled") {
             resolve({ ok: false, error: failureReason || "Print failed" });
           } else {
@@ -160,6 +172,7 @@ ipcMain.handle("print:html", async (_event, payload) => {
     if (printWin && !printWin.isDestroyed()) {
       printWin.close();
     }
+    removeTmp();
     return { ok: false, error: err.message || "Desktop print error" };
   }
 });

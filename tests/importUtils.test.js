@@ -212,3 +212,16 @@ describe("importUtils - Inventory Reimport Integrity & Idempotence", () => {
     expect(analysis.invalidRows[1]._error).toContain("Missing SKU");
   });
 });
+
+describe("saved items after import", () => {
+  it("keep none of the preview's internal flags", () => {
+    const analysis = analyzeImport({
+      rawData: [{ Name: "Sony FX3", SKU: "CAM-FX3-01" }, { Name: "Sony FX3 again", SKU: "CAM-FX3-01" }],
+      mapping: { name: "Name", sku: "SKU" },
+      existingItems: [],
+    });
+    const merged = mergeImportedItems({ existingItems: [], preparedRows: analysis.preparedRows });
+    expect(merged).toHaveLength(1);
+    expect(Object.keys(merged[0]).filter((k) => k.startsWith("_"))).toEqual([]);
+  });
+});

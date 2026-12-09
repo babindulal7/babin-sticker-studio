@@ -36,8 +36,15 @@ import {
   buildPrintDocumentHtml,
   executePrintHtml,
   getPaperDimensions,
+  rollPageName,
 } from "./src/utils/printUtils.js";
+import { packSheets } from "./src/utils/sheetPacking.js";
+import { PlacedSticker } from "./src/components/print/PlacedSticker.jsx";
 import { mergeBackupData } from "./src/utils/backupUtils.js";
+
+// Sheet layout for "Print Now" on A4 or Letter: the Print page's default margin and gap.
+const DIRECT_SHEET_MARGIN_MM = 5;
+const DIRECT_SHEET_GAP_MM = 1.5;
 
 function useViewportWidth() {
   const [width, setWidth] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1280));
@@ -222,32 +229,26 @@ export default function App() {
   const handleAddToQueue = useCallback(
     (item, templateId, qty = 1, sequenceConfig = null, options = null) => {
       const resolved = resolveTemplateId(templateId);
+      // Fill in the defaults first, so a second add of the same item matches the entry the first one made.
+      const opts = options || {
+        theme: settings.defaultTheme || "light",
+        codeType: settings.defaultCodeType || "qr",
+      };
+      const seq = sequenceConfig || { enabled: false };
+      const count = Math.max(1, parseInt(qty, 10) || 1);
       setQueue((prev) => {
         const existingIdx = prev.findIndex(
           (q) =>
-            (q.item?.sku === item.sku || q.item?.id === item.id) &&
+            (q.item?.sku === item.sku || (item.id != null && q.item?.id === item.id)) &&
             q.templateId === resolved &&
-            JSON.stringify(q.options) === JSON.stringify(options) &&
-            Boolean(q.sequenceConfig?.enabled) === Boolean(sequenceConfig?.enabled)
+            JSON.stringify(q.options) === JSON.stringify(opts) &&
+            JSON.stringify(q.sequenceConfig || { enabled: false }) === JSON.stringify(seq)
         );
         if (existingIdx >= 0) {
-          const next = [...prev];
-          next[existingIdx].qty += qty;
-          return next;
+          // A new entry object, never a change to the old one: React may run this updater twice.
+          return prev.map((q, i) => (i === existingIdx ? { ...q, qty: (parseInt(q.qty, 10) || 1) + count } : q));
         }
-        return [
-          ...prev,
-          {
-            item,
-            templateId: resolved,
-            qty,
-            sequenceConfig: sequenceConfig || { enabled: false },
-            options: options || {
-              theme: settings.defaultTheme || "light",
-              codeType: settings.defaultCodeType || "qr",
-            },
-          },
-        ];
+        return [...prev, { item, templateId: resolved, qty: count, sequenceConfig: seq, options: opts }];
       });
       showToast(`Added ${qty} sticker(s) of "${item.name}" to print queue`);
     },
@@ -286,11 +287,25 @@ export default function App() {
       }
 
       isPrintingRef.current = true;
+      const paperSize = settings.paperSize || "Roll";
+      // On A4 or Letter, pack the labels onto as few sheets as fit, the same way the Print page does.
+      let sheets = null;
+      if (paperSize !== "Roll") {
+        const dims = getPaperDimensions(paperSize);
+        sheets = packSheets(
+          labels.map((entry) => {
+            const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
+            return { entry, t, w: t.w, h: t.h };
+          }),
+          { pageW: dims.w, pageH: dims.h, margin: DIRECT_SHEET_MARGIN_MM, gap: DIRECT_SHEET_GAP_MM, keepClear: [], allowRotate: true }
+        ).pages.map((page) => page.items.map((pl) => ({ ...pl, entry: pl.item.entry, t: pl.item.t })));
+      }
       setDirectPrintJob({
         labels,
+        sheets,
         templateId,
         options,
-        paperSize: settings.paperSize || "Roll",
+        paperSize,
         reservedWindow,
       });
     },
@@ -314,6 +329,7 @@ export default function App() {
           paperSize,
           paperDims,
           sheetMargin: 0,
+          rollTemplateIds: directPrintJob.labels.map((entry) => entry.templateId),
           title: `Direct Print - ${directPrintJob.labels[0]?.item?.name || "Sticker"} (${directPrintJob.labels.length} Label${directPrintJob.labels.length > 1 ? "s" : ""})`,
           brandName: settings?.brand || "Babin Rentals",
           autoClose: true,
@@ -646,21 +662,41 @@ export default function App() {
           }}
         >
           <div ref={directPrintRef}>
-            {directPrintJob.labels.map((entry) => (
-              <div key={entry._uniqueKey} className="roll-label">
-                <StickerRender
-                  templateId={entry.templateId}
-                  item={entry.item}
-                  scale={3.7795}
-                  theme={entry.options?.theme || settings.defaultTheme || "light"}
-                  codeType={entry.options?.codeType || settings.defaultCodeType || "qr"}
-                  logoPlacement={entry.options?.logoPlacement || settings.logoPlacement || "left"}
-                  fontScale={entry.options?.fontScale || settings.fontScale || "standard"}
-                  showCutMarks={settings?.showCutMarks || false}
-                  settings={settings}
-                />
-              </div>
-            ))}
+            {directPrintJob.sheets
+              ? directPrintJob.sheets.map((placedItems, pIdx) => (
+                  <div key={pIdx} className="page-sheet" style={{ padding: 0 }}>
+                    {placedItems.map((placed) => (
+                      <PlacedSticker
+                        key={placed.entry._uniqueKey}
+                        placed={placed}
+                        k={3.7795}
+                        entry={placed.entry}
+                        theme={placed.entry.options?.theme || settings.defaultTheme || "light"}
+                        codeType={placed.entry.options?.codeType || settings.defaultCodeType || "qr"}
+                        logoPlacement={placed.entry.options?.logoPlacement || settings.logoPlacement || "left"}
+                        fontScale={placed.entry.options?.fontScale || settings.fontScale || "standard"}
+                        showCutMarks={settings?.showCutMarks || false}
+                        outline
+                        settings={settings}
+                      />
+                    ))}
+                  </div>
+                ))
+              : directPrintJob.labels.map((entry) => (
+                  <div key={entry._uniqueKey} className="roll-label" style={{ page: rollPageName(entry.templateId) }}>
+                    <StickerRender
+                      templateId={entry.templateId}
+                      item={entry.item}
+                      scale={3.7795}
+                      theme={entry.options?.theme || settings.defaultTheme || "light"}
+                      codeType={entry.options?.codeType || settings.defaultCodeType || "qr"}
+                      logoPlacement={entry.options?.logoPlacement || settings.logoPlacement || "left"}
+                      fontScale={entry.options?.fontScale || settings.fontScale || "standard"}
+                      showCutMarks={settings?.showCutMarks || false}
+                      settings={settings}
+                    />
+                  </div>
+                ))}
           </div>
         </div>
       )}

@@ -241,7 +241,7 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
     if (selectedMap.has(key)) {
       const incoming = selectedMap.get(key);
       // Clean internal preview metadata
-      const { _selected, _changeType, _isDuplicateInFile, _fieldChanges, _rowNum, ...cleanItem } = incoming;
+      const { _selected, _changeType, _isDuplicateInFile, _isSubsequentDuplicate, _fieldChanges, _rowNum, ...cleanItem } = incoming;
       result.push(cleanItem);
       processedKeys.add(key);
     } else {
@@ -253,7 +253,7 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
   selected.forEach((item) => {
     const key = normalizeSku(item.sku);
     if (key && !processedKeys.has(key)) {
-      const { _selected, _changeType, _isDuplicateInFile, _fieldChanges, _rowNum, ...cleanItem } = item;
+      const { _selected, _changeType, _isDuplicateInFile, _isSubsequentDuplicate, _fieldChanges, _rowNum, ...cleanItem } = item;
       result.push(cleanItem);
       processedKeys.add(key);
     }
