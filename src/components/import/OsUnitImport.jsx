@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { C, suggestTemplate } from "../../config/tokens.js";
+import { C, TEMPLATES, suggestTemplate } from "../../config/tokens.js";
 import { MAX_FILE_BYTES, previewOsFile, appendOsLabels } from "../../utils/osUnitImport.js";
 
 export function OsUnitImport({ queue, setQueue, settings, onOpenPrintQueue }) {
@@ -39,6 +39,7 @@ export function OsUnitImport({ queue, setQueue, settings, onOpenPrintQueue }) {
     {error && <p role="alert" style={{color:C.white}}>{error}</p>}
     {preview && <div>
       <p>{preview.labels.length} unit labels · {preview.skipped} retired skipped</p>
+      <p>{preview.templateId ? 'Selected in Rental OS: ' + TEMPLATES[preview.templateId].name + ' · ' + TEMPLATES[preview.templateId].size : 'Automatic template suggestions from Sticker Studio'}. Review print layout and media before printing.</p>
       <ul style={{maxHeight:160,overflowY:"auto",paddingLeft:20}}>{preview.labels.map(item=><li key={item.id}>{item.sku} — {item.name}</li>)}</ul>
       <button type="button" disabled={!preview.labels.length} onClick={confirm} style={{minHeight:44,padding:"8px 12px"}}>Add to print queue</button>
     </div>}
