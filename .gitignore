@@ -4,6 +4,7 @@ node_modules
 
 # Packaging output
 release/
+dist/
 .vite/
 
 # Local exports and debug artifacts (protect against future commits)
