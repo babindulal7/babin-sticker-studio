@@ -18,6 +18,7 @@ import {
   makeSequencedSku,
   parseSkuSeed,
   suggestTemplate,
+  labelCountFor,
 } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
@@ -203,7 +204,7 @@ export function DesignerView({
               </select>}
               {multiSize&&MORE_TEMPLATE_IDS.map(id=><button key={id} type="button" aria-pressed={selectedSizes.includes(id)} style={chip(selectedSizes.includes(id))} onClick={()=>chooseSize(id)}>{TEMPLATES[id].name} · {TEMPLATES[id].w}×{TEMPLATES[id].h} mm</button>)}
               <span style={{ fontSize: 11, color: C.muted }}>★ suggested for this item</span>
-              {mixed&&<span role="status" style={{fontSize:12,color:C.white}}>{selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview: {tpl.size}. Mixed sizes use the print queue; use A4/Letter or separate thermal stock. {blocked?"Turn off numbering and use at most 500 copies per size.":""}</span>}
+              {mixed&&<span role="status" style={{fontSize:12,color:C.white}}>{selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview includes all selected sizes. Mixed sizes use the print queue; use A4/Letter or separate thermal stock. {blocked?"Turn off numbering and use at most 500 copies per size.":""}</span>}
             </div>
 
             {/* Everyday choices: colour, code, and the advanced toggle */}
@@ -279,6 +280,7 @@ export function DesignerView({
 
           </section>
           <section className="studio-section"><h2 className="studio-section-title">Quantity</h2>
+          <button type="button" style={{...chip(false),marginBottom:8}} onClick={()=>{setQty(labelCountFor(currentItem));setSequenceConfig(prev=>({...prev,enabled:false}));}}>Use inventory quantity ({labelCountFor(currentItem)}) as copies</button>
           {/* Quantity & Sequencing */}
           <div style={{ display: "flex", alignItems: "center", gap: 12,flexWrap:"wrap" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

@@ -284,7 +284,7 @@ test("already printed local labels show a warning and remain printable",async({p
  await expect.poll(()=>page.evaluate(()=>window.__printCalls)).toBe(2);
 });
 
-test("light grey workspace keeps controls on right and preview available at all sizes",async({page})=>{
+test("light grey workspace keeps controls on left and preview available at all sizes",async({page})=>{
  await page.emulateMedia({colorScheme:"dark"});
  await openApp(page);
  await expect(page.locator("html")).toHaveAttribute("data-theme","light");
@@ -299,7 +299,7 @@ test("light grey workspace keeps controls on right and preview available at all 
  for(const size of [{width:1440,height:900},{width:1024,height:600},{width:768,height:1024},{width:390,height:650}]){
   await page.setViewportSize(size);await expect(preview).toBeInViewport();
   await expect(page.getByRole("button",{name:"Add 2 to Print Queue",exact:true})).toBeInViewport();
-  if(size.width>640){const a=await controls.boundingBox(),b=await preview.boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(a.x+1);}
+  if(size.width>640){const a=await controls.boundingBox(),b=await preview.boundingBox();expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);}
  }
  await page.getByRole("button",{name:"Add 2 to Print Queue",exact:true}).click();
  await nav(page,/Print Queue/).click();
@@ -308,8 +308,8 @@ test("light grey workspace keeps controls on right and preview available at all 
  await expect(pp.getByRole("button")).toHaveCount(0);
  for(const size of [{width:1440,height:900},{width:1024,height:600},{width:768,height:1024},{width:390,height:650}]){
   await page.setViewportSize(size);await expect(pp).toBeInViewport();await expect(page.getByTestId("primary-print-button")).toBeInViewport();
-  if(size.width>640){const a=await pc.boundingBox(),b=await pp.boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(a.x+1);}
+  if(size.width>640){const a=await pc.boundingBox(),b=await pp.boundingBox();expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);}
  }
 });
 
-test("production tool navigation and desktop layout editor inspector are on the right",async({page})=>{await openApp(page);await nav(page,/Production/).click();const tools=page.getByTestId("production-controls"),content=page.locator(".studio-production-content");let a=await tools.boundingBox(),b=await content.boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(a.x+1);await tools.getByRole("button",{name:"Layout draft",exact:true}).click();a=await page.getByTestId("layout-draft-controls").boundingBox();b=await page.getByTestId("draft-layout").boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(a.x+1);});
+test("production tool navigation and desktop layout editor inspector are on the left",async({page})=>{await openApp(page);await nav(page,/Production/).click();const tools=page.getByTestId("production-controls"),content=page.locator(".studio-production-content");let a=await tools.boundingBox(),b=await content.boundingBox();expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);await tools.getByRole("button",{name:"Layout draft",exact:true}).click();a=await page.getByTestId("layout-draft-controls").boundingBox();b=await page.getByTestId("draft-layout").boundingBox();expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);});
