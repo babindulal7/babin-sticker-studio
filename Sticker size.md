@@ -76,11 +76,9 @@ Sony A7S III Body	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Sony Alpha 7 IV/ A7IV	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Sigma 24-70/F2.8 DG DN II	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Samyang VAF lens	F1.8	AF
-Camera Caretaker - Contact no. 982-0418147 (Pratik Puri)	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Samyang VAF lens	F1.8	AF
 Samyang VAF lens	F1.8	AF
 Accsoon Cineviw SDI 2 Transmitter(TX)	medium	2.0" x 0.75" (approx 51mm x 19mm)
-Camera Caretaker - Contact no. 9828588667 (Sunil Lama)	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Samyang Vaf 45mm lens	F1.8	AF
 Samyang Vaf 35mm lens	F1.8	AF
 Samyang V-Af 100mm	AF	E mount
@@ -155,7 +153,6 @@ Desview Blade 5 Pro	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Clap Board	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Clap Board	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Camera Caretaker	medium	2.0" x 0.75" (approx 51mm x 19mm)
-Camera Caretaker - Contact no. 974-8249945 (Shisir Parkhi)	medium	2.0" x 0.75" (approx 51mm x 19mm)
 DJI RS 3 Gimbal	medium	2.0" x 0.75" (approx 51mm x 19mm)
 Jib Operator	medium	2.0" x 0.75" (approx 51mm x 19mm)
 NiSi ATHENA PRIME Cinema Lens Series	medium	2.0" x 0.75" (approx 51mm x 19mm)
@@ -258,6 +255,26 @@ Dji Mic Mini	small	1.5" x 0.75" (approx 38mm x 19mm)
 FB 310Whr Vmount battery	small	1.5" x 0.75" (approx 38mm x 19mm)
 Accsoon CoMo SE 5-Person Intercom System	small	1.5" x 0.75" (approx 38mm x 19mm)
 Sony NP-FZ100 (Sony A7series/ Fx series Battery)	small	1.5" x 0.75" (approx 38mm x 19mm)
+
+Thermal roll sizes (ER-L41 printer)
+
+| Size (mm) | Approx. inches | Labels per roll | QR code on roll |
+| --- | --- | --- | --- |
+| 20 × 15 | 0.79 × 0.59 | 5,000 | No, too small |
+| 35 × 15 | 1.38 × 0.59 | 1,650 | Yes |
+| 40 × 20 | 1.57 × 0.79 | 3,000 | Yes |
+| 40 × 30 | 1.57 × 1.18 | 1,000 | Yes |
+| 60 × 20 | 2.36 × 0.79 | 1,500 | Yes |
+| 90 × 40 | 3.54 × 1.57 | 1,000 | Yes |
+| 100 × 50 | 3.94 × 1.97 | 800 | Yes |
+
+Notes:
+
+- Sizes and counts come from supplier listings. One listing's thumbnail reads 25 × 15 mm for the 5,000-label roll, so confirm the size before ordering. At 25 mm wide, that roll also fails the QR check.
+- The studio's rule is that each code square must print at least 0.375 mm wide on roll labels. The check assumes light labels and SKUs of 14 characters or fewer.
+- The ER-L41 is a 4-inch printer, so 100 mm labels sit at its width limit. Check the printer manual before ordering.
+- These roll sizes are not yet assigned to product categories. The recommendations above are unchanged.
+
 Conclusion
 
 The recommended sticker sizes leverage established asset‑tag dimensions from equipment‑management sources. Small portable products use the common 1.5 × 0.75 inch tag, while medium and large equipment require 2.0 × 0.75 inch or 2.0 × 1.0 inch tags to accommodate logos and improve readability. Micro accessories such as memory cards or card readers need very small tags—5 mm × 20 mm—or their storage cases should be labeled instead. Adhering to these guidelines ensures barcodes remain scannable, durable and unobtrusive, making inventory management faster and more accurate.
