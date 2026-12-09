@@ -9,6 +9,7 @@ import {
   Moon,
   Settings as SettingsIcon,
   CheckCircle2,
+  LayoutDashboard,
   AlertTriangle,
 } from "lucide-react";
 import {
@@ -24,6 +25,7 @@ import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
 
 import { ImportView } from "./src/components/import/ImportView.jsx";
+import { ProductionWorkspace } from "./src/components/production/ProductionWorkspace.jsx";
 import { LibraryView } from "./src/components/library/LibraryView.jsx";
 import { DesignerView } from "./src/components/designer/DesignerView.jsx";
 import { PrintView } from "./src/components/print/PrintView.jsx";
@@ -45,6 +47,7 @@ import { announceMediaChange, useMediaStore } from "./src/components/print/useMe
 import { activeMediaFor, slotFor } from "./src/utils/mediaProfiles.js";
 import { announceCalibrationChange } from "./src/components/calibration/useCalibrationProfiles.js";
 import { announceJobHistoryChange } from "./src/components/print/useJobHistory.js";
+import { PLACEMENT_CHANGED } from "./src/utils/placementRecords.js";
 
 // Sheet layout for "Print Now" on A4 or Letter: the Print page's default margin and gap.
 const DIRECT_SHEET_MARGIN_MM = 5;
@@ -445,11 +448,14 @@ export default function App() {
             { id: "designer", label: "Designer", icon: <Palette size={15} /> },
             { id: "print", label: "Print Queue", icon: <Printer size={15} />, count: totalQueuedStickers, badgeColor: C.red },
             { id: "import", label: "Import", icon: <UploadCloud size={15} /> },
+            { id: "production", label: "Production", icon: <LayoutDashboard size={15} /> },
           ].map((tab) => {
             const active = page === tab.id;
             return (
               <button
                 key={tab.id}
+                aria-label={tab.label}
+                aria-current={active ? "page" : undefined}
                 onClick={() => setPage(tab.id)}
                 style={{
                   padding: isPhone ? "6px 8px" : "6px 14px",
@@ -599,8 +605,15 @@ export default function App() {
           />
         )}
 
+        {page === "production" && (
+          <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} />
+        )}
+
         {page === "import" && (
           <ImportView
+            queue={queue}
+            setQueue={setQueue}
+            onOpenPrintQueue={() => setPage("print")}
             items={items}
             setItems={setItems}
             showToast={showToast}
@@ -641,6 +654,8 @@ export default function App() {
               }
               // The job history is merged, never replaced: a restore adds the events the backup has.
               if (written.includes("job history")) announceJobHistoryChange();
+              if (written.includes("placement guides")) window.dispatchEvent(new Event(PLACEMENT_CHANGED));
+              if (skipped.includes("placement guides")) showToast("Placement guides were not restored; local guides are unchanged.", "error");
               if (skipped.includes("job history")) {
                 showToast("The backup's job history was not restored. The job history on this computer is unchanged.", "error");
               }

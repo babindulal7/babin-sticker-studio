@@ -3,6 +3,8 @@ import { UploadCloud, ArrowRight, ArrowLeft, Check, AlertTriangle, Info, AlertCi
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import { C } from "../../config/tokens.js";
+import { OsUnitImport } from "./OsUnitImport.jsx";
+import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
 import {
   APP_FIELDS,
   autoMapHeaders,
@@ -11,6 +13,9 @@ import {
 } from "../../utils/importUtils.js";
 
 export function ImportView({
+  queue,
+  setQueue,
+  onOpenPrintQueue,
   items,
   setItems,
   showToast,
@@ -152,6 +157,9 @@ export function ImportView({
             The studio protects existing items: unique IDs, print history, and custom notes are strictly preserved.
           </p>
 
+          <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
+          <p style={{ color: C.muted, fontSize: 12 }}>CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON handoff above for individual Rental OS assets.</p>
+          <LabelCatalogPreview />
           {/* Drop Zone */}
           <div
             onDragOver={(e) => {
@@ -178,7 +186,7 @@ export function ImportView({
               Drop CSV or Excel spreadsheet here
             </div>
             <div style={{ fontSize: 12, color: C.muted }}>or click to browse from your Mac (.csv, .xlsx, .xls)</div>
-            <input
+            <input data-testid="inventory-file-input"
               ref={fileRef}
               type="file"
               accept=".csv,.xlsx,.xls"

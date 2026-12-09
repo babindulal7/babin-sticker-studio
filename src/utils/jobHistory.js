@@ -203,7 +203,8 @@ export function mergeHistories(local, incoming) {
 
 function newState() {
   // reserved: reprint job id -> the job whose reprint requested it, from the moment it is requested
-  return { revisions: new Map(), jobs: new Map(), labels: new Map(), reserved: new Map(), rejected: [] };
+  // failures: label key -> { at, revisionId } of the last print that failed for it, until it is sent again
+  return { revisions: new Map(), jobs: new Map(), labels: new Map(), reserved: new Map(), failures: new Map(), scans: [], rejected: [] };
 }
 
 function jobFor(state, jobId) {
@@ -286,6 +287,20 @@ function noteOn(state, ev) {
   const job = state.jobs.get(ev.jobId);
   if (!job) return "The job is not in the history.";
   if (!ev.note) return "The note is empty.";
+  // Typed note records are backward-compatible with the existing version-1 backup format.
+  // The selected copy and print instance must still be current when the event is accepted.
+  const scan = ev.data.scan;
+  if (scan !== undefined) {
+    if (!isPlain(scan) || scan.version !== 1 || typeof scan.ok !== "boolean" ||
+        typeof scan.key !== "string" || ev.labels.length !== 1 || ev.labels[0] !== scan.key ||
+        (scan.reason != null && (typeof scan.reason !== "string" || scan.reason.length > HISTORY_LIMITS.reasonChars))) return "Invalid scan record.";
+    const label = state.labels.get(scan.key);
+    if (!label || !GOOD.has(label.status) || label.printedIn !== ev.revisionId ||
+        label.printedAt !== scan.printedAt || state.revisions.get(label.printedIn)?.jobId !== ev.jobId) return "The selected physical sticker is no longer current.";
+    if (scan.ok && scan.observed !== label.sku) return "Scanned code must exactly match the selected asset tag.";
+    if (!scan.ok && (!scan.reason?.trim() || scan.observed != null)) return "A failed scan needs a reason and no claimed scan value.";
+    state.scans.push({ key: label.key, sku: label.sku, at: ev.at, ok: scan.ok, reason: scan.reason ?? null, printedAt: label.printedAt, revisionId: label.printedIn });
+  }
   job.notes.push({ at: ev.at, text: ev.note });
   job.lastAt = ev.at;
   return null;
@@ -314,12 +329,16 @@ function submitLabels(state, ev) {
     if (label && GOOD.has(label.status)) return `${key} is already confirmed printed.`;
     if (label?.submitted && label.submitted.revisionId !== rev.id) return `${key} is waiting for the result of another print.`;
   }
-  for (const key of ev.labels) labelFor(state, key).submitted = { jobId: ev.jobId, revisionId: rev.id, at: ev.at };
+  for (const key of ev.labels) {
+    labelFor(state, key).submitted = { jobId: ev.jobId, revisionId: rev.id, at: ev.at };
+    state.failures.delete(key);
+  }
   jobFor(state, ev.jobId).lastAt = ev.at;
   return null;
 }
 
-// A cancelled or failed print leaves the labels as they were: nothing is counted.
+// A cancelled or failed print leaves the labels as they were: nothing is counted as printed. A failed
+// print is also remembered in state.failures, so the dashboard can show the labels waiting to go again.
 function clearSubmitted(state, ev) {
   const found = revisionOf(state, ev);
   if (found.error) return found.error;
@@ -332,7 +351,10 @@ function clearSubmitted(state, ev) {
     const label = state.labels.get(key);
     if (!label?.submitted || label.submitted.revisionId !== rev.id) return `${key} was not sent to the printer for this revision.`;
   }
-  for (const key of keys) state.labels.get(key).submitted = null;
+  for (const key of keys) {
+    state.labels.get(key).submitted = null;
+    if (ev.type === "print_failed") state.failures.set(key, { at: ev.at, revisionId: rev.id });
+  }
   jobFor(state, ev.jobId).lastAt = ev.at;
   return null;
 }
@@ -493,6 +515,8 @@ function viewOf(state) {
     jobs,
     labels: state.labels,
     revisions: state.revisions,
+    failures: state.failures,
+    scans: state.scans.slice(),
     totals: {
       jobs: jobs.length,
       goodLabels: labels.filter((l) => GOOD.has(l.status)).length,
@@ -506,6 +530,46 @@ function viewOf(state) {
 /** The state of every job and label, folded from the events. Counts come only from here. */
 export function deriveHistory(events = []) {
   return viewOf(deriveState(events));
+}
+
+/** Receipt handoff uses only events the existing ledger actually accepts.
+ * Unlike the UI's truncated rejection list, this fold evaluates every event.
+ */
+export function acceptedHistoryEvents(events = []) {
+  const state = newState();
+  const accepted = [];
+  for (const ev of normalizeHistory({ events }).events) {
+    // Legacy cancel/failure events may omit the labels: the reducer resolves them
+    // from the pending revision. Preserve that accepted scope in the receipt projection.
+    const labels = (ev.type === "print_failed" || ev.type === "print_cancelled") && ev.labels.length === 0
+      ? [...state.labels.values()].filter(l => l.submitted?.revisionId === ev.revisionId).map(l => l.key)
+      : ev.labels;
+    if (!applyEvent(state, ev)) accepted.push({ ...ev, labels });
+  }
+  return accepted;
+}
+
+/**
+ * Each label's steps on its current sticker, from the events the history accepts. A refused event leaves
+ * no step, and a new print starts the steps again. Returns Map(key -> { printed, cut, verified, applied }),
+ * each a time as an ISO string or null.
+ */
+export function deriveLabelSteps(events = []) {
+  const state = newState();
+  const steps = new Map();
+  for (const ev of normalizeHistory({ events }).events) {
+    if (applyEvent(state, ev)) continue;
+    if (ev.type === "printed") {
+      for (const key of ev.labels) steps.set(key, { printed: ev.at, cut: null, verified: null, applied: null });
+    }
+    const field = { cut_confirmed: "cut", verified: "verified", applied: "applied" }[ev.type];
+    if (field) {
+      for (const key of ev.labels) {
+        if (steps.has(key)) steps.get(key)[field] = ev.at;
+      }
+    }
+  }
+  return steps;
 }
 
 /**
@@ -575,6 +639,7 @@ export function revisionDraft({
   extra = null, // more fields for the revision's data, such as the job bundle's geometry hash
   id = newHistoryId(),
 }) {
+  if (plan?.previewOnly) return { ok: false, errors: ["Preview-only geometry cannot create a production revision."], draft: null };
   const keys = labelKeysOfPlan(plan);
   if (!keys.ok) return { ok: false, errors: keys.errors, draft: null };
   const list = Array.isArray(queue) ? queue : [];

@@ -1,4 +1,4 @@
-import { TEMPLATES, resolveTemplateId, makeSequencedSku, unitItem } from "../config/tokens.js";
+import { layoutTemplate, resolveLayoutTemplateId, makeSequencedSku, unitItem } from "../config/tokens.js";
 import { FONT_FACE_CSS } from "../config/fonts.js";
 import { printerCalibrationCss } from "./calibration.js";
 
@@ -27,7 +27,7 @@ export function expandSequencedLabels({
   options = {},
 }) {
   const count = Math.max(1, parseInt(qty, 10) || 1);
-  const resolvedTemplate = resolveTemplateId(templateId);
+  const resolvedTemplate = resolveLayoutTemplateId(templateId);
 
   const numbered = Boolean(sequenceConfig?.enabled) && count > 1;
   return Array.from({ length: count }, (_, idx) => {
@@ -50,8 +50,8 @@ export function getPaperDimensions(paperSize = "A4", templateId = null) {
   if (paperSize === "Letter") return { w: 215.9, h: 279.4, name: "US Letter" };
   if (paperSize === "Roll") {
     if (templateId) {
-      const resolved = resolveTemplateId(templateId);
-      const t = TEMPLATES[resolved];
+      const resolved = resolveLayoutTemplateId(templateId);
+      const t = layoutTemplate(resolved);
       if (t) {
         return {
           w: t.w,
@@ -70,14 +70,14 @@ export function getPaperDimensions(paperSize = "A4", templateId = null) {
  * so a roll queue that mixes sizes prints every label on a page of its own size.
  */
 export function rollPageName(templateId) {
-  return `br-${resolveTemplateId(templateId)}`;
+  return `br-${resolveLayoutTemplateId(templateId)}`;
 }
 
 /** @page rules for every label size in a roll job. */
 export function rollPageRules(templateIds = []) {
-  return [...new Set(templateIds.map(resolveTemplateId))]
+  return [...new Set(templateIds.map(resolveLayoutTemplateId))]
     .map((id) => {
-      const t = TEMPLATES[id];
+      const t = layoutTemplate(id);
       return `@page ${rollPageName(id)} { size: ${t.w}mm ${t.h}mm; margin: 0mm; }`;
     })
     .join("\n      ");

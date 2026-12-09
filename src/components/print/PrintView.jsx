@@ -841,7 +841,8 @@ export function PrintView({
                           display: "flex",
                           alignItems: "center",
                         }}
-                        title="Increase quantity"
+                        disabled={Boolean(entry.item?.osUnitId)}
+                        title={entry.item?.osUnitId ? "OS asset: use job history for a deliberate reprint" : "Increase quantity"}
                       >
                         <Plus size={11} />
                       </button>

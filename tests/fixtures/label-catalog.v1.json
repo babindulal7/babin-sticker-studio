@@ -1,0 +1,38 @@
+{
+  "schema": "babin.label-catalog.v1",
+  "rows": [
+    {
+      "id": "WH01",
+      "type": "warehouse",
+      "name": "Synthetic warehouse"
+    },
+    {
+      "id": "R01",
+      "type": "rack",
+      "name": "Synthetic rack",
+      "parent_id": "WH01"
+    },
+    {
+      "id": "K01",
+      "type": "kit",
+      "name": "Synthetic camera kit",
+      "asset_tag": "KIT-010",
+      "parent_id": "R01"
+    },
+    {
+      "id": "E01",
+      "type": "equipment",
+      "name": "Synthetic camera",
+      "category": "Camera",
+      "asset_tag": "CAM-001-09",
+      "parent_id": "K01"
+    },
+    {
+      "id": "A01",
+      "type": "accessory",
+      "name": "Synthetic plate",
+      "asset_tag": "ACC-003-04",
+      "parent_id": "E01"
+    }
+  ]
+}

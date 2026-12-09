@@ -1,0 +1,7 @@
+# ST-16 / ST-18 follow-up candidate
+
+Stacked on #27 exact green head d1a7c4f. Existing photo/marker/placement storage preserved. Adds optional guided physical application through the existing applied event: a saved measured candidate guide, exact snapshot item/asset, fitting standard template, current verified sticker, current successful scan and explicit operator confirmation are required. No automatic application and no Rental OS writes. Existing manual controls are unchanged. Alternative guidance is not automatic approval.
+
+ST-18 adds local versioned reusable 70 × 30 mm layout drafts, clone/new identity, prior version load, numeric alignment coordinates, existing drag/keyboard/undo/lock, and validated JSON library transfer/backup. Local store is bounded (40 designs, 20 revisions per design, 512 KB), rejects invalid geometry/conflicting history and retains existing data. Draft JSON is not a print file and is not part of ordinary inventory backup; export it explicitly. Legacy templates remain unchanged. Production rendering/export, configurable sizes, resizing and real QR/barcode rendering remain gated pending design/export accuracy review. No physical or desktop acceptance claimed.
+
+Acceptance: run existing unit, build, security and Chromium suites. In isolated app verify saved design reload, clone, version history, import/export, stale writes and quiet-zone refusal; verify guide save/reopen and guided application against synthetic physical copy. No live database changes, deployment or merge.

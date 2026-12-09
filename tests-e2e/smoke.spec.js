@@ -26,7 +26,7 @@ test("import a CSV, design the item, queue it and see it on the Print page", asy
   await nav(page, /Import/).click();
 
   const csv = "Item Name,SKU,Category\nE2E Import Light,E2E-IMP-01,Lighting\n";
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.getByTestId("inventory-file-input").setInputFiles({
     name: "e2e-import.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(csv, "utf8"),
@@ -68,4 +68,147 @@ test("add an item by hand, queue it, and the queue survives a reload", async ({ 
   await expect(page.getByRole("button", { name: /Print 1 Stickers/ })).toBeVisible();
   await nav(page, /Library/).click();
   await expect(page.locator("tr", { hasText: "E2E-HAND-01" })).toBeVisible();
+});
+
+test("import a physical-unit JSON file, preview, confirm and retry without duplicates", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Import/).click();
+  const unit = { unit_id: "e2e-unit-1", product_id: "e2e-product", asset_code: "E2E-PRODUCT", asset_tag: "E2E-PRODUCT-09", name: "Synthetic camera", category: "Camera", status: "In Stock" };
+  const upload = { name: "e2e-units.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ schema: "babin.unit-labels.v1", units: [unit] })) };
+  const input = page.getByLabel("Choose JSON file");
+  await input.setInputFiles(upload);
+  await expect(page.getByText("1 unit labels · 0 retired skipped")).toBeVisible();
+  await expect(page.getByText("E2E-PRODUCT-09 — Synthetic camera")).toBeVisible();
+  await page.getByRole("button", { name: "Add to print queue" }).click();
+  await expect(page.getByText(/1 added; 0 already queued/)).toBeVisible();
+  await input.setInputFiles(upload);
+  await page.getByRole("button", { name: "Add to print queue" }).click();
+  await expect(page.getByText(/0 added; 1 already queued/)).toBeVisible();
+  await page.getByRole("button", { name: "Open print queue" }).click();
+  await expect(page.getByRole("button", { name: /Print 1 Stickers/ })).toBeVisible();
+  await expect(page.getByText("E2E-PRODUCT-09").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "OS asset: use job history for a deliberate reprint" })).toBeDisabled();
+});
+
+test("preview a label catalog without modifying the library or print queue", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Import/).click();
+  await page.getByText("Equipment & location label preview", { exact: true }).click();
+  const data = { schema: "babin.label-catalog.v1", rows: [
+    { id: "WH01", type: "warehouse", name: "Synthetic warehouse" },
+    { id: "R01", type: "rack", name: "Synthetic rack", parent_id: "WH01" },
+    { id: "E01", type: "equipment", name: "Synthetic camera", asset_tag: "E2E-ASSET-09", parent_id: "R01" }
+  ] };
+  await page.getByTestId("label-catalog-input").setInputFiles({ name: "catalog.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)) });
+  await expect(page.getByText("3 catalog labels · preview only")).toBeVisible();
+  await expect(page.getByTestId("catalog-label-layout")).toContainText("LOC:WAREHOUSE:WH01");
+  await page.getByLabel("Label type").selectOption("equipment");
+  await expect(page.getByTestId("catalog-label-layout")).toContainText("E2E-ASSET-09");
+  await expect(page.getByText("Parent: Synthetic rack")).toBeVisible();
+  await expect(page.getByText("Existing asset tag — unchanged")).toBeVisible();
+  await page.getByRole("button", { name: "Clear preview" }).click();
+  await expect(page.getByTestId("catalog-label-layout")).toHaveCount(0);
+  await nav(page, /Library/).click();
+  await expect(page.locator("tr", { hasText: "E2E-ASSET-09" })).toHaveCount(0);
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByText("Your print queue is empty.")).toBeVisible();
+});
+
+test("all three import entry points coexist and catalog preview leaves OS queue unchanged", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Import/).click();
+  const unit = { unit_id: "combined-u1", product_id: "combined-p1", asset_code: "COMBINED-P1", asset_tag: "COMBINED-P1-09", name: "Synthetic unit", category: "Camera", status: "In Stock" };
+  const input = page.getByLabel("Choose JSON file");
+  await expect(page.getByTestId("inventory-file-input")).toHaveCount(1);
+  await input.setInputFiles({ name: "units.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ schema: "babin.unit-labels.v1", units: [unit] })) });
+  await page.getByRole("button", { name: "Add to print queue" }).click();
+  await expect(page.getByText(/1 added; 0 already queued/)).toBeVisible();
+  await page.getByText("Equipment & location label preview", { exact: true }).click();
+  const catalog = { schema: "babin.label-catalog.v1", rows: [
+    { id: "WH-TEST", type: "warehouse", name: "Test warehouse" },
+    { id: "COMBINED-U1", type: "equipment", name: "Synthetic unit", asset_tag: unit.asset_tag, parent_id: "WH-TEST" }
+  ] };
+  await page.getByTestId("label-catalog-input").setInputFiles({ name: "catalog.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(catalog)) });
+  await expect(page.getByText("2 catalog labels · preview only")).toBeVisible();
+  await page.getByLabel("Label type").selectOption("equipment");
+  await expect(page.getByTestId("catalog-label-layout")).toContainText(unit.asset_tag);
+  await page.getByRole("button", { name: "Clear preview" }).click();
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByRole("button", { name: /Print 1 Stickers/ })).toBeVisible();
+  await expect(page.getByText(unit.asset_tag).first()).toBeVisible();
+  await expect(page.getByText("LOC:WAREHOUSE:WH-TEST", { exact: true })).toHaveCount(0);
+});
+
+test("production workspace exposes history, dimension and placement checks without printing", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Production/).click();
+  await expect(page.getByRole("heading",{name:"Production workspace"})).toBeVisible();
+  await expect(page.getByText("0 jobs · 0 unique label keys in recorded history")).toBeVisible();
+  await page.getByRole("button",{name:"Dimensions",exact:true}).click();
+  await expect(page.getByText(/Safe area:/)).toBeVisible();
+  await page.getByLabel("Width (mm)",{exact:true}).fill("0");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("button",{name:"Placement",exact:true}).click();
+  await page.getByLabel("Clear width (mm)").fill("55");
+  await page.getByLabel("Clear height (mm)").fill("26");
+  await expect(page.getByText("Suggested size: 51 × 25 mm")).toBeVisible();
+  await page.getByLabel("vent",{exact:true}).check();
+  await expect(page.getByText("Do not cover a protected area.")).toBeVisible();
+  await page.getByRole("button",{name:"Layout draft",exact:true}).click();
+  await expect(page.getByTestId("draft-layout")).toBeVisible();
+  await page.getByRole("button",{name:"Layout logo",exact:true}).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("button",{name:"Undo",exact:true})).toBeEnabled();
+  await page.getByRole("button",{name:"Undo",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Redo",exact:true})).toBeEnabled();
+  await nav(page,/Print Queue/).click();
+  await expect(page.getByText("Your print queue is empty.")).toBeVisible();
+});
+
+test("save and reopen an equipment placement guide with a photo",async({page})=>{
+ await openApp(page);await nav(page,/Production/).click();await page.getByRole("button",{name:"Placement",exact:true}).click();
+ await page.getByLabel("Equipment",{exact:true}).selectOption({label:"Sony FX3 Cinema Line Camera Kit — CAM-FX3-01"});
+ await expect(page.getByLabel("Placement instructions")).toBeVisible();
+ await page.getByLabel("Clear width (mm)").fill("55");await page.getByLabel("Clear height (mm)").fill("26");await page.getByLabel("Placement instructions").fill("Synthetic clear panel.");
+ const photo=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=40;c.height=30;const ctx=c.getContext("2d");ctx.fillStyle="#ccc";ctx.fillRect(0,0,40,30);return c.toDataURL("image/png").split(",")[1]});
+ await page.getByLabel("Equipment photo").setInputFiles({name:"synthetic.png",mimeType:"image/png",buffer:Buffer.from(photo,"base64")});
+ await expect(page.getByAltText("Equipment placement reference")).toBeVisible();
+ await page.getByLabel("Marker X (%)").fill("25");await page.getByLabel("Marker Y (%)").fill("60");
+ await page.getByRole("button",{name:"Save placement guide"}).click();await expect(page.getByText("Placement guide saved locally.")).toBeVisible();
+ await page.reload();await page.getByRole("button",{name:"Placement",exact:true}).click();
+ await page.getByLabel("Equipment",{exact:true}).selectOption({label:"Sony FX3 Cinema Line Camera Kit — CAM-FX3-01"});
+ await expect(page.getByLabel("Placement instructions")).toHaveValue("Synthetic clear panel.");
+ await expect(page.getByAltText("Equipment placement reference")).toBeVisible();await expect(page.getByLabel("Marker X (%)")).toHaveValue("25");await expect(page.getByLabel("Marker Y (%)")).toHaveValue("60");
+ await page.getByLabel("vent",{exact:true}).check();await expect(page.getByRole("button",{name:"Save placement guide"})).toBeDisabled();
+});
+
+test("custom dimensions use shared geometry without adding production labels",async({page})=>{
+ await openApp(page);await nav(page,/Production/).click();await page.getByRole("button",{name:"Dimensions",exact:true}).click();
+ await page.getByLabel("Width (mm)",{exact:true}).fill("55.5");await page.getByLabel("Height (mm)",{exact:true}).fill("26");
+ await expect(page.getByTestId("custom-geometry-status")).toContainText("Geometry checks passed");
+ await page.getByLabel("Reserve vinyl cutter marks").check();
+ await expect(page.getByTestId("custom-geometry-status")).toContainText("2/2 labels placed");
+ await nav(page,/Print Queue/).click();await expect(page.getByText("Your print queue is empty.")).toBeVisible();
+});
+
+
+test("reusable layout drafts persist and can be cloned without entering print queue",async({page})=>{
+ await openApp(page);await nav(page,/Production/).click();await page.getByRole("button",{name:"Layout draft",exact:true}).click();
+ await page.getByLabel("Design name",{exact:true}).fill("E2E camera draft");
+ await page.getByRole("button",{name:"Save as new / clone",exact:true}).click();
+ await expect(page.getByText("Draft version saved locally.")).toBeVisible();
+ await page.getByRole("button",{name:"Layout logo",exact:true}).focus();await page.keyboard.press("ArrowLeft");
+ await page.getByRole("button",{name:"Save new version",exact:true}).click();
+ await expect(page.getByLabel("Saved version",{exact:true})).toHaveValue("2");
+ await page.getByLabel("Saved version",{exact:true}).selectOption("1");
+ await page.getByRole("button",{name:"Load selected version",exact:true}).click();
+ await expect(page.getByLabel("Selected X (mm)",{exact:true})).toHaveValue("4");
+ await page.getByLabel("Design name",{exact:true}).fill("E2E clone");
+ await page.getByRole("button",{name:"Save as new / clone",exact:true}).click();
+ await expect(page.getByLabel("Saved design",{exact:true}).locator("option")).toHaveCount(3);
+ await nav(page,/Print Queue/).click();await expect(page.getByText("Your print queue is empty.")).toBeVisible();
+ await nav(page,/Production/).click();await page.getByRole("button",{name:"Layout draft",exact:true}).click();
+ await expect(page.getByLabel("Saved design",{exact:true}).locator("option")).toHaveCount(3);
+ await page.getByLabel("Saved design",{exact:true}).selectOption({label:"E2E camera draft"});
+ await expect(page.getByLabel("Saved version",{exact:true})).toHaveValue("2");
 });

@@ -1,5 +1,6 @@
 // Pure JavaScript tokens, constants, and geometry helpers
 import { fitsInLines } from "./fonts.js";
+import { parseCustomTemplate } from "../utils/customTemplate.js";
 
 // Values are CSS variables so the app can switch light/dark (see theme.js).
 export const C = {
@@ -97,7 +98,7 @@ export const SIZE_GROUPS = [
   { id: "case", label: "Case / big kit", templateId: "t4" },
 ];
 export const MORE_TEMPLATE_IDS = TEMPLATE_IDS.filter((id) => !SIZE_GROUPS.some((g) => g.templateId === id));
-export const PAGES = ["import", "library", "designer", "print"];
+export const PAGES = ["import", "library", "designer", "print", "production"];
 
 export const STORE_KEYS = {
   items: "babin_sticker_items",
@@ -116,6 +117,8 @@ export const STORE_KEYS = {
   mediaProfiles: "babin_sticker_media_profiles",
   // ST-11: the print and cut history of jobs (append-only events; see src/utils/jobHistory.js)
   jobHistory: "babin_job_history",
+  placementGuides: "babin_placement_guides",
+  layoutDrafts: "babin_layout_drafts",
 };
 
 export const DEFAULT_SETTINGS = {
@@ -174,7 +177,7 @@ export function labelPadMm(t, hasContents = false) {
 
 // Outside size (mm) of a label's QR box, as StickerRender draws it. 0 for labels that draw no QR.
 export function qrOuterMm(templateId, { hasContents = false } = {}) {
-  const t = TEMPLATES[resolveTemplateId(templateId)];
+  const t = layoutTemplate(templateId);
   if (TEXT_ONLY_TEMPLATES.includes(t.id)) return 0;
   if (t.id === "t1") return t.h - 0.9 * 2;
   if (t.id === "tc") return t.h - 3;
@@ -185,7 +188,7 @@ export function qrOuterMm(templateId, { hasContents = false } = {}) {
 // Width (mm) of the QR modules themselves: the box minus its white margin and thin frame.
 export const QR_FRAME_MM = 0.3;
 export function qrSizeMm(templateId, { theme = "light", hasContents = false } = {}) {
-  const t = TEMPLATES[resolveTemplateId(templateId)];
+  const t = layoutTemplate(templateId);
   const outer = qrOuterMm(t.id, { hasContents });
   if (!outer) return 0;
   const framed = theme !== "dark" && t.id !== "t1";
@@ -205,7 +208,7 @@ export const TEXT_ONLY_TEMPLATES = ["tp", "tq"];
 // and small labels stay text-only unless explicitly enabled.
 export function resolveCodeType({ templateId, requested, settings }) {
   if (settings?.defaultCodeType === "none") return "none";
-  const t = TEMPLATES[resolveTemplateId(templateId)];
+  const t = layoutTemplate(templateId);
   if (TEXT_ONLY_TEMPLATES.includes(t.id)) return "none";
   if (t.h <= 19 && !settings?.codeOnSmallLabels) return "none";
   return requested || settings?.defaultCodeType || "qr";
@@ -220,6 +223,14 @@ export function resolveTemplateId(templateId) {
   return TEMPLATES[templateId] ? templateId : legacy[templateId] || "t3";
 }
 
+// Layout-specific resolver: preserve a validated custom geometry ID without mutating TEMPLATES.
+// Unknown legacy IDs keep their original fallback; malformed custom IDs are blocked by the planner.
+export function resolveLayoutTemplateId(id) {
+  return parseCustomTemplate(id)?.id || resolveTemplateId(id);
+}
+export function layoutTemplate(id) {
+  return parseCustomTemplate(id) || TEMPLATES[resolveTemplateId(id)];
+}
 export function normalizeTemplateIds(ids) {
   if (!Array.isArray(ids)) return TEMPLATE_IDS;
   return ids.map(resolveTemplateId).filter((id) => TEMPLATES[id]);

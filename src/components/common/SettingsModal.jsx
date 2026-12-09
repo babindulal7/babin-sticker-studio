@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Sliders,
   X,
@@ -22,7 +22,7 @@ import {
   canSafelyRestore,
 } from "../../utils/backupUtils.js";
 import { MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM } from "../../utils/cutterUtils.js";
-import { collectJobHistoryBackup, collectProfileBackup } from "../../utils/profileBackup.js";
+import { collectJobHistoryBackup, collectProfileBackup, collectPlacementBackup } from "../../utils/profileBackup.js";
 import { CalibrationPanel } from "../calibration/CalibrationPanel.jsx";
 import { CutterCalibration } from "../calibration/CutterCalibration.jsx";
 
@@ -49,10 +49,20 @@ export function SettingsModal({
   const [snapshotError, setSnapshotError] = useState(null);
   const [settingsTab, setSettingsTab] = useState("brand");
   const [hasSafetyBackupDownloaded, setHasSafetyBackupDownloaded] = useState(false);
-  const [snapshotTimestamp, setSnapshotTimestamp] = useState(() => {
-    const s = getPreRestoreSnapshot();
-    return s?.snapshotTimestamp || null;
-  });
+  const [snapshotTimestamp, setSnapshotTimestamp] = useState(null);
+
+  // The undo button shows only when a snapshot exists. It is read when the modal opens, because the
+  // desktop copy is read asynchronously.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let cancelled = false;
+    getPreRestoreSnapshot().then((s) => {
+      if (!cancelled) setSnapshotTimestamp(s?.snapshotTimestamp || null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -90,6 +100,9 @@ export function SettingsModal({
       showToast?.("The backup was not made: the job history could not be read.", "error");
       return;
     }
+    let placement;
+    try { placement = await collectPlacementBackup(); }
+    catch (_) { showToast?.("The backup was not made: saved placement guides could not be read.", "error"); return; }
     const backupPayload = {
       version: "1.0",
       timestamp: new Date().toISOString(),
@@ -98,6 +111,7 @@ export function SettingsModal({
       queue: allQueue,
       ...profiles,
       ...jobHistory,
+      ...placement,
     };
     exportBackupJson(
       backupPayload,
@@ -152,7 +166,7 @@ export function SettingsModal({
       profiles = null;
     }
     const snapResult = profiles
-      ? createPreRestoreSnapshot({
+      ? await createPreRestoreSnapshot({
           items: allItems,
           queue: allQueue,
           settings: currentSettings,
@@ -163,6 +177,7 @@ export function SettingsModal({
     if (snapResult.ok) {
       setSnapshotTimestamp(snapResult.timestamp);
       setSnapshotError(null);
+      if (snapResult.warning) showToast?.(snapResult.warning, "error");
     } else {
       // If snapshot creation failed and mode is "replace"
       const safetyCheck = canSafelyRestore({
@@ -186,8 +201,8 @@ export function SettingsModal({
     setHasSafetyBackupDownloaded(false);
   };
 
-  const handleRollbackSnapshot = () => {
-    const snapshot = getPreRestoreSnapshot();
+  const handleRollbackSnapshot = async () => {
+    const snapshot = await getPreRestoreSnapshot();
     if (!snapshot) {
       alert("No pre-restore snapshot found.");
       return;

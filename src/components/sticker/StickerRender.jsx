@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TEMPLATES, resolveTemplateId, resolveCodeType, getEquipmentType, parseContents, contentsCount, labelQrValue, labelName, codeQuietZoneMm, qrOuterMm, labelPadMm, QR_FRAME_MM } from "../../config/tokens.js";
+import { layoutTemplate, resolveLayoutTemplateId, resolveCodeType, getEquipmentType, parseContents, contentsCount, labelQrValue, labelName, codeQuietZoneMm, qrOuterMm, labelPadMm, QR_FRAME_MM } from "../../config/tokens.js";
 import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
@@ -29,8 +29,8 @@ export function StickerRender({
   outline = true,
 }) {
   const [customLogoFailed, setCustomLogoFailed] = useState(false);
-  const id = resolveTemplateId(templateId);
-  const t = TEMPLATES[id];
+  const id = resolveLayoutTemplateId(templateId);
+  const t = layoutTemplate(id);
   if (!t) return null;
 
   const px = (mm) => mm * scale;
@@ -170,7 +170,7 @@ export function StickerRender({
         // The thin outline shows the label's edge on screen; a sheet going to the cutter
         // leaves it off, since the blade cuts the edge.
         border: outline ? `1px solid ${colors.border}` : "none",
-        borderRadius: id === "tc" ? 0 : px(Math.min(2, t.h * 0.12)),
+        borderRadius: t.custom ? px(t.radius) : id === "tc" ? 0 : px(Math.min(2, t.h * 0.12)),
         fontFamily: FONT_FAMILY,
         WebkitPrintColorAdjust: "exact",
         printColorAdjust: "exact",
