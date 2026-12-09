@@ -22,6 +22,8 @@ import {
   canSafelyRestore,
 } from "../../utils/backupUtils.js";
 import { MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM } from "../../utils/cutterUtils.js";
+import { CalibrationPanel } from "../calibration/CalibrationPanel.jsx";
+import { CutterCalibration } from "../calibration/CutterCalibration.jsx";
 
 const SETTINGS_TABS = [
   { id: "brand", label: "Brand" },
@@ -32,6 +34,7 @@ const SETTINGS_TABS = [
 export function SettingsModal({
   isOpen,
   onClose,
+  showToast,
   settings,
   onSaveSettings,
   allItems = [],
@@ -582,6 +585,21 @@ export function SettingsModal({
                   Display Equipment Category Badge & Icon
                 </label>
               </div>
+            </div>
+          </div>
+
+          {/* Section 3b: measured printer and cutter corrections (ST-04, ST-05) */}
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: C.red, marginBottom: 6, textTransform: "uppercase" }}>
+              3b. Printer & Cutter Calibration
+            </div>
+            <div style={{ fontSize: 11, color: C.muted, lineHeight: 1.4, marginBottom: 12 }}>
+              Measure a printed test sheet and a cut test once, and save the correction. Printing and cutting use it from then on.
+              Nothing changes until you save, and each save keeps the previous version.
+            </div>
+            <CalibrationPanel settings={currentSettings} showToast={showToast} paperSize="A4" />
+            <div style={{ marginTop: 18, borderTop: `1px solid ${C.border}`, paddingTop: 14 }}>
+              <CutterCalibration showToast={showToast} />
             </div>
           </div>
 

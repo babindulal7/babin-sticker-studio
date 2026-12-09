@@ -109,6 +109,9 @@ export const STORE_KEYS = {
   libraryBulkTemplates: "babin_sticker_library_bulk_templates",
   libraryRowTemplateChoice: "babin_sticker_library_row_choice",
   theme: "babin_sticker_theme",
+  // ST-04 / ST-05: measured printer and cutter corrections
+  printerCalibration: "babin_sticker_printer_calibration",
+  cutterCalibration: "babin_sticker_cutter_calibration",
 };
 
 export const DEFAULT_SETTINGS = {

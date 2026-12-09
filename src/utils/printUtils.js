@@ -1,5 +1,6 @@
 import { TEMPLATES, resolveTemplateId, makeSequencedSku, unitItem } from "../config/tokens.js";
 import { FONT_FACE_CSS } from "../config/fonts.js";
+import { printerCalibrationCss } from "./calibration.js";
 
 /**
  * Escapes unsafe characters for HTML embedding
@@ -100,7 +101,9 @@ export function buildPrintDocumentHtml({
   autoClose = true,
   suppressWindowPrint = false,
   rollTemplateIds = [],
+  calibration = null, // printer profile from calibration.js; none = no change to the page
 }) {
+  const calibrationCss = printerCalibrationCss(calibration);
   const isRoll = paperSize === "Roll";
   const pageSizeCss = `@page { size: ${paperDims.w}mm ${paperDims.h}mm; margin: 0mm; }${
     isRoll && rollTemplateIds.length ? `\n      ${rollPageRules(rollTemplateIds)}` : ""
@@ -163,7 +166,7 @@ export function buildPrintDocumentHtml({
         body { background: #E5E7EB; padding: 20px; }
         .page-sheet { background: #FFFFFF; box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-bottom: 20px; }
         .roll-label { background: #FFFFFF; box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-bottom: 20px; padding: 10px; }
-      }
+      }${calibrationCss}
     </style>
   </head>
   <body>

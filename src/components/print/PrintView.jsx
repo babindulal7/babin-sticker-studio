@@ -33,7 +33,12 @@ import {
   buildSheetCutSvg,
   buildAlignmentTestHpgl,
   downloadTextFile,
+  checkCutBounds,
+  cutFileName,
+  pageIdFor,
 } from "../../utils/cutterUtils.js";
+// ST-04 / ST-05: saved printer and cutter calibration
+import { usePrinterProfile, useCutterProfile } from "../calibration/useCalibrationProfiles.js";
 
 // One label of each size, for a test print: check sizes, scanning and cutting before real stock.
 const TEST_LABELS = [
@@ -111,6 +116,9 @@ export function PrintView({
   };
 
   const printRef = useRef(null);
+  // ST-04 / ST-05: saved calibration (null = none saved, prints and cuts exactly as before)
+  const printerProfile = usePrinterProfile(paperSize);
+  const cutterProfile = useCutterProfile();
 
   // One plan for the preview, printing and cut files: every label, where it goes, and anything
   // that must be fixed first (see src/utils/jobPlanner.js).
@@ -185,11 +193,26 @@ export function PrintView({
       showToast(planBlockReason(plan), "error");
       return;
     }
-    const opts = { pageW: paperDims.w, pageH: paperDims.h, corner: cutterCorner };
+    // ST-05: cut with the saved cutter profile, refuse cuts off the page or on a mark, and give the
+    // .plt and .svg for one sheet the same job and page id in their names (the planner's job id).
+    const opts = { pageW: paperDims.w, pageH: paperDims.h, corner: cutterCorner, profile: cutterProfile };
+    try {
+      const failed = pages.map((page) => checkCutBounds(page, opts)).findIndex((r) => !r.ok);
+      if (failed >= 0) {
+        const first = checkCutBounds(pages[failed], opts).errors[0];
+        showToast(`Cut files not saved. Sheet ${failed + 1}: ${first}`, "error");
+        return;
+      }
+    } catch (err) {
+      showToast(`Cut files not saved: ${err.message}`, "error");
+      return;
+    }
+    const jobId = plan.jobId;
     pages.forEach((page, i) => {
-      const name = `babin-cut-sheet-${i + 1}-of-${pages.length}`;
-      if (kind === "svg") downloadTextFile(`${name}.svg`, buildSheetCutSvg(page, opts), "image/svg+xml");
-      else downloadTextFile(`${name}.plt`, buildSheetHpgl(page, opts), "application/octet-stream");
+      const pageId = pageIdFor(jobId, i + 1);
+      const name = cutFileName(jobId, pageId, kind);
+      if (kind === "svg") downloadTextFile(name, buildSheetCutSvg(page, { ...opts, jobId, pageId }), "image/svg+xml");
+      else downloadTextFile(name, buildSheetHpgl(page, opts), "application/octet-stream");
     });
     showToast(`${pages.length} cut ${pages.length === 1 ? "file" : "files"} saved, one per sheet`);
   };
@@ -238,6 +261,7 @@ export function PrintView({
       autoClose: true,
       suppressWindowPrint: isElectron,
       rollTemplateIds: stickerList.map((entry) => entry.templateId),
+      calibration: printerProfile, // ST-04: active printer profile for this paper, or none
     });
 
     const res = await executePrintHtml(
@@ -490,7 +514,7 @@ export function PrintView({
                         <Download size={12} /> Cut file (.svg)
                       </button>
                       <button
-                        onClick={() => downloadTextFile("babin-cutter-alignment-test.plt", buildAlignmentTestHpgl(), "application/octet-stream")}
+                        onClick={() => downloadTextFile("babin-cutter-alignment-test.plt", buildAlignmentTestHpgl(cutterProfile), "application/octet-stream")}
                         style={{ ...cutterButton, gridColumn: "1 / -1" }}
                       >
                         <Download size={12} /> Alignment test (.plt)

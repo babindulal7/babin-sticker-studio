@@ -39,6 +39,7 @@ import {
 import { planJob, planBlockReason } from "./src/utils/jobPlanner.js";
 import { PlacedSticker } from "./src/components/print/PlacedSticker.jsx";
 import { mergeBackupData } from "./src/utils/backupUtils.js";
+import { activePrinterProfile, loadPrinterProfiles } from "./src/utils/calibration.js";
 
 // Sheet layout for "Print Now" on A4 or Letter: the Print page's default margin and gap.
 const DIRECT_SHEET_MARGIN_MM = 5;
@@ -315,6 +316,8 @@ export default function App() {
         const paperSize = directPrintJob.paperSize || "Roll";
         const paperDims = getPaperDimensions(paperSize, directPrintJob.templateId);
         const isElectron = Boolean(typeof window !== "undefined" && window.desktopPrint?.isElectron);
+        // ST-04: the saved printer calibration for this paper size, read at print time (same as the Print page).
+        const printerProfile = activePrinterProfile(await loadPrinterProfiles(), paperSize);
 
         const html = buildPrintDocumentHtml({
           contentHtml,
@@ -326,6 +329,7 @@ export default function App() {
           brandName: settings?.brand || "Babin Rentals",
           autoClose: true,
           suppressWindowPrint: isElectron, // Prevent double print in Electron desktop app
+          calibration: printerProfile,
         });
 
         const res = await executePrintHtml(
@@ -591,6 +595,7 @@ export default function App() {
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+        showToast={showToast}
         settings={settings}
         onSaveSettings={setSettings}
         allItems={items}
