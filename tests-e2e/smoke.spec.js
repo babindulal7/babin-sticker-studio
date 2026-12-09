@@ -181,3 +181,12 @@ test("save and reopen an equipment placement guide with a photo",async({page})=>
  await expect(page.getByAltText("Equipment placement reference")).toBeVisible();await expect(page.getByLabel("Marker X (%)")).toHaveValue("25");await expect(page.getByLabel("Marker Y (%)")).toHaveValue("60");
  await page.getByLabel("vent",{exact:true}).check();await expect(page.getByRole("button",{name:"Save placement guide"})).toBeDisabled();
 });
+
+test("custom dimensions use shared geometry without adding production labels",async({page})=>{
+ await openApp(page);await nav(page,/Production/).click();await page.getByRole("button",{name:"Dimensions",exact:true}).click();
+ await page.getByLabel("Width (mm)",{exact:true}).fill("55.5");await page.getByLabel("Height (mm)",{exact:true}).fill("26");
+ await expect(page.getByTestId("custom-geometry-status")).toContainText("Geometry checks passed");
+ await page.getByLabel("Reserve vinyl cutter marks").check();
+ await expect(page.getByTestId("custom-geometry-status")).toContainText("2/2 labels placed");
+ await nav(page,/Print Queue/).click();await expect(page.getByText("Your print queue is empty.")).toBeVisible();
+});

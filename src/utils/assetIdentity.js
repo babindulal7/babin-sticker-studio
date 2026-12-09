@@ -10,7 +10,7 @@
 // Numbered units that are not in the library yet are new codes. The rental system will not know
 // them until they are added there, so they get a warning, never a silent pass.
 
-import { TEMPLATES } from "../config/tokens.js";
+import { layoutTemplate } from "../config/tokens.js";
 import { normalizeSku } from "./importUtils.js";
 
 /** Library items by normalised SKU. Several items under one key means a clash. */
@@ -103,7 +103,7 @@ export function checkJobIdentities(labels = [], items = []) {
     if (list.length < 2) return;
     const deliberate = list.every((l) => l.copies === true);
     if (deliberate) return;
-    const t = TEMPLATES[list[0].templateId];
+    const t = layoutTemplate(list[0].templateId);
     duplicates.push({ sku: list[0].sku, templateId: t.id, size: `${t.w} x ${t.h} mm`, count: list.length, entryIndexes: [...new Set(list.map((l) => l.entryIndex))] });
   });
   duplicates.forEach((d) => {
