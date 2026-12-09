@@ -526,3 +526,28 @@ describe("job history: limits", () => {
     expect(twice.events).toHaveLength(once.length);
   });
 });
+
+describe("job history: failed prints", () => {
+  it("a failed print is kept on the view until its labels are sent again", () => {
+    const job = freshJob({ count: 2 });
+    let events = add([], job.rev, { now: at(0) });
+    events = add(events, submit(job.jobId, job.rev.id, job.keys), { now: at(1) });
+    events = add(events, { type: "print_failed", jobId: job.jobId, revisionId: job.rev.id, labels: [job.keys[0]] }, { now: at(2) });
+    let view = deriveHistory(events);
+    expect(view.failures.has(job.keys[0])).toBe(true);
+    expect(view.failures.has(job.keys[1])).toBe(false);
+    expect(view.totals.goodLabels).toBe(0);
+
+    events = add(events, submit(job.jobId, job.rev.id, [job.keys[0]]), { now: at(3) });
+    view = deriveHistory(events);
+    expect(view.failures.has(job.keys[0])).toBe(false);
+  });
+
+  it("a cancelled print is not a failure", () => {
+    const job = freshJob({ count: 2 });
+    let events = add([], job.rev, { now: at(0) });
+    events = add(events, submit(job.jobId, job.rev.id, job.keys), { now: at(1) });
+    events = add(events, { type: "print_cancelled", jobId: job.jobId, revisionId: job.rev.id, labels: job.keys }, { now: at(2) });
+    expect(deriveHistory(events).failures.size).toBe(0);
+  });
+});
