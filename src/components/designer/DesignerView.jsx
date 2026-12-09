@@ -24,6 +24,8 @@ import {
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { reservePrintWindow } from "../../utils/printUtils.js";
+import { smartSizePlan, smartReviewKey, smartSizeChoices } from "../../utils/smartSizes.js";
+import { isOsUnit } from "../../utils/osUnitImport.js";
 
 const chip = (active) => ({
   padding: "5px 10px",
@@ -55,6 +57,7 @@ export function DesignerView({
   setTemplateId,
   onAddToQueue,
   onAddSizesToQueue,
+  onAddSmartToQueue,
   onDirectPrintItem,
   showToast,
   isMobile,
@@ -80,12 +83,9 @@ export function DesignerView({
   const [qty, setQty] = useState(1);
   const [multiSize,setMultiSize]=useState(false);
   const [pickedSizes,setPickedSizes]=useState([]);
-  const selectedSizes=multiSize&&pickedSizes.length?pickedSizes:[templateId];
-  const mixed=selectedSizes.length>1;
-  const previewFactor=3.78*(isPhone ? .55 : 1);
-  const previewTemplates=selectedSizes.map(id=>TEMPLATES[id]||TEMPLATES.t3);
-  const navigation=usePreviewNavigation({viewport:previewViewport,zoom,setZoom,maxZoom:2.5,baseWidth:Math.max(...previewTemplates.map(t=>t.w))*previewFactor,baseHeight:previewTemplates.reduce((n,t)=>n+t.h,0)*previewFactor,extraHeight:previewTemplates.length*24+Math.max(0,previewTemplates.length-1)*12});
-
+  const [smartSize,setSmartSize]=useState(false);
+  const [reviewedSmart,setReviewedSmart]=useState("");
+  const normalSizes=multiSize&&pickedSizes.length?pickedSizes:[templateId];
   const [search, setSearch] = useState("");
 
   // Sequencing state
@@ -96,6 +96,18 @@ export function DesignerView({
     start: seed?.start ?? 1,
     pad: seed?.pad ?? 2,
   });
+
+  const smartRequest={item:currentItem,base:templateId,quantity:qty,numbered:Boolean(sequenceConfig.enabled),multiple:multiSize,options:{theme,codeType,logoPlacement,fontScale}};
+  let smartRows=[],smartError="";
+  if(smartSize){try{smartRows=smartSizePlan(smartRequest);}catch(error){smartError=error.message;}}
+  const reviewKey=smartRows.length?smartReviewKey(smartRequest,smartRows):"";
+  const smartReviewed=Boolean(reviewKey)&&reviewedSmart===reviewKey;
+  useEffect(()=>setReviewedSmart(""),[reviewKey]);
+  const selectedSizes=smartSize&&smartRows.length?smartRows.map(row=>row.templateId):normalSizes;
+  const mixed=selectedSizes.length>1;
+  const previewFactor=3.78*(isPhone ? .55 : 1);
+  const previewTemplates=selectedSizes.map(id=>TEMPLATES[id]||TEMPLATES.t3);
+  const navigation=usePreviewNavigation({viewport:previewViewport,zoom,setZoom,maxZoom:2.5,baseWidth:Math.max(...previewTemplates.map(t=>t.w))*previewFactor,baseHeight:previewTemplates.reduce((n,t)=>n+t.h,0)*previewFactor,extraHeight:previewTemplates.length*24+Math.max(0,previewTemplates.length-1)*12});
 
   // Synchronize sequence config when currentItem changes
   const prevSkuRef = useRef(currentItem.sku);
@@ -126,16 +138,17 @@ export function DesignerView({
     if(!next.length)return;
     setPickedSizes(next);setTemplateId(next.includes(id)?id:next[next.length-1]);
   };
-  const totalQty=qty*selectedSizes.length;
-  const blocked=mixed&&(Boolean(sequenceConfig.enabled)||qty>500);
+  const totalQty=smartSize?qty:qty*selectedSizes.length;
+  const blocked=smartSize?Boolean(smartError)||!smartReviewed||!onAddSmartToQueue:mixed&&(Boolean(sequenceConfig.enabled)||qty>500);
   const handleQueueStickers = () => {
+    if(smartSize){if(!blocked&&onAddSmartToQueue(smartRequest,reviewedSmart))setReviewedSmart("");return;}
     if(mixed){if(!blocked)onAddSizesToQueue?.(currentItem,selectedSizes,qty,{theme,codeType,logoPlacement,fontScale});return;}
     onAddToQueue(currentItem, templateId, qty, sequenceConfig, { theme, codeType, logoPlacement, fontScale });
     showToast(`Added ${qty} sticker(s) of "${currentItem.name}" to print queue`);
   };
 
   const handleInstantPrint = () => {
-    if(mixed){handleQueueStickers();return;}
+    if(smartSize||mixed){handleQueueStickers();return;}
     if (onDirectPrintItem) {
       // Synchronously reserve print window inside click gesture to prevent browser popup blocking
       const reservedWindow = reservePrintWindow();
@@ -174,7 +187,7 @@ export function DesignerView({
           </section>
           <section className="studio-section"><h2 className="studio-section-title">Sticker size & appearance</h2>
           <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1, minWidth: 0 }}>
-            <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12}}><input type="checkbox" checked={multiSize} onChange={e=>{setMultiSize(e.target.checked);setPickedSizes([templateId]);}}/> Select multiple sticker sizes</label>
+            <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12}}><input type="checkbox" checked={multiSize} disabled={smartSize} onChange={e=>{setMultiSize(e.target.checked);setPickedSizes([templateId]);}}/> Select multiple sticker sizes</label>
             <div className="studio-size-grid">
               {SIZE_GROUPS.map((g) => {
                 const t = TEMPLATES[g.templateId];
@@ -184,9 +197,9 @@ export function DesignerView({
                     key={g.id}
                     type="button"
                     onClick={() => chooseSize(g.templateId)}
-                    aria-pressed={selectedSizes.includes(g.templateId)}
+                    aria-pressed={(smartSize?[templateId]:selectedSizes).includes(g.templateId)}
                     title={`${t.name}: ${t.desc}`}
-                    style={chip(selectedSizes.includes(g.templateId))}
+                    style={chip((smartSize?[templateId]:selectedSizes).includes(g.templateId))}
                   >
                     {g.label} · {t.w}×{t.h} mm{isSuggested ? " ★" : ""}
                   </button>
@@ -209,7 +222,7 @@ export function DesignerView({
               </select>}
               {multiSize&&MORE_TEMPLATE_IDS.map(id=><button key={id} type="button" aria-pressed={selectedSizes.includes(id)} style={chip(selectedSizes.includes(id))} onClick={()=>chooseSize(id)}>{TEMPLATES[id].name} · {TEMPLATES[id].w}×{TEMPLATES[id].h} mm</button>)}
               <span style={{ fontSize: 11, color: C.muted }}>★ suggested for this item</span>
-              {mixed&&<span role="status" style={{fontSize:12,color:C.white}}>{selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview includes all selected sizes. Mixed sizes use the print queue; use A4/Letter or separate thermal stock. {blocked?"Turn off numbering and use at most 500 copies per size.":""}</span>}
+              {mixed&&!smartSize&&<span role="status" style={{fontSize:12,color:C.white}}>{selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview includes all selected sizes. Mixed sizes use the print queue; use A4/Letter or separate thermal stock. {blocked?"Turn off numbering and use at most 500 copies per size.":""}</span>}
             </div>
 
             {/* Everyday choices: colour, code, and the advanced toggle */}
@@ -310,6 +323,7 @@ export function DesignerView({
                 </button>
                 <input
                   type="number"
+                  aria-label="Sticker quantity"
                   min="1"
                   value={qty}
                   onChange={(e) => setQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
@@ -351,6 +365,7 @@ export function DesignerView({
                 <input
                   type="checkbox"
                   checked={Boolean(sequenceConfig.enabled)}
+                  disabled={smartSize}
                   onChange={(e) => setSequenceConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
                 />
                 <span>Number each copy</span>
@@ -362,8 +377,18 @@ export function DesignerView({
               </label>
             )}
           </div>
-
-
+          </section>
+          <section className="studio-section"><h2 className="studio-section-title">Optional smart sizes</h2>
+            <label style={{fontSize:12,display:"flex",alignItems:"center",gap:6}}><input type="checkbox" checked={smartSize} disabled={!smartSize&&(multiSize||Boolean(sequenceConfig.enabled)||isOsUnit(currentItem)||smartSizeChoices(templateId).length<2)} onChange={e=>{setSmartSize(e.target.checked);setReviewedSmart("");}}/> Smart 7-step size distribution</label>
+            <p style={{fontSize:11,color:C.muted,margin:"6px 0"}}>Off by default. This uses your total quantity: up to 7 at the starting size, 7 at the next smaller size, and the rest at the final supported size. Every copy keeps the same SKU. Choose a larger ordinary preset to enable it; numbered, multi-select and Rental OS units are excluded.</p>
+            {smartSize&&<div data-testid="smart-size-breakdown" style={{display:"grid",gap:6,fontSize:12}}>
+              {smartError?<p role="alert" style={{color:C.red}}>{smartError}</p>:<>
+                {smartRows.map(row=><div key={row.templateId} style={{display:"flex",justifyContent:"space-between",gap:6,borderBottom:`1px solid ${C.border}`,paddingBottom:5}}><span>{TEMPLATES[row.templateId].name} · {row.w} × {row.h} mm</span><strong>{row.qty} copies</strong></div>)}
+                <strong>{totalQty} total copies</strong>
+                <p style={{fontSize:11,color:C.muted,margin:0}}>These are current presets, not the old app’s dimensions. Mixed thermal sizes need separate stock. Nothing is sent directly to the printer.</p>
+                <label style={{display:"flex",alignItems:"start",gap:6}}><input type="checkbox" checked={smartReviewed} onChange={e=>setReviewedSmart(e.target.checked?reviewKey:"")}/> I reviewed the exact sizes and quantities</label>
+              </>}
+            </div>}
           </section>
           <section className="studio-section"><h2 className="studio-section-title">Preview controls</h2>
             <div className="studio-control-group">
@@ -397,9 +422,9 @@ export function DesignerView({
                 justifyContent:"center",minHeight:44,
                 gap: 6,
               }}
-              title="Print directly to roll label printer or single sheet without going to queue"
+              title={smartSize||mixed?"Add the reviewed labels to the print queue":"Print directly to roll label printer or single sheet without going to queue"}
             >
-              <Printer size={15} /> {mixed?`Queue ${totalQty} for printing`:`Print Now (${qty})`}
+              <Printer size={15} /> {smartSize||mixed?`Queue ${totalQty} for printing`:`Print Now (${qty})`}
             </button>
 
             <button
@@ -434,7 +459,7 @@ export function DesignerView({
             {selectedSizes.map(id=>{
               const t=TEMPLATES[id]||TEMPLATES.t3;
               return <div key={id} style={{display:"grid",gap:8,justifyItems:"center",flexShrink:0}}>
-                <div style={{fontSize:11,color:C.muted,fontWeight:650}}>{t.name} · {t.w} × {t.h} mm</div>
+                <div style={{fontSize:11,color:C.muted,fontWeight:650}}>{t.name} · {t.w} × {t.h} mm{smartSize&&smartRows.length?` · ${smartRows.find(row=>row.templateId===id)?.qty} copies`:""}</div>
                 <div style={{boxShadow:"0 4px 16px rgba(0,0,0,.14)"}}>
                   <StickerRender templateId={id} item={currentItem} scale={3.78*zoom*(isPhone ? .55 : 1)} showDielines={showDielines} showCutMarks={showCutMarks} theme={theme} codeType={codeType} logoPlacement={logoPlacement} fontScale={fontScale} settings={settings}/>
                 </div>

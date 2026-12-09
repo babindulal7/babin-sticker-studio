@@ -23,6 +23,7 @@ import {
 import { storeLoad, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
+import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
 
@@ -277,6 +278,7 @@ export default function App() {
     } catch(error) { showToast(error.message,"error"); return false; }
   },[queue,showToast]);
 
+  const handleSmartQueue=useCallback((request,reviewedKey)=>{try{const live=items.find(item=>item.id===request.item.id&&item.sku===request.item.sku);if(!live||JSON.stringify(live)!==JSON.stringify(request.item))throw Error("Equipment changed; reopen the Designer and review again.");const result=appendReviewedSmartQueue(queue,{...request,item:live},reviewedKey,items);setQueue(result.queue);showToast(result.added?`Added ${result.added} reviewed smart-size copies`:"These exact sizes are already queued.");return true;}catch(error){showToast(error.message,"error");return false;}},[queue,items,showToast]);
   const handleLibraryBatch=useCallback(requests=>{
     try{const r=appendLibraryBatch(queue,requests,{theme:settings.defaultTheme||"light",codeType:settings.defaultCodeType||"qr"},items);setQueue(r.queue);showToast(r.added?`Added ${r.added} stickers to print queue`:"Selected stickers are already queued.");return true;}
     catch(error){showToast(error.message,"error");return false;}
@@ -590,6 +592,7 @@ export default function App() {
             setTemplateId={setDesignerTemplate}
             onAddToQueue={handleAddToQueue}
             onAddSizesToQueue={handleAddSizesToQueue}
+            onAddSmartToQueue={handleSmartQueue}
             onDirectPrintItem={handleDirectPrintItem}
             showToast={showToast}
             isMobile={isMobile}

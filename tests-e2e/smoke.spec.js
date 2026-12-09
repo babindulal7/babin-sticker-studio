@@ -416,3 +416,19 @@ test("preview zoom, auto-fit, keyboard and drag stay visual-only",async({page})=
  const rect=await preview.boundingBox();await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await page.mouse.down();await expect(preview).toHaveAttribute("data-panning","true");await page.mouse.move(rect.x+rect.width/2-60,rect.y+rect.height/2-70,{steps:5});await page.mouse.up();await expect(preview).toHaveAttribute("data-panning","false");expect(await preview.evaluate(el=>el.scrollTop+el.scrollLeft)).toBeGreaterThan(0);
  await preview.press("f");await expect(controls.getByLabel("Auto-fit preview")).toBeChecked();await page.setViewportSize({width:768,height:1024});await expect(page.getByTestId("primary-print-button")).toContainText("Print 1 Stickers");await expect(page.getByTestId("primary-print-button")).toBeEnabled();
 });
+
+test("smart 7-step is opt-in and requires review of exact quantities before queuing",async({page})=>{
+ await openApp(page);await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();
+ const c=page.getByTestId("designer-controls"),smart=c.getByLabel("Smart 7-step size distribution"),qty=c.getByLabel("Sticker quantity");
+ await expect(smart).not.toBeChecked();await c.getByRole("button",{name:/Case \/ big kit/}).click();await qty.fill("21");
+ await expect(c.getByRole("button",{name:"Add 21 to Print Queue",exact:true})).toBeEnabled();await smart.check();
+ const breakdown=c.getByTestId("smart-size-breakdown"),review=breakdown.getByLabel("I reviewed the exact sizes and quantities");
+ await expect(breakdown.getByText("Flight Case / Gear · 100 × 45 mm",{exact:true})).toBeVisible();
+ await expect(breakdown.getByText("Standard Roll · 62 × 29 mm",{exact:true})).toBeVisible();
+ await expect(breakdown.getByText("7 copies",{exact:true})).toHaveCount(3);
+ await expect(c.getByRole("button",{name:"Add 21 to Print Queue",exact:true})).toBeDisabled();await review.check();
+ await qty.fill("22");await expect(review).not.toBeChecked();await expect(breakdown.getByText("8 copies",{exact:true})).toBeVisible();
+ await review.check();await c.getByRole("button",{name:"Add 22 to Print Queue",exact:true}).click();await nav(page,/Print Queue/).click();
+ await expect(page.getByTestId("print-queue-row")).toHaveCount(3);await expect(page.getByTestId("primary-print-button")).toContainText("Print 22 Stickers");
+ await expect(page.getByTestId("primary-print-button")).toBeEnabled();
+});
