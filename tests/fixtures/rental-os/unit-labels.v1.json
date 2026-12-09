@@ -1,0 +1,44 @@
+{
+  "schema": "babin.unit-labels.v1",
+  "units": [
+    {
+      "unit_id": "u-0001",
+      "product_id": "p-001",
+      "asset_code": "EQ000001",
+      "asset_tag": "EQ000001-01",
+      "name": "Synthetic camera body A",
+      "category": "Camera",
+      "status": "In Stock",
+      "serial_no": "SYN-0001",
+      "short_name": "CAM A"
+    },
+    {
+      "unit_id": "u-0002",
+      "product_id": "p-001",
+      "asset_code": "EQ000001",
+      "asset_tag": "EQ000001-09",
+      "name": "Synthetic camera body A",
+      "category": "Camera",
+      "status": "In Stock",
+      "retired_at": null
+    },
+    {
+      "unit_id": "u-0003",
+      "product_id": "p-002",
+      "asset_code": "EQ000002",
+      "asset_tag": "EQ000002-01",
+      "name": "Synthetic lens 35mm",
+      "category": "Lens",
+      "status": "Out"
+    },
+    {
+      "unit_id": "u-0004",
+      "product_id": "p-002",
+      "asset_code": "EQ000002",
+      "asset_tag": "EQ000002-02",
+      "name": "Synthetic lens 35mm",
+      "category": "Lens",
+      "status": "Retired"
+    }
+  ]
+}
