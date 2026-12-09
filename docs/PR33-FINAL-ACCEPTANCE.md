@@ -41,3 +41,7 @@ The prior archive source could not be reopened in the migration turn. Real br_it
 8. Record pass/fail, measured dimensions, observed code, photos of test output (no personal/customer information), driver settings and any defect. Keep original backup and test output separate from live inventory.
 
 No merge, deployment, paid runner dispatch, real migration or physical device action performed by this review.
+
+## Combined candidate
+
+Functional head 637a319cbbaac07ff507340724c8f64d1db28b05 passed 717 unit and 29 browser tests (run 48412576843). Dependency head 96de59af2519a29210944f78b56f38f564650a0c passed 690 unit and 18 browser tests (run 48413879655). Audit reduced from 31 to 12 findings (zero critical, one high, eleven moderate). Exact dependency blobs now included for combined CI. Remaining builder-tool advisories require compatible upstream releases or separately tested mitigation. See https://github.com/electron-userland/electron-builder/issues/10683. No forced incompatible overrides or scanner suppression. Native packaging and physical acceptance remain pending. Neither PR is release-approved.
