@@ -8,7 +8,7 @@ Status: the file contract, preview and queueing are built (PR #7, `src/utils/osU
 - Limits: at most 500 units and 5 MB per file. Split larger exports.
 - Required unit fields: `unit_id`, `product_id`, `asset_code`, `asset_tag`, `name`, `category`, `status`.
 - Optional unit fields: `serial_no`, `short_name`.
-- Text fields must be exact: no leading or trailing spaces, at most 512 characters, no control characters.
+- Text fields must be exact: no leading or trailing spaces, at most 512 characters, no control characters. Asset tags are limited to 118 characters so the existing 120-character history key (tag plus #1) fits; tags are never truncated. A unit tag cannot match any product code in the export or accumulated OS queue, including retired rows in the export.
 - A unit is retired, and skipped and counted, when `status` is `Retired` (any letter case) or `retired_at` or `retiredAtAd` is set.
 
 Synthetic example (from `tests/fixtures/rental-os/unit-labels.v1.json`):

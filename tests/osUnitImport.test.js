@@ -65,3 +65,33 @@ describe("OS unit identity in the shared job planner", () => {
     expect(plan.labels[0]).toMatchObject({ sku: "EQ000001-01", copyIndex: 0 });
   });
 });
+
+describe("OS tag history and product identity review findings", () => {
+  it("accepts a 118-character asset tag unchanged", () => {
+    const tag = "A".repeat(118);
+    expect(preview([row("01",{asset_tag:tag})]).labels[0].sku).toBe(tag);
+  });
+  it("rejects a 119-character tag rather than truncating it", () => {
+    expect(() => preview([row("01",{asset_tag:"A".repeat(119)})])).toThrow(/history limit/);
+  });
+  it("refuses a restored queue with an oversized OS tag", () => {
+    const [entry] = append([], [row("01")]).queue;
+    const tag = "A".repeat(119);
+    expect(() => validateOsQueue([{...entry,item:{...entry.item,sku:tag,osAssetTag:tag}}])).toThrow();
+  });
+  it("rejects cross-product collisions case-insensitively in either row order", () => {
+    const first = row("01");
+    const second = row("02",{product_id:"p2",asset_code:"eq000001-01",asset_tag:"OTHER-02"});
+    expect(() => preview([first,second])).toThrow(/matches a product code/);
+    expect(() => preview([second,first])).toThrow(/matches a product code/);
+  });
+  it("also rejects collisions against retired product codes", () => {
+    expect(() => preview([row("01"),row("02",{status:"Retired",product_id:"p2",asset_code:"EQ000001-01",asset_tag:"OTHER-02"})])).toThrow();
+  });
+  it("rejects cross-file product collisions without modifying the original queue", () => {
+    const queue = append([], [row("01")]).queue;
+    const other = row("02",{product_id:"p2",asset_code:"eq000001-01",asset_tag:"OTHER-02"});
+    expect(() => append(queue,[other])).toThrow();
+    expect(queue).toHaveLength(1);
+  });
+});
