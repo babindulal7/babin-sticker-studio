@@ -240,7 +240,7 @@ export function SettingsModal({
       style={{
         position: "fixed",
         inset: 0,
-        backgroundColor: "rgba(0,0,0,0.75)",
+        backgroundColor: "rgba(20,27,35,0.48)",
         backdropFilter: "blur(4px)",
         display: "flex",
         alignItems: "center",
@@ -253,8 +253,8 @@ export function SettingsModal({
       <div
         style={{
           width: "100%",
-          maxWidth: 640,
-          maxHeight: "90vh",
+          maxWidth: 860,
+          maxHeight: "92dvh",
           backgroundColor: "var(--surface)",
           border: `1px solid ${C.border}`,
           borderRadius: 12,
@@ -298,8 +298,8 @@ export function SettingsModal({
           </button>
         </div>
 
-        {/* Tabs: Brand, Printing, Backup */}
-        <div role="tablist" style={{ display: "flex", gap: 4, padding: "8px 20px 0", borderBottom: `1px solid ${C.border}` }}>
+        <div className="studio-settings-layout" data-testid="settings-workspace">
+        <div role="tablist" aria-label="Settings sections" className="studio-settings-tabs" data-testid="settings-controls">
           {SETTINGS_TABS.map((tab) => {
             const active = settingsTab === tab.id;
             return (
@@ -326,7 +326,7 @@ export function SettingsModal({
         </div>
 
         {/* Content */}
-        <div style={{ padding: 20, overflowY: "auto", display: "flex", flexDirection: "column", gap: 20 }}>
+        <div className="studio-settings-content" data-testid="settings-content">
           {settingsTab === "brand" && (
           <>
           {/* Section 1: Brand Info */}
@@ -334,7 +334,7 @@ export function SettingsModal({
             <div style={{ fontSize: 13, fontWeight: 700, color: C.red, marginBottom: 12, textTransform: "uppercase" }}>
               1. Brand & Contact Information
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div className="studio-modal-grid">
               <div>
                 <label style={labelStyle}>Company / Brand Name</label>
                 <input
@@ -488,7 +488,7 @@ export function SettingsModal({
             <div style={{ fontSize: 13, fontWeight: 700, color: C.red, marginBottom: 12, textTransform: "uppercase" }}>
               3. Defaults & Barcode Options
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div className="studio-modal-grid">
               <div>
                 <label style={labelStyle}>Default Code Display</label>
                 <select
@@ -563,7 +563,7 @@ export function SettingsModal({
                 </select>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <div className="studio-modal-grid">
                 <div>
                   <label style={labelStyle} htmlFor="cutterBleedInput">Cutter Sheet Bleed (mm)</label>
                   <input
@@ -905,6 +905,7 @@ export function SettingsModal({
           </div>
           </>
           )}
+        </div>
         </div>
       </div>
     </div>

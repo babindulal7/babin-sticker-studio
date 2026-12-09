@@ -45,13 +45,13 @@ export function QuickSearchModal({
       style={{
         position: "fixed",
         inset: 0,
-        backgroundColor: "rgba(0,0,0,0.75)",
+        backgroundColor: "rgba(20,27,35,0.48)",
         backdropFilter: "blur(5px)",
         display: "flex",
         alignItems: "flex-start",
         justifyContent: "center",
         zIndex: 9999,
-        paddingTop: "10vh",
+        padding: "min(8vh,48px) 12px 12px",
       }}
       onClick={onClose}
     >
@@ -59,6 +59,7 @@ export function QuickSearchModal({
         style={{
           width: "100%",
           maxWidth: 640,
+          maxHeight: "86dvh",
           backgroundColor: "var(--surface)",
           border: `1px solid ${C.border}`,
           borderRadius: 12,
@@ -87,7 +88,7 @@ export function QuickSearchModal({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Scan barcode or type SKU / Name (e.g. CAM-01, FX3)..."
             style={{
-              flex: 1,
+              flex: 1,minWidth:0,
               background: "transparent",
               border: "none",
               outline: "none",
@@ -138,7 +139,7 @@ export function QuickSearchModal({
                     padding: 10,
                     borderRadius: 8,
                     marginBottom: 4,
-                    background: isExact ? "rgba(215,25,32,0.12)" : "var(--surface)",
+                    background: isExact ? "var(--tint-red)" : "var(--surface)",
                     border: `1px solid ${isExact ? C.red : C.border}`,
                     display: "flex",
                     alignItems: "center",

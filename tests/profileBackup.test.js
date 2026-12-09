@@ -63,7 +63,7 @@ describe("validating profiles in a backup file", () => {
       cutterCalibration: { schema: 1, profile: null },
     });
     expect(result.isValid).toBe(true);
-    expect(result.summary).toMatchObject({ stockProfilesCount: 6, printerProfilesCount: 1, hasCutterProfile: false });
+    expect(result.summary).toMatchObject({ stockProfilesCount: 8, printerProfilesCount: 1, hasCutterProfile: false });
   });
 
   it("rejects a malformed stock or cutter section with a clear message", () => {

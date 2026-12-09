@@ -151,17 +151,20 @@ export function ImportView({
   return (
     <div style={{ flex: 1, overflowY: "auto", padding: isPhone ? 12 : isMobile ? 16 : 32 }}>
       {step === "upload" && (
-        <div style={{ maxWidth: 720, margin: "0 auto" }}>
+        <div className="studio-import-layout" data-testid="import-workspace">
+          <aside className="studio-import-methods" data-testid="import-controls"><h2 className="studio-import-title">Import sources</h2><p style={{fontSize:12,color:C.muted}}>Choose the workflow that matches your source data.</p>
+          <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
+          <LabelCatalogPreview />
+          <LegacyMigration items={items} queue={queue} setItems={setItems} setQueue={setQueue} settings={settings} showToast={showToast}/>
+          </aside>
+          <div className="studio-import-content" data-testid="import-content">
           <SectionTitle n="1" t="Import Equipment Data" />
           <p style={{ color: C.muted, fontSize: 13, marginBottom: 24, lineHeight: 1.6 }}>
             Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet.
             The studio protects existing items: unique IDs, print history, and custom notes are strictly preserved.
           </p>
 
-          <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
-          <p style={{ color: C.muted, fontSize: 12 }}>CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON handoff above for individual Rental OS assets.</p>
-          <LabelCatalogPreview />
-          <LegacyMigration items={items} queue={queue} setItems={setItems} setQueue={setQueue} settings={settings} showToast={showToast}/>
+          <p style={{ color: C.muted, fontSize: 12 }}>CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON handoff in Import sources for individual Rental OS assets.</p>
           {/* Drop Zone */}
           <div
             onDragOver={(e) => {
@@ -174,7 +177,7 @@ export function ImportView({
             style={{
               border: `2px dashed ${dragging ? C.red : C.border}`,
               borderRadius: 12,
-              padding: isPhone ? "36px 14px" : isMobile ? "46px 20px" : "60px 32px",
+              padding: isPhone ? "24px 12px" : "32px 20px",
               textAlign: "center",
               cursor: "pointer",
               transition: "all .2s",
@@ -187,7 +190,7 @@ export function ImportView({
             <div style={{ fontSize: 15, fontWeight: 700, color: dragging ? C.red : C.white, marginBottom: 8 }}>
               Drop CSV or Excel spreadsheet here
             </div>
-            <div style={{ fontSize: 12, color: C.muted }}>or click to browse from your Mac (.csv, .xlsx, .xls)</div>
+            <div style={{ fontSize: 12, color: C.muted }}>or click to browse your computer (.csv, .xlsx, .xls)</div>
             <input data-testid="inventory-file-input"
               ref={fileRef}
               type="file"
@@ -241,6 +244,7 @@ export function ImportView({
               </button>
             </div>
           )}
+          </div>
         </div>
       )}
 
@@ -497,7 +501,7 @@ export function ImportView({
                       key={i}
                       style={{
                         borderBottom: `1px solid ${C.border}`,
-                        background: !r._selected ? "rgba(0,0,0,0.3)" : "transparent",
+                        background: !r._selected ? "var(--wash)" : "transparent",
                         opacity: isInvalid ? 0.6 : 1,
                       }}
                     >

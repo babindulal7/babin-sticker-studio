@@ -446,3 +446,14 @@ test("A3 sheet has separate stock and adjustable spacing without changing labels
  await expect(page.getByTestId("a3-stock-notice")).toHaveCount(0);
  await expect(page.getByTestId("primary-print-button")).toBeEnabled();
 });
+
+test("library, import and settings have consistent left controls on desktop and usable phone navigation",async({page})=>{
+ await openApp(page);
+ const left=page.getByTestId("library-controls"),right=page.getByTestId("library-content");
+ const assertLeft=async(x,y)=>{const a=await x.boundingBox(),b=await y.boundingBox();expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);};
+ await assertLeft(left,right);await expect(left.getByPlaceholder("Search equipment by SKU or name...")).toBeVisible();
+ await page.setViewportSize({width:768,height:1024});await assertLeft(left,right);
+ await page.setViewportSize({width:1440,height:900});await nav(page,/Import/).click();await assertLeft(page.getByTestId("import-controls"),page.getByTestId("import-content"));
+ await page.getByRole("button",{name:"App Settings & Branding"}).click();await assertLeft(page.getByTestId("settings-controls"),page.getByTestId("settings-content"));
+ await page.setViewportSize({width:390,height:650});await expect(page.getByTestId("settings-controls")).toBeInViewport();await expect(page.getByTestId("settings-content")).toBeInViewport();
+});

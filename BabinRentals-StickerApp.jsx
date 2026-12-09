@@ -478,7 +478,7 @@ export default function App() {
                 }}
               >
                 <span>{tab.icon}</span>
-                {viewportWidth > 760 && <span style={{ whiteSpace: "nowrap" }}>{tab.label}</span>}
+                <span className="studio-nav-label">{isPhone&&tab.id==="print"?"Print":tab.label}</span>
                 {tab.count != null && tab.count > 0 && (
                   <span
                     style={{
@@ -515,7 +515,7 @@ export default function App() {
               alignItems: "center",
               gap: 6,
             }}
-            title="Scan barcode or press '/' to quickly find and print"
+            aria-label="Quick Scan" title="Scan barcode or press '/' to quickly find and print"
           >
             <ScanLine size={14} color={C.red} />
             {viewportWidth > 1000 && <span style={{ whiteSpace: "nowrap" }}>Quick Scan</span>}
@@ -559,7 +559,7 @@ export default function App() {
               alignItems: "center",
               justifyContent: "center",
             }}
-            title="App Settings & Branding"
+            aria-label="App Settings & Branding" title="App Settings & Branding"
           >
             <SettingsIcon size={16} />
           </button>

@@ -46,6 +46,7 @@ export function LibraryView({
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [batchTarget,setBatchTarget]=useState(null);
+  const [filtersOpen,setFiltersOpen]=useState(false);
   const [batchSizes,setBatchSizes]=useState([]);
   const [batchQty,setBatchQty]=useState({});
   const [batchMode,setBatchMode]=useState("copies");
@@ -225,7 +226,11 @@ export function LibraryView({
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: C.bg }}>
       <datalist id="library-category-options">{categories.filter(c=>c!=="All").map(c=><option key={c} value={c}/>)}</datalist>
-      {/* Top Filter and Search Bar */}
+      <div className="studio-library" data-testid="library-workspace" data-batch={batchTarget!==null} data-filters={filtersOpen||selectedIds.size>0}>
+      <aside className="studio-library-sidebar" data-testid="library-controls" aria-label="Library controls">
+      <button type="button" className="studio-library-toggle" aria-expanded={filtersOpen||batchTarget!==null||selectedIds.size>0} onClick={()=>{if(batchTarget!==null)setBatchTarget(null);else setFiltersOpen(v=>!v);}}>Filters & actions</button>
+      <div className="studio-library-filters" style={batchTarget!==null?{display:"none"}:undefined}>
+      {/* Filters and search */}
       <div
         style={{
           padding: isPhone ? 12 : 16,
@@ -236,7 +241,7 @@ export function LibraryView({
           gap: 12,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+        <div className="studio-filter-tools" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
           {/* Search box */}
           <div style={{ position: "relative", flex: 1, minWidth: 220, maxWidth: 400 }}>
             <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: C.muted, display: "flex", alignItems: "center" }}>
@@ -261,7 +266,7 @@ export function LibraryView({
           </div>
 
           {/* Action buttons */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div className="studio-filter-actions" style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button
               onClick={() => exportItemsToExcel(filtered)}
               style={{
@@ -327,13 +332,14 @@ export function LibraryView({
           </div>
         </div>
 
-        {/* Categories Bar */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", paddingBottom: 2 }}>
+        {/* Category controls */}
+        <div className="studio-category-list" style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", paddingBottom: 2 }}>
           {categories.map((cat) => {
             const active = catFilter === cat;
             return (
               <button
                 key={cat}
+                aria-pressed={active}
                 onClick={() => setCatFilter(cat)}
                 style={{
                   padding: "4px 12px",
@@ -394,9 +400,9 @@ export function LibraryView({
         </div>
       </div>
 
-      {/* Selected Action Floating Banner */}
+      {/* Selected actions */}
       {selectedIds.size > 0 && (
-        <div
+        <div className="studio-library-selection"
           style={{
             background: "var(--tint-blue)",
             borderBottom: `1px solid color-mix(in srgb, ${C.blue} 27%, transparent)`,
@@ -503,7 +509,7 @@ export function LibraryView({
         </div>
       )}
 
-      <div className={batchTarget!==null?"library-batch-layout":"library-list-content"}>
+      </div>
       {batchTarget!==null&&<aside className="library-batch-panel" data-testid="library-batch-controls" aria-label="Sticker size controls">
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><strong>Choose sticker sizes</strong><button style={{...cardButton,flex:"none",padding:6}} onClick={()=>setBatchTarget(null)} aria-label="Close size controls"><X size={16}/></button></div>
         <p style={{fontSize:12,color:C.muted}}>{batchItems.length} equipment item(s) · {batchTotal} label(s)</p>
@@ -518,7 +524,9 @@ export function LibraryView({
         <button style={{...cardButton,background:C.red,color:"#fff"}} disabled={batchInvalid} onClick={()=>submitSizes(false)}>Queue {batchTotal} selected stickers</button>
         <button style={cardButton} disabled={batchInvalid} onClick={()=>submitSizes(true)}>Queue & open print</button></div>
       </aside>}
-      <div className="library-list-content">
+      </aside>
+      <div className="library-list-content" data-testid="library-content">
+      <div className="studio-library-summary"><div><h1>Equipment Library</h1><span style={{fontSize:11,color:C.muted}}>{filtered.length} of {items.length} items</span></div>{selectedIds.size>0&&<span style={{fontSize:12,color:C.blue}}>{selectedIds.size} selected</span>}</div>
       {/* Phones get cards; desktop keeps the table */}
       {isPhone ? (
         <div style={{ flex: 1, overflowY: "auto", padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -528,7 +536,7 @@ export function LibraryView({
           {filtered.map(renderCard)}
         </div>
       ) : (
-      <div style={{ flex: 1, overflowY: "auto" }}>
+      <div className="studio-library-table">
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
             <tr style={{ borderBottom: `1px solid ${C.border}`, background: "var(--surface)", position: "sticky", top: 0, zIndex: 5 }}>
@@ -749,7 +757,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
       style={{
         position: "fixed",
         inset: 0,
-        backgroundColor: "rgba(0,0,0,0.75)",
+        backgroundColor: "rgba(20,27,35,0.48)",
         backdropFilter: "blur(4px)",
         display: "flex",
         alignItems: "center",
@@ -810,7 +818,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div className="studio-modal-grid">
           <div>
             <label style={labelStyle}>SKU Code *</label>
             <input
@@ -827,7 +835,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div className="studio-modal-grid">
           <div>
             <label style={labelStyle}>Quantity</label>
             <input
@@ -858,7 +866,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div className="studio-modal-grid">
           <div>
             <label style={labelStyle} htmlFor="itemSerialInput">Serial Number (optional)</label>
             <input
