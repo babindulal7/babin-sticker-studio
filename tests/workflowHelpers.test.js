@@ -8,6 +8,9 @@ import {
   parseContents,
   makeSequencedSku,
   parseSkuSeed,
+  contentsCount,
+  unitItem,
+  resolveCodeType,
 } from "../src/config/tokens.js";
 
 describe("size groups", () => {
@@ -76,5 +79,27 @@ describe("numbered copies", () => {
     expect(makeSequencedSku("CAM-FX3-09", cfg, 1)).toBe("CAM-FX3-10");
     expect(parseSkuSeed("LNS-SIG-2470")).toBe(null);
     expect(parseSkuSeed("CAM-FX3-01")).toEqual({ prefix: "CAM-FX3-", start: 1, pad: 2 });
+  });
+});
+
+describe("rental labels", () => {
+  it("counts case contents, reading 2 x as two", () => {
+    expect(contentsCount("2 x V-Mount battery\n1 x charger\ncable kit")).toBe(4);
+    expect(contentsCount("4x NP-FZ100\n\n2×card")).toBe(6);
+    expect(contentsCount("")).toBe(0);
+  });
+
+  it("leaves the serial number off units numbered together", () => {
+    const item = { sku: "CAM-FX3-01", serial_number: "5012345" };
+    expect(unitItem(item, "CAM-FX3-02", true)).toEqual({ sku: "CAM-FX3-02" });
+    expect(unitItem(item, "CAM-FX3-01", false).serial_number).toBe("5012345");
+    expect(item.serial_number).toBe("5012345");
+  });
+
+  it("never puts a code on the hidden tag or the prep tag", () => {
+    const settings = { defaultCodeType: "qr", codeOnSmallLabels: true };
+    expect(resolveCodeType({ templateId: "tp", requested: "qr", settings })).toBe("none");
+    expect(resolveCodeType({ templateId: "tq", requested: "qr", settings })).toBe("none");
+    expect(resolveCodeType({ templateId: "t2x", requested: "qr", settings })).toBe("qr");
   });
 });

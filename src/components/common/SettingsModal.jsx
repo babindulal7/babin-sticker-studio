@@ -562,6 +562,18 @@ export function SettingsModal({
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
                 <input
                   type="checkbox"
+                  id="showIfFoundCb"
+                  checked={currentSettings.showIfFound !== false}
+                  onChange={(e) => handleChange("showIfFound", e.target.checked)}
+                />
+                <label htmlFor="showIfFoundCb" style={{ fontSize: 12, color: C.white, cursor: "pointer" }}>
+                  Print "If found, please call" on Flight Case Labels
+                </label>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+                <input
+                  type="checkbox"
                   id="showCategoryCb"
                   checked={currentSettings.showCategoryBadge !== false}
                   onChange={(e) => handleChange("showCategoryBadge", e.target.checked)}

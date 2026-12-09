@@ -19,6 +19,7 @@ import {
   resolveTemplateId,
   makeSequencedSku,
   blackOnThermal,
+  unitItem,
 } from "../../config/tokens.js";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { PlacedSticker } from "./PlacedSticker.jsx";
@@ -37,7 +38,8 @@ import {
 // One label of each size, for a test print: check sizes, scanning and cutting before real stock.
 const TEST_LABELS = [
   ["t1", "light"], ["t1l", "light"], ["t2", "light"], ["t2x", "light"], ["t2l", "light"],
-  ["t2m", "light"], ["t3", "light"], ["t4", "light"], ["tc", "light"], ["t2x", "dark"], ["t2x", "warning"],
+  ["t2m", "light"], ["t3", "light"], ["t4", "light"], ["tc", "light"], ["tp", "light"], ["tq", "light"],
+  ["t2x", "dark"], ["t2x", "warning"],
 ];
 
 const readPref = (key, fallback) => {
@@ -114,12 +116,10 @@ export function PrintView({
     return queue.flatMap((entry) => {
       const count = Math.max(1, parseInt(entry.qty, 10) || 1);
       const seqConfig = entry.sequenceConfig || { enabled: false };
+      const numbered = Boolean(seqConfig.enabled) && count > 1;
       return Array.from({ length: count }, (_, idx) => ({
         ...entry,
-        item: {
-          ...entry.item,
-          sku: makeSequencedSku(entry.item?.sku, seqConfig, idx),
-        },
+        item: unitItem(entry.item, makeSequencedSku(entry.item?.sku, seqConfig, idx), numbered),
         _uniqueId: `${entry.item?.sku || "item"}-${idx}-${Math.random()}`,
       }));
     });

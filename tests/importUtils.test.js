@@ -4,6 +4,7 @@ import {
   analyzeImport,
   mergeImportedItems,
   autoMapHeaders,
+  normalizeQuantity,
 } from "../src/utils/importUtils.js";
 
 describe("importUtils - Inventory Reimport Integrity & Idempotence", () => {
@@ -237,5 +238,28 @@ describe("short names in spreadsheets", () => {
     });
     const merged = mergeImportedItems({ existingItems: [], preparedRows: analysis.preparedRows });
     expect(merged[0].shortName).toBe("Sigma 24-70");
+  });
+});
+
+describe("Babin Rentals OS inventory export", () => {
+  it("reads the stock count as the number of labels", () => {
+    expect(normalizeQuantity("3 units · 1 retired")).toBe("3");
+    expect(normalizeQuantity("1 unit")).toBe("1");
+    expect(normalizeQuantity("1,200")).toBe("1200");
+    expect(normalizeQuantity("12,000 metres")).toBe("1");
+    expect(normalizeQuantity("")).toBe("");
+  });
+
+  it("maps the export's columns, with the asset code as the SKU", () => {
+    const headers = ["Equipment", "Asset code", "Category", "Brand", "Model", "Tracking", "Stock", "Status", "Condition"];
+    const mapping = autoMapHeaders(headers);
+    expect(mapping).toMatchObject({ name: "Equipment", sku: "Asset code", category: "Category", quantity: "Stock" });
+    const analysis = analyzeImport({
+      rawData: [{ Equipment: "Sony FX3", "Asset code": "CAM-FX3-01", Category: "Camera", Stock: "2 units" }],
+      mapping,
+      existingItems: [],
+    });
+    const [item] = mergeImportedItems({ existingItems: [], preparedRows: analysis.preparedRows });
+    expect(item).toMatchObject({ name: "Sony FX3", sku: "CAM-FX3-01", quantity: "2" });
   });
 });

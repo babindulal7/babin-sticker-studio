@@ -1,4 +1,4 @@
-import { TEMPLATES, resolveTemplateId, makeSequencedSku } from "../config/tokens.js";
+import { TEMPLATES, resolveTemplateId, makeSequencedSku, unitItem } from "../config/tokens.js";
 import { FONT_FACE_CSS } from "../config/fonts.js";
 
 /**
@@ -28,14 +28,12 @@ export function expandSequencedLabels({
   const count = Math.max(1, parseInt(qty, 10) || 1);
   const resolvedTemplate = resolveTemplateId(templateId);
 
+  const numbered = Boolean(sequenceConfig?.enabled) && count > 1;
   return Array.from({ length: count }, (_, idx) => {
     const sequencedSku = makeSequencedSku(item?.sku, sequenceConfig, idx);
     return {
       templateId: resolvedTemplate,
-      item: {
-        ...item,
-        sku: sequencedSku,
-      },
+      item: unitItem(item, sequencedSku, numbered),
       options: { ...options },
       _sequenceIndex: idx,
       _uniqueKey: `${item?.sku || "item"}-${idx}-${Date.now()}-${Math.random()}`,

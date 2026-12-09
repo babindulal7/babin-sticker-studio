@@ -245,3 +245,13 @@ describe("roll pages for mixed label sizes", () => {
     expect(html).not.toContain("@page br-");
   });
 });
+
+describe("serial numbers on numbered labels", () => {
+  it("prints the serial only when the labels are for one unit", () => {
+    const item = { sku: "CAM-FX3-01", name: "Sony FX3", serial_number: "5012345" };
+    const numbered = expandSequencedLabels({ item, qty: 2, sequenceConfig: { enabled: true } });
+    expect(numbered.map((l) => l.item.serial_number)).toEqual([undefined, undefined]);
+    const copies = expandSequencedLabels({ item, qty: 2, sequenceConfig: { enabled: false } });
+    expect(copies.map((l) => l.item.serial_number)).toEqual(["5012345", "5012345"]);
+  });
+});

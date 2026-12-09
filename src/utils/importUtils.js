@@ -8,6 +8,7 @@ export const APP_FIELDS = [
   { key: "sku", label: "SKU / Item Code", required: true },
   { key: "quantity", label: "Quantity", required: false },
   { key: "serial_number", label: "Serial Number", required: false },
+  { key: "cableLength", label: "Cable Length", required: false },
   { key: "qr_url", label: "QR URL", required: false },
   { key: "department", label: "Department", required: false },
   { key: "notes", label: "Notes", required: false },
@@ -25,6 +26,27 @@ export const BOOQABLE_AUTO = {
   stock_identifier: "serial_number",
   available: "status",
 };
+
+// Columns of the Babin Rentals OS inventory export (Inventory > Export). Its asset code is the code
+// the OS scans, so it becomes the label's SKU and both systems read the same code.
+export const BABIN_OS_AUTO = {
+  equipment: "name",
+  "asset code": "sku",
+  stock: "quantity",
+  category: "category",
+};
+
+/**
+ * Number of labels for a quantity cell. Plain numbers and the OS's "3 units · 1 retired" give the
+ * live unit count; stock kept by measure ("120 metres") is one item and gets one label.
+ */
+export function normalizeQuantity(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  const m = raw.match(/^(\d[\d,]*)(?:\s*(units?|pcs|pieces?|nos?\.?))?(?:\s*[·;(].*)?$/i);
+  if (m) return String(parseInt(m[1].replace(/,/g, ""), 10) || 1);
+  return /^\d/.test(raw) ? "1" : raw;
+}
 
 /**
  * Normalizes SKU for stable, case-insensitive comparison
@@ -51,6 +73,8 @@ export function autoMapHeaders(hdrs = []) {
     if (BOOQABLE_AUTO[cleanSnake]) m[BOOQABLE_AUTO[cleanSnake]] = h;
     if (BOOQABLE_AUTO[h.toLowerCase()]) m[BOOQABLE_AUTO[h.toLowerCase()]] = h;
     if (BOOQABLE_AUTO[h]) m[BOOQABLE_AUTO[h]] = h;
+    const os = BABIN_OS_AUTO[h.toLowerCase().trim()];
+    if (os && !m[os]) m[os] = h;
   });
   return m;
 }
@@ -103,6 +127,7 @@ export function analyzeImport({
       const col = mapping[f.key];
       incoming[f.key] = col && row[col] != null ? String(row[col]).trim() : "";
     });
+    incoming.quantity = normalizeQuantity(incoming.quantity);
 
     // Check required fields
     const missingName = !incoming.name;

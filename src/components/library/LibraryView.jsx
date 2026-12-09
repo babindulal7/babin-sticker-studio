@@ -91,6 +91,14 @@ export function LibraryView({
     if (openPrint === true && onOpenPrintQueue) onOpenPrintQueue();
   };
 
+  // Labels still to print: never printed, or marked worn. One button queues them all.
+  const toPrintItems = items.filter((i) => i.needsReprint || !i.isPrinted);
+  const handleQueueToPrint = () => {
+    if (toPrintItems.length === 0) return;
+    const labels = toPrintItems.reduce((sum, item) => sum + queueItem(item), 0);
+    showToast(`Added ${labels} label(s) for ${toPrintItems.length} unprinted or worn item(s) to print queue`);
+  };
+
   const handleBulkMarkPrinted = (printed) => {
     setItems((prev) =>
       prev.map((i) =>
@@ -333,6 +341,24 @@ export function LibraryView({
               <option value="printed">✓ Printed</option>
               <option value="reprint">⚠ Needs reprint</option>
             </select>
+            <button
+              onClick={handleQueueToPrint}
+              disabled={toPrintItems.length === 0}
+              title="Add every item not printed yet or marked as needing a reprint to the print queue"
+              style={{
+                padding: "4px 10px",
+                background: "var(--control)",
+                border: `1px solid ${C.border}`,
+                borderRadius: 6,
+                color: toPrintItems.length ? C.white : C.muted,
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: toPrintItems.length ? "pointer" : "default",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Queue unprinted & worn ({toPrintItems.length})
+            </button>
           </div>
         </div>
       </div>
@@ -686,6 +712,8 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
         style={{
           width: "100%",
           maxWidth: 520,
+          maxHeight: "92vh",
+          overflowY: "auto",
           backgroundColor: "var(--surface)",
           border: `1px solid ${C.border}`,
           borderRadius: 12,
@@ -786,6 +814,35 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
           </div>
         </div>
 
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div>
+            <label style={labelStyle} htmlFor="itemSerialInput">Serial Number (optional)</label>
+            <input
+              id="itemSerialInput"
+              style={inputStyle}
+              value={formData.serial_number || ""}
+              onChange={(e) => setFormData({ ...formData, serial_number: e.target.value })}
+              placeholder="e.g. 5012345"
+            />
+            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
+              Printed on labels 29 mm tall and up, for one unit only. Numbered units leave it off.
+            </div>
+          </div>
+          <div>
+            <label style={labelStyle} htmlFor="itemCableLengthInput">Cable Length (optional)</label>
+            <input
+              id="itemCableLengthInput"
+              style={inputStyle}
+              value={formData.cableLength || ""}
+              onChange={(e) => setFormData({ ...formData, cableLength: e.target.value })}
+              placeholder="e.g. 10 m"
+            />
+            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
+              Printed large on cable flags.
+            </div>
+          </div>
+        </div>
+
         <div>
           <label style={labelStyle}>Case contents (optional, one line each)</label>
           <textarea
@@ -795,7 +852,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
             placeholder={"2 x V-Mount battery\n1 x charger\n1 x cable kit"}
           />
           <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
-            Printed on Flight Case labels (100 x 45 mm) in place of the property line.
+            Printed on Flight Case labels (100 x 45 mm) in place of the property line, with the total item count ("2 x" counts as 2).
           </div>
         </div>
 
