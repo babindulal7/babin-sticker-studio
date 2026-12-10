@@ -105,7 +105,7 @@ export function batchCount(queue = [], maxLabels = MAX_LABELS_PER_JOB) {
 }
 
 /** Stable history occurrence numbers, independent of packing, pagination and selected rows.
- * Only ordinary copies of the same identified local asset and template may share a base key.
+ * Only ordinary copies of the same identified local asset may share a base key, including different sizes.
  */
 export function repeatIdentityMap(queue = []) {
   const groups = new Map();
@@ -116,7 +116,10 @@ export function repeatIdentityMap(queue = []) {
     const seq = entry.sequenceConfig || { enabled: false };
     const offset = Number.isInteger(entry.copyOffset) && entry.copyOffset > 0 ? entry.copyOffset : 0;
     const ordinary =
-      Boolean(entry.item?.id) && !isOsUnit(entry.item) && !entry.sizeVariant && !seq.enabled &&
+      Boolean(entry.item?.id) &&
+      !isOsUnit(entry.item) &&
+      !entry.sizeVariant &&
+      !seq.enabled &&
       entry.numberedOverride !== true;
     const fixed = entry.historyOccurrence;
     if (fixed != null && (!ordinary || count !== 1 || !Number.isInteger(fixed) || fixed < 2 || fixed > 10000)) {
@@ -129,7 +132,6 @@ export function repeatIdentityMap(queue = []) {
       group.push({
         position: `${entryIndex}:${copy}`,
         owner: entry.item?.id,
-        template: resolveLayoutTemplateId(entry.templateId),
         ordinary,
         fixed,
       });
@@ -138,7 +140,7 @@ export function repeatIdentityMap(queue = []) {
   });
   for (const [key, group] of groups) {
     const first = group[0];
-    if (group.length > 1 && group.some((g) => !g.ordinary || g.owner !== first.owner || g.template !== first.template)) {
+    if (group.length > 1 && group.some((g) => !g.ordinary || g.owner !== first.owner)) {
       errors.add(`Conflicting label identity for ${key}. Use the correct asset or multi-size workflow.`);
       continue;
     }
@@ -218,7 +220,8 @@ const pad2 = (n) => String(n).padStart(2, "0");
 /** Job id from the date and the job's contents: the same job keeps the same id. */
 export function makeJobId(labels, paperSize, now = new Date()) {
   const day = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
-  const content = `${paperSize}|${labels.map((l) => `${l.sku}@${l.templateId}${l.historyOccurrence ? `.${l.historyOccurrence}` : ""}`).join(",")}`;
+  const identities = labels.map((l) => `${l.sku}@${l.templateId}${l.historyOccurrence ? `.${l.historyOccurrence}` : ""}`);
+  const content = `${paperSize}|${identities.join(",")}`;
   return `J-${day}-${hash6(content)}`;
 }
 

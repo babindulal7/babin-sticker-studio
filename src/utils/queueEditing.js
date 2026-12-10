@@ -38,7 +38,13 @@ export function queueForSelectedKeys(queue, keys, items = []) {
   return selected.entries;
 }
 export function editableNumbering(entry) {
-  return !isOsUnit(entry?.item) && !entry?.sizeVariant && !entry?.copyOffset && !entry?.historyOccurrence && entry?.numberedOverride == null;
+  return (
+    !isOsUnit(entry?.item) &&
+    !entry?.sizeVariant &&
+    !entry?.copyOffset &&
+    !entry?.historyOccurrence &&
+    entry?.numberedOverride == null
+  );
 }
 export function maxQueueQuantity(entry) {
   if (isOsUnit(entry.item) || entry.historyOccurrence) return 1;

@@ -288,7 +288,9 @@ function localRepeatAllowed(state, queue, key, oldKey = key) {
 }
 // A suffix must not let an ordinary local label inherit or bypass an authoritative asset's history.
 function repeatOwnerProblem(state, queue, keys) {
-  const active = [...state.labels.values()].filter((label) => GOOD.has(label.status) || label.status === "spoiled" || label.submitted);
+  const active = [...state.labels.values()].filter(
+    (label) => GOOD.has(label.status) || label.status === "spoiled" || label.submitted
+  );
   const base = (key) => {
     const { sku, copy } = parseLabelKey(key);
     return labelKeyOf(sku, copy);
@@ -309,8 +311,11 @@ function repeatOwnerProblem(state, queue, keys) {
       const revision = state.revisions.get(old.submitted?.revisionId ?? old.printedIn);
       const previous = reprintEntriesFor(revision?.queue ?? [], [old.key]).entries[0];
       if (
-        !current?.item?.id || current.item.id !== previous?.item?.id || current.item.sku !== previous.item.sku ||
-        isOsUnit(current.item) || isOsUnit(previous.item) || current.templateId !== previous.templateId
+        !current?.item?.id ||
+        current.item.id !== previous?.item?.id ||
+        current.item.sku !== previous.item.sku ||
+        isOsUnit(current.item) ||
+        isOsUnit(previous.item)
       ) {
         return `${k} has conflicting saved sticker identities. Reconcile the asset before printing.`;
       }

@@ -131,7 +131,13 @@ describe("job history: label keys", () => {
     const second = planA4(queue, { cutter: null, maxLabels: 1, batch: 1 });
     expect(labelKeysOfPlan(second).keys).toEqual([labelKeyOf(fx3.sku, 1) + ".2"]);
     expect(planA4([queue[0], { ...queue[1], item: { ...fx3, id: "different" } }]).ok).toBe(false);
-    expect(planA4([queue[0], { ...queue[1], templateId: "t3" }]).ok).toBe(false);
+    const mixed = [queue[0], { ...queue[1], templateId: "t3" }];
+    const mixedPlan = planA4(mixed, { cutter: null });
+    expect(mixedPlan.ok).toBe(true);
+    const picked = reprintEntriesFor(mixed, [labelKeyOf(fx3.sku, 1) + ".2"]);
+    expect(picked.ok).toBe(true);
+    expect(picked.entries[0].templateId).toBe("t3");
+    expect(labelKeysOfPlan(planA4(picked.entries, { cutter: null })).keys).toEqual([labelKeyOf(fx3.sku, 1) + ".2"]);
   });
 });
 
