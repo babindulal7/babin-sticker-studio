@@ -1,47 +1,71 @@
-import React, { useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
-import { C } from '../../config/tokens.js';
-import { Button } from './Button.jsx';
+import React, { useEffect, useId, useRef } from "react";
+import { X } from "lucide-react";
+import { C } from "../../config/tokens.js";
+import { Button } from "./Button.jsx";
+
+const FOCUSABLE_SELECTOR = [
+  "button:not([disabled])",
+  "[href]",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(",");
 
 /**
  * Focus trap hook for accessibility.
+ *
+ * Keeps Tab and Shift+Tab inside the container while it is enabled, and moves focus
+ * back to the first focusable element when focus escapes the container.
  */
-function useFocusTrap(enabled) {
+export function useFocusTrap(enabled) {
   const containerRef = useRef(null);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) return undefined;
 
     const container = containerRef.current;
-    if (!container) return;
+    if (!container) return undefined;
 
-    const focusableElements = container.querySelectorAll(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    const firstElement = focusableElements[0];
-    const lastElement = focusableElements[focusableElements.length - 1];
+    const getFocusables = () => Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR));
+
+    // Remember where focus came from so it can be restored on close.
+    const previouslyFocused = document.activeElement;
 
     function handleTab(e) {
-      if (e.key !== 'Tab') return;
+      if (e.key !== "Tab") return;
 
-      if (e.shiftKey) {
-        if (document.activeElement === firstElement) {
-          e.preventDefault();
-          lastElement?.focus();
-        }
-      } else {
-        if (document.activeElement === lastElement) {
-          e.preventDefault();
-          firstElement?.focus();
-        }
+      const items = getFocusables();
+      if (!items.length) {
+        e.preventDefault();
+        container.focus();
+        return;
+      }
+
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+
+      if (e.shiftKey && (active === first || !container.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !container.contains(active))) {
+        e.preventDefault();
+        first.focus();
       }
     }
 
-    document.addEventListener('keydown', handleTab);
-    firstElement?.focus();
+    document.addEventListener("keydown", handleTab);
+
+    // Focus the first focusable element so keyboard users start inside the dialog.
+    const initial = getFocusables()[0] || container;
+    initial.focus();
 
     return () => {
-      document.removeEventListener('keydown', handleTab);
+      document.removeEventListener("keydown", handleTab);
+      if (previouslyFocused && typeof previouslyFocused.focus === "function") {
+        previouslyFocused.focus();
+      }
     };
   }, [enabled]);
 
@@ -68,39 +92,36 @@ export function Modal({
   children,
   title,
   description,
-  size = 'md',
+  size = "md",
   closeOnOverlayClick = true,
   closeOnEscape = true,
   footer,
   showCloseButton = true,
 }) {
   const containerRef = useFocusTrap(isOpen);
-  const previousActiveElement = useRef(null);
+  const reactId = useId();
+  const titleId = `modal-title-${reactId}`;
+  const descriptionId = `modal-description-${reactId}`;
 
   useEffect(() => {
-    if (isOpen) {
-      previousActiveElement.current = document.activeElement;
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-      previousActiveElement.current?.focus();
-    }
+    if (!isOpen) return undefined;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = "";
     };
   }, [isOpen]);
 
   useEffect(() => {
     function handleKeyDown(e) {
       if (!closeOnEscape) return;
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         onClose();
       }
     }
     if (isOpen) {
-      document.addEventListener('keydown', handleKeyDown);
+      document.addEventListener("keydown", handleKeyDown);
     }
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, closeOnEscape, onClose]);
 
   if (!isOpen) return null;
@@ -110,58 +131,75 @@ export function Modal({
     md: { maxWidth: 560 },
     lg: { maxWidth: 720 },
     xl: { maxWidth: 960 },
-    full: { maxWidth: '90vw' },
+    full: { maxWidth: "90vw" },
   };
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={title ? 'modal-title' : undefined}
-      aria-describedby={description ? 'modal-description' : undefined}
       style={{
-        position: 'fixed',
+        position: "fixed",
         inset: 0,
         zIndex: 9999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
         padding: 24,
-        background: 'rgba(0,0,0,0.6)',
+        background: "rgba(0,0,0,0.6)",
       }}
-      onClick={closeOnOverlayClick ? onClose : undefined}
     >
+      {closeOnOverlayClick && (
+        <button
+          type="button"
+          aria-label="Close modal"
+          onClick={onClose}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            padding: 0,
+            border: "none",
+            background: "transparent",
+            cursor: "default",
+          }}
+        />
+      )}
       <div
         ref={containerRef}
-        role="document"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
         style={{
-          width: '100%',
-          maxHeight: '90vh',
-          overflow: 'hidden',
-          background: 'var(--card)',
+          position: "relative",
+          zIndex: 1,
+          width: "100%",
+          maxHeight: "90vh",
+          overflow: "hidden",
+          background: "var(--card)",
           border: `1px solid ${C.border}`,
           borderRadius: 12,
-          boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
-          display: 'flex',
-          flexDirection: 'column',
+          boxShadow: "0 20px 50px rgba(0,0,0,0.5)",
+          display: "flex",
+          flexDirection: "column",
           ...sizeStyles[size],
         }}
-        onClick={e => e.stopPropagation()}
       >
         {(title || showCloseButton) && (
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '16px 20px',
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "16px 20px",
               borderBottom: `1px solid ${C.border}`,
               flexShrink: 0,
             }}
           >
             {title && (
               <h2
-                id="modal-title"
+                id={titleId}
                 style={{
                   margin: 0,
                   fontSize: 16,
@@ -174,9 +212,9 @@ export function Modal({
             )}
             {description && (
               <p
-                id="modal-description"
+                id={descriptionId}
                 style={{
-                  margin: '4px 0 0',
+                  margin: "4px 0 0",
                   fontSize: 13,
                   color: C.muted,
                 }}
@@ -186,22 +224,23 @@ export function Modal({
             )}
             {showCloseButton && (
               <button
+                type="button"
                 onClick={onClose}
                 aria-label="Close modal"
                 style={{
                   padding: 6,
-                  background: 'transparent',
-                  border: 'none',
+                  background: "transparent",
+                  border: "none",
                   color: C.muted,
-                  cursor: 'pointer',
+                  cursor: "pointer",
                   borderRadius: 6,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all .15s',
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  transition: "all .15s",
                 }}
-                onMouseEnter={e => (e.currentTarget.style.color = C.white)}
-                onMouseLeave={e => (e.currentTarget.style.color = C.muted)}
+                onMouseEnter={(e) => (e.currentTarget.style.color = C.white)}
+                onMouseLeave={(e) => (e.currentTarget.style.color = C.muted)}
               >
                 <X size={18} />
               </button>
@@ -212,8 +251,8 @@ export function Modal({
         <div
           style={{
             flex: 1,
-            overflow: 'auto',
-            padding: title ? '20px' : '24px',
+            overflow: "auto",
+            padding: title ? "20px" : "24px",
           }}
         >
           {children}
@@ -222,13 +261,13 @@ export function Modal({
         {footer && (
           <div
             style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
+              display: "flex",
+              justifyContent: "flex-end",
               gap: 10,
-              padding: '16px 20px',
+              padding: "16px 20px",
               borderTop: `1px solid ${C.border}`,
               flexShrink: 0,
-              flexWrap: 'wrap',
+              flexWrap: "wrap",
             }}
           >
             {footer}
@@ -246,11 +285,11 @@ export function ConfirmDialog({
   isOpen,
   onClose,
   onConfirm,
-  title = 'Confirm',
+  title = "Confirm",
   message,
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
-  variant = 'danger',
+  confirmText = "Confirm",
+  cancelText = "Cancel",
+  variant = "danger",
   loading = false,
 }) {
   return (

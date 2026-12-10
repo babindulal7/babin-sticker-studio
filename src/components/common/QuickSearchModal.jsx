@@ -1,44 +1,79 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Search, Plus, Palette, CheckCircle2 } from "lucide-react";
+import { Search, Plus, Palette } from "lucide-react";
 import { C, suggestTemplate, TEMPLATES } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "./Icons.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
+import { useFocusTrap } from "./Modal.jsx";
 
-export function QuickSearchModal({
-  isOpen,
-  onClose,
-  items = [],
-  onAddToQueue,
-  onOpenInDesigner,
-  onTogglePrinted,
-  settings,
-}) {
+export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, onOpenInDesigner, settings }) {
   const [query, setQuery] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState(-1);
   const inputRef = useRef(null);
+  const resultsRef = useRef(null);
+  const containerRef = useFocusTrap(isOpen);
 
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 50);
+      setSelectedIndex(-1);
     } else {
       setQuery("");
+      setSelectedIndex(-1);
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function handleKeyDown(e) {
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+
+      if (!matchedItems.length) return;
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setSelectedIndex((prev) => (prev < matchedItems.length - 1 ? prev + 1 : 0));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : matchedItems.length - 1));
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (selectedIndex >= 0 && matchedItems[selectedIndex]) {
+          const target = matchedItems[selectedIndex];
+          onAddToQueue(target, suggestTemplate(target.category, target.name), 1);
+          onClose();
+        } else if (exactSkuMatch) {
+          onAddToQueue(exactSkuMatch, suggestTemplate(exactSkuMatch.category, exactSkuMatch.name), 1);
+          onClose();
+        }
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, matchedItems, exactSkuMatch, onClose, onAddToQueue, selectedIndex]);
 
   if (!isOpen) return null;
 
   const trimmed = query.trim().toLowerCase();
   const matchedItems = trimmed
-    ? items.filter(
-        (i) =>
-          (i.sku && i.sku.toLowerCase().includes(trimmed)) ||
-          (i.name && i.name.toLowerCase().includes(trimmed)) ||
-          (i.category && i.category.toLowerCase().includes(trimmed))
-      ).slice(0, 8)
+    ? items
+        .filter(
+          (i) =>
+            (i.sku && i.sku.toLowerCase().includes(trimmed)) ||
+            (i.name && i.name.toLowerCase().includes(trimmed)) ||
+            (i.category && i.category.toLowerCase().includes(trimmed))
+        )
+        .slice(0, 8)
     : items.slice(0, 5);
 
-  const exactSkuMatch = trimmed
-    ? items.find((i) => i.sku && i.sku.toLowerCase() === trimmed)
-    : null;
+  const exactSkuMatch = trimmed ? items.find((i) => i.sku && i.sku.toLowerCase() === trimmed) : null;
+
+  const activeOptionId =
+    selectedIndex >= 0 && matchedItems[selectedIndex] ? `quick-search-option-${selectedIndex}` : undefined;
 
   return (
     <div
@@ -53,10 +88,31 @@ export function QuickSearchModal({
         zIndex: 9999,
         paddingTop: "10vh",
       }}
-      onClick={onClose}
     >
-      <div
+      <button
+        type="button"
+        aria-label="Close quick search"
+        onClick={onClose}
         style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          padding: 0,
+          border: "none",
+          background: "transparent",
+          cursor: "default",
+        }}
+      />
+      <div
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quick-search-heading"
+        tabIndex={-1}
+        style={{
+          position: "relative",
+          zIndex: 1,
           width: "100%",
           maxWidth: 640,
           backgroundColor: "var(--surface)",
@@ -67,7 +123,6 @@ export function QuickSearchModal({
           display: "flex",
           flexDirection: "column",
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Bar */}
         <div
@@ -80,11 +135,27 @@ export function QuickSearchModal({
             background: "var(--surface)",
           }}
         >
-          <Search size={18} color={C.muted} />
+          <Search size={18} color={C.muted} aria-hidden="true" />
+          <h2 id="quick-search-heading" className="sr-only">
+            Quick search
+          </h2>
+          <label htmlFor="quick-search-input" className="sr-only">
+            Scan barcode or type SKU/Name
+          </label>
           <input
+            id="quick-search-input"
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="quick-search-results"
+            aria-autocomplete="list"
+            aria-activedescendant={activeOptionId}
+            aria-describedby="search-hint"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelectedIndex(-1);
+            }}
             placeholder="Scan barcode or type SKU / Name (e.g. CAM-01, FX3)..."
             style={{
               flex: 1,
@@ -97,16 +168,10 @@ export function QuickSearchModal({
             }}
             onKeyDown={(e) => {
               if (e.key === "Escape") onClose();
-              if (e.key === "Enter") {
-                const target = exactSkuMatch || (matchedItems.length === 1 ? matchedItems[0] : null);
-                if (target) {
-                  onAddToQueue(target, suggestTemplate(target.category, target.name), 1);
-                  onClose();
-                }
-              }
             }}
           />
           <span
+            id="search-hint"
             style={{
               fontSize: 11,
               padding: "2px 6px",
@@ -115,83 +180,145 @@ export function QuickSearchModal({
               color: C.muted,
             }}
           >
-            ESC to close
+            ESC to close, ↑↓ to navigate
           </span>
         </div>
 
+        {/* Live region for search results count */}
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {matchedItems.length === 0
+            ? `No inventory matching "${query}".`
+            : `${matchedItems.length} item${matchedItems.length === 1 ? "" : "s"} found.`}
+        </div>
+
         {/* Results List */}
-        <div style={{ maxHeight: 420, overflowY: "auto", padding: 8 }}>
+        <div
+          ref={resultsRef}
+          id="quick-search-results"
+          role="listbox"
+          aria-label="Search results"
+          style={{ maxHeight: 420, overflowY: "auto", padding: 8 }}
+        >
           {matchedItems.length === 0 ? (
-            <div style={{ padding: "30px 20px", textAlign: "center", color: C.muted, fontSize: 13 }}>
+            <div
+              role="option"
+              aria-selected="false"
+              aria-disabled="true"
+              style={{ padding: "30px 20px", textAlign: "center", color: C.muted, fontSize: 13 }}
+            >
               No inventory matching "{query}". Check spelling or import the item.
             </div>
           ) : (
-            matchedItems.map((item) => {
+            matchedItems.map((item, index) => {
               const suggested = suggestTemplate(item.category, item.name);
               const tpl = TEMPLATES[suggested];
               const isExact = exactSkuMatch?.sku === item.sku;
+              const isSelected = index === selectedIndex;
 
               return (
                 <div
                   key={item.id || item.sku}
+                  id={`quick-search-option-${index}`}
+                  role="option"
+                  aria-selected={isSelected}
+                  aria-label={`${item.sku} - ${item.name} - ${item.category}`}
+                  tabIndex={-1}
+                  onClick={() => {
+                    onAddToQueue(item, suggested, 1);
+                    onClose();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onAddToQueue(item, suggested, 1);
+                      onClose();
+                    }
+                  }}
+                  onMouseEnter={() => setSelectedIndex(index)}
                   style={{
                     padding: 10,
                     borderRadius: 8,
                     marginBottom: 4,
-                    background: isExact ? "rgba(215,25,32,0.12)" : "var(--surface)",
-                    border: `1px solid ${isExact ? C.red : C.border}`,
+                    background: isSelected
+                      ? "rgba(28,98,196,0.2)"
+                      : isExact
+                        ? "rgba(215,25,32,0.12)"
+                        : "var(--surface)",
+                    border: `1px solid ${isSelected ? C.blue : isExact ? C.red : C.border}`,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
                     gap: 12,
+                    cursor: "pointer",
+                    transition: "all .15s",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
                     {/* Mini Sticker Preview */}
-                    <div style={{ transform: "scale(0.55)", transformOrigin: "left center", width: (tpl?.w || 70) * 3.78 * 0.55, height: (tpl?.h || 30) * 3.78 * 0.55 }}>
+                    <div
+                      style={{
+                        transform: "scale(0.55)",
+                        transformOrigin: "left center",
+                        width: (tpl?.w || 70) * 3.78 * 0.55,
+                        height: (tpl?.h || 30) * 3.78 * 0.55,
+                      }}
+                    >
                       <StickerRender
                         templateId={suggested}
                         item={item}
-                        scale={3.78}
-                        settings={settings}
-                        codeType={settings?.defaultCodeType || "qr"}
+                        scale={3.78 * 0.55}
                         theme={settings?.defaultTheme || "light"}
+                        codeType={settings?.defaultCodeType || "qr"}
+                        logoPlacement={settings?.logoPlacement || "left"}
+                        fontScale={settings?.fontScale || "standard"}
+                        showCutMarks={false}
+                        outline
+                        settings={settings}
                       />
                     </div>
-
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span style={{ fontSize: 14, fontWeight: 700, color: C.white }}>{item.name}</span>
-                        <CategoryTypeBadge category={item.category} name={item.name} compact />
+                    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          fontSize: 13,
+                          color: C.white,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {item.name}
                       </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
-                        <span style={{ fontSize: 12, fontFamily: "'BR Inter', sans-serif", color: C.yellow, fontWeight: 600 }}>
-                          {item.sku}
-                        </span>
-                        <span style={{ fontSize: 11, color: C.muted }}>• Size: {tpl?.size || "70x30 mm"}</span>
-                        {item.isPrinted && (
-                          <span style={{ fontSize: 10, color: C.green, background: "rgba(50,208,116,0.1)", padding: "1px 6px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 3 }}>
-                            <CheckCircle2 size={10} /> Printed
-                          </span>
-                        )}
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                          fontSize: 11,
+                          color: C.muted,
+                        }}
+                      >
+                        <CategoryTypeBadge type={item.category} size={10} />
+                        <span>{item.sku}</span>
+                        {isExact && <span style={{ color: C.red, fontWeight: 700 }}>Exact match</span>}
                       </div>
                     </div>
                   </div>
-
-                  {/* Actions */}
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <button
-                      onClick={() => {
-                        onAddToQueue(item, suggested, 1);
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenInDesigner(item, suggested);
                         onClose();
                       }}
+                      aria-label={`Open ${item.name} in Designer`}
                       style={{
-                        padding: "6px 12px",
-                        background: C.red,
-                        border: "none",
+                        padding: "6px 10px",
+                        background: "var(--control2)",
+                        border: `1px solid ${C.border}`,
                         borderRadius: 6,
-                        color: "#FFFFFF",
-                        fontSize: 12,
+                        color: C.white,
+                        fontSize: 11,
                         fontWeight: 600,
                         cursor: "pointer",
                         display: "flex",
@@ -199,27 +326,32 @@ export function QuickSearchModal({
                         gap: 4,
                       }}
                     >
-                      <Plus size={13} /> Queue (1)
+                      <Palette size={13} />
+                      <span>Design</span>
                     </button>
                     <button
-                      onClick={() => {
-                        onOpenInDesigner(item, suggested);
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAddToQueue(item, suggested, 1);
                         onClose();
                       }}
+                      aria-label={`Add ${item.name} to print queue`}
                       style={{
                         padding: "6px 10px",
-                        background: "var(--control)",
-                        border: `1px solid ${C.border}`,
+                        background: C.red,
+                        border: "none",
                         borderRadius: 6,
-                        color: C.white,
-                        fontSize: 12,
+                        color: "#FFFFFF",
+                        fontSize: 11,
+                        fontWeight: 600,
                         cursor: "pointer",
                         display: "flex",
                         alignItems: "center",
-                        gap: 5,
+                        gap: 4,
                       }}
                     >
-                      <Palette size={13} /> Design
+                      <Plus size={13} />
+                      <span>Add</span>
                     </button>
                   </div>
                 </div>

@@ -1,15 +1,5 @@
 import React from "react";
-import {
-  Camera,
-  Aperture,
-  Lightbulb,
-  Wrench,
-  Mic,
-  Radio,
-  BatteryCharging,
-  Monitor,
-  Package,
-} from "lucide-react";
+import { Camera, Aperture, Lightbulb, Wrench, Mic, Radio, BatteryCharging, Monitor, Package } from "lucide-react";
 import { C, TYPE_COLORS, getEquipmentType } from "../../config/tokens.js";
 
 export function getTypeIcon(type, color = C.white, size = 12, stroke = 1.8) {
@@ -55,7 +45,15 @@ export function CategoryTypeBadge({ category = "", name = "", compact = false, f
         minWidth: 0,
       }}
     >
-      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", color, flexShrink: 0 }}>
+      <span
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color,
+          flexShrink: 0,
+        }}
+      >
         {getTypeIcon(type, color, iconSize)}
       </span>
       <span

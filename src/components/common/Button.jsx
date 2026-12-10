@@ -1,5 +1,4 @@
-import React from 'react';
-import { C } from '../../config/tokens.js';
+import React from "react";
 
 /**
  * Reusable button component with consistent styling.
@@ -18,58 +17,58 @@ import { C } from '../../config/tokens.js';
 export function Button({
   children,
   onClick,
-  variant = 'primary',
-  size = 'md',
+  variant = "primary",
+  size = "md",
   disabled = false,
   loading = false,
   leftIcon,
   rightIcon,
   ariaLabel,
-  type = 'button',
+  type = "button",
   ...rest
 }) {
   const baseStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 6,
-    border: 'none',
+    border: "none",
     borderRadius: 6,
-    cursor: disabled || loading ? 'not-allowed' : 'pointer',
-    fontFamily: 'inherit',
+    cursor: disabled || loading ? "not-allowed" : "pointer",
+    fontFamily: "inherit",
     fontWeight: 600,
-    transition: 'all .15s ease',
+    transition: "all .15s ease",
     opacity: disabled || loading ? 0.6 : 1,
     ...rest.style,
   };
 
   const variantStyles = {
     primary: {
-      background: 'var(--red)',
-      color: '#FFFFFF',
-      border: '1px solid transparent',
+      background: "var(--red)",
+      color: "#FFFFFF",
+      border: "1px solid transparent",
     },
     secondary: {
-      background: 'var(--control2)',
-      color: 'var(--text)',
-      border: '1px solid var(--border)',
+      background: "var(--control2)",
+      color: "var(--text)",
+      border: "1px solid var(--border)",
     },
     ghost: {
-      background: 'transparent',
-      color: 'var(--text)',
-      border: '1px solid transparent',
+      background: "transparent",
+      color: "var(--text)",
+      border: "1px solid transparent",
     },
     danger: {
-      background: 'var(--red)',
-      color: '#FFFFFF',
-      border: '1px solid transparent',
+      background: "var(--red)",
+      color: "#FFFFFF",
+      border: "1px solid transparent",
     },
   };
 
   const sizeStyles = {
-    sm: { padding: '4px 10px', fontSize: 11 },
-    md: { padding: '8px 16px', fontSize: 12 },
-    lg: { padding: '12px 24px', fontSize: 13 },
+    sm: { padding: "4px 10px", fontSize: 11 },
+    md: { padding: "8px 16px", fontSize: 12 },
+    lg: { padding: "12px 24px", fontSize: 13 },
   };
 
   const style = {
@@ -89,15 +88,15 @@ export function Button({
       {...rest}
     >
       {loading ? (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
           <span
             style={{
               width: 12,
               height: 12,
-              border: '2px solid currentColor',
-              borderRightColor: 'transparent',
-              borderRadius: '50%',
-              animation: 'spin 0.8s linear infinite',
+              border: "2px solid currentColor",
+              borderRightColor: "transparent",
+              borderRadius: "50%",
+              animation: "spin 0.8s linear infinite",
             }}
           />
           <span>Loading...</span>
@@ -119,8 +118,8 @@ export function Button({
 export function IconButton({
   onClick,
   children,
-  variant = 'ghost',
-  size = 'md',
+  variant = "ghost",
+  size = "md",
   disabled = false,
   ariaLabel,
   ...rest
@@ -132,7 +131,7 @@ export function IconButton({
       size={size}
       disabled={disabled}
       ariaLabel={ariaLabel}
-      style={{ ...rest.style, padding: size === 'sm' ? '4px' : size === 'lg' ? '10px' : '6px' }}
+      style={{ ...rest.style, padding: size === "sm" ? "4px" : size === "lg" ? "10px" : "6px" }}
       {...rest}
     >
       {children}
