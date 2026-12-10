@@ -32,6 +32,8 @@ describe("product size advisory", () => {
   it("accepts tab-separated headers and CRLF rows from the legacy reference", () => {
     const index = buildSizeRecommendationIndex(["name\tCategory\tRecommended Sticker Size", `Camera\t${large}`, "Sony Alpha 7V\tA7V\tmedium", "Thermal roll sizes (ER-L41 printer)"].join("\r\n"));
     expect(productSizeRecommendation("Camera", index)).toMatchObject({ templateId: "t2x" });
+    const tabbedName = buildSizeRecommendationIndex(["name\tCategory\tRecommended Sticker Size", `Camera small kit\tlarge\t2.0" x 1.0" (approx 51mm x 25mm)`, "Thermal roll sizes"].join("\n"));
+    expect(productSizeRecommendation("Camera small kit", tabbedName)).toMatchObject({ templateId: "t2x" });
     expect(productSizeRecommendation("Sony Alpha 7V A7V", index)).toEqual({ status: "review" });
   });
   it("fails closed if reference boundaries are missing", () => {
