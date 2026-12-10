@@ -25,3 +25,23 @@ A3 (297 x 420 mm) uses its own paper dimensions, stock family slots, saved print
 Library filters, export actions and selection actions share a left inspector; size selection replaces filter content, preserving selection and table. Library has a compact count header and independently scrolling table; phone filters collapse. Import upload sources sit left of spreadsheet workflow. Settings uses left section navigation and responsive fields; phones retain labeled navigation. Theme-aware overlays replace hardcoded dark surfaces. Row-local equipment actions remain beside equipment. A3 backup count regression updated to include two new media profiles. No artwork or geometry changes.
 
 Production Dimensions and Costs now use left input panels and right results on wide screens. Placement separates the metadata and marker-coordinate controls from the reference-photo canvas, retaining explicit physical application confirmation. All three stack at narrow widths, with compact section navigation. Synthetic custom geometry proof includes A3/Letter paper previews; it remains strictly read-only. No changes to label rendering, history or printing permissions. Browser regression coverage added; pending CI.
+
+
+## Verified original archive — 2026-12-10
+
+Read-only extraction of the uploaded 258,711,389-byte `Sticker(1).rar` via libarchive; no bundled application, executable, dependency or script was run. Exact source `Sticker/BabinRentals-StickerApp.jsx` (172,621 bytes, 2,657 lines), SHA-256 `eb592f6ec4f5f167d3f8497743f05b7892b8ea01539982422036b343ed0ffd3b`; original `Sticker/Sticker size.md` SHA-256 `0ad1bc94e2a69d586c6eabc5e9ef6ffa3eb90a34fc9c035d4738e629e09694f7`.
+
+Source lines 44–53 confirm eight original templates:
+
+| Legacy ID | Original width × height (mm) | Bleed / safe inset (mm) | Current geometry |
+| --- | --- | --- | --- |
+| t1 | 32 × 10 | 1 / 1 | 32 × 10 |
+| t1l | 45 × 15 | 1.2 / 1.4 | 45 × 15 |
+| t2 | 35 × 18 | 1.2 / 1.5 | 38 × 19 |
+| t2l | 45 × 25 | 1.4 / 1.8 | 45 × 25 |
+| tc | 98 × 15 | 1.2 / 1.6 | 98 × 15 |
+| t2m | 60 × 22 | 1.6 / 2 | 62 × 29 |
+| t3 | 70 × 30 | 2 / 2.5 | 70 × 30 |
+| t4 | 100 × 45 | 3 / 4 | 100 × 45 |
+
+The two changed sizes are selectable in Production > Dimensions as synthetic read-only proof candidates. Legacy migration shows the source reference but requires an explicit exact mapping, because other old releases may differ. Existing template IDs, production artwork, queue, history, identity and stock rules remain unchanged. Geometry proof uses current rendering and safe-area rules, not a recreation of old artwork. No physical stock or scan test performed. Before enabling production: separately version any new presets; validate label rendering, actual QR scan quality, die-cut roll fit, calibration, A4/A3 nesting, PDF/cutter geometry and legacy history compatibility. New unit/browser coverage added but exact-head CI remains blocked by branch divergence. This supersedes only the earlier statement that the original archive could not be reopened.
