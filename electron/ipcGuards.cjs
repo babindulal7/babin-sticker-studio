@@ -13,9 +13,8 @@ const MAX_PRINT_HTML_LENGTH = 200 * 1024 * 1024; // every label carries its logo
 const MAIN_WINDOW_WEB_PREFERENCES = Object.freeze({
   contextIsolation: true,
   nodeIntegration: false,
-  // The preload script only uses contextBridge and ipcRenderer, which also work sandboxed.
-  // Left off for now to keep behaviour the same; see docs/DEPENDENCY-ASSESSMENT.md.
-  sandbox: false,
+  // The preload uses only sandbox-compatible Electron IPC and contextBridge APIs.
+  sandbox: true,
   webSecurity: true,
   allowRunningInsecureContent: false,
 });

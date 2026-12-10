@@ -1,0 +1,55 @@
+import { describe, it, expect } from "vitest";
+import { appendLibraryBatch, preferredSizes, togglePreferredSize, rowQueueRequest } from "../src/utils/libraryBatch.js";
+import { planJob } from "../src/utils/jobPlanner.js";
+import { labelKeysOfPlan } from "../src/utils/jobHistory.js";
+const a = { id: "a", sku: "CAM-01", name: "Camera", category: "Camera", quantity: 3 },
+  b = { id: "b", sku: "LNS-01", name: "Lens", category: "Lens" };
+const request = (item) => ({ item, sizes: ["t3", "t2x"], quantities: { t3: 2, t2x: 1 } });
+describe("library size batch", () => {
+  it("queues multiple assets with independent per-size quantities and stable keys", () => {
+    const q = appendLibraryBatch([], [request(a), request(b)], {}, [a, b]);
+    expect(q.added).toBe(6);
+    const p = planJob(q.queue, { items: [a, b] });
+    expect(p.ok).toBe(true);
+    expect(labelKeysOfPlan(p).keys).toHaveLength(6);
+    expect(appendLibraryBatch(q.queue, [request(a), request(b)], {}, [a, b]).added).toBe(0);
+  });
+  it("rejects conflicts atomically, and preserves original queue", () => {
+    const initial = appendLibraryBatch([], [request(a)], {}, [a, b]).queue;
+    expect(() =>
+      appendLibraryBatch(initial, [request(b), { ...request(a), quantities: { t3: 3, t2x: 1 } }], {}, [a, b])
+    ).toThrow();
+    expect(initial).toHaveLength(2);
+  });
+  it("keeps numbered inventory quantity distinct from same-SKU copies", () => {
+    const q = appendLibraryBatch([], [{ item: a, sizes: ["t3"], mode: "inventory" }], {}, [a]);
+    expect(q.added).toBe(3);
+    expect(planJob(q.queue, { items: [a] }).labels.map((l) => l.sku)).toEqual(["CAM-01", "CAM-02", "CAM-03"]);
+    expect(() => appendLibraryBatch([], [{ ...request(a), mode: "inventory" }])).toThrow();
+  });
+  it("keeps OS units out of local bulk, validates saved choices", () => {
+    expect(() => appendLibraryBatch([], [request({ ...a, osUnitId: "os" })])).toThrow();
+    expect(preferredSizes({ ...a, preferredStickerSizes: ["t3", "t3", "bogus", "t2x"] })).toEqual(["t3", "t2x"]);
+  });
+});
+
+describe("row size chips", () => {
+  it("adds and removes sizes, starting from the suggested size", () => {
+    const suggested = preferredSizes(b)[0];
+    const two = togglePreferredSize(b, "t3");
+    expect(two).toEqual([suggested, "t3"]);
+    expect(togglePreferredSize({ ...b, preferredStickerSizes: two }, suggested)).toEqual(["t3"]);
+  });
+  it("never removes the last size, and refuses unknown sizes and OS units", () => {
+    expect(togglePreferredSize({ ...a, preferredStickerSizes: ["t3"] }, "t3")).toEqual(["t3"]);
+    expect(() => togglePreferredSize(a, "bogus")).toThrow();
+    expect(() => togglePreferredSize({ ...a, osUnitId: "os" }, "t3")).toThrow();
+  });
+  it("queues one label per unit in every saved size, once", () => {
+    const item = { ...a, preferredStickerSizes: ["t3", "t2x"] };
+    expect(rowQueueRequest(item)).toMatchObject({ sizes: ["t3", "t2x"], mode: "inventory-copies" });
+    const q = appendLibraryBatch([], [rowQueueRequest(item)], {}, [item]);
+    expect(q.added).toBe(6);
+    expect(appendLibraryBatch(q.queue, [rowQueueRequest(item)], {}, [item]).added).toBe(0);
+  });
+});

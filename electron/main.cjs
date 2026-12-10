@@ -41,12 +41,12 @@ function openExternalSafely(url) {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1600,
-    height: 980,
-    minWidth: 1200,
-    minHeight: 720,
+    width: 1440,
+    height: 900,
+    minWidth: 640,
+    minHeight: 480,
     autoHideMenuBar: true,
-    backgroundColor: "#0F0F0F",
+    backgroundColor: "#E9EBED",
     webPreferences: {
       ...MAIN_WINDOW_WEB_PREFERENCES,
       preload: path.join(__dirname, "preload.cjs"),

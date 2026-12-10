@@ -16,6 +16,8 @@ import {
 import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
+import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
+import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { addToQueue } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
@@ -286,6 +288,52 @@ export default function App() {
       }
     },
     [queue, showToast]
+  );
+
+  const handleSmartQueue = useCallback(
+    (request, reviewedKey) => {
+      try {
+        const live = items.find((item) => item.id === request.item.id && item.sku === request.item.sku);
+        if (!live || JSON.stringify(live) !== JSON.stringify(request.item)) {
+          throw Error("Equipment changed; reopen the Designer and review again.");
+        }
+        const result = appendReviewedSmartQueue(queue, { ...request, item: live }, reviewedKey, items);
+        setQueue(result.queue);
+        showToast(
+          result.added ? `Added ${result.added} reviewed smart-size copies` : "These exact sizes are already queued."
+        );
+        return true;
+      } catch (error) {
+        showToast(error.message, "error");
+        return false;
+      }
+    },
+    [queue, items, showToast]
+  );
+
+  const handleLibraryBatch = useCallback(
+    // Returns { added } on success and false on error. quiet leaves the success message to the caller.
+    (requests, { quiet = false } = {}) => {
+      try {
+        const result = appendLibraryBatch(
+          queue,
+          requests,
+          { theme: settings.defaultTheme || "light", codeType: settings.defaultCodeType || "qr" },
+          items
+        );
+        setQueue(result.queue);
+        if (!quiet) {
+          showToast(
+            result.added ? `Added ${result.added} stickers to print queue` : "Selected stickers are already queued."
+          );
+        }
+        return { added: result.added };
+      } catch (error) {
+        showToast(error.message, "error");
+        return false;
+      }
+    },
+    [queue, settings, items, showToast]
   );
 
   // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
@@ -583,7 +631,7 @@ export default function App() {
                 }}
               >
                 <span>{tab.icon}</span>
-                {viewportWidth > 760 && <span style={{ whiteSpace: "nowrap" }}>{tab.label}</span>}
+                <span className="studio-nav-label">{isPhone && tab.id === "print" ? "Print" : tab.label}</span>
                 {tab.count != null && tab.count > 0 && (
                   <span
                     style={{
@@ -620,6 +668,7 @@ export default function App() {
               alignItems: "center",
               gap: 6,
             }}
+            aria-label="Quick Scan"
             title="Scan barcode or press '/' to quickly find and print"
           >
             <ScanLine size={14} color={C.red} />
@@ -673,6 +722,7 @@ export default function App() {
               alignItems: "center",
               justifyContent: "center",
             }}
+            aria-label="App Settings & Branding"
             title="App Settings & Branding"
           >
             <SettingsIcon size={16} />
@@ -699,6 +749,7 @@ export default function App() {
             onOpenDesigner={handleOpenDesigner}
             onOpenDesignerBatch={handleOpenDesignerBatch}
             onAddToQueue={handleAddToQueue}
+            onAddLibraryBatch={handleLibraryBatch}
             showToast={showToast}
             isMobile={isMobile}
             isPhone={isPhone}
@@ -716,6 +767,7 @@ export default function App() {
             setTemplateId={setDesignerTemplate}
             onAddToQueue={handleAddToQueue}
             onAddSizesToQueue={handleAddSizesToQueue}
+            onAddSmartToQueue={handleSmartQueue}
             onDirectPrintItem={handleDirectPrintItem}
             showToast={showToast}
             isMobile={isMobile}

@@ -1,4 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect } from "react";
+import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
+import { sortQueueEntries } from "../../utils/queueSort.js";
 import {
   Trash2,
   Scissors,
@@ -10,20 +12,16 @@ import {
   ChevronRight,
   ZoomIn,
   ZoomOut,
-  ArrowUp,
-  ArrowDown,
-  RotateCcw,
   Download,
   FlaskConical,
 } from "lucide-react";
-import { C, TEMPLATES, resolveTemplateId, blackOnThermal } from "../../config/tokens.js";
+import { C, TEMPLATES, resolveTemplateId, parseSkuSeed, blackOnThermal } from "../../config/tokens.js";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { PlacedSticker } from "./PlacedSticker.jsx";
 import { SheetReuseEditor } from "./SheetReuseEditor.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
 import { ScanCheck } from "../verify/ScanCheck.jsx";
 import { planJob, planBlockReason } from "../../utils/jobPlanner.js";
-import { sortQueueEntries } from "../../utils/queueSort.js";
 import {
   ARTWORK_PX_PER_MM,
   buildJobBundle,
@@ -35,8 +33,20 @@ import {
 // ST-11: the job history of printed and cut labels, and the records the print page makes
 import { labelKeysOfPlan } from "../../utils/jobHistory.js";
 import {
+  editableNumbering,
+  editQueueNumbering,
+  keyOfLabel,
+  maxQueueQuantity,
+  queueQuantity,
+  queueForSelectedKeys,
+  sequenceRange,
+  validateQueueIdentity,
+} from "../../utils/queueEditing.js";
+import { isOsUnit } from "../../utils/osUnitImport.js";
+import {
   bundleDrafts,
   exportDrafts,
+  noteDrafts,
   printDrafts,
   printEndDrafts,
   printReadiness,
@@ -136,13 +146,13 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
   const [sheetMargin, setSheetMargin] = useState(5); // mm
   const [previewPage, setPreviewPage] = useState(0);
   const [previewZoom, setPreviewZoom] = useState(0.7);
-  // The queue list can be sorted for review without reordering the queue itself, so the printed
-  // sheet keeps the order the operator built. { key: "queue" | "name" | "sku" | "template" | "size" | "qty" }
-  const [queueSort, setQueueSort] = useState({ key: "queue", dir: "asc" });
-  // Drag-to-pan on the sheet preview, and the zoom reset that recentres it.
-  const canvasRef = useRef(null);
-  const panStart = useRef(null);
-  const [isPanning, setIsPanning] = useState(false);
+  const previewViewport = useRef(null);
+  const [exporting, setExporting] = useState(false);
+  const [queueSort, setQueueSort] = useState("original");
+  const sortedQueue = useMemo(() => {
+    const [key, dir] = queueSort === "original" ? ["queue", "asc"] : queueSort.split(":");
+    return sortQueueEntries(queue, { key, dir });
+  }, [queue, queueSort]);
   // Vinyl cutter sheets: registration marks, bleed and cut files
   const [cutterMode, setCutterModeState] = useState(() => readPref("babin_cutter_mode", "off") === "on");
   const [cutterCorner, setCutterCornerState] = useState(() => {
@@ -150,6 +160,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
     return ORIGIN_CORNERS[saved] ? saved : "bottom-right";
   });
   const setCutterMode = (on) => {
+    if (on) setScope(null);
     setCutterModeState(on);
     writePref("babin_cutter_mode", on ? "on" : "off");
   };
@@ -171,7 +182,19 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
   const isElectron = Boolean(typeof window !== "undefined" && window.desktopPrint?.isElectron);
   // A reprint takes its queue from a saved job, so each label keeps its SKU and copy number. null when not reprinting.
   const [reprint, setReprint] = useState(null);
-  const activeQueue = reprint ? reprint.queue : queue;
+  const [scope, setScope] = useState(null);
+  const [rowSelection, setRowSelection] = useState([]);
+  const [labelSelection, setLabelSelection] = useState([]);
+  const [editLine, setEditLine] = useState(null);
+  const [showThumbnails, setShowThumbnails] = useState(true);
+  const selection = scope?.source === queue && !reprint ? scope : null;
+  const activeQueue = reprint ? reprint.queue : selection ? selection.entries : queue;
+  useEffect(() => {
+    setScope(null);
+    setRowSelection([]);
+    setLabelSelection([]);
+    setEditLine(null);
+  }, [queue]);
 
   // One plan for the preview, printing and cut files: every label, where it goes, and anything
   // that must be fixed first (see src/utils/jobPlanner.js).
@@ -208,54 +231,14 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
         settings,
         items,
         // A reprint is a sheet set of its own: it starts fresh, under the job id it reprints.
-        batch: reprint ? 0 : batch,
-        reuse: reprint ? null : reuse,
+        batch: reprint || selection ? 0 : batch,
+        reuse: reprint || selection ? null : reuse,
         jobId: reprint?.reprintJobId,
       }),
-    [activeQueue, paperSize, sheetMargin, sheetGap, cutterOn, settings, items, batch, reuse, media, reprint]
+    [activeQueue, paperSize, sheetMargin, sheetGap, cutterOn, settings, items, batch, reuse, media, reprint, selection]
   );
   const stickerList = plan.labels;
   const previewPages = plan.pages;
-
-  // The queue list, sorted for review. The queue itself is never reordered, so the sheet packs in
-  // the order the operator built and the +/- controls keep pointing at the right entry.
-  const sortedQueue = useMemo(() => sortQueueEntries(queue, queueSort), [queue, queueSort]);
-
-  // Drag-to-pan the sheet preview. Mouse drags move the canvas scroll position; touch keeps the
-  // browser's native scrolling, which already pans this container.
-  const beginPan = (e) => {
-    if (e.pointerType !== "mouse" || e.button !== 0) return;
-    const el = canvasRef.current;
-    if (!el) return;
-    panStart.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop };
-    setIsPanning(true);
-    if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
-    e.preventDefault();
-  };
-  const movePan = (e) => {
-    if (!panStart.current) return;
-    const el = canvasRef.current;
-    if (!el) return;
-    el.scrollLeft = panStart.current.left - (e.clientX - panStart.current.x);
-    el.scrollTop = panStart.current.top - (e.clientY - panStart.current.y);
-  };
-  const endPan = (e) => {
-    if (!panStart.current) return;
-    panStart.current = null;
-    setIsPanning(false);
-    const el = canvasRef.current;
-    if (el?.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
-  };
-  // Back to the default zoom, with the sheet centred in the canvas.
-  const resetPreview = () => {
-    setPreviewZoom(0.7);
-    requestAnimationFrame(() => {
-      const el = canvasRef.current;
-      if (!el) return;
-      el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
-      el.scrollTop = Math.max(0, (el.scrollHeight - el.clientHeight) / 2);
-    });
-  };
 
   // ST-11: what the history records for this plan: the geometry, the settings and profiles it prints with, and the
   // queue as printed. A change to any of them is a new revision, and never a repeat of a print already confirmed.
@@ -268,11 +251,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
   const profilesUsed = useMemo(
     () => ({
       printer: printerProfile
-        ? {
-            id: printerProfile.id ?? null,
-            name: printerProfile.name ?? null,
-            version: printerProfile.version ?? null,
-          }
+        ? { id: printerProfile.id ?? null, name: printerProfile.name ?? null, version: printerProfile.version ?? null }
         : null,
       cutter:
         cutterOn && cutterProfile ? { name: cutterProfile.name ?? null, version: cutterProfile.version ?? null } : null,
@@ -301,7 +280,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
     () => (historyReady && planCtx ? printReadiness(history.events, history.view, planCtx) : null),
     [historyReady, history.events, history.view, planCtx]
   );
-  const canPrint = Boolean(planCtx) && historyReady && readiness?.ok === true && !printing;
+  const canPrint = Boolean(planCtx) && historyReady && readiness?.ok === true && !printing && !exporting;
   const repair = useMemo(() => {
     if (reprint) return null;
     try {
@@ -313,6 +292,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
   }, [queue, reprint]);
   const printBlockedReason = () => {
     if (printing) return "Preparing or sending the print job…";
+    if (exporting) return "Preparing the export…";
     if (history.status === "error") return history.error;
     if (history.status !== "ready") return "The job history is still loading. Try again in a moment.";
     if (!plan.ok) return planBlockReason(plan);
@@ -367,6 +347,92 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
   const totalPages = Math.max(1, previewPages.length);
   const activePageIdx = Math.min(previewPage, totalPages - 1);
   const currentPage = previewPages[activePageIdx];
+  const pageLabels = currentPage?.items?.map((p) => p.entry) || [];
+  const pageKeys = pageLabels.map(keyOfLabel);
+  useEffect(() => setLabelSelection([]), [plan, activePageIdx]);
+  const toggleRow = (idx) =>
+    setRowSelection((prev) => (prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]));
+  const toggleLabel = (key) =>
+    setLabelSelection((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+  const selectJob = (kind) => {
+    try {
+      if (reprint || selection || reuse || cutterOn)
+        throw Error("Selection jobs require fresh sheets without cutter marks. Finish the existing layout first.");
+      const all = validateQueueIdentity(queue, items);
+      const keys =
+        kind === "rows"
+          ? all.filter((l) => rowSelection.includes(l.entryIndex)).map(keyOfLabel)
+          : kind === "page"
+            ? pageKeys
+            : labelSelection;
+      const entries = queueForSelectedKeys(queue, keys, items);
+      setScope({ source: queue, entries, kind });
+      setPreviewPage(0);
+      setBatch(0);
+      setDispatchError("");
+      showToast(`Selected ${keys.length} labels for a new layout. Review preview before printing.`);
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  };
+  const clearScope = () => {
+    setScope(null);
+    setLabelSelection([]);
+    setRowSelection([]);
+    setPreviewPage(0);
+    setBatch(0);
+    setDispatchError("");
+  };
+  const changeQty = (idx, raw) => {
+    try {
+      if (reprint || selection || printing || exporting) return;
+      const entry = queue[idx],
+        qty = Number(raw);
+      const updated = queueQuantity(entry, qty);
+      setQueue((prev) => (prev === queue ? prev.map((q, i) => (i === idx ? updated : q)) : prev));
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  };
+  const openNumbering = (entry, idx) => {
+    const seed = parseSkuSeed(entry.item?.sku);
+    setEditLine({
+      idx,
+      entry,
+      enabled: Boolean(entry.sequenceConfig?.enabled),
+      start: entry.sequenceConfig?.start ?? seed?.start ?? 1,
+      pad: entry.sequenceConfig?.pad ?? seed?.pad ?? 2,
+    });
+  };
+  const saveNumbering = () => {
+    try {
+      if (editLine.entry !== queue[editLine.idx]) throw Error("Queue changed. Reopen the editor.");
+      const updated = editQueueNumbering(queue, editLine.idx, editLine, items, history.view);
+      setQueue(updated);
+      setEditLine(null);
+      showToast("Numbering updated. Review the generated codes before printing.");
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  };
+  const viewDims =
+    paperSize === "Roll" ? getPaperDimensions("Roll", currentPage?.items?.[0]?.entry?.templateId) : paperDims;
+  const viewFactor = 3.78 * (isPhone ? 0.45 : 1) * (paperSize === "Roll" ? 1.5 : 1);
+  const goPage = (delta) => setPreviewPage(Math.min(totalPages - 1, Math.max(0, activePageIdx + delta)));
+  const navigation = usePreviewNavigation({
+    viewport: previewViewport,
+    zoom: previewZoom,
+    setZoom: setPreviewZoom,
+    maxZoom: 2,
+    resetZoom: 0.7,
+    step: 0.15,
+    baseWidth: viewDims.w * viewFactor,
+    baseHeight: viewDims.h * viewFactor,
+    onPage: goPage,
+  });
+  useEffect(() => {
+    previewViewport.current?.scrollTo(0, 0);
+  }, [activePageIdx, paperSize]);
 
   // One placed label on a sheet, in px (k = px per mm).
   const renderPlaced = (placed, key, k) => (
@@ -388,14 +454,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
 
   const cutPages = () =>
     previewPages.map((page) => ({
-      items: page.items.map((pl) => ({
-        x: pl.x,
-        y: pl.y,
-        w: pl.w,
-        h: pl.h,
-        templateId: pl.t.id,
-        labelH: pl.t.h,
-      })),
+      items: page.items.map((pl) => ({ x: pl.x, y: pl.y, w: pl.w, h: pl.h, templateId: pl.t.id, labelH: pl.t.h })),
     }));
   const downloadCutFiles = (kind) => {
     const pages = cutPages();
@@ -409,12 +468,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
     }
     // ST-05: cut with the saved cutter profile, refuse cuts off the page or on a mark, and give the
     // .plt and .svg for one sheet the same job and page id in their names (the planner's job id).
-    const opts = {
-      pageW: paperDims.w,
-      pageH: paperDims.h,
-      corner: cutterCorner,
-      profile: cutterProfile,
-    };
+    const opts = { pageW: paperDims.w, pageH: paperDims.h, corner: cutterCorner, profile: cutterProfile };
     try {
       const failed = pages.map((page) => checkCutBounds(page, opts)).findIndex((r) => !r.ok);
       if (failed >= 0) {
@@ -505,7 +559,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
         )
       );
       if (!ended.ok)
-        throw Error(`Printer did not report success, and history could not record the result: ${ended.errors[0]}`);
+        throw Error("Printer did not report success, and history could not record the result: " + ended.errors[0]);
       if (res.cancelled) {
         showToast("Print cancelled. Nothing was counted.");
         return;
@@ -525,7 +579,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
   // ST-11: the job bundle for this job, saved as one zip: the print-ready PDF, the cut files, a README and a manifest.
   // Only the desktop app makes the PDF, so the export is offered there. The revision is recorded first, and the zip's
   // checksum once it is saved.
-  const exportJobBundle = async () => {
+  const exportJobBundle = async (format = "bundle") => {
     if (!canPrint) {
       showToast(printBlockedReason(), "error");
       return;
@@ -534,53 +588,77 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
       showToast("Print contents not ready yet, please wait a moment.", "error");
       return;
     }
-    const recorded = await history.recordAll((view) => exportDrafts(view, planCtx));
-    if (!recorded.ok) {
-      showToast(recorded.errors[0], "error");
-      return;
+    if (dispatchLock.current) return;
+    dispatchLock.current = true;
+    setExporting(true);
+    try {
+      const html = printDocument({ forPdf: true });
+      const sheetEls = Array.from(
+        printRef.current.querySelectorAll(paperSize === "Roll" ? ".roll-label" : ".page-sheet")
+      );
+      const artworkPages = readArtworkPages(sheetEls, {
+        k: ARTWORK_PX_PER_MM,
+        bleedMm: cutterMode ? cutterSpacingFor(settings, media).bleed : 0,
+      });
+      const recorded = await history.recordAll((view) => exportDrafts(view, planCtx));
+      if (!recorded.ok) {
+        showToast(recorded.errors[0], "error");
+        return;
+      }
+      const { revisionId, number } = recorded.result;
+      const pdf = await renderPrintPdf(html, `Babin job ${plan.jobId}`);
+      if (!pdf.ok) {
+        showToast(pdf.error, "error");
+        return;
+      }
+      const built = buildJobBundle({
+        plan,
+        revision: number,
+        pdfBytes: pdf.bytes,
+        artworkPages,
+        cutterOn,
+        corner: cutterCorner,
+        profile: cutterProfile,
+        printer: printerProfile,
+        createdAt: new Date().toISOString(),
+      });
+      if (!built.ok) {
+        showToast(`The job bundle was not made: ${built.errors[0]}`, "error");
+        return;
+      }
+      if (format === "pdf") {
+        const filename = `babin-artwork-${plan.jobId}-r${number}.pdf`;
+        downloadBytesFile(filename, pdf.bytes, "application/pdf");
+        const saved = await history.recordAll((view) =>
+          noteDrafts(view, plan.jobId, `Validated PDF exported: ${filename}; SHA-256 ${sha256Hex(pdf.bytes)}`)
+        );
+        showToast(
+          saved.ok ? `PDF saved: ${filename}` : `PDF saved, but export note failed: ${saved.errors[0]}`,
+          saved.ok ? undefined : "error"
+        );
+        return;
+      }
+      downloadBytesFile(built.zipName, built.zip, "application/zip");
+      const saved = await history.recordAll(() =>
+        bundleDrafts(plan.jobId, revisionId, {
+          name: built.zipName,
+          sha256: sha256Hex(built.zip),
+          bytes: built.zip.length,
+        })
+      );
+      if (saved.ok) showToast(`Job bundle saved: ${built.zipName}`);
+      else showToast(`Job bundle saved, but its record was not kept: ${saved.errors[0]}`, "error");
+    } catch (error) {
+      showToast(error.message || "Export failed.", "error");
+    } finally {
+      dispatchLock.current = false;
+      setExporting(false);
     }
-    const { revisionId, number } = recorded.result;
-    const pdf = await renderPrintPdf(printDocument({ forPdf: true }), `Babin job ${plan.jobId}`);
-    if (!pdf.ok) {
-      showToast(pdf.error, "error");
-      return;
-    }
-    const sheetEls = Array.from(
-      printRef.current.querySelectorAll(paperSize === "Roll" ? ".roll-label" : ".page-sheet")
-    );
-    const artworkPages = readArtworkPages(sheetEls, {
-      k: ARTWORK_PX_PER_MM,
-      bleedMm: cutterMode ? cutterSpacingFor(settings, media).bleed : 0, // the bleed the labels are drawn with
-    });
-    const built = buildJobBundle({
-      plan,
-      revision: number,
-      pdfBytes: pdf.bytes,
-      artworkPages,
-      cutterOn,
-      corner: cutterCorner,
-      profile: cutterProfile,
-      printer: printerProfile,
-      createdAt: new Date().toISOString(),
-    });
-    if (!built.ok) {
-      showToast(`The job bundle was not made: ${built.errors[0]}`, "error");
-      return;
-    }
-    downloadBytesFile(built.zipName, built.zip, "application/zip");
-    const saved = await history.recordAll(() =>
-      bundleDrafts(plan.jobId, revisionId, {
-        name: built.zipName,
-        sha256: sha256Hex(built.zip),
-        bytes: built.zip.length,
-      })
-    );
-    if (saved.ok) showToast(`Job bundle saved: ${built.zipName}`);
-    else showToast(`Job bundle saved, but its record was not kept: ${saved.errors[0]}`, "error");
   };
 
   // ST-11: a reprint is started from the job history. Its queue is the saved one, so the labels keep their numbers.
   const startReprint = (result) => {
+    clearScope();
     setReprint(result);
     setPreviewPage(0);
     showToast(
@@ -612,6 +690,11 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                 {reprint ? "Reprint" : "Print Queue"} ({stickerList.length} Labels)
               </div>
               <div style={{ fontSize: 11, color: C.muted }}>{queue.length} equipment entries queued</div>
+              {selection && (
+                <div data-testid="selection-job" style={{ fontSize: 11, color: C.blue }}>
+                  Selected-label job · remaining queue unchanged
+                </div>
+              )}
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <button
@@ -682,7 +765,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
               </span>
               <div style={{ display: "flex", gap: 4 }}>
                 <button
-                  onClick={() => setPreviewPage((p) => Math.max(0, p - 1))}
+                  onClick={() => goPage(-1)}
                   disabled={activePageIdx === 0}
                   style={{
                     padding: "4px 8px",
@@ -701,7 +784,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                   <ChevronLeft size={13} />
                 </button>
                 <button
-                  onClick={() => setPreviewPage((p) => Math.min(totalPages - 1, p + 1))}
+                  onClick={() => goPage(1)}
                   disabled={activePageIdx >= totalPages - 1}
                   style={{
                     padding: "4px 8px",
@@ -724,7 +807,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
 
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <button
-                onClick={() => setPreviewZoom((z) => Math.max(0.6, z - 0.15))}
+                onClick={() => navigation.manualZoom((z) => z - 0.15)}
                 style={{
                   padding: "4px 8px",
                   background: "var(--control)",
@@ -740,9 +823,11 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
               >
                 <ZoomOut size={13} />
               </button>
-              <span style={{ fontSize: 11, color: C.muted }}>{Math.round(previewZoom * 100)}%</span>
+              <span data-testid="print-zoom" style={{ fontSize: 11, color: C.muted }}>
+                {Math.round(previewZoom * 100)}%
+              </span>
               <button
-                onClick={() => setPreviewZoom((z) => Math.min(2.0, z + 0.15))}
+                onClick={() => navigation.manualZoom((z) => z + 0.15)}
                 style={{
                   padding: "4px 8px",
                   background: "var(--control)",
@@ -758,26 +843,113 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
               >
                 <ZoomIn size={13} />
               </button>
-              <button
-                onClick={resetPreview}
-                style={{
-                  padding: "4px 8px",
-                  background: "var(--control)",
-                  border: `1px solid ${C.border}`,
-                  color: C.white,
-                  borderRadius: 4,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-                title="Reset zoom and centre the sheet"
-                aria-label="Reset zoom and centre the sheet"
-              >
-                <RotateCcw size={13} />
+              <button type="button" onClick={navigation.fitNow} style={cutterButton}>
+                Fit page
+              </button>
+              <button type="button" onClick={navigation.reset} style={cutterButton}>
+                Reset zoom
               </button>
             </div>
+            <label style={{ fontSize: 12 }}>
+              <input
+                type="checkbox"
+                checked={navigation.autoFit}
+                onChange={(e) => navigation.setAutoFit(e.target.checked)}
+              />{" "}
+              Auto-fit preview
+            </label>
+            {totalPages > 1 && (
+              <label style={{ fontSize: 12 }}>
+                Go to {paperSize === "Roll" ? "label" : "page"}{" "}
+                <select
+                  aria-label="Go to preview page"
+                  value={activePageIdx}
+                  onChange={(e) => setPreviewPage(Number(e.target.value))}
+                  style={{ ...cutterButton, padding: 4 }}
+                >
+                  {Array.from({ length: totalPages }, (_, i) => (
+                    <option key={i} value={i}>
+                      {i + 1}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <p className="studio-preview-hint">Drag to pan. Focus canvas: + / −, F, 0, Page Up / Down.</p>
           </div>
 
+          {!reprint && (
+            <section
+              style={{ padding: 10, borderBottom: `1px solid ${C.border}`, display: "grid", gap: 6 }}
+              aria-label="Selective printing"
+            >
+              {selection ? (
+                <>
+                  <span style={{ fontSize: 12 }}>
+                    Selected labels are repacked into a new job; check this preview before printing.
+                  </span>
+                  <button type="button" style={cutterButton} onClick={clearScope}>
+                    Back to full queue
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span style={{ fontSize: 12, fontWeight: 700 }}>Print a selection</span>
+                  <span style={{ fontSize: 11, color: C.muted }}>
+                    Choose queue rows, all labels on this preview page, or individual labels. Selected labels are
+                    repacked on fresh stock.
+                  </span>
+                  <button
+                    type="button"
+                    style={cutterButton}
+                    disabled={!rowSelection.length || Boolean(reuse) || cutterOn || printing || exporting}
+                    onClick={() => selectJob("rows")}
+                  >
+                    Prepare selected rows ({rowSelection.length})
+                  </button>
+                  <button
+                    type="button"
+                    style={cutterButton}
+                    disabled={!plan.ok || !pageKeys.length || Boolean(reuse) || cutterOn || printing || exporting}
+                    onClick={() => selectJob("page")}
+                  >
+                    Prepare labels on this page ({pageKeys.length})
+                  </button>
+                  <details>
+                    <summary style={{ fontSize: 12, cursor: "pointer" }}>Choose individual labels on this page</summary>
+                    <div style={{ maxHeight: 150, overflow: "auto", display: "grid", gap: 4 }}>
+                      {pageLabels.map((label) => (
+                        <label key={keyOfLabel(label)} style={{ fontSize: 11 }}>
+                          <input
+                            type="checkbox"
+                            checked={labelSelection.includes(keyOfLabel(label))}
+                            onChange={() => toggleLabel(keyOfLabel(label))}
+                          />{" "}
+                          {label.sku} · {TEMPLATES[resolveTemplateId(label.templateId)]?.size} · copy{" "}
+                          {label.copyIndex + 1}
+                        </label>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      style={cutterButton}
+                      disabled={
+                        !plan.ok || !labelSelection.length || Boolean(reuse) || cutterOn || printing || exporting
+                      }
+                      onClick={() => selectJob("labels")}
+                    >
+                      Prepare selected labels ({labelSelection.length})
+                    </button>
+                  </details>
+                  {(reuse || cutterOn) && (
+                    <span style={{ fontSize: 11, color: C.muted }}>
+                      Selective repacking is unavailable with cutter marks or used-sheet layouts.
+                    </span>
+                  )}
+                </>
+              )}
+            </section>
+          )}
           {/* Paper & Layout Options */}
           <div
             style={{
@@ -807,7 +979,11 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                 id="paperFormatSelect"
                 aria-label="Paper Format"
                 value={paperSize}
-                onChange={(e) => setPaperSize(e.target.value)}
+                onChange={(e) => {
+                  clearScope();
+                  setReuse(null);
+                  setPaperSize(e.target.value);
+                }}
                 disabled={Boolean(reprint)}
                 style={{
                   width: "100%",
@@ -821,12 +997,19 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                 }}
               >
                 <option value="A4">A4 Sheet (Sheet Packing)</option>
+                <option value="A3">A3 Sheet (297 × 420 mm)</option>
                 <option value="Letter">US Letter Sheet</option>
                 <option value="Roll">Thermal Roll (1 Label/Page)</option>
               </select>
             </div>
 
             <div style={{ gridColumn: "1 / -1" }}>
+              {paperSize === "A3" && (
+                <p data-testid="a3-stock-notice" style={{ fontSize: 12, color: C.muted }}>
+                  A3 · 297 × 420 mm. Use an A3-capable printer at 100% actual size and a matching stock profile.{" "}
+                  {cutterOn ? "Check cutter registration on scrap vinyl first." : ""}
+                </p>
+              )}
               <StockProfileEditor media={media} profiles={mediaChoices} onChoose={chooseStock} onSave={saveStock} />
             </div>
 
@@ -904,14 +1087,32 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                   <input
                     type="range"
                     min="0"
-                    max="5"
-                    step="0.5"
+                    max="10"
+                    aria-label="Sticker gap in mm"
+                    step="0.1"
                     value={sheetGap}
                     onChange={(e) => setSheetGap(parseFloat(e.target.value))}
                     style={{ width: "100%" }}
                   />
                 </div>
 
+                {!cutterOn && (
+                  <div>
+                    <label style={{ display: "block", fontSize: 10, fontWeight: 700, color: C.muted, marginBottom: 3 }}>
+                      Sheet margin: {sheetMargin} mm
+                    </label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="20"
+                      step=".5"
+                      aria-label="Sheet margin in mm"
+                      value={sheetMargin}
+                      onChange={(e) => setSheetMargin(Number(e.target.value))}
+                      style={{ width: "100%" }}
+                    />
+                  </div>
+                )}
                 <div>
                   <span
                     id="cropCutMarksLabel"
@@ -987,12 +1188,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                   {cutterMode && (
                     <>
                       <label
-                        style={{
-                          fontSize: 10,
-                          fontWeight: 700,
-                          color: C.muted,
-                          textTransform: "uppercase",
-                        }}
+                        style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase" }}
                         htmlFor="cutter-origin"
                       >
                         Cutter origin mark
@@ -1082,62 +1278,46 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
 
           {/* Queued Items List */}
           <div style={{ padding: 8 }}>
-            {/* Sort view: review order only. The sheet still packs in queue order. */}
-            {!reprint && queue.length > 1 && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                <label
-                  htmlFor="queueSortKey"
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    color: C.muted,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Sort view
-                </label>
+            {!reprint && queue.length > 0 && (
+              <label style={{ fontSize: 12, display: "block", marginBottom: 6 }}>
+                <input type="checkbox" checked={showThumbnails} onChange={(e) => setShowThumbnails(e.target.checked)} />{" "}
+                Show label thumbnails
+              </label>
+            )}
+            {!reprint && queue.length > 0 && (
+              <label style={{ display: "block", fontSize: 12, marginBottom: 8 }}>
+                Sort queue{" "}
                 <select
-                  id="queueSortKey"
-                  value={queueSort.key}
-                  onChange={(e) => setQueueSort((s) => ({ ...s, key: e.target.value }))}
+                  aria-label="Sort queue"
+                  value={queueSort}
+                  onChange={(e) => setQueueSort(e.target.value)}
                   style={{
-                    flex: 1,
-                    padding: "5px 8px",
+                    width: "100%",
+                    marginTop: 4,
+                    padding: 6,
                     background: "var(--control)",
-                    border: `1px solid ${C.border}`,
-                    borderRadius: 5,
                     color: C.white,
-                    fontSize: 11,
-                    outline: "none",
-                  }}
-                >
-                  <option value="queue">Queue order</option>
-                  <option value="name">Item</option>
-                  <option value="sku">SKU</option>
-                  <option value="template">Template</option>
-                  <option value="size">Size</option>
-                  <option value="qty">Qty</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setQueueSort((s) => ({ ...s, dir: s.dir === "asc" ? "desc" : "asc" }))}
-                  disabled={queueSort.key === "queue"}
-                  aria-label={queueSort.dir === "asc" ? "Sort ascending" : "Sort descending"}
-                  title={queueSort.dir === "asc" ? "Ascending" : "Descending"}
-                  style={{
-                    padding: "4px 8px",
-                    background: "var(--control)",
                     border: `1px solid ${C.border}`,
-                    color: queueSort.key === "queue" ? C.muted : C.white,
-                    borderRadius: 4,
-                    cursor: queueSort.key === "queue" ? "not-allowed" : "pointer",
-                    display: "flex",
-                    alignItems: "center",
+                    borderRadius: 6,
                   }}
                 >
-                  {queueSort.dir === "asc" ? <ArrowUp size={13} /> : <ArrowDown size={13} />}
-                </button>
-              </div>
+                  <option value="original">Original order</option>
+                  {[
+                    ["name", "Equipment name"],
+                    ["sku", "SKU"],
+                    ["template", "Template name"],
+                    ["size", "Sticker size"],
+                    ["qty", "Quantity"],
+                  ].flatMap(([key, label]) => [
+                    <option key={key + ":asc"} value={key + ":asc"}>
+                      {label} ↑
+                    </option>,
+                    <option key={key + ":desc"} value={key + ":desc"}>
+                      {label} ↓
+                    </option>,
+                  ])}
+                </select>
+              </label>
             )}
             {reprint ? (
               <ReprintNotice reprint={reprint} onCancel={cancelReprint} />
@@ -1149,138 +1329,265 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                 Go to <strong>Library</strong> or <strong>Designer</strong> to add stickers here.
               </div>
             ) : (
-              sortedQueue.map(({ entry, idx }) => {
-                const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
-                return (
-                  <div
-                    key={idx}
-                    style={{
-                      padding: "10px 12px",
-                      background: "var(--surface2)",
-                      border: `1px solid ${C.border}`,
-                      borderRadius: 8,
-                      marginBottom: 6,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 10,
-                    }}
-                  >
-                    <div style={{ minWidth: 0 }}>
-                      <div
-                        style={{
-                          fontSize: 13,
-                          fontWeight: 700,
-                          color: C.white,
-                          whiteSpace: "nowrap",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                        }}
-                      >
-                        {entry.item?.name}
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
-                        <span
+              (selection ? selection.entries.map((entry, idx) => ({ entry, idx })) : sortedQueue).map(
+                ({ entry, idx }) => {
+                  const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
+                  return (
+                    <div
+                      key={idx}
+                      data-testid="print-queue-row"
+                      style={{
+                        padding: "10px 12px",
+                        background: "var(--surface2)",
+                        border: `1px solid ${C.border}`,
+                        borderRadius: 8,
+                        marginBottom: 6,
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                      }}
+                    >
+                      {!selection && (
+                        <input
+                          type="checkbox"
+                          aria-label={"Select queue row " + (entry.item?.sku || "") + " " + t.name}
+                          checked={rowSelection.includes(idx)}
+                          onChange={() => toggleRow(idx)}
+                        />
+                      )}
+                      {showThumbnails && idx < 100 && (
+                        <div
+                          data-testid="queue-thumbnail"
+                          aria-hidden="true"
                           style={{
-                            fontSize: 11,
-                            fontFamily: "'BR Inter', sans-serif",
-                            color: C.yellow,
+                            flexShrink: 0,
+                            pointerEvents: "none",
+                            background: "#fff",
+                            overflow: "hidden",
+                            width: Math.min(100, t.w * 1.3),
                           }}
                         >
-                          {entry.item?.sku}
-                        </span>
-                        <span style={{ fontSize: 10, color: C.muted }}>
-                          • {t.name} ({t.size})
-                        </span>
-                      </div>
-                    </div>
-
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                      {/* Quantity controls */}
-                      <div style={{ display: "flex", alignItems: "center" }}>
-                        <button
-                          onClick={() => {
-                            const qty = parseInt(entry.qty, 10) || 1;
-                            if (qty > 1) {
-                              setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty - 1 } : q)));
-                            } else {
-                              setQueue(queue.filter((_, i) => i !== idx));
-                            }
-                          }}
+                          <StickerRender
+                            templateId={entry.templateId}
+                            item={{ ...entry.item, sku: sequenceRange(entry).first }}
+                            scale={Math.min(1.3, 100 / t.w)}
+                            theme={themeOverride !== "auto" ? themeOverride : entry.options?.theme || "light"}
+                            codeType={codeOverride !== "auto" ? codeOverride : entry.options?.codeType || "qr"}
+                            logoPlacement={entry.options?.logoPlacement || settings?.logoPlacement || "left"}
+                            fontScale={entry.options?.fontScale || settings?.fontScale || "standard"}
+                            settings={settings}
+                          />
+                        </div>
+                      )}
+                      <div style={{ minWidth: 0, flex: "1 1 120px" }}>
+                        <div
                           style={{
-                            padding: "3px 6px",
-                            background: "var(--control2)",
-                            border: `1px solid ${C.border}`,
-                            color: C.white,
-                            borderRadius: "4px 0 0 4px",
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                          }}
-                          title="Decrease quantity"
-                        >
-                          <Minus size={11} />
-                        </button>
-                        <span
-                          style={{
-                            padding: "2px 8px",
-                            background: "var(--control)",
-                            borderTop: `1px solid ${C.border}`,
-                            borderBottom: `1px solid ${C.border}`,
-                            fontSize: 11,
-                            color: C.white,
+                            fontSize: 13,
                             fontWeight: 700,
-                          }}
-                        >
-                          {parseInt(entry.qty, 10) || 1}
-                        </span>
-                        <button
-                          onClick={() => {
-                            const qty = parseInt(entry.qty, 10) || 1;
-                            // Raising the count of an un-numbered line asks for copies of the same label.
-                            const copies = entry.copies || !entry.sequenceConfig?.enabled;
-                            setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty + 1, copies } : q)));
-                          }}
-                          style={{
-                            padding: "3px 6px",
-                            background: "var(--control2)",
-                            border: `1px solid ${C.border}`,
                             color: C.white,
-                            borderRadius: "0 4px 4px 0",
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
                           }}
-                          disabled={Boolean(entry.item?.osUnitId)}
-                          title={
-                            entry.item?.osUnitId
-                              ? "OS asset: use job history for a deliberate reprint"
-                              : "Increase quantity"
-                          }
                         >
-                          <Plus size={11} />
-                        </button>
+                          {entry.item?.name}
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
+                          <span
+                            data-testid="queue-asset-sku"
+                            style={{ fontSize: 11, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}
+                          >
+                            {entry.item?.sku}
+                          </span>
+                          <span style={{ fontSize: 10, color: C.muted }}>
+                            • {t.name} ({t.size})
+                          </span>
+                        </div>
+                        {entry.sequenceConfig?.enabled && (
+                          <div style={{ fontSize: 10, color: C.muted }}>
+                            {sequenceRange(entry).first} → {sequenceRange(entry).last}
+                          </div>
+                        )}
+                        {!selection && editableNumbering(entry) && (
+                          <button
+                            type="button"
+                            style={{ ...cutterButton, marginTop: 4 }}
+                            disabled={!historyReady || printing || exporting}
+                            onClick={() => openNumbering(entry, idx)}
+                          >
+                            Numbering
+                          </button>
+                        )}
                       </div>
 
-                      <button
-                        onClick={() => setQueue(queue.filter((_, i) => i !== idx))}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: C.muted,
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          padding: 3,
-                        }}
-                        title="Remove from queue"
-                      >
-                        <X size={14} />
-                      </button>
+                      {!selection && (
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                          {/* Quantity controls */}
+                          <div style={{ display: "flex", alignItems: "center" }}>
+                            <button
+                              onClick={() => {
+                                const qty = parseInt(entry.qty, 10) || 1;
+                                if (qty > 1) {
+                                  changeQty(idx, qty - 1);
+                                } else {
+                                  setQueue(queue.filter((_, i) => i !== idx));
+                                }
+                              }}
+                              style={{
+                                padding: "3px 6px",
+                                background: "var(--control2)",
+                                border: `1px solid ${C.border}`,
+                                color: C.white,
+                                borderRadius: "4px 0 0 4px",
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                              }}
+                              disabled={printing || exporting || isOsUnit(entry.item)}
+                              title="Decrease quantity"
+                            >
+                              <Minus size={11} />
+                            </button>
+                            <input
+                              key={`${idx}:${entry.qty}`}
+                              aria-label={"Quantity for " + entry.item?.sku + " " + t.name}
+                              type="number"
+                              min="1"
+                              max={maxQueueQuantity(entry)}
+                              defaultValue={parseInt(entry.qty, 10) || 1}
+                              disabled={isOsUnit(entry.item) || printing || exporting}
+                              onBlur={(e) => {
+                                if (Number(e.target.value) !== Number(entry.qty)) {
+                                  changeQty(idx, e.target.value);
+                                  e.target.value = String(Number(entry.qty) || 1);
+                                }
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") e.currentTarget.blur();
+                              }}
+                              style={{
+                                width: 44,
+                                padding: "4px 2px",
+                                background: "var(--control)",
+                                border: `1px solid ${C.border}`,
+                                color: C.white,
+                                fontSize: 12,
+                                textAlign: "center",
+                              }}
+                            />
+                            <button
+                              onClick={() => {
+                                const qty = parseInt(entry.qty, 10) || 1;
+                                changeQty(idx, qty + 1);
+                              }}
+                              style={{
+                                padding: "3px 6px",
+                                background: "var(--control2)",
+                                border: `1px solid ${C.border}`,
+                                color: C.white,
+                                borderRadius: "0 4px 4px 0",
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                              }}
+                              disabled={
+                                printing ||
+                                exporting ||
+                                isOsUnit(entry.item) ||
+                                Number(entry.qty) >= maxQueueQuantity(entry)
+                              }
+                              title={
+                                entry.item?.osUnitId
+                                  ? "OS asset: use job history for a deliberate reprint"
+                                  : "Increase quantity"
+                              }
+                            >
+                              <Plus size={11} />
+                            </button>
+                          </div>
+
+                          <button
+                            onClick={() => setQueue(queue.filter((_, i) => i !== idx))}
+                            style={{
+                              background: "none",
+                              border: "none",
+                              color: C.muted,
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              padding: 3,
+                            }}
+                            disabled={printing || exporting}
+                            title="Remove from queue"
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      )}
+                      {!selection && editLine?.idx === idx && (
+                        <div
+                          style={{
+                            width: "100%",
+                            padding: 8,
+                            border: `1px solid ${C.border}`,
+                            borderRadius: 5,
+                            display: "grid",
+                            gap: 6,
+                          }}
+                        >
+                          <label style={{ fontSize: 12 }}>
+                            <input
+                              type="checkbox"
+                              checked={editLine.enabled}
+                              onChange={(e) => setEditLine((prev) => ({ ...prev, enabled: e.target.checked }))}
+                            />{" "}
+                            Number each unit
+                          </label>
+                          {editLine.enabled && (
+                            <>
+                              <label style={{ fontSize: 12 }}>
+                                Start number{" "}
+                                <input
+                                  aria-label="Start number"
+                                  type="number"
+                                  min="1"
+                                  max="999999"
+                                  value={editLine.start}
+                                  onChange={(e) => setEditLine((prev) => ({ ...prev, start: e.target.value }))}
+                                  style={{ width: 70 }}
+                                />
+                              </label>
+                              <label style={{ fontSize: 12 }}>
+                                Number padding{" "}
+                                <input
+                                  aria-label="Number padding"
+                                  type="number"
+                                  min="1"
+                                  max="8"
+                                  value={editLine.pad}
+                                  onChange={(e) => setEditLine((prev) => ({ ...prev, pad: e.target.value }))}
+                                  style={{ width: 55 }}
+                                />
+                              </label>
+                              <span style={{ fontSize: 11, color: C.muted }}>
+                                Uses the existing SKU prefix. Previously recorded labels cannot be renumbered.
+                              </span>
+                            </>
+                          )}
+                          <button type="button" style={cutterButton} onClick={saveNumbering}>
+                            Save numbering
+                          </button>
+                          <button type="button" style={cutterButton} onClick={() => setEditLine(null)}>
+                            Cancel numbering
+                          </button>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                );
-              })
+                  );
+                }
+              )
             )}
             {/* ST-11: the job history of this page: totals, the steps taken on each job, and its reprints */}
             <details
@@ -1326,7 +1633,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                 plan={plan}
                 batch={batch}
                 setBatch={setBatch}
-                onMarkCopies={reprint ? null : markAsCopies}
+                onMarkCopies={reprint || selection ? null : markAsCopies}
                 media={media}
               />
             )}
@@ -1338,7 +1645,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
             )}
             {isElectron && stickerList.length > 0 && (
               <button
-                onClick={exportJobBundle}
+                onClick={() => exportJobBundle("bundle")}
                 disabled={!canPrint}
                 title={canPrint ? "Save the print PDF, the cut files and a manifest as one zip" : printBlockedReason()}
                 style={{
@@ -1411,6 +1718,31 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
               Prepare existing mixed sizes ({repair.changed} lines)
             </button>
           )}
+          {isElectron && stickerList.length > 0 && (
+            <button
+              type="button"
+              style={{ ...cutterButton, width: "100%", minHeight: 34, marginBottom: 6 }}
+              disabled={!canPrint}
+              onClick={() => exportJobBundle("pdf")}
+            >
+              {exporting ? "Exporting…" : "Save print-ready PDF"}
+            </button>
+          )}
+          {selection && (
+            <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>
+              Printing selected labels only · original queue retained.
+            </div>
+          )}
+          {canPrint && keysInfo.warnings?.length > 0 && (
+            <div
+              role="status"
+              data-testid="repeat-copies-warning"
+              style={{ fontSize: 11, color: C.yellow, marginBottom: 6 }}
+            >
+              Extra copies of the same local asset will print. Each copy has its own history entry; the scanned SKU is
+              unchanged.
+            </div>
+          )}
           {canPrint && readiness?.warnings?.length > 0 && (
             <div
               role="status"
@@ -1457,27 +1789,16 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
         <div className="studio-preview-head">
           <span>Print preview</span>
           <span>
-            {paperSize === "Roll" ? "Thermal roll" : `${paperSize} sheet`} · {stickerList.length} labels
+            {paperSize === "Roll" ? "Thermal roll" : paperSize + " sheet"} · {stickerList.length} labels
           </span>
         </div>
         {/* Visual Sheet Canvas */}
-        {/* Native scrolling covers touch and keyboard; mouse drag is an extra convenience. */}
-        {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
         <div
-          ref={canvasRef}
-          className="studio-preview-scroll"
-          onPointerDown={beginPan}
-          onPointerMove={movePan}
-          onPointerUp={endPan}
-          onPointerCancel={endPan}
-          onDragStart={(e) => e.preventDefault()}
-          title="Drag to pan the sheet"
-          style={{
-            justifyContent: "flex-start",
-            alignItems: "flex-start",
-            cursor: isPanning ? "grabbing" : "grab",
-            userSelect: isPanning ? "none" : "auto",
-          }}
+          ref={previewViewport}
+          className="studio-preview-scroll studio-pan-canvas"
+          data-testid="print-preview-canvas"
+          {...navigation.panProps}
+          style={{ justifyContent: "flex-start", alignItems: "flex-start" }}
         >
           {stickerList.length === 0 ? (
             <div style={{ color: C.muted, fontSize: 13, margin: "auto" }}>No stickers to display</div>
@@ -1485,8 +1806,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
             // Continuous Roll Single Label Preview
             <div
               style={{
-                transform: `scale(${previewZoom * (isPhone ? 0.45 : 1) * 1.5})`,
-                transformOrigin: "center center",
+                flexShrink: 0,
                 margin: "auto",
                 boxShadow: "0 15px 40px rgba(0,0,0,0.25)",
                 borderRadius: 6,
@@ -1495,8 +1815,8 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
               {currentPage?.items?.[0] && (
                 <StickerRender
                   templateId={currentPage.items[0].entry.templateId}
-                  item={currentPage.items[0].entry.item}
-                  scale={3.78}
+                  item={{ ...currentPage.items[0].entry.item, sku: currentPage.items[0].entry.sku }}
+                  scale={3.78 * previewZoom * (isPhone ? 0.45 : 1) * 1.5}
                   theme={
                     themeOverride !== "auto" ? themeOverride : currentPage.items[0].entry.options?.theme || "light"
                   }

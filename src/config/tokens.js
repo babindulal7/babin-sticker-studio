@@ -207,6 +207,7 @@ export const STORE_KEYS = {
   designerTemplate: "babin_sticker_designer_template",
   designerItemRef: "babin_sticker_designer_item_ref",
   libraryBulkTemplates: "babin_sticker_library_bulk_templates",
+  libraryBatchPreference: "babin_sticker_library_batch_preference_v1",
   libraryRowTemplateChoice: "babin_sticker_library_row_choice",
   theme: "babin_sticker_theme",
   // ST-04 / ST-05: measured printer and cutter corrections

@@ -5,6 +5,7 @@ import * as XLSX from "xlsx";
 import { C } from "../../config/tokens.js";
 import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
+import { LegacyMigration } from "./LegacyMigration.jsx";
 import { APP_FIELDS, autoMapHeaders, analyzeImport, mergeImportedItems } from "../../utils/importUtils.js";
 
 export function ImportView({
@@ -145,115 +146,122 @@ export function ImportView({
   return (
     <div style={{ flex: 1, overflowY: "auto", padding: isPhone ? 12 : isMobile ? 16 : 32 }}>
       {step === "upload" && (
-        <div style={{ maxWidth: 720, margin: "0 auto" }}>
-          <SectionTitle n="1" t="Import Equipment Data" />
-          <p style={{ color: C.muted, fontSize: 13, marginBottom: 24, lineHeight: 1.6 }}>
-            Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects existing
-            items: unique IDs, print history, and custom notes are strictly preserved.
-          </p>
-
-          <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
-          <p style={{ color: C.muted, fontSize: 12 }}>
-            CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON handoff
-            above for individual Rental OS assets.
-          </p>
-          <LabelCatalogPreview />
-          {/* Drop Zone */}
-          <div
-            role="button"
-            tabIndex={0}
-            aria-label="Drop CSV or Excel spreadsheet here, or press Enter to browse"
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={handleDrop}
-            onClick={() => fileRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                fileRef.current?.click();
-              }
-            }}
-            style={{
-              border: `2px dashed ${dragging ? C.red : C.border}`,
-              borderRadius: 12,
-              padding: isPhone ? "36px 14px" : isMobile ? "46px 20px" : "60px 32px",
-              textAlign: "center",
-              cursor: "pointer",
-              transition: "all .2s",
-              background: dragging ? "rgba(215,25,32,.08)" : C.card,
-            }}
-          >
-            <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}>
-              <UploadCloud size={48} color={dragging ? C.red : C.muted} />
-            </div>
-            <div
-              style={{
-                fontSize: 15,
-                fontWeight: 700,
-                color: dragging ? C.red : C.white,
-                marginBottom: 8,
-              }}
-            >
-              Drop CSV or Excel spreadsheet here
-            </div>
-            <div style={{ fontSize: 12, color: C.muted }}>or click to browse from your Mac (.csv, .xlsx, .xls)</div>
-            <input
-              data-testid="inventory-file-input"
-              ref={fileRef}
-              type="file"
-              accept=".csv,.xlsx,.xls"
-              style={{ display: "none" }}
-              onChange={(e) => e.target.files?.[0] && parseFile(e.target.files[0])}
+        <div className="studio-import-layout" data-testid="import-workspace">
+          <aside className="studio-import-methods" data-testid="import-controls">
+            <h2 className="studio-import-title">Import sources</h2>
+            <p style={{ fontSize: 12, color: C.muted }}>Choose the workflow that matches your source data.</p>
+            <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
+            <LabelCatalogPreview />
+            <LegacyMigration
+              items={items}
+              queue={queue}
+              setItems={setItems}
+              setQueue={setQueue}
+              settings={settings}
+              showToast={showToast}
             />
-          </div>
+          </aside>
+          <div className="studio-import-content" data-testid="import-content">
+            <SectionTitle n="1" t="Import Equipment Data" />
+            <p style={{ color: C.muted, fontSize: 13, marginBottom: 24, lineHeight: 1.6 }}>
+              Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects
+              existing items: unique IDs, print history, and custom notes are strictly preserved.
+            </p>
 
-          {items.length > 0 && (
+            <p style={{ color: C.muted, fontSize: 12 }}>
+              CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON handoff
+              in Import sources for individual Rental OS assets.
+            </p>
+            {/* Drop Zone */}
             <div
+              role="button"
+              tabIndex={0}
+              aria-label="Drop CSV or Excel spreadsheet here, or press Enter to browse"
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  fileRef.current?.click();
+                }
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={handleDrop}
+              onClick={() => fileRef.current?.click()}
               style={{
-                marginTop: 24,
-                background: C.card,
-                border: `1px solid ${C.border}`,
-                borderRadius: 8,
-                padding: 16,
-                display: "flex",
-                alignItems: isMobile ? "flex-start" : "center",
-                justifyContent: "space-between",
-                gap: 10,
-                flexDirection: isMobile ? "column" : "row",
+                border: `2px dashed ${dragging ? C.red : C.border}`,
+                borderRadius: 12,
+                padding: isPhone ? "24px 12px" : "32px 20px",
+                textAlign: "center",
+                cursor: "pointer",
+                transition: "all .2s",
+                background: dragging ? "rgba(215,25,32,.08)" : C.card,
               }}
             >
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: C.white }}>
-                  {items.length} items currently in your library
-                </div>
-                <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>
-                  Reimporting will safely merge by SKU without erasing print status or custom attributes.
-                </div>
+              <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}>
+                <UploadCloud size={48} color={dragging ? C.red : C.muted} />
               </div>
-              <button
-                onClick={onDone}
+              <div style={{ fontSize: 15, fontWeight: 700, color: dragging ? C.red : C.white, marginBottom: 8 }}>
+                Drop CSV or Excel spreadsheet here
+              </div>
+              <div style={{ fontSize: 12, color: C.muted }}>or click to browse your computer (.csv, .xlsx, .xls)</div>
+              <input
+                data-testid="inventory-file-input"
+                ref={fileRef}
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                style={{ display: "none" }}
+                onChange={(e) => e.target.files?.[0] && parseFile(e.target.files[0])}
+              />
+            </div>
+
+            {items.length > 0 && (
+              <div
                 style={{
-                  background: "var(--control2)",
-                  color: C.white,
-                  border: "none",
-                  borderRadius: 6,
-                  padding: "8px 16px",
-                  cursor: "pointer",
-                  fontSize: 12,
-                  fontWeight: 600,
+                  marginTop: 24,
+                  background: C.card,
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 8,
+                  padding: 16,
                   display: "flex",
-                  alignItems: "center",
-                  gap: 6,
+                  alignItems: isMobile ? "flex-start" : "center",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  flexDirection: isMobile ? "column" : "row",
                 }}
               >
-                <span>View Library</span>
-                <ArrowRight size={14} />
-              </button>
-            </div>
-          )}
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: C.white }}>
+                    {items.length} items currently in your library
+                  </div>
+                  <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>
+                    Reimporting will safely merge by SKU without erasing print status or custom attributes.
+                  </div>
+                </div>
+                <button
+                  onClick={onDone}
+                  style={{
+                    background: "var(--control2)",
+                    color: C.white,
+                    border: "none",
+                    borderRadius: 6,
+                    padding: "8px 16px",
+                    cursor: "pointer",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <span>View Library</span>
+                  <ArrowRight size={14} />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -623,7 +631,7 @@ export function ImportView({
                       key={i}
                       style={{
                         borderBottom: `1px solid ${C.border}`,
-                        background: !r._selected ? "rgba(0,0,0,0.3)" : "transparent",
+                        background: !r._selected ? "var(--wash)" : "transparent",
                         opacity: isInvalid ? 0.6 : 1,
                       }}
                     >

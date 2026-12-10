@@ -7,6 +7,7 @@ import {
   FileUp,
   Undo2,
   ShieldAlert,
+  CheckCircle2,
   User,
   Printer,
   HardDrive,
@@ -27,14 +28,24 @@ import { CalibrationPanel } from "../calibration/CalibrationPanel.jsx";
 import { CutterCalibration } from "../calibration/CutterCalibration.jsx";
 import { Modal } from "./Modal.jsx";
 import { Button } from "./Button.jsx";
-import { Input } from "./Input.jsx";
-import { Select } from "./Input.jsx";
+import { Input, Select } from "./Input.jsx";
 
 const SETTINGS_TABS = [
   { id: "brand", label: "Brand", icon: <User size={14} /> },
   { id: "printing", label: "Printing", icon: <Printer size={14} /> },
   { id: "backup", label: "Backup", icon: <HardDrive size={14} /> },
 ];
+
+const SECTION_STYLE = { border: "none", padding: 0, margin: 0 };
+const LEGEND_STYLE = { fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 12 };
+const CHECKBOX_ROW_STYLE = {
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  fontSize: 12,
+  color: C.white,
+  cursor: "pointer",
+};
 
 export function SettingsModal({
   isOpen,
@@ -52,7 +63,7 @@ export function SettingsModal({
   const [restoreCandidate, setRestoreCandidate] = useState(null);
   const [snapshotError, setSnapshotError] = useState(null);
   const [settingsTab, setSettingsTab] = useState("brand");
-  const [, setHasSafetyBackupDownloaded] = useState(false);
+  const [hasSafetyBackupDownloaded, setHasSafetyBackupDownloaded] = useState(false);
   const [snapshotTimestamp, setSnapshotTimestamp] = useState(null);
 
   useEffect(() => {
@@ -123,6 +134,7 @@ export function SettingsModal({
 
     const reader = new FileReader();
     reader.onload = (event) => {
+      setSnapshotError(null);
       try {
         const parsed = JSON.parse(event.target?.result);
         const validation = validateBackupPayload(parsed, file.size);
@@ -154,20 +166,40 @@ export function SettingsModal({
   const handleConfirmRestore = async (mode) => {
     if (!restoreCandidate?.data) return;
 
-    if (mode === "replace") {
-      // The snapshot comes first: whether Replace All may go ahead depends on whether it was saved.
-      const snapshotResult = await createPreRestoreSnapshot({
-        settings: currentSettings,
-        items: allItems,
-        queue: allQueue,
-      });
+    // 1. Save a safety snapshot before live data is changed. It holds the stock profiles and calibration too.
+    // If they cannot be read, the snapshot counts as failed, so a Replace stays blocked.
+    let profiles;
+    try {
+      profiles = await collectProfileBackup();
+    } catch (_) {
+      profiles = null;
+    }
+    const snapshotResult = profiles
+      ? await createPreRestoreSnapshot({
+          settings: currentSettings,
+          items: allItems,
+          queue: allQueue,
+          profiles,
+        })
+      : {
+          ok: false,
+          error: "The saved stock profiles and calibration could not be read, so no safety copy was saved.",
+        };
+
+    if (snapshotResult.ok) {
+      setSnapshotTimestamp(snapshotResult.timestamp);
+      setSnapshotError(null);
+      if (snapshotResult.warning) showToast?.(snapshotResult.warning, "error");
+    } else {
+      // A Replace is blocked unless the snapshot was saved or the user has downloaded a safety backup.
       const safetyCheck = canSafelyRestore({ mode, snapshotResult });
-      if (!safetyCheck.allowed) {
+      if (!safetyCheck.allowed && !hasSafetyBackupDownloaded) {
         setSnapshotError(safetyCheck.reason);
         return;
       }
     }
 
+    // 2. Restore.
     onRestoreBackup(restoreCandidate.data, mode);
     setRestoreCandidate(null);
     setSnapshotError(null);
@@ -186,117 +218,95 @@ export function SettingsModal({
     }
   };
 
-  const labelStyle = {
-    display: "block",
-    fontSize: 11,
-    fontWeight: 700,
-    color: C.muted,
-    textTransform: "uppercase",
-    letterSpacing: "0.06em",
-    marginBottom: 5,
-  };
-
-  // Render brand tab content
   const renderBrandTab = () => (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 12 }}>Brand & Contact</legend>
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <fieldset style={SECTION_STYLE}>
+        <legend style={LEGEND_STYLE}>Brand & Contact</legend>
+        <div className="studio-modal-grid">
           <Input
-            label="Brand Name"
+            label="Company / Brand Name"
             value={currentSettings.brand}
             onChange={(v) => handleChange("brand", v)}
-            placeholder="Babin Rentals"
+            placeholder="e.g. Babin Rentals"
             required
           />
           <Input
-            label="Phone Number"
+            label="Contact Phone"
+            type="tel"
             value={currentSettings.phone}
             onChange={(v) => handleChange("phone", v)}
-            placeholder="9712052571"
-            type="tel"
+            placeholder="e.g. 9712052571"
           />
           <Input
-            label="Website"
+            label="Website Domain"
             value={currentSettings.website}
             onChange={(v) => handleChange("website", v)}
-            placeholder="babinrentals.com"
+            placeholder="e.g. babinrentals.com"
           />
           <Input
-            label="Property Text"
+            label="Sticker Ownership Caption"
             value={currentSettings.propertyText}
             onChange={(v) => handleChange("propertyText", v)}
-            placeholder="PROPERTY OF BABIN RENTALS"
+            placeholder="e.g. PROPERTY OF BABIN RENTALS"
           />
         </div>
       </fieldset>
 
-      <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 12 }}>Logo</legend>
+      <fieldset style={SECTION_STYLE}>
+        <legend style={LEGEND_STYLE}>Brand Logo</legend>
         <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <label htmlFor="logo-upload" style={labelStyle}>
-              Custom Logo
-            </label>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <Button variant="secondary" onClick={() => fileInputRef.current?.click()} leftIcon={<Upload size={14} />}>
+                Upload Custom Logo (PNG / SVG)
+              </Button>
+              {currentSettings.customLogo && (
+                <Button
+                  variant="secondary"
+                  onClick={() => handleChange("customLogo", null)}
+                  leftIcon={<RotateCcw size={14} />}
+                >
+                  Reset to Default
+                </Button>
+              )}
+            </div>
+            <div style={{ fontSize: 11, color: C.muted }}>
+              Use black artwork on a white or transparent background so it prints clearly.
+            </div>
             <input
               id="logo-upload"
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/png,image/jpeg,image/svg+xml"
               onChange={handleLogoUpload}
               style={{ display: "none" }}
             />
-            <Button variant="secondary" onClick={() => fileInputRef.current?.click()} leftIcon={<Upload size={14} />}>
-              Upload Logo
-            </Button>
-            {currentSettings.customLogo && (
-              <Button
-                variant="secondary"
-                onClick={() => handleChange("customLogo", null)}
-                leftIcon={<RotateCcw size={14} />}
-              >
-                Remove
-              </Button>
-            )}
           </div>
           <div
             style={{
-              width: 80,
-              height: 80,
+              width: 90,
+              height: 48,
+              background: "#FFFFFF",
               border: `1px solid ${C.border}`,
-              borderRadius: 8,
-              overflow: "hidden",
+              borderRadius: 6,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              background: "var(--surface2)",
+              padding: 4,
+              overflow: "hidden",
             }}
           >
             <img
               src={currentSettings.customLogo || STICKER_LOGO}
               alt={`${currentSettings.brand} logo`}
-              style={{
-                maxWidth: "100%",
-                maxHeight: "100%",
-                objectFit: "contain",
-                filter: currentSettings.customLogo
-                  ? "none"
-                  : currentSettings.defaultTheme === "dark"
-                    ? "invert(1)"
-                    : "none",
-                mixBlendMode: currentSettings.customLogo
-                  ? "normal"
-                  : currentSettings.defaultTheme === "dark"
-                    ? "screen"
-                    : "multiply",
-              }}
+              style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }}
             />
           </div>
         </div>
       </fieldset>
 
-      <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 12 }}>Sticker Colours</legend>
+      <fieldset style={SECTION_STYLE}>
+        <legend style={LEGEND_STYLE}>Default Sticker Colour</legend>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           {STICKER_COLOURS.map((colour) => (
             <label
@@ -340,291 +350,373 @@ export function SettingsModal({
     </div>
   );
 
-  // Render printing tab content
   const renderPrintingTab = () => (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 12 }}>
-          Default Code & Layout
-        </legend>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: 16,
-          }}
-        >
+      <fieldset style={SECTION_STYLE}>
+        <legend style={LEGEND_STYLE}>Defaults & Barcode Options</legend>
+        <div className="studio-modal-grid">
+          <div>
+            <Select
+              label="Default Code Display"
+              value={currentSettings.defaultCodeType}
+              onChange={(v) => handleChange("defaultCodeType", v)}
+              options={[
+                { value: "qr", label: "Scannable 2D QR Code (Recommended)" },
+                { value: "barcode", label: "1D Barcode (Code 128)" },
+                { value: "none", label: "No Code (Logo + Text only)" },
+              ]}
+            />
+            <label style={{ ...CHECKBOX_ROW_STYLE, marginTop: 8 }}>
+              <input
+                type="checkbox"
+                checked={Boolean(currentSettings.codeOnSmallLabels)}
+                onChange={(e) => handleChange("codeOnSmallLabels", e.target.checked)}
+              />
+              Show code on small labels (19 mm and under)
+            </label>
+          </div>
+
           <Select
-            label="Default Code Type"
-            value={currentSettings.defaultCodeType}
-            onChange={(v) => handleChange("defaultCodeType", v)}
-            options={[
-              { value: "qr", label: "QR Code" },
-              { value: "barcode", label: "Barcode" },
-              { value: "none", label: "No Code" },
-            ]}
-          />
-          <Select
-            label="Logo Placement"
-            value={currentSettings.logoPlacement}
+            label="Smart Logo Placement"
+            value={currentSettings.logoPlacement || "left"}
             onChange={(v) => handleChange("logoPlacement", v)}
             options={[
-              { value: "left", label: "Left" },
-              { value: "header", label: "Header" },
-              { value: "hidden", label: "Hidden" },
+              { value: "left", label: "Left Column (Classic Studio Layout)" },
+              { value: "header", label: "Top Header Bar (Modern Asset Tag)" },
+              { value: "hidden", label: "Hidden (Maximum Text Room)" },
             ]}
           />
+
           <Select
-            label="Font Scale"
-            value={currentSettings.fontScale}
+            label="Typography & Font Scaling"
+            value={currentSettings.fontScale || "standard"}
             onChange={(v) => handleChange("fontScale", v)}
             options={[
-              { value: "compact", label: "Compact" },
-              { value: "standard", label: "Standard" },
-              { value: "large", label: "Large" },
+              { value: "standard", label: "Standard (Balanced Legibility)" },
+              { value: "large", label: "Large (High-Visibility Warehouse View)" },
+              { value: "compact", label: "Compact (Dense for Long Names)" },
             ]}
           />
-        </div>
-      </fieldset>
 
-      <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 12 }}>Paper & Cutting</legend>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: 16,
-          }}
-        >
           <Select
-            label="Paper Size"
+            label="Default Paper / Output Mode"
             value={currentSettings.paperSize}
             onChange={(v) => handleChange("paperSize", v)}
             options={[
-              { value: "A4", label: "A4" },
-              { value: "Letter", label: "Letter" },
-              { value: "Roll", label: "Roll" },
+              { value: "A4", label: "A4 Sheet (Optimal 2D Bin Packing)" },
+              { value: "A3", label: "A3 Sheet (297 × 420 mm; compatible printer required)" },
+              { value: "Letter", label: "US Letter Sheet" },
+              { value: "Roll", label: "Continuous Thermal Roll (1 Label / Page)" },
             ]}
           />
+
           <Input
+            id="cutterBleedInput"
             type="number"
-            label="Cutter Bleed (mm)"
-            value={String(currentSettings.cutterBleedMm)}
-            onChange={(v) => handleChange("cutterBleedMm", Number(v))}
-            min={0}
+            label="Cutter Sheet Bleed (mm)"
+            min="0"
             max={MAX_CUT_BLEED_MM}
+            step="0.5"
+            value={currentSettings.cutterBleedMm}
+            onChange={(v) => handleChange("cutterBleedMm", v)}
           />
+
           <Input
+            id="cutterGapInput"
             type="number"
-            label="Cutter Gap (mm)"
-            value={String(currentSettings.cutterGapMm)}
-            onChange={(v) => handleChange("cutterGapMm", Number(v))}
-            min={0}
+            label="Cutter Sheet Gap (mm)"
+            min="0"
             max={MAX_CUT_GAP_MM}
+            step="0.5"
+            value={currentSettings.cutterGapMm}
+            onChange={(v) => handleChange("cutterGapMm", v)}
           />
+
+          <div style={{ gridColumn: "1 / -1", fontSize: 11, color: C.muted, lineHeight: 1.4 }}>
+            Bleed: colour printed past each cut line, so a slightly off cut shows no white edge (0 to {MAX_CUT_BLEED_MM}{" "}
+            mm). Gap: space between labels, never less than two bleeds. Used only on vinyl cutter sheets.
+          </div>
         </div>
       </fieldset>
 
-      <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 12 }}>Toggles</legend>
+      <fieldset style={SECTION_STYLE}>
+        <legend style={LEGEND_STYLE}>Printed Content</legend>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+          <label style={CHECKBOX_ROW_STYLE}>
             <input
               type="checkbox"
-              checked={currentSettings.showPhone}
+              checked={currentSettings.showPhone !== false}
               onChange={(e) => handleChange("showPhone", e.target.checked)}
-              style={{ width: 18, height: 18, accentColor: C.red }}
             />
-            <span style={{ fontSize: 13, color: C.white }}>Show phone number on stickers</span>
+            Print Contact Phone on Standard & Large Labels
           </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+          <label style={CHECKBOX_ROW_STYLE}>
             <input
               type="checkbox"
-              checked={currentSettings.showCategoryBadge}
-              onChange={(e) => handleChange("showCategoryBadge", e.target.checked)}
-              style={{ width: 18, height: 18, accentColor: C.red }}
-            />
-            <span style={{ fontSize: 13, color: C.white }}>Show category badge</span>
-          </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
-            <input
-              type="checkbox"
-              checked={currentSettings.showCutMarks}
-              onChange={(e) => handleChange("showCutMarks", e.target.checked)}
-              style={{ width: 18, height: 18, accentColor: C.red }}
-            />
-            <span style={{ fontSize: 13, color: C.white }}>Show cut marks</span>
-          </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
-            <input
-              type="checkbox"
-              checked={currentSettings.showIfFound}
+              checked={currentSettings.showIfFound !== false}
               onChange={(e) => handleChange("showIfFound", e.target.checked)}
-              style={{ width: 18, height: 18, accentColor: C.red }}
             />
-            <span style={{ fontSize: 13, color: C.white }}>Show "If found" on flight case labels</span>
+            Print &quot;If found, please call&quot; on Flight Case Labels
           </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+          <label style={CHECKBOX_ROW_STYLE}>
             <input
               type="checkbox"
-              checked={currentSettings.codeOnSmallLabels}
-              onChange={(e) => handleChange("codeOnSmallLabels", e.target.checked)}
-              style={{ width: 18, height: 18, accentColor: C.red }}
+              checked={currentSettings.showCategoryBadge !== false}
+              onChange={(e) => handleChange("showCategoryBadge", e.target.checked)}
             />
-            <span style={{ fontSize: 13, color: C.white }}>Codes on small labels (≤19mm)</span>
+            Display Equipment Category Badge & Icon
           </label>
         </div>
       </fieldset>
 
-      <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 12 }}>
-          Hardware Calibration
-        </legend>
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <CalibrationPanel settings={currentSettings} onChange={handleChange} />
-          <CutterCalibration settings={currentSettings} onChange={handleChange} />
+      <fieldset style={SECTION_STYLE}>
+        <legend style={LEGEND_STYLE}>Printer & Cutter Calibration</legend>
+        <div style={{ fontSize: 11, color: C.muted, lineHeight: 1.4, marginBottom: 12 }}>
+          Measure a printed test sheet and a cut test once, and save the correction. Printing and cutting use it from
+          then on. Nothing changes until you save, and each save keeps the previous version.
+        </div>
+        <CalibrationPanel settings={currentSettings} showToast={showToast} paperSize={currentSettings.paperSize} />
+        <div style={{ marginTop: 18, borderTop: `1px solid ${C.border}`, paddingTop: 14 }}>
+          <CutterCalibration showToast={showToast} />
         </div>
       </fieldset>
     </div>
   );
 
-  // Render backup tab content
   const renderBackupTab = () => (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 12 }}>Export Backup</legend>
-        <p style={{ color: C.muted, fontSize: 13, lineHeight: 1.6, marginBottom: 16 }}>
+      <fieldset style={SECTION_STYLE}>
+        <legend style={LEGEND_STYLE}>Backup, Restore & Rollback</legend>
+        <p style={{ color: C.muted, fontSize: 13, lineHeight: 1.6, margin: "0 0 12px" }}>
           Creates a complete backup including settings, items, print queue, stock profiles, printer/cutter calibration,
           job history, and placement guides.
         </p>
-        <Button onClick={handleBackupExport} leftIcon={<Download size={14} />}>
-          Export Backup
-        </Button>
-      </fieldset>
-
-      <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-        <legend style={{ fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 12 }}>Import Backup</legend>
-        <p style={{ color: C.muted, fontSize: 13, lineHeight: 1.6, marginBottom: 16 }}>
-          Restore from a previously exported backup file.
-          <strong style={{ color: C.red }}>Replace mode overwrites all local data.</strong>
-          Merge mode adds missing items.
-        </p>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <label htmlFor="backup-upload" style={labelStyle}>
-              Backup File (.json)
-            </label>
-            <input
-              id="backup-upload"
-              ref={backupInputRef}
-              type="file"
-              accept=".json"
-              onChange={handleBackupFileSelect}
-              style={{ display: "none" }}
-            />
-            <Button variant="secondary" onClick={() => backupInputRef.current?.click()} leftIcon={<FileUp size={14} />}>
-              Select File
-            </Button>
-          </div>
-
-          {restoreCandidate?.errors?.length && (
-            <div
-              role="alert"
-              style={{
-                padding: 12,
-                background: "var(--tint-red)",
-                border: `1px solid ${C.red}`,
-                borderRadius: 6,
-                color: C.red,
-                fontSize: 12,
-              }}
-            >
-              <strong>Invalid backup file:</strong>
-              <ul style={{ margin: "8px 0 0 20px", padding: 0 }}>
-                {restoreCandidate.errors.map((err, i) => (
-                  <li key={i}>{err}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {restoreCandidate?.summary && !restoreCandidate.errors?.length && (
-            <div
-              style={{
-                padding: 12,
-                background: "var(--tint-green)",
-                border: `1px solid ${C.green}`,
-                borderRadius: 6,
-              }}
-            >
-              <strong style={{ color: C.green }}>Valid backup ready to restore:</strong>
-              <ul style={{ margin: "8px 0 0 20px", padding: 0, fontSize: 12, color: C.white }}>
-                {restoreCandidate.summary.settings && <li>Settings</li>}
-                {restoreCandidate.summary.items && <li>{restoreCandidate.summary.items} items</li>}
-                {restoreCandidate.summary.queue && <li>{restoreCandidate.summary.queue} queued labels</li>}
-                {restoreCandidate.summary.profiles && <li>Stock profiles</li>}
-                {restoreCandidate.summary.jobHistory && <li>Job history</li>}
-                {restoreCandidate.summary.placement && <li>Placement guides</li>}
-              </ul>
-              <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
-                <Button variant="secondary" onClick={() => handleConfirmRestore("merge")} leftIcon={<Copy size={14} />}>
-                  Merge (Add Missing)
-                </Button>
-                <Button
-                  onClick={() => handleConfirmRestore("replace")}
-                  variant="danger"
-                  leftIcon={<RotateCcw size={14} />}
-                >
-                  Replace (Overwrite All)
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {snapshotTimestamp && (
-            <div
-              style={{
-                padding: 12,
-                background: "var(--tint-amber)",
-                border: `1px solid var(--orange)`,
-                borderRadius: 6,
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 12,
-                  flexWrap: "wrap",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.white }}>
-                  <ShieldAlert size={16} color="var(--orange)" />
-                  <span>Emergency safety snapshot saved at {new Date(snapshotTimestamp).toLocaleString()}</span>
-                </div>
-                <Button variant="secondary" onClick={handleRollbackSnapshot} leftIcon={<Undo2 size={14} />}>
-                  Roll Back
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {snapshotError && (
-            <div
-              role="alert"
-              style={{
-                padding: 12,
-                background: "var(--tint-red)",
-                border: `1px solid ${C.red}`,
-                borderRadius: 6,
-                color: C.red,
-              }}
-            >
-              {snapshotError}
-            </div>
-          )}
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          <Button onClick={handleBackupExport} leftIcon={<Download size={14} />}>
+            Export Full Backup (.json)
+          </Button>
+          <Button variant="secondary" onClick={() => backupInputRef.current?.click()} leftIcon={<FileUp size={14} />}>
+            Import Backup (.json)
+          </Button>
+          <input
+            id="backup-upload"
+            ref={backupInputRef}
+            type="file"
+            accept=".json"
+            onChange={handleBackupFileSelect}
+            style={{ display: "none" }}
+          />
         </div>
+        <p style={{ color: C.muted, fontSize: 13, lineHeight: 1.6, margin: "12px 0 0" }}>
+          Restore from a previously exported backup file.{" "}
+          <strong style={{ color: C.red }}>Replace mode overwrites all local data.</strong> Merge mode adds missing
+          items.
+        </p>
+
+        {snapshotTimestamp && (
+          <div
+            style={{
+              marginTop: 16,
+              padding: 12,
+              background: "var(--tint-amber)",
+              border: "1px solid var(--orange)",
+              borderRadius: 6,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                flexWrap: "wrap",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.white }}>
+                <ShieldAlert size={16} color="var(--orange)" />
+                <span>Emergency safety snapshot saved at {new Date(snapshotTimestamp).toLocaleString()}</span>
+              </div>
+              <Button variant="secondary" onClick={handleRollbackSnapshot} leftIcon={<Undo2 size={14} />}>
+                Roll Back
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {restoreCandidate && (
+          <div
+            style={{
+              marginTop: 16,
+              padding: 16,
+              background: restoreCandidate.errors.length ? "var(--tint-red)" : "var(--tint-blue)",
+              border: `1px solid ${restoreCandidate.errors.length ? C.red : C.blue}`,
+              borderRadius: 8,
+            }}
+          >
+            {restoreCandidate.errors.length > 0 ? (
+              <div role="alert">
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    color: C.red,
+                    fontWeight: 700,
+                    fontSize: 13,
+                    marginBottom: 8,
+                  }}
+                >
+                  <ShieldAlert size={16} />
+                  <span>Backup Validation Failed</span>
+                </div>
+                <ul style={{ paddingLeft: 20, fontSize: 12, color: C.white, lineHeight: 1.5, margin: 0 }}>
+                  {restoreCandidate.errors.map((err, i) => (
+                    <li key={i}>{err}</li>
+                  ))}
+                </ul>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setRestoreCandidate(null)}
+                  style={{ marginTop: 12 }}
+                >
+                  Dismiss
+                </Button>
+              </div>
+            ) : (
+              <div>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    color: C.blue,
+                    fontWeight: 700,
+                    fontSize: 13,
+                    marginBottom: 8,
+                  }}
+                >
+                  <CheckCircle2 size={16} />
+                  <span>Valid Backup File ({restoreCandidate.summary.brand})</span>
+                </div>
+                <ul style={{ paddingLeft: 20, fontSize: 12, color: C.white, lineHeight: 1.6, margin: "0 0 12px" }}>
+                  <li>
+                    Inventory items: <strong>{restoreCandidate.summary.itemsCount}</strong>
+                  </li>
+                  <li>
+                    Queued labels: <strong>{restoreCandidate.summary.queueCount}</strong>
+                  </li>
+                  <li>
+                    Backup date:{" "}
+                    {restoreCandidate.summary.timestamp
+                      ? new Date(restoreCandidate.summary.timestamp).toLocaleString()
+                      : "Not specified"}
+                  </li>
+                  {restoreCandidate.summary.stockProfilesCount > 0 && (
+                    <li>Stock profiles: {restoreCandidate.summary.stockProfilesCount}</li>
+                  )}
+                  {restoreCandidate.summary.jobEventsCount > 0 && (
+                    <li>Job history events: {restoreCandidate.summary.jobEventsCount}</li>
+                  )}
+                  {restoreCandidate.summary.duplicateSkusCount > 0 && (
+                    <li style={{ color: "var(--orange)" }}>
+                      Backup contains {restoreCandidate.summary.duplicateSkusCount} duplicate SKU(s).
+                    </li>
+                  )}
+                </ul>
+                <div style={{ fontSize: 11, color: C.muted, marginBottom: 12 }}>
+                  Before applying, a safety snapshot of your current data is saved. Replace stays blocked if that
+                  snapshot cannot be saved.
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <Button
+                    variant="danger"
+                    onClick={() => handleConfirmRestore("replace")}
+                    leftIcon={<RotateCcw size={14} />}
+                  >
+                    Replace All Current Data
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => handleConfirmRestore("merge")}
+                    leftIcon={<Copy size={14} />}
+                  >
+                    Safe Merge with Current Data
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setRestoreCandidate(null);
+                      setSnapshotError(null);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+
+                {snapshotError && (
+                  <div
+                    role="alert"
+                    style={{
+                      marginTop: 14,
+                      padding: 12,
+                      background: "var(--tint-red)",
+                      border: `1px solid ${C.red}`,
+                      borderRadius: 6,
+                    }}
+                  >
+                    <div
+                      style={{
+                        color: C.red,
+                        fontWeight: 700,
+                        fontSize: 12,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        marginBottom: 6,
+                      }}
+                    >
+                      <ShieldAlert size={15} />
+                      <span>Replace All Blocked: Safety Snapshot Failed</span>
+                    </div>
+                    <div style={{ fontSize: 11, color: C.white, lineHeight: 1.5, marginBottom: 10 }}>
+                      {snapshotError}
+                      <br />
+                      To protect against permanent data loss, please download a safety backup before replacing.
+                    </div>
+                    <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          handleBackupExport();
+                          setHasSafetyBackupDownloaded(true);
+                        }}
+                        leftIcon={<Download size={13} />}
+                      >
+                        Download Safety Backup First
+                      </Button>
+                      {hasSafetyBackupDownloaded && (
+                        <span
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 5,
+                            color: C.green,
+                            fontSize: 11,
+                            fontWeight: 600,
+                          }}
+                        >
+                          <CheckCircle2 size={13} />
+                          Safety backup downloaded. You can now proceed with Replace All.
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </fieldset>
     </div>
   );
@@ -635,36 +727,29 @@ export function SettingsModal({
       onClose={onClose}
       title="App & Sticker Settings"
       description="Configure branding, printing defaults, hardware calibration, and backup"
-      size="lg"
+      size="xl"
       closeOnOverlayClick
       closeOnEscape
       footer={
-        <Button variant="secondary" onClick={onClose}>
-          <X size={14} />
-          <span>Close</span>
+        <Button variant="secondary" onClick={onClose} leftIcon={<X size={14} />}>
+          Close
         </Button>
       }
     >
-      <div
-        role="tablist"
-        aria-label="Settings categories"
-        style={{ display: "flex", flexDirection: "column", gap: 20 }}
-      >
-        {/* Tab navigation */}
+      <div className="studio-settings-layout" data-testid="settings-workspace">
         <div
           role="tablist"
-          style={{
-            display: "flex",
-            gap: 4,
-            borderBottom: `1px solid ${C.border}`,
-            paddingBottom: 8,
-          }}
+          aria-label="Settings sections"
+          aria-orientation="vertical"
+          className="studio-settings-tabs"
+          data-testid="settings-controls"
         >
           {SETTINGS_TABS.map((tab) => {
             const active = settingsTab === tab.id;
             return (
               <button
                 key={tab.id}
+                type="button"
                 role="tab"
                 aria-selected={active}
                 aria-controls={`panel-${tab.id}`}
@@ -682,7 +767,7 @@ export function SettingsModal({
                   fontWeight: 600,
                   fontSize: 12,
                   cursor: "pointer",
-                  borderRadius: "6px 6px 0 0",
+                  borderRadius: 6,
                   transition: "all .15s",
                 }}
               >
@@ -693,15 +778,16 @@ export function SettingsModal({
           })}
         </div>
 
-        {/* Tab panels */}
-        <div role="tabpanel" id="panel-brand" aria-labelledby="tab-brand" hidden={settingsTab !== "brand"}>
-          {renderBrandTab()}
-        </div>
-        <div role="tabpanel" id="panel-printing" aria-labelledby="tab-printing" hidden={settingsTab !== "printing"}>
-          {renderPrintingTab()}
-        </div>
-        <div role="tabpanel" id="panel-backup" aria-labelledby="tab-backup" hidden={settingsTab !== "backup"}>
-          {renderBackupTab()}
+        <div className="studio-settings-content" data-testid="settings-content">
+          <div role="tabpanel" id="panel-brand" aria-labelledby="tab-brand" hidden={settingsTab !== "brand"}>
+            {settingsTab === "brand" && renderBrandTab()}
+          </div>
+          <div role="tabpanel" id="panel-printing" aria-labelledby="tab-printing" hidden={settingsTab !== "printing"}>
+            {settingsTab === "printing" && renderPrintingTab()}
+          </div>
+          <div role="tabpanel" id="panel-backup" aria-labelledby="tab-backup" hidden={settingsTab !== "backup"}>
+            {settingsTab === "backup" && renderBackupTab()}
+          </div>
         </div>
       </div>
     </Modal>

@@ -57,6 +57,7 @@ describe("the real desktop sources", () => {
     expect(guards.PRINT_WINDOW_WEB_PREFERENCES.sandbox).toBe(true);
     expect(guards.MAIN_WINDOW_WEB_PREFERENCES.contextIsolation).toBe(true);
     expect(guards.MAIN_WINDOW_WEB_PREFERENCES.nodeIntegration).toBe(false);
+    expect(guards.MAIN_WINDOW_WEB_PREFERENCES.sandbox).toBe(true);
   });
 });
 
@@ -101,6 +102,11 @@ describe("the rules catch mistakes", () => {
     expect(checkMainSource(unguarded).join(" ")).toContain("print:pdf does not check the sender");
     const unknown = `ipcMain.handle("shell:run", async (event) => { if (!isTrustedSender(event, t)) return null; });`;
     expect(checkMainSource(unknown).join(" ")).toContain("shell:run");
+  });
+
+  it("flags main windows that are not sandboxed", () => {
+    const loose = { ...guards, MAIN_WINDOW_WEB_PREFERENCES: { ...guards.MAIN_WINDOW_WEB_PREFERENCES, sandbox: false } };
+    expect(checkGuardSettings(loose)).toContain("main window: sandbox must be true");
   });
 
   it("flags print windows that are not sandboxed", () => {

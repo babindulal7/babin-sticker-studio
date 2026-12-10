@@ -61,7 +61,7 @@ export function validateSizeVariants(queue) {
       used.add(key);
     }
 }
-export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, options = {} }) {
+export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, qtyBySize = null, options = {} }) {
   if (isOsUnit(item)) throw Error("Rental OS unit labels keep one authoritative size per unit.");
   if (
     !Array.isArray(templateIds) ||
@@ -76,6 +76,8 @@ export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, option
   const next = [...queue],
     additions = [];
   for (const templateId of templateIds) {
+    const count = qtyBySize === null ? qty : qtyBySize[templateId];
+    if (!Number.isInteger(count) || count < 1 || count > 500) throw Error("Each selected size needs 1–500 copies.");
     const copyOffset = slot(templateId);
     const existing = next.find(
       (e) => norm(e.item?.sku) === norm(item.sku) && e.sizeVariant === true && e.templateId === templateId
@@ -85,7 +87,7 @@ export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, option
         existing.item?.id !== item.id ||
         existing.item?.sku !== item.sku ||
         existing.copyOffset !== copyOffset ||
-        Number(existing.qty) !== qty ||
+        Number(existing.qty) !== count ||
         JSON.stringify(existing.options ?? {}) !== JSON.stringify(options)
       )
         throw Error(
@@ -96,12 +98,12 @@ export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, option
     const entry = {
       item: { ...item },
       templateId,
-      qty,
+      qty: count,
       sequenceConfig: { enabled: false },
       options: { ...options },
       sizeVariant: true,
       copyOffset,
-      ...(qty > 1 ? { copies: true } : {}),
+      ...(count > 1 ? { copies: true } : {}),
     };
     next.push(entry);
     additions.push(entry);

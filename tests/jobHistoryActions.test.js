@@ -97,6 +97,32 @@ function memoryStore(value = null, fault = {}) {
   };
 }
 
+describe("older placement-order repeat history", () => {
+  it("keeps saved events and counts, holds ambiguous keys, and permits unrelated prints", async () => {
+    const queue = [line(fx3, TEMPLATE, 1), line(fx3, "t3", 1)];
+    const job = jobOf({ queue });
+    const events = printedEvents(job).map((event) => {
+      if (event.type !== "revision_ready") return event;
+      const data = { ...event.data };
+      delete data.repeatIdentityVersion;
+      return { ...event, data };
+    });
+    const store = memoryStore({ version: JOB_HISTORY_VERSION, events });
+    const view = deriveHistory(events);
+    expect(view.totals.goodLabels).toBe(2);
+    expect(view.rejected).toHaveLength(0);
+    expect(printReadiness(events, view, ctxOf(job, { allowLocalRepeat: true })).error).toMatch(/older repeat history/);
+    expect(reprintRequest(view, events, job.jobId, [job.keys[1]], "replace").errors[0]).toMatch(/older repeat history/);
+    const refused = await recordInSavedHistory(store, (current) => stepDrafts(current, job.jobId, "verified"));
+    expect(refused.ok).toBe(false);
+    expect(store.box.saves).toBe(0);
+    expect(store.box.value.events).toEqual(events);
+    const other = jobOf({ queue: [line(lens, TEMPLATE, 1)] });
+    const ready = printReadiness(events, view, ctxOf(other));
+    expect(ready.ok).toBe(true);
+  });
+});
+
 describe("job history actions: printing", () => {
   it("printing records the revision and the submission together", () => {
     const job = jobOf();

@@ -47,6 +47,7 @@ export function expandSequencedLabels({
  * When paperSize is "Roll" and a templateId is provided, matches the exact dimensions of that template.
  */
 export function getPaperDimensions(paperSize = "A4", templateId = null) {
+  if (paperSize === "A3") return { w: 297, h: 420, name: "A3 Sheet" };
   if (paperSize === "Letter") return { w: 215.9, h: 279.4, name: "US Letter" };
   if (paperSize === "Roll") {
     if (templateId) {

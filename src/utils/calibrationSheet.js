@@ -155,7 +155,7 @@ export function buildCalibrationSheetHtml(profile, paperDims, opts = {}) {
   </svg>`;
   return buildPrintDocumentHtml({
     contentHtml: `<div class="page-sheet" style="padding: 0">${svg}</div>`,
-    paperSize: kind === "thermal" ? "Roll" : kind === "letter" ? "Letter" : "A4",
+    paperSize: kind === "thermal" ? "Roll" : kind === "letter" ? "Letter" : kind === "a3" ? "A3" : "A4",
     paperDims,
     sheetMargin: 0,
     title: "Printer calibration sheet",

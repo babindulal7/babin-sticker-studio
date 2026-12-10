@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
 import { Search, ZoomIn, ZoomOut, Eye, EyeOff, Plus, Minus, Printer } from "lucide-react";
 import {
   C,
@@ -9,11 +10,14 @@ import {
   makeSequencedSku,
   parseSkuSeed,
   suggestTemplate,
+  labelCountFor,
 } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { reservePrintWindow } from "../../utils/printUtils.js";
 import { batchKey } from "../../utils/designerBatch.js";
+import { smartSizePlan, smartReviewKey, smartSizeChoices } from "../../utils/smartSizes.js";
+import { isOsUnit } from "../../utils/osUnitImport.js";
 
 const chip = (active) => ({
   padding: "5px 10px",
@@ -46,6 +50,7 @@ export function DesignerView({
   setTemplateId,
   onAddToQueue,
   onAddSizesToQueue,
+  onAddSmartToQueue,
   onDirectPrintItem,
   showToast,
   isPhone,
@@ -67,12 +72,13 @@ export function DesignerView({
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showCutMarks, setShowCutMarks] = useState(false);
   const [zoom, setZoom] = useState(1.3);
+  const previewViewport = useRef(null);
   const [qty, setQty] = useState(1);
   const [multiSize, setMultiSize] = useState(false);
   const [pickedSizes, setPickedSizes] = useState([]);
-  const selectedSizes = multiSize && pickedSizes.length ? pickedSizes : [templateId];
-  const mixed = selectedSizes.length > 1;
-
+  const [smartSize, setSmartSize] = useState(false);
+  const [reviewedSmart, setReviewedSmart] = useState("");
+  const normalSizes = multiSize && pickedSizes.length ? pickedSizes : [templateId];
   const [search, setSearch] = useState("");
 
   // Sequencing state
@@ -82,6 +88,45 @@ export function DesignerView({
     prefix: seed?.prefix ?? (currentItem.sku ? `${currentItem.sku}-` : "SKU-"),
     start: seed?.start ?? 1,
     pad: seed?.pad ?? 2,
+  });
+
+  // Opt-in smart sizes: a reviewed, exact breakdown is required before anything is queued.
+  const smartRequest = {
+    item: currentItem,
+    base: templateId,
+    quantity: qty,
+    numbered: Boolean(sequenceConfig.enabled),
+    multiple: multiSize,
+    options: { theme, codeType, logoPlacement, fontScale },
+  };
+  let smartRows = [];
+  let smartError = "";
+  if (smartSize) {
+    try {
+      smartRows = smartSizePlan(smartRequest);
+    } catch (error) {
+      smartError = error.message;
+    }
+  }
+  const reviewKey = smartRows.length ? smartReviewKey(smartRequest, smartRows) : "";
+  const smartReviewed = Boolean(reviewKey) && reviewedSmart === reviewKey;
+  useEffect(() => setReviewedSmart(""), [reviewKey]);
+  const smartUnavailable =
+    multiSize || Boolean(sequenceConfig.enabled) || isOsUnit(currentItem) || smartSizeChoices(templateId).length < 2;
+  const selectedSizes = smartSize && smartRows.length ? smartRows.map((row) => row.templateId) : normalSizes;
+  // Size chips show the chosen base size while smart sizes are on; the breakdown lists the rest.
+  const chipSizes = smartSize ? [templateId] : selectedSizes;
+  const mixed = selectedSizes.length > 1;
+  const previewFactor = 3.78 * (isPhone ? 0.55 : 1);
+  const previewTemplates = selectedSizes.map((id) => TEMPLATES[id] || TEMPLATES.t3);
+  const navigation = usePreviewNavigation({
+    viewport: previewViewport,
+    zoom,
+    setZoom,
+    maxZoom: 2.5,
+    baseWidth: Math.max(...previewTemplates.map((t) => t.w)) * previewFactor,
+    baseHeight: previewTemplates.reduce((n, t) => n + t.h, 0) * previewFactor,
+    extraHeight: previewTemplates.length * 24 + Math.max(0, previewTemplates.length - 1) * 12,
   });
 
   // Synchronize sequence config when currentItem changes
@@ -104,7 +149,6 @@ export function DesignerView({
     return !q || (i.name && i.name.toLowerCase().includes(q)) || (i.sku && i.sku.toLowerCase().includes(q));
   });
 
-  const tpl = TEMPLATES[templateId] || TEMPLATES.t3;
   const suggestedId = suggestTemplate(currentItem.category, currentItem.name);
 
   const chooseSize = (id) => {
@@ -117,9 +161,15 @@ export function DesignerView({
     setPickedSizes(next);
     setTemplateId(next.includes(id) ? id : next[next.length - 1]);
   };
-  const totalQty = qty * selectedSizes.length;
-  const blocked = mixed && (Boolean(sequenceConfig.enabled) || qty > 500);
+  const totalQty = smartSize ? qty : qty * selectedSizes.length;
+  const blocked = smartSize
+    ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue
+    : mixed && (Boolean(sequenceConfig.enabled) || qty > 500);
   const handleQueueStickers = () => {
+    if (smartSize) {
+      if (!blocked && onAddSmartToQueue(smartRequest, reviewedSmart)) setReviewedSmart("");
+      return;
+    }
     if (mixed) {
       if (!blocked)
         onAddSizesToQueue?.(currentItem, selectedSizes, qty, {
@@ -140,7 +190,8 @@ export function DesignerView({
   };
 
   const handleInstantPrint = () => {
-    if (mixed) {
+    // Smart sizes and mixed sizes always go through the reviewed print queue, never straight to a printer.
+    if (smartSize || mixed) {
       handleQueueStickers();
       return;
     }
@@ -248,6 +299,7 @@ export function DesignerView({
                 <input
                   type="checkbox"
                   checked={multiSize}
+                  disabled={smartSize}
                   onChange={(e) => {
                     setMultiSize(e.target.checked);
                     setPickedSizes([templateId]);
@@ -264,9 +316,9 @@ export function DesignerView({
                       key={g.id}
                       type="button"
                       onClick={() => chooseSize(g.templateId)}
-                      aria-pressed={selectedSizes.includes(g.templateId)}
+                      aria-pressed={chipSizes.includes(g.templateId)}
                       title={`${t.name}: ${t.desc}`}
-                      style={chip(selectedSizes.includes(g.templateId))}
+                      style={chip(chipSizes.includes(g.templateId))}
                     >
                       {g.label} · {t.w}×{t.h} mm{isSuggested ? " ★" : ""}
                     </button>
@@ -305,10 +357,10 @@ export function DesignerView({
                     </button>
                   ))}
                 <span style={{ fontSize: 11, color: C.muted }}>★ suggested for this item</span>
-                {mixed && (
+                {mixed && !smartSize && (
                   <span role="status" style={{ fontSize: 12, color: C.white }}>
-                    {selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview: {tpl.size}.
-                    Mixed sizes use the print queue; use A4/Letter or separate thermal stock.{" "}
+                    {selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview includes all
+                    selected sizes. Mixed sizes use the print queue; use A4/Letter or separate thermal stock.{" "}
                     {blocked ? "Turn off numbering and use at most 500 copies per size." : ""}
                   </span>
                 )}
@@ -394,6 +446,7 @@ export function DesignerView({
                   <button
                     type="button"
                     onClick={() => setShowDielines(!showDielines)}
+                    aria-pressed={showDielines}
                     title="Show bleed and safe-area guides"
                     style={{
                       ...control,
@@ -415,6 +468,16 @@ export function DesignerView({
           </section>
           <section className="studio-section">
             <h2 className="studio-section-title">Quantity</h2>
+            <button
+              type="button"
+              style={{ ...chip(false), marginBottom: 8 }}
+              onClick={() => {
+                setQty(labelCountFor(currentItem));
+                setSequenceConfig((prev) => ({ ...prev, enabled: false }));
+              }}
+            >
+              Use inventory quantity ({labelCountFor(currentItem)}) as copies
+            </button>
             {/* Quantity & Sequencing */}
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -448,6 +511,7 @@ export function DesignerView({
                   </button>
                   <input
                     type="number"
+                    aria-label="Sticker quantity"
                     min="1"
                     value={qty}
                     onChange={(e) => setQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
@@ -498,6 +562,7 @@ export function DesignerView({
                   <input
                     type="checkbox"
                     checked={Boolean(sequenceConfig.enabled)}
+                    disabled={smartSize}
                     onChange={(e) => setSequenceConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
                   />
                   <span>Number each copy</span>
@@ -512,33 +577,109 @@ export function DesignerView({
             </div>
           </section>
           <section className="studio-section">
+            <h2 className="studio-section-title">Optional smart sizes</h2>
+            <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
+              <input
+                type="checkbox"
+                checked={smartSize}
+                disabled={!smartSize && smartUnavailable}
+                onChange={(e) => {
+                  setSmartSize(e.target.checked);
+                  setReviewedSmart("");
+                }}
+              />{" "}
+              Smart 7-step size distribution
+            </label>
+            <p style={{ fontSize: 11, color: C.muted, margin: "6px 0" }}>
+              Off by default. This uses your total quantity: up to 7 at the starting size, 7 at the next smaller size,
+              and the rest at the final supported size. Every copy keeps the same SKU. Choose a larger ordinary preset
+              to enable it; numbered, multi-select and Rental OS units are excluded.
+            </p>
+            {smartSize && (
+              <div data-testid="smart-size-breakdown" style={{ display: "grid", gap: 6, fontSize: 12 }}>
+                {smartError ? (
+                  <p role="alert" style={{ color: C.red }}>
+                    {smartError}
+                  </p>
+                ) : (
+                  <>
+                    {smartRows.map((row) => (
+                      <div
+                        key={row.templateId}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          gap: 6,
+                          borderBottom: `1px solid ${C.border}`,
+                          paddingBottom: 5,
+                        }}
+                      >
+                        <span>
+                          {TEMPLATES[row.templateId].name} · {row.w} × {row.h} mm
+                        </span>
+                        <strong>{row.qty} copies</strong>
+                      </div>
+                    ))}
+                    <strong>{totalQty} total copies</strong>
+                    <p style={{ fontSize: 11, color: C.muted, margin: 0 }}>
+                      These are current presets, not the old app’s dimensions. Mixed thermal sizes need separate stock.
+                      Nothing is sent directly to the printer.
+                    </p>
+                    <label style={{ display: "flex", alignItems: "start", gap: 6 }}>
+                      <input
+                        type="checkbox"
+                        checked={smartReviewed}
+                        onChange={(e) => setReviewedSmart(e.target.checked ? reviewKey : "")}
+                      />{" "}
+                      I reviewed the exact sizes and quantities
+                    </label>
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+          <section className="studio-section">
             <h2 className="studio-section-title">Preview controls</h2>
             <div className="studio-control-group">
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}
+                onClick={() => navigation.manualZoom((z) => z - 0.2)}
                 style={chip(false)}
                 aria-label="Zoom out"
               >
                 <ZoomOut size={14} />
               </button>
-              <span style={{ fontSize: 12, fontWeight: 650 }}>{Math.round(zoom * 100)}%</span>
+              <span data-testid="designer-zoom" style={{ fontSize: 12, fontWeight: 650 }}>
+                {Math.round(zoom * 100)}%
+              </span>
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.min(2.5, z + 0.2))}
+                onClick={() => navigation.manualZoom((z) => z + 0.2)}
                 style={chip(false)}
                 aria-label="Zoom in"
               >
                 <ZoomIn size={14} />
               </button>
-              <button type="button" onClick={() => setZoom(1)} style={chip(false)}>
+              <button type="button" onClick={navigation.reset} style={chip(false)}>
                 100%
               </button>
+              <button type="button" onClick={navigation.fitNow} style={chip(false)}>
+                Fit preview
+              </button>
+              <label style={{ fontSize: 12 }}>
+                <input
+                  type="checkbox"
+                  checked={navigation.autoFit}
+                  onChange={(e) => navigation.setAutoFit(e.target.checked)}
+                />{" "}
+                Auto-fit preview
+              </label>
               <label style={{ fontSize: 12 }}>
                 <input type="checkbox" checked={showCutMarks} onChange={(e) => setShowCutMarks(e.target.checked)} /> Cut
                 marks
               </label>
             </div>
+            <p className="studio-preview-hint">Drag preview to pan. Focus canvas: + / −, F to fit, 0 to reset.</p>
           </section>
         </div>
         <div className="studio-action-bar" data-testid="designer-action-bar">
@@ -566,9 +707,13 @@ export function DesignerView({
                 minHeight: 44,
                 gap: 6,
               }}
-              title="Print directly to roll label printer or single sheet without going to queue"
+              title={
+                smartSize || mixed
+                  ? "Add the reviewed labels to the print queue"
+                  : "Print directly to roll label printer or single sheet without going to queue"
+              }
             >
-              <Printer size={15} /> {mixed ? `Queue ${totalQty} for printing` : `Print Now (${qty})`}
+              <Printer size={15} /> {smartSize || mixed ? `Queue ${totalQty} for printing` : `Print Now (${qty})`}
             </button>
 
             <button
@@ -604,24 +749,31 @@ export function DesignerView({
             {theme === "dark" ? "Black" : theme === "warning" ? "Yellow" : "White"}
           </span>
         </div>
-        <div className="studio-preview-scroll">
+        <div
+          ref={previewViewport}
+          className="studio-preview-scroll studio-pan-canvas"
+          data-testid="designer-preview-canvas"
+          {...navigation.panProps}
+        >
           <div
             style={{
               display: "flex",
-              flexWrap: "wrap",
-              gap: 24,
+              flexDirection: "column",
+              gap: 12,
               alignItems: "center",
               justifyContent: "center",
               margin: "auto",
+              flexShrink: 0,
               minWidth: 0,
             }}
           >
             {selectedSizes.map((id) => {
               const t = TEMPLATES[id] || TEMPLATES.t3;
+              const copies = smartSize ? smartRows.find((row) => row.templateId === id)?.qty : undefined;
               return (
                 <div key={id} style={{ display: "grid", gap: 8, justifyItems: "center", flexShrink: 0 }}>
                   <div style={{ fontSize: 11, color: C.muted, fontWeight: 650 }}>
-                    {t.name} · {t.w} × {t.h} mm
+                    {t.name} · {t.w} × {t.h} mm{copies ? ` · ${copies} copies` : ""}
                   </div>
                   <div style={{ boxShadow: "0 4px 16px rgba(0,0,0,.14)" }}>
                     <StickerRender

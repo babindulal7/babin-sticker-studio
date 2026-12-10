@@ -53,8 +53,9 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
         return;
       }
 
-      // A focused button handles its own Enter. Taking it here would stop the click.
-      if (e.key === "Enter" && e.target?.closest?.("button")) return;
+      // A focused button or option row handles its own Enter. Handling it here too would
+      // stop the click or add the same item twice.
+      if (e.key === "Enter" && e.target?.closest?.('button, [role="option"]')) return;
 
       if (!matchedItems.length) return;
 
@@ -91,13 +92,13 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
       style={{
         position: "fixed",
         inset: 0,
-        backgroundColor: "rgba(0,0,0,0.75)",
+        backgroundColor: "rgba(20,27,35,0.48)",
         backdropFilter: "blur(5px)",
         display: "flex",
         alignItems: "flex-start",
         justifyContent: "center",
         zIndex: 9999,
-        paddingTop: "10vh",
+        padding: "min(8vh,48px) 12px 12px",
       }}
     >
       <button
@@ -126,6 +127,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
           zIndex: 1,
           width: "100%",
           maxWidth: 640,
+          maxHeight: "86dvh",
           backgroundColor: "var(--surface)",
           border: `1px solid ${C.border}`,
           borderRadius: 12,
@@ -170,6 +172,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
             placeholder="Scan barcode or type SKU / Name (e.g. CAM-01, FX3)..."
             style={{
               flex: 1,
+              minWidth: 0,
               background: "transparent",
               border: "none",
               outline: "none",
@@ -252,11 +255,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                     padding: 10,
                     borderRadius: 8,
                     marginBottom: 4,
-                    background: isSelected
-                      ? "rgba(28,98,196,0.2)"
-                      : isExact
-                        ? "rgba(215,25,32,0.12)"
-                        : "var(--surface)",
+                    background: isSelected ? "rgba(28,98,196,0.2)" : isExact ? "var(--tint-red)" : "var(--surface)",
                     border: `1px solid ${isSelected ? C.blue : isExact ? C.red : C.border}`,
                     display: "flex",
                     alignItems: "center",
@@ -311,7 +310,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                           color: C.muted,
                         }}
                       >
-                        <CategoryTypeBadge type={item.category} size={10} />
+                        <CategoryTypeBadge category={item.category} name={item.name} compact />
                         <span>{item.sku}</span>
                         {isExact && <span style={{ color: C.red, fontWeight: 700 }}>Exact match</span>}
                       </div>
