@@ -15,11 +15,13 @@ import {
 import { C, CATEGORIES, suggestTemplate, TEMPLATES, uid, labelCountFor } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
+import { batchFromSelection } from "../../utils/designerBatch.js";
 
 export function LibraryView({
   items,
   setItems,
   onOpenDesigner,
+  onOpenDesignerBatch,
   onAddToQueue,
   showToast,
   isPhone,
@@ -78,6 +80,14 @@ export function LibraryView({
     const added = queueItem(item);
     if (!added) showToast(`${item.name} is already in the print queue`);
     else showToast(added > 1 ? `Added ${added} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
+  };
+
+  // Opens every selected item in the Designer together. The selection is cleared, as the queue actions do.
+  const handleBulkDesign = () => {
+    const batch = batchFromSelection(items, selectedIds);
+    if (batch.length === 0) return;
+    setSelectedIds(new Set());
+    onOpenDesignerBatch(batch, suggestTemplate(batch[0].category, batch[0].name));
   };
 
   const handleBulkQueue = (openPrint) => {
@@ -426,6 +436,21 @@ export function LibraryView({
             {selectedIds.size} item{selectedIds.size > 1 ? "s" : ""} selected
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button
+              onClick={handleBulkDesign}
+              style={{
+                padding: "6px 12px",
+                background: "var(--control2)",
+                color: C.white,
+                border: `1px solid ${C.border}`,
+                borderRadius: 6,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Design {selectedIds.size} selected
+            </button>
             <button
               onClick={() => handleBulkQueue(false)}
               style={{

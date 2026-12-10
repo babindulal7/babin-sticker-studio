@@ -13,6 +13,7 @@ import {
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { reservePrintWindow } from "../../utils/printUtils.js";
+import { batchKey } from "../../utils/designerBatch.js";
 
 const chip = (active) => ({
   padding: "5px 10px",
@@ -39,6 +40,7 @@ const control = {
 export function DesignerView({
   items = [],
   selectedItem,
+  batch = [],
   setSelectedItem,
   templateId,
   setTemplateId,
@@ -164,6 +166,29 @@ export function DesignerView({
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
           <section className="studio-section">
             <h2 className="studio-section-title">Equipment</h2>
+            {batch.length > 1 && (
+              <div
+                role="group"
+                aria-label="Items opened together from the Library"
+                style={{ display: "grid", gap: 4, marginBottom: 8 }}
+              >
+                {batch.map((item) => {
+                  const active = batchKey(item) === batchKey(currentItem);
+                  return (
+                    <button
+                      key={batchKey(item)}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSelectedItem(item)}
+                      style={{ ...chip(active), textAlign: "left", whiteSpace: "normal", minHeight: 40 }}
+                    >
+                      {item.name}
+                      <span style={{ display: "block", fontSize: 11, opacity: 0.8 }}>{item.sku}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}>{currentItem.name}</div>
             <div style={{ fontSize: 12, color: C.muted, margin: "4px 0 8px" }}>
               {currentItem.sku} · <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
