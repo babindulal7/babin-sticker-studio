@@ -46,6 +46,7 @@ try {
   assert.equal(preferences.contextIsolation,true);
   assert.equal(preferences.nodeIntegration,false);
   assert.equal(preferences.webSecurity,true);
+  assert.equal(preferences.sandbox,true);
   assert.equal(await win.evaluate(()=>typeof window.require),"undefined");
   const invalid=await win.evaluate(()=>window.storage.set("", "{}"));
   assert.equal(invalid.ok,false);

@@ -96,6 +96,7 @@ export function checkGuardSettings(guards) {
   const print = guards?.PRINT_WINDOW_WEB_PREFERENCES || {};
   if (main.contextIsolation !== true) problems.push("main window: contextIsolation must be true");
   if (main.nodeIntegration !== false) problems.push("main window: nodeIntegration must be false");
+  if (main.sandbox !== true) problems.push("main window: sandbox must be true");
   if (main.webSecurity === false) problems.push("main window: webSecurity must not be false");
   if (print.contextIsolation !== true) problems.push("print window: contextIsolation must be true");
   if (print.nodeIntegration !== false) problems.push("print window: nodeIntegration must be false");
