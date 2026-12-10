@@ -29,6 +29,11 @@ describe("product size advisory", () => {
     result.templateId = "t4";
     expect(productSizeRecommendation("Sony NP-FZ100 (Sony A7series/ Fx series Battery)").templateId).toBe("t2");
   });
+  it("accepts tab-separated headers and CRLF rows from the legacy reference", () => {
+    const index = buildSizeRecommendationIndex(["name\tCategory\tRecommended Sticker Size", `Camera\t${large}`, "Sony Alpha 7V\tA7V\tmedium", "Thermal roll sizes (ER-L41 printer)"].join("\r\n"));
+    expect(productSizeRecommendation("Camera", index)).toMatchObject({ templateId: "t2x" });
+    expect(productSizeRecommendation("Sony Alpha 7V A7V", index)).toEqual({ status: "review" });
+  });
   it("fails closed if reference boundaries are missing", () => {
     expect(buildSizeRecommendationIndex("unstructured text").size).toBe(0);
   });
