@@ -353,8 +353,12 @@ export function StickerRender({
             {logo(9, 13)}
             {column(
               <>
-                {skuLine(textW, 3.4)}
-                <div style={text(smallMm(textW), { fontWeight: 700 })}>{labelName(item, smallMm(textW), textW)}</div>
+                {/* With a cable length the stack is full, so the "large" setting cannot grow the SKU */}
+                {skuLine(textW, cableLength ? 3.4 / Math.max(mult, 1) : 3.4)}
+                {/* A wrapped SKU and a cable length leave no height for the name; it would push the phone off */}
+                {!(cableLength && smallMm(textW) < 2.1) && (
+                  <div style={text(smallMm(textW), { fontWeight: 700 })}>{labelName(item, smallMm(textW), textW)}</div>
+                )}
                 {/* Crews pick a cable by length, so it takes the website's line, in larger type */}
                 {cableLength && (
                   <div style={text(fitMm(cableLength, textW, 2.6), { fontWeight: 800 })}>{cableLength}</div>
