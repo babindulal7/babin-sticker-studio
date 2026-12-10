@@ -15,7 +15,9 @@ if (baseIdx !== -1) {
     console.error("--base needs a git ref, for example origin/main");
     process.exit(2);
   }
-  const out = execFileSync("git", ["diff", "--name-only", "-z", "--diff-filter=A", `${base}...HEAD`], { encoding: "utf8" });
+  const out = execFileSync("git", ["diff", "--name-only", "-z", "--diff-filter=A", `${base}...HEAD`], {
+    encoding: "utf8",
+  });
   added = parseGitNameList(out);
 } else {
   added = args;

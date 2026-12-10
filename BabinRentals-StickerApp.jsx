@@ -11,19 +11,14 @@ import {
   CheckCircle2,
   LayoutDashboard,
   AlertTriangle,
+  X,
 } from "lucide-react";
-import {
-  C,
-  PAGES,
-  STORE_KEYS,
-  DEFAULT_SETTINGS,
-  resolveTemplateId,
-  suggestTemplate,
-} from "./src/config/tokens.js";
-import { storeLoad, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
+import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
+import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
+import { addToQueue } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
 
@@ -35,12 +30,7 @@ import { PrintView } from "./src/components/print/PrintView.jsx";
 import { SettingsModal } from "./src/components/common/SettingsModal.jsx";
 import { QuickSearchModal } from "./src/components/common/QuickSearchModal.jsx";
 import { StickerRender } from "./src/components/sticker/StickerRender.jsx";
-import {
-  buildPrintDocumentHtml,
-  executePrintHtml,
-  getPaperDimensions,
-  rollPageName,
-} from "./src/utils/printUtils.js";
+import { buildPrintDocumentHtml, executePrintHtml, getPaperDimensions, rollPageName } from "./src/utils/printUtils.js";
 import { planJob, planBlockReason } from "./src/utils/jobPlanner.js";
 import { PlacedSticker } from "./src/components/print/PlacedSticker.jsx";
 import { mergeBackupData } from "./src/utils/backupUtils.js";
@@ -77,6 +67,7 @@ export default function App() {
   const [queue, setQueue] = useState([]);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [toast, setToast] = useState(null);
   const [theme, setTheme] = useState(() => initialAppTheme());
   const toastTimerRef = useRef(null);
@@ -95,18 +86,46 @@ export default function App() {
   const isPrintingRef = useRef(false);
 
   // Toast Helper
+  // Errors stay a little longer so they can be read; each message gets its own id so it animates in again.
   const showToast = useCallback((message, type = "success") => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ message, type });
-    toastTimerRef.current = setTimeout(() => {
-      setToast(null);
-    }, 3200);
+    setToast({ id: Date.now() + Math.random(), message, type });
+    toastTimerRef.current = setTimeout(
+      () => {
+        setToast(null);
+      },
+      type === "error" ? 5000 : 3200
+    );
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast(null);
   }, []);
 
   // Load Persisted Data on Mount
   useEffect(() => {
     let alive = true;
     (async () => {
+      const results = await Promise.all([
+        storeLoadChecked(STORE_KEYS.items),
+        storeLoadChecked(STORE_KEYS.queue),
+        storeLoadChecked(STORE_KEYS.page),
+        storeLoadChecked(STORE_KEYS.settings),
+        storeLoadChecked(STORE_KEYS.designerTemplate),
+        storeLoadChecked(STORE_KEYS.designerItemRef),
+        storeLoadChecked(STORE_KEYS.theme),
+      ]);
+
+      if (!alive) return;
+
+      // A value that cannot be read is not an empty one. Carrying on would save defaults over it, so nothing
+      // is loaded and, with `loaded` still false, nothing is saved.
+      const unreadable = results.find((result) => !result.ok);
+      if (unreadable) {
+        setLoadError(unreadable.error);
+        return;
+      }
       const [
         savedItems,
         savedQueue,
@@ -115,24 +134,15 @@ export default function App() {
         savedDesignerTemplate,
         savedDesignerItemRef,
         savedTheme,
-      ] = await Promise.all([
-        storeLoad(STORE_KEYS.items),
-        storeLoad(STORE_KEYS.queue),
-        storeLoad(STORE_KEYS.page),
-        storeLoad(STORE_KEYS.settings),
-        storeLoad(STORE_KEYS.designerTemplate),
-        storeLoad(STORE_KEYS.designerItemRef),
-        storeLoad(STORE_KEYS.theme),
-      ]);
-
-      if (!alive) return;
+      ] = results.map((result) => result.value);
 
       const restoredItems = Array.isArray(savedItems) ? savedItems : [];
       const restoredQueue = Array.isArray(savedQueue) ? savedQueue : [];
 
-      if (restoredItems.length > 0) setItems(restoredItems);
+      // A saved empty library stays empty: the samples are only for a first run.
+      if (Array.isArray(savedItems)) setItems(restoredItems);
       else {
-        // Sample default equipment if library is completely empty
+        // Sample default equipment on first run
         setItems([
           {
             id: "demo-1",
@@ -237,7 +247,7 @@ export default function App() {
 
   // Add Item to Queue Handler
   const handleAddToQueue = useCallback(
-    (item, templateId, qty = 1, sequenceConfig = null, options = null) => {
+    (item, templateId, qty = 1, sequenceConfig = null, options = null, { wholeSet = false } = {}) => {
       const resolved = resolveTemplateId(templateId);
       // Fill in the defaults first, so a second add of the same item matches the entry the first one made.
       const opts = options || {
@@ -246,43 +256,80 @@ export default function App() {
       };
       const seq = sequenceConfig || { enabled: false };
       const count = Math.max(1, parseInt(qty, 10) || 1);
-      setQueue((prev) => {
-        const existingIdx = prev.findIndex(
-          (q) =>
-            (q.item?.sku === item.sku || (item.id != null && q.item?.id === item.id)) &&
-            q.sizeVariant !== true && q.templateId === resolved &&
-            JSON.stringify(q.options) === JSON.stringify(opts) &&
-            JSON.stringify(q.sequenceConfig || { enabled: false }) === JSON.stringify(seq)
-        );
-        // Asking for several un-numbered labels at once means copies of one label, on purpose.
-        const copies = !seq.enabled && count > 1;
-        if (existingIdx >= 0) {
-          // A new entry object, never a change to the old one: React may run this updater twice.
-          return prev.map((q, i) =>
-            i === existingIdx ? { ...q, qty: (parseInt(q.qty, 10) || 1) + count, copies: Boolean(q.copies || copies) } : q
-          );
-        }
-        return [...prev, { item, templateId: resolved, qty: count, sequenceConfig: seq, options: opts, ...(copies ? { copies } : {}) }];
-      });
-      showToast(`Added ${qty} sticker(s) of "${item.name}" to print queue`);
+      const line = { item, templateId: resolved, count, sequenceConfig: seq, options: opts, wholeSet };
+      const { added } = addToQueue(queue, line);
+      setQueue((prev) => addToQueue(prev, line).queue);
+      showToast(
+        added
+          ? `Added ${added} sticker(s) of "${item.name}" to print queue`
+          : `"${item.name}" is already in the print queue`
+      );
+      return added;
     },
-    [settings, showToast]
+    [queue, settings, showToast]
   );
 
-  const handleAddSizesToQueue = useCallback((item,templateIds,qty,options) => {
-    try {
-      const result=appendMultiSizeQueue(queue,{item,templateIds,qty,options});
-      setQueue(result.queue);
-      showToast(result.added ? `Added ${result.added} stickers across ${result.sizesAdded} sizes` : "Those sticker sizes are already queued.");
-      return true;
-    } catch(error) { showToast(error.message,"error"); return false; }
-  },[queue,showToast]);
+  const handleAddSizesToQueue = useCallback(
+    (item, templateIds, qty, options) => {
+      try {
+        const result = appendMultiSizeQueue(queue, { item, templateIds, qty, options });
+        setQueue(result.queue);
+        showToast(
+          result.added
+            ? `Added ${result.added} stickers across ${result.sizesAdded} sizes`
+            : "Those sticker sizes are already queued."
+        );
+        return true;
+      } catch (error) {
+        showToast(error.message, "error");
+        return false;
+      }
+    },
+    [queue, showToast]
+  );
 
-  const handleSmartQueue=useCallback((request,reviewedKey)=>{try{const live=items.find(item=>item.id===request.item.id&&item.sku===request.item.sku);if(!live||JSON.stringify(live)!==JSON.stringify(request.item))throw Error("Equipment changed; reopen the Designer and review again.");const result=appendReviewedSmartQueue(queue,{...request,item:live},reviewedKey,items);setQueue(result.queue);showToast(result.added?`Added ${result.added} reviewed smart-size copies`:"These exact sizes are already queued.");return true;}catch(error){showToast(error.message,"error");return false;}},[queue,items,showToast]);
-  const handleLibraryBatch=useCallback(requests=>{
-    try{const r=appendLibraryBatch(queue,requests,{theme:settings.defaultTheme||"light",codeType:settings.defaultCodeType||"qr"},items);setQueue(r.queue);showToast(r.added?`Added ${r.added} stickers to print queue`:"Selected stickers are already queued.");return true;}
-    catch(error){showToast(error.message,"error");return false;}
-  },[queue,settings,items,showToast]);
+  const handleSmartQueue = useCallback(
+    (request, reviewedKey) => {
+      try {
+        const live = items.find((item) => item.id === request.item.id && item.sku === request.item.sku);
+        if (!live || JSON.stringify(live) !== JSON.stringify(request.item)) {
+          throw Error("Equipment changed; reopen the Designer and review again.");
+        }
+        const result = appendReviewedSmartQueue(queue, { ...request, item: live }, reviewedKey, items);
+        setQueue(result.queue);
+        showToast(
+          result.added ? `Added ${result.added} reviewed smart-size copies` : "These exact sizes are already queued."
+        );
+        return true;
+      } catch (error) {
+        showToast(error.message, "error");
+        return false;
+      }
+    },
+    [queue, items, showToast]
+  );
+
+  const handleLibraryBatch = useCallback(
+    (requests) => {
+      try {
+        const result = appendLibraryBatch(
+          queue,
+          requests,
+          { theme: settings.defaultTheme || "light", codeType: settings.defaultCodeType || "qr" },
+          items
+        );
+        setQueue(result.queue);
+        showToast(
+          result.added ? `Added ${result.added} stickers to print queue` : "Selected stickers are already queued."
+        );
+        return true;
+      } catch (error) {
+        showToast(error.message, "error");
+        return false;
+      }
+    },
+    [queue, settings, items, showToast]
+  );
 
   // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
   const { store: mediaStore } = useMediaStore();
@@ -307,7 +354,16 @@ export default function App() {
       // ST-09: the stock loaded for this paper sets the margin and gap, and decides which labels may go on it.
       const media = mediaStore ? activeMediaFor(mediaStore, slotFor(paperSize, false)) : null;
       const plan = planJob(
-        [{ item, templateId, qty: count, sequenceConfig: seq, options, copies: !seq.enabled && count > 1 }],
+        [
+          {
+            item,
+            templateId,
+            qty: count,
+            sequenceConfig: seq,
+            options,
+            copies: !seq.enabled && count > 1,
+          },
+        ],
         {
           paperSize,
           sheetMargin: media?.marginMm ?? DIRECT_SHEET_MARGIN_MM,
@@ -351,7 +407,10 @@ export default function App() {
       if (now - lastStorageErrorAtRef.current < 8000) return;
       lastStorageErrorAtRef.current = now;
       const reason = event?.detail?.error ? ` (${event.detail.error})` : "";
-      showToast(`Could not save your changes${reason}. The last saved copy is still in place. Try the change again.`, "error");
+      showToast(
+        `Could not save your changes${reason}. The last saved copy is still in place. Try the change again.`,
+        "error"
+      );
     };
     window.addEventListener(STORAGE_ERROR_EVENT, onStorageError);
     return () => window.removeEventListener(STORAGE_ERROR_EVENT, onStorageError);
@@ -418,13 +477,76 @@ export default function App() {
   // Count total stickers in queue
   const totalQueuedStickers = queue.reduce((acc, q) => acc + (q.qty || 1), 0);
 
+  if (loadError) {
+    return (
+      <div
+        role="alert"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 12,
+          height: "100dvh",
+          padding: 24,
+          textAlign: "center",
+          background: C.bg,
+          color: C.white,
+        }}
+      >
+        <style>{APP_CSS}</style>
+        <h1 style={{ fontSize: 18 }}>Your saved data could not be opened</h1>
+        <p style={{ fontSize: 13, maxWidth: 480, lineHeight: 1.6 }}>
+          Nothing has been changed. Close any other program that may be using the file, then try again. {loadError}
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          style={{
+            padding: "8px 16px",
+            background: C.red,
+            border: "none",
+            borderRadius: 6,
+            color: "#FFFFFF",
+            fontWeight: 700,
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: C.bg, color: C.white, overflow: "hidden" }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        height: "100dvh",
+        background: C.bg,
+        color: C.white,
+        overflow: "hidden",
+      }}
+    >
       <style>{APP_CSS}</style>
       {/* Top Application Header */}
       <header className="studio-header">
         {/* Brand logo */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0, cursor: "pointer" }} onClick={() => setPage("library")}>
+        <button
+          type="button"
+          aria-label="Go to Library"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            flexShrink: 0,
+            cursor: "pointer",
+            background: "transparent",
+            border: "none",
+            padding: 0,
+          }}
+          onClick={() => setPage("library")}
+        >
           <img
             src={settings?.customLogo || STICKER_LOGO}
             alt={settings?.brand || "Babin Rentals"}
@@ -440,18 +562,33 @@ export default function App() {
             }}
           />
           {viewportWidth > 1100 && (
-            <span style={{ borderLeft: `1px solid ${C.border}`, paddingLeft: 10, fontSize: 13, fontWeight: 700, color: C.muted, whiteSpace: "nowrap" }}>
+            <span
+              style={{
+                borderLeft: `1px solid ${C.border}`,
+                paddingLeft: 10,
+                fontSize: 13,
+                fontWeight: 700,
+                color: C.muted,
+                whiteSpace: "nowrap",
+              }}
+            >
               Sticker Studio
             </span>
           )}
-        </div>
+        </button>
 
         {/* Center Navigation Links */}
         <nav style={{ display: "flex", alignItems: "center", gap: 4 }}>
           {[
             { id: "library", label: "Library", icon: <Boxes size={15} />, count: items.length },
             { id: "designer", label: "Designer", icon: <Palette size={15} /> },
-            { id: "print", label: "Print Queue", icon: <Printer size={15} />, count: totalQueuedStickers, badgeColor: C.red },
+            {
+              id: "print",
+              label: "Print Queue",
+              icon: <Printer size={15} />,
+              count: totalQueuedStickers,
+              badgeColor: C.red,
+            },
             { id: "import", label: "Import", icon: <UploadCloud size={15} /> },
             { id: "production", label: "Production", icon: <LayoutDashboard size={15} /> },
           ].map((tab) => {
@@ -460,6 +597,7 @@ export default function App() {
               <button
                 key={tab.id}
                 aria-label={tab.label}
+                title={tab.label}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setPage(tab.id)}
                 style={{
@@ -478,7 +616,7 @@ export default function App() {
                 }}
               >
                 <span>{tab.icon}</span>
-                <span className="studio-nav-label">{isPhone&&tab.id==="print"?"Print":tab.label}</span>
+                <span className="studio-nav-label">{isPhone && tab.id === "print" ? "Print" : tab.label}</span>
                 {tab.count != null && tab.count > 0 && (
                   <span
                     style={{
@@ -515,7 +653,8 @@ export default function App() {
               alignItems: "center",
               gap: 6,
             }}
-            aria-label="Quick Scan" title="Scan barcode or press '/' to quickly find and print"
+            aria-label="Quick Scan"
+            title="Scan barcode or press '/' to quickly find and print"
           >
             <ScanLine size={14} color={C.red} />
             {viewportWidth > 1000 && <span style={{ whiteSpace: "nowrap" }}>Quick Scan</span>}
@@ -537,7 +676,16 @@ export default function App() {
 
           <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            style={{ padding: "6px 10px", background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, color: C.white, cursor: "pointer", display: "flex", alignItems: "center" }}
+            style={{
+              padding: "6px 10px",
+              background: "transparent",
+              border: `1px solid ${C.border}`,
+              borderRadius: 6,
+              color: C.white,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+            }}
             title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           >
@@ -559,7 +707,8 @@ export default function App() {
               alignItems: "center",
               justifyContent: "center",
             }}
-            aria-label="App Settings & Branding" title="App Settings & Branding"
+            aria-label="App Settings & Branding"
+            title="App Settings & Branding"
           >
             <SettingsIcon size={16} />
           </button>
@@ -567,7 +716,16 @@ export default function App() {
       </header>
 
       {/* Main View Area */}
-      <main style={{ flex: 1,minHeight:0,minWidth:0, display: "flex", overflow: "hidden", position: "relative" }}>
+      <main
+        style={{
+          flex: 1,
+          minHeight: 0,
+          minWidth: 0,
+          display: "flex",
+          overflow: "hidden",
+          position: "relative",
+        }}
+      >
         {page === "library" && (
           <LibraryView
             items={items}
@@ -613,9 +771,7 @@ export default function App() {
           />
         )}
 
-        {page === "production" && (
-          <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} />
-        )}
+        {page === "production" && <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} />}
 
         {page === "import" && (
           <ImportView
@@ -663,9 +819,13 @@ export default function App() {
               // The job history is merged, never replaced: a restore adds the events the backup has.
               if (written.includes("job history")) announceJobHistoryChange();
               if (written.includes("placement guides")) window.dispatchEvent(new Event(PLACEMENT_CHANGED));
-              if (skipped.includes("placement guides")) showToast("Placement guides were not restored; local guides are unchanged.", "error");
+              if (skipped.includes("placement guides"))
+                showToast("Placement guides were not restored; local guides are unchanged.", "error");
               if (skipped.includes("job history")) {
-                showToast("The backup's job history was not restored. The job history on this computer is unchanged.", "error");
+                showToast(
+                  "The backup's job history was not restored. The job history on this computer is unchanged.",
+                  "error"
+                );
               }
             })
             .catch(() => showToast("The backup's stock profiles or calibration could not be saved.", "error"));
@@ -690,31 +850,25 @@ export default function App() {
       />
 
       {/* Toast Notification */}
-      {toast && (
-        <div
-          style={{
-            position: "fixed",
-            bottom: 24,
-            right: 24,
-            background: toast.type === "error" ? C.red : "var(--tint-green)",
-            border: `1px solid ${toast.type === "error" ? C.redDim : C.green}`,
-            color: toast.type === "error" ? "#FFFFFF" : C.white,
-            padding: "10px 18px",
-            borderRadius: 8,
-            fontSize: 13,
-            fontWeight: 600,
-            boxShadow: "0 10px 30px rgba(0,0,0,0.6)",
-            zIndex: 99999,
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            animation: "fadeIn 0.2s ease",
-          }}
-        >
-          {toast.type === "error" ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
-          <span>{toast.message}</span>
-        </div>
-      )}
+      {/* The live region is always mounted so screen readers announce each new message. */}
+      <div className="app-toast-region" role="status" aria-live="polite" aria-atomic="false">
+        {toast && (
+          <div
+            key={toast.id}
+            className={`app-toast ${toast.type === "error" ? "app-toast-error" : "app-toast-success"}`}
+          >
+            {toast.type === "error" ? (
+              <AlertTriangle size={16} className="app-toast-icon" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 size={16} className="app-toast-icon" aria-hidden="true" />
+            )}
+            <span className="app-toast-text">{toast.message}</span>
+            <button type="button" className="app-toast-close" aria-label="Dismiss notification" onClick={dismissToast}>
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* Offscreen Staging Container for Direct / Instant Printing */}
       {directPrintJob && (

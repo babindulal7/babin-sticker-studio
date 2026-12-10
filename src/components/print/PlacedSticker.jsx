@@ -4,7 +4,19 @@ import { StickerRender, stickerPaper } from "../sticker/StickerRender.jsx";
 // One label placed on a sheet, in px (k = px per mm). A label turned 90 degrees is rotated into its
 // footprint. With a bleed (cutter sheets), a coloured label prints a little past its cut line, so a
 // slightly off cut still shows no white edge.
-export function PlacedSticker({ placed, k, bleed = 0, entry, theme, codeType, logoPlacement, fontScale, showCutMarks, outline, settings }) {
+export function PlacedSticker({
+  placed,
+  k,
+  bleed = 0,
+  entry,
+  theme,
+  codeType,
+  logoPlacement,
+  fontScale,
+  showCutMarks,
+  outline,
+  settings,
+}) {
   const b = bleed;
   const t = placed.t;
   return (

@@ -41,16 +41,22 @@ function withChecksum(start, body) {
 
 // Code set B for every character.
 function encodeB(text) {
-  return withChecksum(104, [...text].map((ch) => ch.charCodeAt(0) - 32));
+  return withChecksum(
+    104,
+    [...text].map((ch) => ch.charCodeAt(0) - 32)
+  );
 }
 
 // Fixtures from reportlab's Code 128 encoder (it picks its own code sets, including C).
 const REPORTLAB = {
-  "CAM-FX3-01": "1101001000010001000110101000110001011101100010011011100100011000101110001011011001011100100110111001001110110010011100110111011001001100011101011",
+  "CAM-FX3-01":
+    "1101001000010001000110101000110001011101100010011011100100011000101110001011011001011100100110111001001110110010011100110111011001001100011101011",
   BR0123: "110100100001000101100011000101110101110111101100110110011101101110101100010001100011101011",
-  KIT_001: "1101001000010110001110110001000101101110001010100110000100111011001001110110010011100110100010011001100011101011",
-  "123456": "11010011100101100111001000101100011100010110100011011101100011101011",
-  "A7S3-01": "1101001000010100011000111011011101101110100011001011100100110111001001110110010011100110100001100101100011101011",
+  KIT_001:
+    "1101001000010110001110110001000101101110001010100110000100111011001001110110010011100110100010011001100011101011",
+  123456: "11010011100101100111001000101100011100010110100011011101100011101011",
+  "A7S3-01":
+    "1101001000010100011000111011011101101110100011001011100100110111001001110110010011100110100001100101100011101011",
 };
 
 describe("Code 128 pattern table", () => {
@@ -65,7 +71,15 @@ describe("Code 128 pattern table", () => {
 });
 
 describe("Code 128 decoding", () => {
-  const skus = ["CAM-FX3-01", "LNS-SIG-2470-01", "CAB-DTAP-USBC-02", "KIT_001", "A7S3-01", "BR0123", "lns-sig_2470 x/01"];
+  const skus = [
+    "CAM-FX3-01",
+    "LNS-SIG-2470-01",
+    "CAB-DTAP-USBC-02",
+    "KIT_001",
+    "A7S3-01",
+    "BR0123",
+    "lns-sig_2470 x/01",
+  ];
 
   it("decodes code set B symbols built from the pattern table", () => {
     for (const sku of skus) {
@@ -107,10 +121,13 @@ describe("Code 128 decoding", () => {
     const bin = binaryFromValues(encodeB("CAB-DTAP-USBC-02"));
     const unit = 1.2;
     const rects = [];
-    for (let i = 0; i < bin.length; ) {
+    for (let i = 0; i < bin.length;) {
       let j = i;
       while (j < bin.length && bin[j] === bin[i]) j++;
-      if (bin[i] === "1") rects.push(`<rect x="${(i * unit).toFixed(2)}" y="0" width="${((j - i) * unit).toFixed(2)}" height="24"></rect>`);
+      if (bin[i] === "1")
+        rects.push(
+          `<rect x="${(i * unit).toFixed(2)}" y="0" width="${((j - i) * unit).toFixed(2)}" height="24"></rect>`
+        );
       i = j;
     }
     const svg = `<svg width="${bin.length * unit}px" height="24px"><rect x="0" y="0" width="${bin.length * unit}" height="24" style="fill:transparent;"></rect><g transform="translate(0, 0)" style="fill:#000000;">${rects.join("")}</g></svg>`;
@@ -125,35 +142,135 @@ describe("Code 128 decoding", () => {
 // Matrices made by a separate QR encoder (Kazuhiko Arase's, as vendored in qrcode-terminal),
 // byte mode, fixed version / error level / mask. Each row is hex; the low <size> bits are the modules.
 const QR_FIXTURES = [
-  { text: "CAM-FX3-01", version: 1, ecLevel: "M", mask: 3, size: 21,
+  {
+    text: "CAM-FX3-01",
+    version: 1,
+    ecLevel: "M",
+    mask: 3,
+    size: 21,
     rows: [
-      "1fdd7f", "105041", "174f5d", "175b5d", "174c5d", "104441",
-      "1fd57f", "001000", "16e04b", "1839f4", "0475c3", "1b25a9",
-      "1842e4", "001475", "1fd098", "105325", "17469c", "175cbe",
-      "175e8c", "104351", "1fd7b0",
-    ] },
-  { text: "KIT_001", version: 2, ecLevel: "Q", mask: 5, size: 25,
+      "1fdd7f",
+      "105041",
+      "174f5d",
+      "175b5d",
+      "174c5d",
+      "104441",
+      "1fd57f",
+      "001000",
+      "16e04b",
+      "1839f4",
+      "0475c3",
+      "1b25a9",
+      "1842e4",
+      "001475",
+      "1fd098",
+      "105325",
+      "17469c",
+      "175cbe",
+      "175e8c",
+      "104351",
+      "1fd7b0",
+    ],
+  },
+  {
+    text: "KIT_001",
+    version: 2,
+    ecLevel: "Q",
+    mask: 5,
+    size: 25,
     rows: [
-      "1fd037f", "105ed41", "1749a5d", "174b15d", "174135d", "104c241",
-      "1fd557f", "000e700", "087c183", "1b179df", "0accfab", "112b80b",
-      "0c6eb36", "1c2217d", "1279457", "160eee6", "12cfdf4", "001bb11",
-      "1fdbf5d", "104d912", "17483f7", "1746355", "1749ac9", "1051ca1",
+      "1fd037f",
+      "105ed41",
+      "1749a5d",
+      "174b15d",
+      "174135d",
+      "104c241",
+      "1fd557f",
+      "000e700",
+      "087c183",
+      "1b179df",
+      "0accfab",
+      "112b80b",
+      "0c6eb36",
+      "1c2217d",
+      "1279457",
+      "160eee6",
+      "12cfdf4",
+      "001bb11",
+      "1fdbf5d",
+      "104d912",
+      "17483f7",
+      "1746355",
+      "1749ac9",
+      "1051ca1",
       "1fc78b1",
-    ] },
-  { text: "LNS-SIG-2470-01", version: 7, ecLevel: "L", mask: 6, size: 45,
+    ],
+  },
+  {
+    text: "LNS-SIG-2470-01",
+    version: 7,
+    ecLevel: "L",
+    mask: 6,
+    size: 45,
     rows: [
-      "1fd8c7d2d17f", "1045d99ff241", "174402f5625d", "17485bd1eb5d", "1748ddf8cf5d", "104501117041",
-      "1fd55555557f", "001c711eb200", "1b419bf31541", "0816d5978664", "01ce8dcee285", "110957a1241f",
-      "02d61ec4b547", "0c83ccdd91db", "0c7256a0670d", "01231e89796c", "0d69ac815d66", "16af275ceb12",
-      "077ae17c7d99", "0d2f73327d2a", "0ffbb9ffd9f5", "151ae51b4917", "015d71566951", "011aa9130516",
-      "0bf7d1f787ff", "0712479ea287", "136857f3575c", "138a1dd5b455", "10578d9d9196", "0e9415f02498",
-      "155e1d34f4e4", "05968c605d0e", "1acf740ce8b5", "13bd6c6879e9", "016973755b7b", "0f0fab0fcba3",
-      "1351f1fb4bfc", "001d75126f1d", "1fc7ab5bdd5a", "104de1179517", "175741fea3f9", "175c9ea3172c",
-      "174e1fc7c4f7", "105a8d3c90e7", "1fdd5650264c",
-    ] },
+      "1fd8c7d2d17f",
+      "1045d99ff241",
+      "174402f5625d",
+      "17485bd1eb5d",
+      "1748ddf8cf5d",
+      "104501117041",
+      "1fd55555557f",
+      "001c711eb200",
+      "1b419bf31541",
+      "0816d5978664",
+      "01ce8dcee285",
+      "110957a1241f",
+      "02d61ec4b547",
+      "0c83ccdd91db",
+      "0c7256a0670d",
+      "01231e89796c",
+      "0d69ac815d66",
+      "16af275ceb12",
+      "077ae17c7d99",
+      "0d2f73327d2a",
+      "0ffbb9ffd9f5",
+      "151ae51b4917",
+      "015d71566951",
+      "011aa9130516",
+      "0bf7d1f787ff",
+      "0712479ea287",
+      "136857f3575c",
+      "138a1dd5b455",
+      "10578d9d9196",
+      "0e9415f02498",
+      "155e1d34f4e4",
+      "05968c605d0e",
+      "1acf740ce8b5",
+      "13bd6c6879e9",
+      "016973755b7b",
+      "0f0fab0fcba3",
+      "1351f1fb4bfc",
+      "001d75126f1d",
+      "1fc7ab5bdd5a",
+      "104de1179517",
+      "175741fea3f9",
+      "175c9ea3172c",
+      "174e1fc7c4f7",
+      "105a8d3c90e7",
+      "1fdd5650264c",
+    ],
+  },
 ];
 
-const matrixOf = (f) => f.rows.map((h) => [...BigInt("0x" + h).toString(2).padStart(f.size, "0").slice(-f.size)].map((b) => b === "1"));
+const matrixOf = (f) =>
+  f.rows.map((h) =>
+    [
+      ...BigInt("0x" + h)
+        .toString(2)
+        .padStart(f.size, "0")
+        .slice(-f.size),
+    ].map((b) => b === "1")
+  );
 
 function bitsToCodewords(bits, total) {
   const all = (bits + "0000").slice(0, total * 8).padEnd(total * 8, "0");
@@ -206,7 +323,9 @@ describe("QR masks and layout", () => {
     const codewords = [0, 26, 44, 70, 100, 134, 172, 196, 242, 292, 346];
     const remainder = [0, 0, 7, 7, 7, 7, 7, 0, 0, 0, 0];
     for (let v = 1; v <= 10; v++) {
-      const free = qrFunctionMask(v).flat().filter((x) => !x).length;
+      const free = qrFunctionMask(v)
+        .flat()
+        .filter((x) => !x).length;
       expect(free).toBe(codewords[v] * 8 + remainder[v]);
     }
   });
@@ -216,9 +335,21 @@ describe("QR data segments", () => {
   it("reads alphanumeric, numeric and byte segments", () => {
     // "AC-42" alphanumeric, then "01234567" numeric, then "ü" as UTF-8 bytes.
     const bits =
-      "0010" + bin(5, 9) + bin(10 * 45 + 12, 11) + bin(41 * 45 + 4, 11) + bin(2, 6) +
-      "0001" + bin(8, 10) + bin(12, 10) + bin(345, 10) + bin(67, 7) +
-      "0100" + bin(2, 8) + bin(0xc3, 8) + bin(0xbc, 8) + "0000";
+      "0010" +
+      bin(5, 9) +
+      bin(10 * 45 + 12, 11) +
+      bin(41 * 45 + 4, 11) +
+      bin(2, 6) +
+      "0001" +
+      bin(8, 10) +
+      bin(12, 10) +
+      bin(345, 10) +
+      bin(67, 7) +
+      "0100" +
+      bin(2, 8) +
+      bin(0xc3, 8) +
+      bin(0xbc, 8) +
+      "0000";
     const out = qrParseData(bitsToCodewords(bits, 16), 1);
     expect(out.text).toBe("AC-4201234567ü");
     expect(out.segments.map((s) => s.mode)).toEqual(["alphanumeric", "numeric", "byte"]);

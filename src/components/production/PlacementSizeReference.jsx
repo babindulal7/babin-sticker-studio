@@ -8,7 +8,8 @@ const messages = {
   measure: "Measure the clear width and height before checking this reference.",
   blocked: "The current placement checks do not permit this candidate area.",
   "not-fit": "The referenced size exceeds the measured area. Choose another clear surface or a smaller verified label.",
-  candidate: "Reference fits the entered dimensions. Confirm manufacturer clearance, adhesion and actual code scanning.",
+  candidate:
+    "Reference fits the entered dimensions. Confirm manufacturer clearance, adhesion and actual code scanning.",
 };
 
 export function PlacementSizeReference({ name, widthMm, heightMm, placementOk }) {
@@ -16,9 +17,16 @@ export function PlacementSizeReference({ name, widthMm, heightMm, placementOk })
   const status = assessReferenceFit(reference, { widthMm, heightMm, placementOk });
   if (!status) return null;
   return (
-    <div data-testid="placement-size-reference" style={{ border: "1px solid " + C.border, borderRadius: 6, padding: 10, marginBottom: 10 }}>
+    <div
+      data-testid="placement-size-reference"
+      style={{ border: "1px solid " + C.border, borderRadius: 6, padding: 10, marginBottom: 10 }}
+    >
       <strong>Product size reference (advisory)</strong>
-      {reference.status === "advisory" && <p>{reference.widthMm} × {reference.heightMm} mm</p>}
+      {reference.status === "advisory" && (
+        <p>
+          {reference.widthMm} × {reference.heightMm} mm
+        </p>
+      )}
       <p>{messages[status]}</p>
       <p style={{ color: C.muted, fontSize: 12 }}>This does not approve placement or record a physical application.</p>
     </div>

@@ -27,7 +27,7 @@ export function buildSizeRecommendationIndex(markdown) {
     // Tabular rows have authoritative column boundaries. Keep the conservative parser for legacy space-only rows.
     const match = explicit ? null : line.match(/^(.+?)\s+(micro|small|medium|large)\s+(.+)$/);
     const incomplete = line.match(/^(.+?)\s+(micro|small|medium|large)$/);
-    const name = explicit ? columns[0] : match?.[1] ?? incomplete?.[1] ?? line;
+    const name = explicit ? columns[0] : (match?.[1] ?? incomplete?.[1] ?? line);
     const key = normalizeProductName(name);
     if (!key) continue;
     const category = explicit ? columns[1] : match?.[2];

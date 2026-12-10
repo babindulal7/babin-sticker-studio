@@ -110,7 +110,14 @@ describe("the rules catch mistakes", () => {
   });
 
   it("flags print windows that are not sandboxed", () => {
-    const loose = { ...guards, PRINT_WINDOW_WEB_PREFERENCES: { contextIsolation: true, nodeIntegration: false, sandbox: false } };
+    const loose = {
+      ...guards,
+      PRINT_WINDOW_WEB_PREFERENCES: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: false,
+      },
+    };
     expect(checkGuardSettings(loose).join(" ")).toContain("sandbox");
   });
 });

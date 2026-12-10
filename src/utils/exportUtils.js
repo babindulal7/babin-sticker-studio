@@ -22,12 +22,20 @@ export function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xls
   XLSX.utils.book_append_sheet(workbook, worksheet, "Inventory");
 
   // Auto-fit column widths
-  const maxProps = ["SKU", "Item Name", "Short Name", "Serial Number", "Cable Length", "Category", "Recommended Template", "QR URL", "Print Status", "Notes"];
+  const maxProps = [
+    "SKU",
+    "Item Name",
+    "Short Name",
+    "Serial Number",
+    "Cable Length",
+    "Category",
+    "Recommended Template",
+    "QR URL",
+    "Print Status",
+    "Notes",
+  ];
   worksheet["!cols"] = maxProps.map((key) => {
-    const maxLen = Math.max(
-      key.length,
-      ...data.map((row) => String(row[key] || "").length)
-    );
+    const maxLen = Math.max(key.length, ...data.map((row) => String(row[key] || "").length));
     return { wch: Math.min(Math.max(maxLen + 2, 10), 60) };
   });
 

@@ -29,7 +29,13 @@ const line = (item, templateId, qty = 1) => ({
 const at = (seconds) => new Date(Date.parse("2026-12-09T10:00:00Z") + seconds * 1000);
 
 function planA4(queue, extra = {}) {
-  return planJob(queue, { paperSize: "A4", items: [fx3, lens], now: fixedNow, cutter: cutterSpacing({}), ...extra });
+  return planJob(queue, {
+    paperSize: "A4",
+    items: [fx3, lens],
+    now: fixedNow,
+    cutter: cutterSpacing({}),
+    ...extra,
+  });
 }
 const keysOf = (plan) => labelKeysOfPlan(plan).keys;
 
@@ -47,17 +53,43 @@ function add(events, draft, options = {}) {
   return r.events;
 }
 
-const submitted = (job, labels) => ({ type: "print_submitted", jobId: job.jobId, revisionId: job.rev.id, labels });
-const printed = (job, labels) => ({ type: "printed", jobId: job.jobId, revisionId: job.rev.id, labels });
-const failed = (job, labels) => ({ type: "print_failed", jobId: job.jobId, revisionId: job.rev.id, labels });
-const cancelled = (job, labels) => ({ type: "print_cancelled", jobId: job.jobId, revisionId: job.rev.id, labels });
+const submitted = (job, labels) => ({
+  type: "print_submitted",
+  jobId: job.jobId,
+  revisionId: job.rev.id,
+  labels,
+});
+const printed = (job, labels) => ({
+  type: "printed",
+  jobId: job.jobId,
+  revisionId: job.rev.id,
+  labels,
+});
+const failed = (job, labels) => ({
+  type: "print_failed",
+  jobId: job.jobId,
+  revisionId: job.rev.id,
+  labels,
+});
+const cancelled = (job, labels) => ({
+  type: "print_cancelled",
+  jobId: job.jobId,
+  revisionId: job.rev.id,
+  labels,
+});
 const step = (type, job, labels) => ({ type, jobId: job.jobId, revisionId: job.rev.id, labels });
 
 // A planned job of `count` labels of one SKU, its revision not yet recorded.
 function freshJob({ cutter = false, count = 3 } = {}) {
   const queue = [line(fx3, TEMPLATE, count)];
   const plan = planA4(queue, cutter ? {} : { cutter: null });
-  return { queue, plan, jobId: plan.jobId, keys: keysOf(plan), rev: revise(plan, queue, { cutter }) };
+  return {
+    queue,
+    plan,
+    jobId: plan.jobId,
+    keys: keysOf(plan),
+    rev: revise(plan, queue, { cutter }),
+  };
 }
 
 describe("production counts: states", () => {
@@ -94,7 +126,15 @@ describe("production counts: states", () => {
     events = add(events, step("applied", job, job.keys.slice(0, 1)), { now: at(5) });
 
     const c = productionCounts(events);
-    expect(c.labels).toMatchObject({ total: 3, printed: 3, cut: 3, verified: 2, applied: 1, queued: 0, inPrint: 0 });
+    expect(c.labels).toMatchObject({
+      total: 3,
+      printed: 3,
+      cut: 3,
+      verified: 2,
+      applied: 1,
+      queued: 0,
+      inPrint: 0,
+    });
     expect(c.labels.printed).toBe(deriveHistory(events).totals.goodLabels);
     expect(c.reconciled).toBe(true);
   });
@@ -110,8 +150,14 @@ describe("production counts: reprints and failures", () => {
     const reprintJobId = nextReprintJobId(events, job.jobId);
     events = add(
       events,
-      { type: "reprint_requested", jobId: job.jobId, labels: [job.keys[1]], reason: "Label tore in the cutter", data: { reprintJobId } },
-      { now: at(3) },
+      {
+        type: "reprint_requested",
+        jobId: job.jobId,
+        labels: [job.keys[1]],
+        reason: "Label tore in the cutter",
+        data: { reprintJobId },
+      },
+      { now: at(3) }
     );
     let c = productionCounts(events);
     expect(c.labels).toMatchObject({ total: 3, printed: 2, awaitingReprint: 1, queued: 0 });
@@ -137,13 +183,23 @@ describe("production counts: reprints and failures", () => {
     let events = add([], job.rev, { now: at(0) });
     events = add(events, submitted(job, job.keys), { now: at(1) });
     events = add(events, failed(job, job.keys), { now: at(2) });
-    expect(productionCounts(events).labels).toMatchObject({ queued: 3, failed: 3, inPrint: 0, printed: 0 });
+    expect(productionCounts(events).labels).toMatchObject({
+      queued: 3,
+      failed: 3,
+      inPrint: 0,
+      printed: 0,
+    });
 
     events = add(events, submitted(job, [job.keys[0]]), { now: at(3) });
     expect(productionCounts(events).labels).toMatchObject({ queued: 2, failed: 2, inPrint: 1 });
 
     events = add(events, printed(job, [job.keys[0]]), { now: at(4) });
-    expect(productionCounts(events).labels).toMatchObject({ queued: 2, failed: 2, inPrint: 0, printed: 1 });
+    expect(productionCounts(events).labels).toMatchObject({
+      queued: 2,
+      failed: 2,
+      inPrint: 0,
+      printed: 1,
+    });
   });
 
   it("a cancelled print is queued again, and is not counted as failed", () => {
@@ -168,10 +224,15 @@ describe("production counts: reprints and failures", () => {
 });
 
 it("does not treat an unverified applied label as verified or cut", () => {
-  const job = freshJob({count:1});
-  let events = add([], job.rev, {now:at(0)});
-  events = add(events, submitted(job, job.keys), {now:at(1)});
-  events = add(events, printed(job, job.keys), {now:at(2)});
-  events = add(events, step("applied",job,job.keys), {now:at(3)});
-  expect(productionCounts(events).labels).toMatchObject({printed:1,applied:1,verified:0,cut:0});
+  const job = freshJob({ count: 1 });
+  let events = add([], job.rev, { now: at(0) });
+  events = add(events, submitted(job, job.keys), { now: at(1) });
+  events = add(events, printed(job, job.keys), { now: at(2) });
+  events = add(events, step("applied", job, job.keys), { now: at(3) });
+  expect(productionCounts(events).labels).toMatchObject({
+    printed: 1,
+    applied: 1,
+    verified: 0,
+    cut: 0,
+  });
 });

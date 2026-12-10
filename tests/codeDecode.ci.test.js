@@ -80,7 +80,9 @@ describe("QR codes scan back to the bare SKU (real qrcode package)", () => {
   it("QrCodeSvg markup decodes to the SKU (with and without a margin)", () => {
     for (const sku of SKUS) {
       for (const margin of [0, 4]) {
-        const markup = renderToStaticMarkup(React.createElement(QrCodeSvg, { value: sku, size: 60, margin, boxBg: "#FFFFFF" }));
+        const markup = renderToStaticMarkup(
+          React.createElement(QrCodeSvg, { value: sku, size: 60, margin, boxBg: "#FFFFFF" })
+        );
         expect(decodeQrMatrix(matrixFromQrSvg(qrSvgFrom(markup))).text).toBe(sku);
       }
     }
@@ -149,18 +151,27 @@ function fakeSvgDocument() {
   const serialize = (n) =>
     n.nodeName === "#text"
       ? n.text
-      : `<${n.nodeName}${Object.entries(n.attributes).map(([k, v]) => ` ${k}="${v}"`).join("")}>${n.childNodes.map(serialize).join("")}</${n.nodeName}>`;
+      : `<${n.nodeName}${Object.entries(n.attributes)
+          .map(([k, v]) => ` ${k}="${v}"`)
+          .join("")}>${n.childNodes.map(serialize).join("")}</${n.nodeName}>`;
   return { doc, svg: make("svg"), serialize };
 }
 
 // BarcodeSvg cleans the value the same way before drawing.
-const cleanForBarcode = (value) => String(value).trim().replace(/[^\x20-\x7E]/g, "");
+const cleanForBarcode = (value) =>
+  String(value)
+    .trim()
+    .replace(/[^\x20-\x7E]/g, "");
 
 describe("Code 128 barcodes scan back to the bare SKU (real jsbarcode package)", () => {
   it("JsBarcode's encoding decodes to each SKU", () => {
     for (const sku of SKUS) {
       const target = {};
-      JsBarcode(target, cleanForBarcode(sku), { format: "CODE128", margin: 0, displayValue: false });
+      JsBarcode(target, cleanForBarcode(sku), {
+        format: "CODE128",
+        margin: 0,
+        displayValue: false,
+      });
       expect(Array.isArray(target.encodings)).toBe(true);
       const binary = target.encodings.map((e) => e.data).join("");
       expect(decodeCode128Binary(binary).text).toBe(sku);

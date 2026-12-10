@@ -18,13 +18,24 @@ describe("cutterUtils", () => {
     const marks = markCentres(210, 297);
     const o = marks["bottom-right"];
     // 10 mm up the page is +X, 20 mm left is +Y
-    expect(toCutterUnits({ x: o.x - 20, y: o.y - 10 }, o, "bottom-right")).toEqual({ X: 400, Y: 800 });
+    expect(toCutterUnits({ x: o.x - 20, y: o.y - 10 }, o, "bottom-right")).toEqual({
+      X: 400,
+      Y: 800,
+    });
     const tl = marks["top-left"];
-    expect(toCutterUnits({ x: tl.x + 20, y: tl.y + 10 }, tl, "top-left")).toEqual({ X: 400, Y: 800 });
+    expect(toCutterUnits({ x: tl.x + 20, y: tl.y + 10 }, tl, "top-left")).toEqual({
+      X: 400,
+      Y: 800,
+    });
   });
 
   it("puts every label corner at or past the origin for each corner setting", () => {
-    const page = { items: [{ x: CUT_MARGIN_MM, y: CUT_MARGIN_MM, w: 51, h: 25, templateId: "t2x", labelH: 25 }, { x: 210 - CUT_MARGIN_MM - 51, y: 297 - 30, w: 51, h: 12, templateId: "t2x", labelH: 25 }] };
+    const page = {
+      items: [
+        { x: CUT_MARGIN_MM, y: CUT_MARGIN_MM, w: 51, h: 25, templateId: "t2x", labelH: 25 },
+        { x: 210 - CUT_MARGIN_MM - 51, y: 297 - 30, w: 51, h: 12, templateId: "t2x", labelH: 25 },
+      ],
+    };
     for (const corner of ["bottom-right", "bottom-left", "top-left", "top-right"]) {
       const hpgl = buildSheetHpgl(page, { pageW: 210, pageH: 297, corner });
       const nums = hpgl.match(/-?\d+/g).map(Number);
@@ -70,11 +81,19 @@ describe("cutter spacing from Settings", () => {
   });
 
   it("keeps the gap at least two bleeds and moves labels in for a wider bleed", () => {
-    expect(cutterSpacing({ cutterBleedMm: 1.5, cutterGapMm: 1 })).toEqual({ bleed: 1.5, gap: 3, margin: CUT_MARGIN_MM + 0.5 });
+    expect(cutterSpacing({ cutterBleedMm: 1.5, cutterGapMm: 1 })).toEqual({
+      bleed: 1.5,
+      gap: 3,
+      margin: CUT_MARGIN_MM + 0.5,
+    });
   });
 
   it("clamps values out of range and ignores blanks", () => {
-    expect(cutterSpacing({ cutterBleedMm: "9", cutterGapMm: "" })).toEqual({ bleed: 2, gap: 4, margin: CUT_MARGIN_MM + 1 });
+    expect(cutterSpacing({ cutterBleedMm: "9", cutterGapMm: "" })).toEqual({
+      bleed: 2,
+      gap: 4,
+      margin: CUT_MARGIN_MM + 1,
+    });
     expect(cutterSpacing({ cutterBleedMm: "-1", cutterGapMm: "50" }).gap).toBe(10);
   });
 

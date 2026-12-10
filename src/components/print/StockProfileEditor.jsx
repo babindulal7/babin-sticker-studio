@@ -112,7 +112,13 @@ function StockEditForm({ media, onSave }) {
         <label htmlFor={idFor("name")} style={labelStyle}>
           Name
         </label>
-        <input id={idFor("name")} type="text" value={name} onChange={(e) => setName(e.target.value)} style={fieldStyle} />
+        <input
+          id={idFor("name")}
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          style={fieldStyle}
+        />
       </div>
 
       {thermal ? (

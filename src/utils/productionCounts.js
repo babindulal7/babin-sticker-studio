@@ -10,7 +10,6 @@ import { deriveHistory, deriveLabelSteps } from "./jobHistory.js";
 // jobHistory.js, and the reconciliation below checks that the two agree.
 const PRINTED = new Set(["printed", "cut", "verified", "applied"]);
 
-
 /**
  * Counts for a job history (its stored events). Returns { jobs, labels, reconciled, mismatches }.
  * labels:

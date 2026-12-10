@@ -40,6 +40,9 @@ test("product size references remain advisory and do not change saved preference
   await expect(advisory).toContainText("Incomplete or conflicting reference.");
   await panel.getByRole("button", { name: "Close size controls", exact: true }).click();
 
-  await page.locator("nav").getByRole("button", { name: /Print Queue/ }).click();
+  await page
+    .locator("nav")
+    .getByRole("button", { name: /Print Queue/ })
+    .click();
   await expect(page.getByText("Your print queue is empty.")).toBeVisible();
 });

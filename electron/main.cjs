@@ -239,7 +239,10 @@ ipcMain.handle("print:pdf", async (event, payload) => {
     await pdfWin.loadFile(tmpHtml);
     await waitForPrintReady(pdfWin);
     // Each page takes the size its @page rule gives, so the PDF pages are the planned sheets.
-    const bytes = await pdfWin.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true });
+    const bytes = await pdfWin.webContents.printToPDF({
+      printBackground: true,
+      preferCSSPageSize: true,
+    });
     return { ok: true, bytes };
   } catch (err) {
     return { ok: false, error: (err && err.message) || "PDF export failed" };

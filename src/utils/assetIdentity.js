@@ -3,8 +3,9 @@
 // A label's code is its SKU, so a SKU must stand for exactly one physical thing:
 // - Two items in the library must not share a SKU.
 // - Numbering units (CAM-FX3-01, -02, ...) must not produce a code another item already uses.
-// - The same SKU on the same label size twice in one job is a mistake, unless the queue line
-//   says these are deliberate copies (several labels for one unit, or a reprint).
+// - The same SKU on the same label size twice in one job is flagged as a warning (it still
+//   prints), unless the queue line says these are deliberate copies (several labels for one unit,
+//   or a reprint).
 // The same SKU on different sizes is fine: a body label and a hidden tag for one camera.
 //
 // Numbered units that are not in the library yet are new codes. The rental system will not know
@@ -37,7 +38,13 @@ export function sequencePreview(labels = []) {
   const byEntry = new Map();
   labels.forEach((label) => {
     if (!label.numbered) return;
-    const row = byEntry.get(label.entryIndex) || { entryIndex: label.entryIndex, name: label.item?.name || "", first: label.sku, last: label.sku, count: 0 };
+    const row = byEntry.get(label.entryIndex) || {
+      entryIndex: label.entryIndex,
+      name: label.item?.name || "",
+      first: label.sku,
+      last: label.sku,
+      count: 0,
+    };
     row.last = label.sku;
     row.count += 1;
     byEntry.set(label.entryIndex, row);
@@ -71,10 +78,15 @@ export function checkJobIdentities(labels = [], items = []) {
     if (!label.numbered) return;
     const owners = index.get(normalizeSku(label.sku)) || [];
     // The item being numbered owns its own codes; any other owner is a clash.
-    const isBase = (o) => (label.baseId != null && o.id === label.baseId) || normalizeSku(o.sku) === normalizeSku(label.baseSku);
+    const isBase = (o) =>
+      (label.baseId != null && o.id === label.baseId) || normalizeSku(o.sku) === normalizeSku(label.baseSku);
     const foreign = owners.filter((o) => !isBase(o));
     if (foreign.length) {
-      collisions.push({ sku: label.sku, item: label.item?.name || "", owner: foreign[0].name || "" });
+      collisions.push({
+        sku: label.sku,
+        item: label.item?.name || "",
+        owner: foreign[0].name || "",
+      });
     } else if (!owners.length) {
       newCodes.push(label.sku);
     }
@@ -104,15 +116,30 @@ export function checkJobIdentities(labels = [], items = []) {
     const deliberate = list.every((l) => l.copies === true);
     if (deliberate) return;
     const t = layoutTemplate(list[0].templateId);
-    duplicates.push({ sku: list[0].sku, templateId: t.id, size: `${t.w} x ${t.h} mm`, count: list.length, entryIndexes: [...new Set(list.map((l) => l.entryIndex))] });
+    duplicates.push({
+      sku: list[0].sku,
+      templateId: t.id,
+      size: `${t.w} x ${t.h} mm`,
+      count: list.length,
+      entryIndexes: [...new Set(list.map((l) => l.entryIndex))],
+    });
   });
+  // A warning, not an error: the job still prints. Mark the line as copies to clear it.
   duplicates.forEach((d) => {
-    errors.push(
-      `${d.sku} would print ${d.count} times on ${d.size}. If these are deliberate copies, mark them as copies; otherwise remove the extra.`
+    warnings.push(
+      `${d.sku} will print ${d.count} times on ${d.size}. If these are deliberate copies, mark them as copies; otherwise remove the extra.`
     );
   });
 
-  return { errors, warnings, duplicates, collisions, newCodes, clashes, sequences: sequencePreview(labels) };
+  return {
+    errors,
+    warnings,
+    duplicates,
+    collisions,
+    newCodes,
+    clashes,
+    sequences: sequencePreview(labels),
+  };
 }
 
 /** Duplicate report as CSV text: one row per problem. */

@@ -1,24 +1,24 @@
 /** @type {import('prettier').Config} */
 export default {
-  printWidth: 100,
+  printWidth: 120,
   tabWidth: 2,
   useTabs: false,
   semi: true,
-  singleQuote: true,
-  quoteProps: 'as-needed',
-  trailingComma: 'es5',
+  singleQuote: false,
+  quoteProps: "as-needed",
+  trailingComma: "es5",
   bracketSpacing: true,
-  arrowParens: 'avoid',
-  endOfLine: 'lf',
+  arrowParens: "always",
+  endOfLine: "lf",
   plugins: [],
   overrides: [
     {
-      files: ['*.json', '*.md', '*.yaml', '*.yml'],
-      options: { printWidth: 120, tabWidth: 2 },
+      files: ["*.md"],
+      options: { printWidth: 120, proseWrap: "preserve" },
     },
     {
-      files: ['*.cjs', '*.mjs'],
-      options: { printWidth: 100 },
+      files: ["*.json", "*.yaml", "*.yml"],
+      options: { printWidth: 120, tabWidth: 2 },
     },
   ],
 };

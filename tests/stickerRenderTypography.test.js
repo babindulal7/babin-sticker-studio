@@ -1,11 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  calculateFitSkuFontSize,
-  calculateSmartFontSizes,
-  TEMPLATES,
-  resolveTemplateId,
-} from "../src/config/tokens.js";
-import { DEFAULT_LOGO_WHITE, DEFAULT_LOGO_SVG } from "../src/config/defaultLogo.js";
+import { calculateFitSkuFontSize, calculateSmartFontSizes } from "../src/config/tokens.js";
+import { DEFAULT_LOGO_WHITE } from "../src/config/defaultLogo.js";
 
 describe("Sticker Typography & Auto-Fitting", () => {
   describe("calculateFitSkuFontSize", () => {
@@ -36,7 +31,7 @@ describe("Sticker Typography & Auto-Fitting", () => {
       expect(fs).toBeGreaterThanOrEqual(7);
 
       // Verify that at this font size, 17 chars * fs * 0.60 + 8px overhead <= 96px
-      const totalWidth = 17 * (fs * 0.60) + 8;
+      const totalWidth = 17 * (fs * 0.6) + 8;
       expect(totalWidth).toBeLessThanOrEqual(96);
     });
 
@@ -91,7 +86,7 @@ describe("Sticker Typography & Auto-Fitting", () => {
       expect(result.propFs).toBeGreaterThanOrEqual(4.5);
 
       // Verify total SKU pill width does not exceed availableWidth
-      const skuTextWidth = "CAM-FX3-01".length * (result.skuFs * 0.60);
+      const skuTextWidth = "CAM-FX3-01".length * (result.skuFs * 0.6);
       const pillOverhead = 12; // standard pill padding + border
       expect(skuTextWidth + pillOverhead).toBeLessThanOrEqual(100);
     });

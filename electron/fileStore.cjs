@@ -59,6 +59,7 @@ async function renameWithRetry(from, to, attempts = 5) {
 function createFileStore({ getDir, fileName = DEFAULT_FILE_NAME, log = console.warn } = {}) {
   if (typeof getDir !== "function") throw new Error("createFileStore needs getDir");
   let cache = null;
+  let loading = null;
 
   async function paths() {
     const dir = await getDir();
@@ -85,6 +86,16 @@ function createFileStore({ getDir, fileName = DEFAULT_FILE_NAME, log = console.w
    */
   async function load() {
     if (cache) return cache;
+    // The app asks for several keys at once. They share one read, so a damaged file is moved aside only once.
+    if (!loading) {
+      loading = readStore().finally(() => {
+        loading = null;
+      });
+    }
+    return loading;
+  }
+
+  async function readStore() {
     const p = await paths();
     let raw;
     try {
@@ -109,7 +120,9 @@ function createFileStore({ getDir, fileName = DEFAULT_FILE_NAME, log = console.w
         log(`Save file could not be read (${parseErr.message}); kept it as ${corruptPath}`);
       } catch (renameErr) {
         // Could not move it aside: do not carry on, or the next save would overwrite it.
-        throw new Error(`Save file is damaged and could not be moved aside: ${renameErr.message}`);
+        throw new Error(`Save file is damaged and could not be moved aside: ${renameErr.message}`, {
+          cause: renameErr,
+        });
       }
       const fromBackup = await readBackup(p.bak);
       if (fromBackup) {

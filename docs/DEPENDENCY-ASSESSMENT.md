@@ -8,10 +8,10 @@ Source: `npm audit --audit-level=high` from CI run 48262894442 (commit 8f8e5cd, 
 
 31 advisories: 2 critical, 19 high, 9 moderate, 1 low. Most affect build tooling only. Two packages affect what the app itself ships:
 
-| Package | Version | Ships with the app | Advisories | Status |
-| --- | --- | --- | --- | --- |
-| `electron` | 31.7.7 | Yes. The Electron runtime is packed into the app. | 13, all rated high. Examples: ASAR integrity bypass, HTTP response header injection, unquoted executable path in `setLoginItemSettings` on Windows. | Upgrade needed. A separate change with compatibility tests. |
-| `xlsx` | 0.18.5 | Yes. Used by the inventory import and export code. | Prototype pollution (GHSA-4r6h-8v6p-xvw6) and ReDoS (GHSA-5pgg-2g8v-p4x9), both high. npm reports no fix. | Owner decision (see below). |
+| Package    | Version | Ships with the app                                 | Advisories                                                                                                                                          | Status                                                      |
+| ---------- | ------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `electron` | 31.7.7  | Yes. The Electron runtime is packed into the app.  | 13, all rated high. Examples: ASAR integrity bypass, HTTP response header injection, unquoted executable path in `setLoginItemSettings` on Windows. | Upgrade needed. A separate change with compatibility tests. |
+| `xlsx`     | 0.18.5  | Yes. Used by the inventory import and export code. | Prototype pollution (GHSA-4r6h-8v6p-xvw6) and ReDoS (GHSA-5pgg-2g8v-p4x9), both high. npm reports no fix.                                           | Owner decision (see below).                                 |
 
 The packaged Windows installer and the Mac app both include the Electron runtime. Do not give the Windows installer to staff until the Electron upgrade is done, or the owner accepts these advisories in writing.
 

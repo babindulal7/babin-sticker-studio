@@ -119,9 +119,10 @@ export function codeSizeCheck({
   if (qrMm <= 0) warnings.push("There is no room for a code at this size.");
   else if (moduleMm < minModuleMm - EPS) {
     warnings.push(
-      `Each square of the code would print ${moduleMm.toFixed(3)} mm wide, below the ${minModuleMm} mm minimum. Use a larger label or a shorter code.`,
+      `Each square of the code would print ${moduleMm.toFixed(3)} mm wide, below the ${minModuleMm} mm minimum. Use a larger label or a shorter code.`
     );
   }
-  if (version > MAX_QR_VERSION) warnings.push("This code holds more text than the largest code size. Use a shorter code.");
+  if (version > MAX_QR_VERSION)
+    warnings.push("This code holds more text than the largest code size. Use a shorter code.");
   return { qrMm, version, moduleMm, minModuleMm, ok: warnings.length === 0, warnings };
 }

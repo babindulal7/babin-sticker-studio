@@ -12,7 +12,11 @@ function errorText(e) {
 
 function reportStorageError(detail) {
   try {
-    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.dispatchEvent === "function" &&
+      typeof CustomEvent === "function"
+    ) {
       window.dispatchEvent(new CustomEvent(STORAGE_ERROR_EVENT, { detail }));
     }
   } catch (e) {
@@ -119,7 +123,11 @@ export async function storeLoad(key) {
  * Use it wherever writing back over a value that failed to read would lose the value.
  */
 export async function storeLoadChecked(key) {
-  const failed = (e) => ({ ok: false, value: null, error: `The saved data could not be read (${errorText(e)}).` });
+  const failed = (e) => ({
+    ok: false,
+    value: null,
+    error: `The saved data could not be read (${errorText(e)}).`,
+  });
   let raw = null;
   if (typeof window !== "undefined" && window?.storage?.get) {
     try {

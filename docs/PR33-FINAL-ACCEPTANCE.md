@@ -10,18 +10,18 @@
 
 ## Acceptance matrix
 
-| Workflow | Evidence / boundary |
-| --- | --- |
-| Library filters, saved sizes, bulk quantities, safe metadata editing | CI; synthetic inventory |
-| Multi-size and local repeat printing | CI; simulated printer, confirmed history, repeat warning |
-| Selective rows/labels/page | CI; new cross-workflow dispatch/confirmation/reload regression added |
-| Legacy import | CI; synthetic JSON, add-only and exact dimensions; real old export not verified |
-| Preview fit, zoom, pan and keyboard | CI; Chromium viewport tests, not physical devices |
-| Smart 7-step | CI; explicit size review, supported presets only |
-| A3, A4, Letter, thermal stock | CI for geometry, stock, calibration and A3 preview; real device capability unverified |
-| Production layout, placement, draft and verification | CI; read-only custom proof, no production custom print permission |
-| Native Mac / Windows installers and native PDF | Pending exact-head native packaging and manual acceptance |
-| Actual printer, cutter and label scanning | Pending bench acceptance |
+| Workflow                                                             | Evidence / boundary                                                                   |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Library filters, saved sizes, bulk quantities, safe metadata editing | CI; synthetic inventory                                                               |
+| Multi-size and local repeat printing                                 | CI; simulated printer, confirmed history, repeat warning                              |
+| Selective rows/labels/page                                           | CI; new cross-workflow dispatch/confirmation/reload regression added                  |
+| Legacy import                                                        | CI; synthetic JSON, add-only and exact dimensions; real old export not verified       |
+| Preview fit, zoom, pan and keyboard                                  | CI; Chromium viewport tests, not physical devices                                     |
+| Smart 7-step                                                         | CI; explicit size review, supported presets only                                      |
+| A3, A4, Letter, thermal stock                                        | CI for geometry, stock, calibration and A3 preview; real device capability unverified |
+| Production layout, placement, draft and verification                 | CI; read-only custom proof, no production custom print permission                     |
+| Native Mac / Windows installers and native PDF                       | Pending exact-head native packaging and manual acceptance                             |
+| Actual printer, cutter and label scanning                            | Pending bench acceptance                                                              |
 
 ## Release blockers and decisions
 
@@ -53,6 +53,7 @@ Combined CI at 3a2c86ff7d7818ff8250227f65a1a511f637644c, run [48414372664](https
 Electron main window minimum reduced to 640 × 480, default 1440 × 900 and light-grey startup background. A3 direct PDF regression renders real Chromium PDF via test bridge, validates dimensions and download checksum, verifies no print or confirmation events. This is still not native Electron IPC or physical printer acceptance. New exact-head CI required. Native installers not built, no installed app modified.
 
 ## PDF regression repair
+
 Run 48475148553: 717 unit tests and 29 of 30 browser tests passed. Download failed because the PDF validator rejected actual Chromium A3 dimensions 297.011 × 420.201 mm, visible in the downloaded Playwright trace screenshot. Increased page-box-only tolerance from 0.20 to 0.25 mm and added explicit regression for measured dimensions and rejection of 0.26 mm drift/wrong paper. Label artwork and cutter tolerances unchanged. Browser test still requires real generated PDF, exact expected page count, checksum note, no physical-print events, and original queue readiness. New CI pending. No merge or installation.
 
 ## Main reconciliation candidate

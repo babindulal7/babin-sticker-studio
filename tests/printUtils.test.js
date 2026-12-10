@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   expandSequencedLabels,
   getPaperDimensions,
@@ -83,7 +83,11 @@ describe("printUtils - Label Sequence Expansion & Document Generation", () => {
   it("returns correct physical paper dimensions in mm for sheets and templates", () => {
     expect(getPaperDimensions("A4")).toEqual({ w: 210, h: 297, name: "A4 Sheet" });
     expect(getPaperDimensions("Letter")).toEqual({ w: 215.9, h: 279.4, name: "US Letter" });
-    expect(getPaperDimensions("Roll")).toEqual({ w: 62, h: 100, name: "Thermal Roll (Standard 62x100mm)" });
+    expect(getPaperDimensions("Roll")).toEqual({
+      w: 62,
+      h: 100,
+      name: "Thermal Roll (Standard 62x100mm)",
+    });
 
     // Template-specific roll stock dimensions
     expect(getPaperDimensions("Roll", "t3")).toEqual({
@@ -145,14 +149,14 @@ describe("printUtils - Label Sequence Expansion & Document Generation", () => {
   it("escapes dangerous HTML/XSS in title and parameters safely", () => {
     const maliciousTitle = '<script>alert("xss")</script>';
     const escaped = escapeHtml(maliciousTitle);
-    expect(escaped).toBe('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;');
+    expect(escaped).toBe("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;");
 
     const docHtml = buildPrintDocumentHtml({
       contentHtml: "Safe",
       title: maliciousTitle,
     });
     expect(docHtml).not.toContain('<script>alert("xss")</script>');
-    expect(docHtml).toContain('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;');
+    expect(docHtml).toContain("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;");
   });
 
   describe("reservePrintWindow and executePrintHtml", () => {
@@ -188,11 +192,7 @@ describe("printUtils - Label Sequence Expansion & Document Generation", () => {
 
       const reserved = reservePrintWindow();
       expect(reserved).toBe(mockWin);
-      expect(global.window.open).toHaveBeenCalledWith(
-        "",
-        "_blank",
-        "width=1100,height=800,menubar=no,toolbar=no"
-      );
+      expect(global.window.open).toHaveBeenCalledWith("", "_blank", "width=1100,height=800,menubar=no,toolbar=no");
       expect(mockWin.document.title).toContain("Preparing");
 
       global.window = originalWindow;
@@ -241,7 +241,12 @@ describe("roll pages for mixed label sizes", () => {
   });
 
   it("adds no named pages to sheet printing", () => {
-    const html = buildPrintDocumentHtml({ paperSize: "A4", paperDims: { w: 210, h: 297 }, rollTemplateIds: ["t3"], suppressWindowPrint: true });
+    const html = buildPrintDocumentHtml({
+      paperSize: "A4",
+      paperDims: { w: 210, h: 297 },
+      rollTemplateIds: ["t3"],
+      suppressWindowPrint: true,
+    });
     expect(html).not.toContain("@page br-");
   });
 });

@@ -21,7 +21,12 @@ export function cellsToRects(cells, cols, rows, pageW, pageH, cellMm = CELL_MM) 
       if (!on && start >= 0) {
         const x = start * cellMm;
         const y = r * cellMm;
-        rects.push({ x, y, w: Math.min(pageW, c * cellMm) - x, h: Math.min(pageH, (r + 1) * cellMm) - y });
+        rects.push({
+          x,
+          y,
+          w: Math.min(pageW, c * cellMm) - x,
+          h: Math.min(pageH, (r + 1) * cellMm) - y,
+        });
         start = -1;
       }
     }
@@ -37,7 +42,8 @@ export function rectsToCells(rects, cols, rows, cellMm = CELL_MM) {
       for (let c = 0; c < cols; c++) {
         const x = c * cellMm;
         const y = r * cellMm;
-        if (rect.x < x + cellMm && x < rect.x + rect.w && rect.y < y + cellMm && y < rect.y + rect.h) cells[r * cols + c] = true;
+        if (rect.x < x + cellMm && x < rect.x + rect.w && rect.y < y + cellMm && y < rect.y + rect.h)
+          cells[r * cols + c] = true;
       }
     }
   });
@@ -92,7 +98,15 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, sho
   const input = { ...btn, cursor: "text", width: 70 };
 
   return (
-    <div style={{ gridColumn: "1 / -1", display: "grid", gap: 6, paddingTop: 4, borderTop: `1px solid ${C.border}` }}>
+    <div
+      style={{
+        gridColumn: "1 / -1",
+        display: "grid",
+        gap: 6,
+        paddingTop: 4,
+        borderTop: `1px solid ${C.border}`,
+      }}
+    >
       <label style={{ ...box, display: "flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
         <input
           type="checkbox"
@@ -105,7 +119,13 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, sho
         <>
           <div style={{ display: "flex", gap: 10, ...box }}>
             <label>
-              <input type="radio" name="reuse-mode" checked={mode === "refeed"} onChange={() => onChange({ mode: "refeed", used: [], confirmedSafe: false })} /> Used {paperSize} sheet, fed again
+              <input
+                type="radio"
+                name="reuse-mode"
+                checked={mode === "refeed"}
+                onChange={() => onChange({ mode: "refeed", used: [], confirmedSafe: false })}
+              />{" "}
+              Used {paperSize} sheet, fed again
             </label>
             <label>
               <input
@@ -121,11 +141,13 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, sho
           {mode === "refeed" ? (
             <>
               <div style={{ ...box, color: C.muted }}>
-                Click or drag over the parts already used or peeled. Each square is {CELL_MM} mm. Top of the grid is the top of the sheet.
+                Click or drag over the parts already used or peeled. Each square is {CELL_MM} mm. Top of the grid is the
+                top of the sheet.
               </div>
               <div
                 role="grid"
                 aria-label="Used areas of the sheet"
+                tabIndex={0}
                 onMouseLeave={() => setDragValue(null)}
                 onMouseUp={() => setDragValue(null)}
                 style={{
@@ -161,18 +183,24 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, sho
                       padding: 0,
                       border: "none",
                       cursor: "pointer",
-                      background: used
-                        ? "repeating-linear-gradient(45deg, #555 0 3px, #999 3px 6px)"
-                        : "#FFFFFF",
+                      background: used ? "repeating-linear-gradient(45deg, #555 0 3px, #999 3px 6px)" : "#FFFFFF",
                     }}
                   />
                 ))}
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                <button type="button" style={btn} onClick={() => preset((r) => r < Math.round(rows / 2))}>Top half used</button>
-                <button type="button" style={btn} onClick={() => preset((r) => r < Math.round(rows / 3))}>Top third used</button>
-                <button type="button" style={btn} onClick={() => preset((_, c) => c < Math.round(cols / 2))}>Left half used</button>
-                <button type="button" style={btn} onClick={() => preset(() => false)}>Clear</button>
+                <button type="button" style={btn} onClick={() => preset((r) => r < Math.round(rows / 2))}>
+                  Top half used
+                </button>
+                <button type="button" style={btn} onClick={() => preset((r) => r < Math.round(rows / 3))}>
+                  Top third used
+                </button>
+                <button type="button" style={btn} onClick={() => preset((_, c) => c < Math.round(cols / 2))}>
+                  Left half used
+                </button>
+                <button type="button" style={btn} onClick={() => preset(() => false)}>
+                  Clear
+                </button>
               </div>
             </>
           ) : (
@@ -207,19 +235,32 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, sho
               : `Set the printer's paper size to the piece size, and feed it straight against the guide. The printer needs at least ${MIN_PIECE_MM.w} x ${MIN_PIECE_MM.h} mm.`}
           </div>
           <label style={{ ...box, display: "flex", alignItems: "flex-start", gap: 6 }}>
-            <input type="checkbox" checked={Boolean(value.confirmedSafe)} onChange={(e) => onChange({ ...value, confirmedSafe: e.target.checked })} />
+            <input
+              type="checkbox"
+              checked={Boolean(value.confirmedSafe)}
+              onChange={(e) => onChange({ ...value, confirmedSafe: e.target.checked })}
+            />
             The backing is flat, nothing is peeling, and no label is lifted or missing near the edge that goes in first.
           </label>
 
           <div style={{ display: "flex", gap: 4 }}>
-            <input aria-label="Name for this sheet" placeholder="Name, e.g. Shelf sheet 3" value={name} onChange={(e) => setName(e.target.value)} style={{ ...input, width: "auto", flex: 1 }} />
+            <input
+              aria-label="Name for this sheet"
+              placeholder="Name, e.g. Shelf sheet 3"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              style={{ ...input, width: "auto", flex: 1 }}
+            />
             <button
               type="button"
               style={btn}
               onClick={() => {
                 const label = name.trim() || `Sheet ${saved.length + 1}`;
-                const { confirmedSafe, ...shape } = value;
-                saveList([...saved.filter((s) => s.name !== label), { name: label, paperSize, ...shape, savedAt: new Date().toISOString() }]);
+                const { confirmedSafe: _confirmedSafe, ...shape } = value;
+                saveList([
+                  ...saved.filter((s) => s.name !== label),
+                  { name: label, paperSize, ...shape, savedAt: new Date().toISOString() },
+                ]);
                 setName("");
                 showToast?.(`Saved "${label}"`);
               }}
@@ -227,17 +268,31 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, sho
               Save sheet
             </button>
           </div>
-          {saved.filter((s) => s.paperSize === paperSize).map((s) => (
-            <div key={s.name} style={{ display: "flex", alignItems: "center", gap: 4, ...box }}>
-              <span style={{ flex: 1 }}>{s.name}</span>
-              <button type="button" style={btn} onClick={() => onChange({ mode: s.mode, used: s.used, pageW: s.pageW, pageH: s.pageH, confirmedSafe: false })}>
-                Load
-              </button>
-              <button type="button" style={btn} onClick={() => saveList(saved.filter((x) => x.name !== s.name))}>
-                Delete
-              </button>
-            </div>
-          ))}
+          {saved
+            .filter((s) => s.paperSize === paperSize)
+            .map((s) => (
+              <div key={s.name} style={{ display: "flex", alignItems: "center", gap: 4, ...box }}>
+                <span style={{ flex: 1 }}>{s.name}</span>
+                <button
+                  type="button"
+                  style={btn}
+                  onClick={() =>
+                    onChange({
+                      mode: s.mode,
+                      used: s.used,
+                      pageW: s.pageW,
+                      pageH: s.pageH,
+                      confirmedSafe: false,
+                    })
+                  }
+                >
+                  Load
+                </button>
+                <button type="button" style={btn} onClick={() => saveList(saved.filter((x) => x.name !== s.name))}>
+                  Delete
+                </button>
+              </div>
+            ))}
         </>
       )}
     </div>

@@ -1,6 +1,6 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { C } from '../../config/tokens.js';
-import { ChevronUp, ChevronDown } from 'lucide-react';
+import React, { useState, useMemo, useRef, useEffect } from "react";
+import { C } from "../../config/tokens.js";
+import { ChevronUp, ChevronDown } from "lucide-react";
 
 /**
  * Column definition for the table.
@@ -37,15 +37,15 @@ import { ChevronUp, ChevronDown } from 'lucide-react';
 export function Table({
   columns,
   data,
-  rowKey = 'id',
+  rowKey = "id",
   selectedKeys = [],
   onSelectionChange,
   selectable = false,
   sortKey,
-  sortDirection = 'asc',
+  sortDirection = "asc",
   onSort,
   loading = false,
-  emptyMessage = 'No data',
+  emptyMessage = "No data",
   rowActions,
   striped = true,
   hoverable = true,
@@ -53,6 +53,10 @@ export function Table({
 }) {
   const [hoveredKey, setHoveredKey] = useState(null);
   const selectAllRef = useRef(null);
+
+  const isSelected = (key) => selectedKeys.includes(key);
+  const isAllSelected = data.length > 0 && data.every((row) => isSelected(row[rowKey]));
+  const isIndeterminate = data.length > 0 && data.some((row) => isSelected(row[rowKey])) && !isAllSelected;
 
   useEffect(() => {
     if (selectAllRef.current) {
@@ -67,42 +71,37 @@ export function Table({
       const aVal = a[sortKey];
       const bVal = b[sortKey];
       if (aVal === bVal) return 0;
-      const dir = sortDirection === 'asc' ? 1 : -1;
+      const dir = sortDirection === "asc" ? 1 : -1;
       return aVal > bVal ? dir : -dir;
     });
   }, [data, sortKey, sortDirection, onSort]);
-
-  const isSelected = key => selectedKeys.includes(key);
-  const isAllSelected = data.length > 0 && data.every(row => isSelected(row[rowKey]));
-  const isIndeterminate =
-    data.length > 0 && data.some(row => isSelected(row[rowKey])) && !isAllSelected;
 
   const handleSelectAll = () => {
     if (!onSelectionChange) return;
     if (isAllSelected) {
       onSelectionChange([]);
     } else {
-      onSelectionChange(data.map(row => row[rowKey]));
+      onSelectionChange(data.map((row) => row[rowKey]));
     }
   };
 
-  const handleRowSelect = key => {
+  const handleRowSelect = (key) => {
     if (!onSelectionChange) return;
-    const newKeys = isSelected(key) ? selectedKeys.filter(k => k !== key) : [...selectedKeys, key];
+    const newKeys = isSelected(key) ? selectedKeys.filter((k) => k !== key) : [...selectedKeys, key];
     onSelectionChange(newKeys);
   };
 
   if (loading) {
     return (
-      <div style={{ ...tableContainerStyle(maxHeight), position: 'relative' }}>
+      <div style={{ ...tableContainerStyle(maxHeight), position: "relative" }}>
         <div
           style={{
-            position: 'absolute',
+            position: "absolute",
             inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'var(--card)',
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "var(--card)",
             border: `1px solid ${C.border}`,
             borderRadius: 8,
           }}
@@ -119,48 +118,47 @@ export function Table({
         <thead style={theadStyle}>
           <tr style={headerRowStyle}>
             {selectable && (
-              <th style={{ ...thStyle, width: 48, textAlign: 'center', padding: '10px 8px' }}>
+              <th style={{ ...thStyle, width: 48, textAlign: "center", padding: "10px 8px" }}>
                 <input
                   ref={selectAllRef}
                   type="checkbox"
                   checked={isAllSelected}
                   onChange={handleSelectAll}
-                  aria-label={isAllSelected ? 'Deselect all' : 'Select all'}
-                  style={{ width: 16, height: 16, cursor: 'pointer', accentColor: C.red }}
+                  aria-label={isAllSelected ? "Deselect all" : "Select all"}
+                  style={{ width: 16, height: 16, cursor: "pointer", accentColor: C.red }}
                 />
               </th>
             )}
-            {columns.map(col => (
+            {columns.map((col) => (
               <th
                 key={col.key}
                 style={{
                   ...thStyle,
                   width: col.width,
-                  textAlign: col.align || 'left',
-                  cursor: col.sortable && onSort ? 'pointer' : 'default',
-                  userSelect: 'none',
-                  position: col.sticky ? 'sticky' : undefined,
+                  textAlign: col.align || "left",
+                  cursor: col.sortable && onSort ? "pointer" : "default",
+                  userSelect: "none",
+                  position: col.sticky ? "sticky" : undefined,
                   left: col.sticky ? 0 : undefined,
                   zIndex: col.sticky ? 1 : undefined,
                 }}
                 onClick={() =>
-                  col.sortable &&
-                  onSort?.(col.key, sortKey === col.key && sortDirection === 'asc' ? 'desc' : 'asc')
+                  col.sortable && onSort?.(col.key, sortKey === col.key && sortDirection === "asc" ? "desc" : "asc")
                 }
               >
                 <div
                   style={{
-                    display: 'flex',
-                    alignItems: 'center',
+                    display: "flex",
+                    alignItems: "center",
                     gap: 6,
-                    justifyContent: col.align || 'left',
+                    justifyContent: col.align || "left",
                   }}
                 >
                   <span>{col.header}</span>
                   {col.sortable &&
                     onSort &&
                     sortKey === col.key &&
-                    (sortDirection === 'asc' ? (
+                    (sortDirection === "asc" ? (
                       <ChevronUp size={12} color={C.red} />
                     ) : (
                       <ChevronDown size={12} color={C.red} />
@@ -168,7 +166,7 @@ export function Table({
                 </div>
               </th>
             ))}
-            {rowActions && <th style={{ ...thStyle, width: 80, textAlign: 'center' }}>Actions</th>}
+            {rowActions && <th style={{ ...thStyle, width: 80, textAlign: "center" }}>Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -178,7 +176,7 @@ export function Table({
                 colSpan={columns.length + (selectable ? 1 : 0) + (rowActions ? 1 : 0)}
                 style={{
                   ...tdStyle,
-                  textAlign: 'center',
+                  textAlign: "center",
                   padding: 40,
                   color: C.muted,
                 }}
@@ -198,45 +196,34 @@ export function Table({
                   style={{
                     ...trStyle,
                     background: isRowSelected
-                      ? 'rgba(215,25,32,0.1)'
+                      ? "rgba(215,25,32,0.1)"
                       : isRowHovered && hoverable
-                        ? 'var(--wash)'
+                        ? "var(--wash)"
                         : striped && rowIndex % 2 === 1
-                          ? 'rgba(0,0,0,0.15)'
-                          : 'transparent',
-                    transition: 'background .15s',
+                          ? "rgba(0,0,0,0.15)"
+                          : "transparent",
+                    transition: "background .15s",
                   }}
                   onMouseEnter={() => hoverable && setHoveredKey(key)}
                   onMouseLeave={() => hoverable && setHoveredKey(null)}
                 >
                   {selectable && (
-                    <td style={{ ...tdStyle, textAlign: 'center', padding: '10px 8px' }}>
+                    <td style={{ ...tdStyle, textAlign: "center", padding: "10px 8px" }}>
                       <input
                         type="checkbox"
                         checked={isRowSelected}
                         onChange={() => handleRowSelect(key)}
                         aria-label={isRowSelected ? `Deselect row ${key}` : `Select row ${key}`}
-                        style={{ width: 16, height: 16, cursor: 'pointer', accentColor: C.red }}
+                        style={{ width: 16, height: 16, cursor: "pointer", accentColor: C.red }}
                       />
                     </td>
                   )}
-                  {columns.map(col => (
-                    <td
-                      key={col.key}
-                      style={{ ...tdStyle, textAlign: col.align || 'left', width: col.width }}
-                    >
-                      {col.render
-                        ? col.render(row)
-                        : col.accessor
-                          ? row[col.accessor]
-                          : row[col.key]}
+                  {columns.map((col) => (
+                    <td key={col.key} style={{ ...tdStyle, textAlign: col.align || "left", width: col.width }}>
+                      {col.render ? col.render(row) : col.accessor ? row[col.accessor] : row[col.key]}
                     </td>
                   ))}
-                  {rowActions && (
-                    <td style={{ ...tdStyle, textAlign: 'center', padding: '8px' }}>
-                      {rowActions(row)}
-                    </td>
-                  )}
+                  {rowActions && <td style={{ ...tdStyle, textAlign: "center", padding: "8px" }}>{rowActions(row)}</td>}
                 </tr>
               );
             })
@@ -249,23 +236,23 @@ export function Table({
 
 function tableContainerStyle(maxHeight) {
   return {
-    overflowX: 'auto',
-    overflowY: maxHeight ? 'auto' : 'hidden',
+    overflowX: "auto",
+    overflowY: maxHeight ? "auto" : "hidden",
     maxHeight,
     border: `1px solid ${C.border}`,
     borderRadius: 8,
-    background: 'var(--card)',
+    background: "var(--card)",
   };
 }
 
 const tableStyle = {
-  width: '100%',
-  borderCollapse: 'collapse',
+  width: "100%",
+  borderCollapse: "collapse",
   fontSize: 13,
 };
 
 const theadStyle = {
-  background: 'var(--control)',
+  background: "var(--control)",
 };
 
 const headerRowStyle = {
@@ -273,26 +260,26 @@ const headerRowStyle = {
 };
 
 const thStyle = {
-  padding: '10px 12px',
-  textAlign: 'left',
+  padding: "10px 12px",
+  textAlign: "left",
   fontSize: 11,
   fontWeight: 700,
   color: C.muted,
-  textTransform: 'uppercase',
-  letterSpacing: '0.08em',
-  whiteSpace: 'nowrap',
+  textTransform: "uppercase",
+  letterSpacing: "0.08em",
+  whiteSpace: "nowrap",
   borderBottom: `1px solid ${C.border}`,
 };
 
 const trStyle = {
   borderBottom: `1px solid ${C.border}`,
-  verticalAlign: 'middle',
+  verticalAlign: "middle",
 };
 
 const tdStyle = {
-  padding: '10px 12px',
+  padding: "10px 12px",
   color: C.white,
-  verticalAlign: 'middle',
+  verticalAlign: "middle",
 };
 
 /**
@@ -329,37 +316,36 @@ export function TablePagination({
   return (
     <div
       style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '12px 16px',
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: "12px 16px",
         borderTop: `1px solid ${C.border}`,
-        background: 'var(--control)',
-        borderRadius: '0 0 8px 8px',
-        flexWrap: 'wrap',
+        background: "var(--control)",
+        borderRadius: "0 0 8px 8px",
+        flexWrap: "wrap",
         gap: 12,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <span style={{ fontSize: 13, color: C.muted }}>
-          Showing {(currentPage - 1) * pageSize + 1} to{' '}
-          {Math.min(currentPage * pageSize, totalItems)} of {totalItems}
+          Showing {(currentPage - 1) * pageSize + 1} to {Math.min(currentPage * pageSize, totalItems)} of {totalItems}
         </span>
         {showPageSize && (
           <select
             value={pageSize}
-            onChange={e => onPageSizeChange?.(Number(e.target.value))}
+            onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
             style={{
-              padding: '6px 10px',
-              background: 'var(--surface2)',
+              padding: "6px 10px",
+              background: "var(--surface2)",
               border: `1px solid ${C.border}`,
               borderRadius: 6,
               color: C.white,
               fontSize: 12,
-              cursor: 'pointer',
+              cursor: "pointer",
             }}
           >
-            {[10, 25, 50, 100].map(size => (
+            {[10, 25, 50, 100].map((size) => (
               <option key={size} value={size}>
                 {size} per page
               </option>
@@ -368,7 +354,7 @@ export function TablePagination({
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
         <button
           onClick={() => onPageChange?.(1)}
           disabled={currentPage === 1}
@@ -385,17 +371,15 @@ export function TablePagination({
         >
           «
         </button>
-        {pages.map(page => (
+        {pages.map((page) => (
           <button
             key={page}
             onClick={() => onPageChange?.(page)}
             aria-label={page === currentPage ? `Page ${page}, current` : `Page ${page}`}
-            aria-current={page === currentPage ? 'page' : undefined}
+            aria-current={page === currentPage ? "page" : undefined}
             style={{
               ...paginationButtonStyle(),
-              ...(page === currentPage
-                ? { background: C.red, color: '#FFFFFF', borderColor: C.red }
-                : {}),
+              ...(page === currentPage ? { background: C.red, color: "#FFFFFF", borderColor: C.red } : {}),
             }}
           >
             {page}
@@ -424,16 +408,16 @@ export function TablePagination({
 
 function paginationButtonStyle(disabled) {
   return {
-    padding: '6px 10px',
-    background: disabled ? 'var(--control)' : 'var(--surface2)',
+    padding: "6px 10px",
+    background: disabled ? "var(--control)" : "var(--surface2)",
     border: `1px solid ${C.border}`,
     borderRadius: 6,
     color: disabled ? C.disabled : C.white,
     fontSize: 12,
     fontWeight: 600,
-    cursor: disabled ? 'not-allowed' : 'pointer',
+    cursor: disabled ? "not-allowed" : "pointer",
     minWidth: 32,
-    transition: 'all .15s',
+    transition: "all .15s",
   };
 }
 

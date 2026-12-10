@@ -7,8 +7,14 @@ import { validateCustomSize } from "../src/utils/customDimensions.js";
 describe("verified archive geometry", () => {
   it("preserves all eight original sizes separately from production presets", () => {
     expect(Object.values(LEGACY_GEOMETRY).map(({ oldId, w, h }) => [oldId, w, h])).toEqual([
-      ["t1", 32, 10], ["t1l", 45, 15], ["t2", 35, 18], ["t2l", 45, 25],
-      ["tc", 98, 15], ["t2m", 60, 22], ["t3", 70, 30], ["t4", 100, 45],
+      ["t1", 32, 10],
+      ["t1l", 45, 15],
+      ["t2", 35, 18],
+      ["t2l", 45, 25],
+      ["tc", 98, 15],
+      ["t2m", 60, 22],
+      ["t3", 70, 30],
+      ["t4", 100, 45],
     ]);
     expect(TEMPLATES.t2).toMatchObject({ w: 38, h: 19 });
     expect(TEMPLATES.t2m).toMatchObject({ w: 62, h: 29 });

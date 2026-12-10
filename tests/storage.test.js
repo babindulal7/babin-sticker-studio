@@ -151,12 +151,20 @@ describe("storeLoadChecked", () => {
   it("returns a saved value, read from the desktop copy", async () => {
     installWindow({ desktop: makeDesktopStorage("ok") });
     await window.storage.set("babin_job_history", JSON.stringify({ version: 1, events: [] }));
-    expect(await storeLoadChecked("babin_job_history")).toEqual({ ok: true, value: { version: 1, events: [] }, error: null });
+    expect(await storeLoadChecked("babin_job_history")).toEqual({
+      ok: true,
+      value: { version: 1, events: [] },
+      error: null,
+    });
   });
 
   it("reports nothing saved as ok with no value, so the first save may begin", async () => {
     installWindow({ desktop: makeDesktopStorage("ok"), local: makeLocalStorage() });
-    expect(await storeLoadChecked("babin_job_history")).toEqual({ ok: true, value: null, error: null });
+    expect(await storeLoadChecked("babin_job_history")).toEqual({
+      ok: true,
+      value: null,
+      error: null,
+    });
   });
 
   it("falls back to localStorage when the desktop has nothing", async () => {
@@ -169,7 +177,14 @@ describe("storeLoadChecked", () => {
   });
 
   it("reports a desktop read that failed, instead of an empty store", async () => {
-    installWindow({ desktop: { async get() { return { error: "disk offline" }; } }, local: makeLocalStorage() });
+    installWindow({
+      desktop: {
+        async get() {
+          return { error: "disk offline" };
+        },
+      },
+      local: makeLocalStorage(),
+    });
     const r = await storeLoadChecked("babin_job_history");
     expect(r.ok).toBe(false);
     expect(r.value).toBeNull();

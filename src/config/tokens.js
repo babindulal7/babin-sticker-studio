@@ -74,17 +74,116 @@ export const TYPE_COLORS = {
 };
 
 export const TEMPLATES = {
-  t1: { id: "t1", name: "Micro Tag", size: "32 x 10 mm", w: 32, h: 10, bleed: 1, safe: 1, desc: "Lens caps, hotshoes, small mounts" },
-  t1l: { id: "t1l", name: "Mini Equipment", size: "45 x 15 mm", w: 45, h: 15, bleed: 1.2, safe: 1.4, desc: "Lav mics, wireless TX/RX, batteries" },
-  t2: { id: "t2", name: "Compact Tag", size: "38 x 19 mm", w: 38, h: 19, bleed: 1.2, safe: 1.5, desc: "Lenses, monitors, compact LED lights" },
-  t2x: { id: "t2x", name: "Equipment Tag", size: "51 x 25 mm", w: 51, h: 25, bleed: 1.4, safe: 2, desc: "Lenses, lights, monitors" },
-  t2l: { id: "t2l", name: "Medium Square", size: "45 x 25 mm", w: 45, h: 25, bleed: 1.4, safe: 1.8, desc: "Standard 45x25 roll & sheet label" },
-  t2m: { id: "t2m", name: "Standard Roll", size: "62 x 29 mm", w: 62, h: 29, bleed: 1.5, safe: 2, desc: "Brother DK-11209 & Dymo standard roll" },
-  t3: { id: "t3", name: "Studio Flagship", size: "70 x 30 mm", w: 70, h: 30, bleed: 2, safe: 2.5, desc: "Cinema cameras, heavy gimbals, pro heads" },
-  t4: { id: "t4", name: "Flight Case / Gear", size: "100 x 45 mm", w: 100, h: 45, bleed: 3, safe: 4, desc: "Pelican cases, road trunks, big light kits" },
-  tc: { id: "tc", name: "Cable Wrap Flag", size: "98 x 15 mm", w: 98, h: 15, bleed: 1.2, safe: 1.6, desc: "Dual-sided flag for HDMI, SDI, XLR, Power" },
-  tp: { id: "tp", name: "Hidden Property Tag", size: "32 x 10 mm", w: 32, h: 10, bleed: 1, safe: 1, desc: "Second label out of sight: battery doors, under plates, inside cases" },
-  tq: { id: "tq", name: "Prep Check Tag", size: "51 x 25 mm", w: 51, h: 25, bleed: 1.4, safe: 2, desc: "Signed and dated when gear passes prep" },
+  t1: {
+    id: "t1",
+    name: "Micro Tag",
+    size: "32 x 10 mm",
+    w: 32,
+    h: 10,
+    bleed: 1,
+    safe: 1,
+    desc: "Lens caps, hotshoes, small mounts",
+  },
+  t1l: {
+    id: "t1l",
+    name: "Mini Equipment",
+    size: "45 x 15 mm",
+    w: 45,
+    h: 15,
+    bleed: 1.2,
+    safe: 1.4,
+    desc: "Lav mics, wireless TX/RX, batteries",
+  },
+  t2: {
+    id: "t2",
+    name: "Compact Tag",
+    size: "38 x 19 mm",
+    w: 38,
+    h: 19,
+    bleed: 1.2,
+    safe: 1.5,
+    desc: "Lenses, monitors, compact LED lights",
+  },
+  t2x: {
+    id: "t2x",
+    name: "Equipment Tag",
+    size: "51 x 25 mm",
+    w: 51,
+    h: 25,
+    bleed: 1.4,
+    safe: 2,
+    desc: "Lenses, lights, monitors",
+  },
+  t2l: {
+    id: "t2l",
+    name: "Medium Square",
+    size: "45 x 25 mm",
+    w: 45,
+    h: 25,
+    bleed: 1.4,
+    safe: 1.8,
+    desc: "Standard 45x25 roll & sheet label",
+  },
+  t2m: {
+    id: "t2m",
+    name: "Standard Roll",
+    size: "62 x 29 mm",
+    w: 62,
+    h: 29,
+    bleed: 1.5,
+    safe: 2,
+    desc: "Brother DK-11209 & Dymo standard roll",
+  },
+  t3: {
+    id: "t3",
+    name: "Studio Flagship",
+    size: "70 x 30 mm",
+    w: 70,
+    h: 30,
+    bleed: 2,
+    safe: 2.5,
+    desc: "Cinema cameras, heavy gimbals, pro heads",
+  },
+  t4: {
+    id: "t4",
+    name: "Flight Case / Gear",
+    size: "100 x 45 mm",
+    w: 100,
+    h: 45,
+    bleed: 3,
+    safe: 4,
+    desc: "Pelican cases, road trunks, big light kits",
+  },
+  tc: {
+    id: "tc",
+    name: "Cable Wrap Flag",
+    size: "98 x 15 mm",
+    w: 98,
+    h: 15,
+    bleed: 1.2,
+    safe: 1.6,
+    desc: "Dual-sided flag for HDMI, SDI, XLR, Power",
+  },
+  tp: {
+    id: "tp",
+    name: "Hidden Property Tag",
+    size: "32 x 10 mm",
+    w: 32,
+    h: 10,
+    bleed: 1,
+    safe: 1,
+    desc: "Second label out of sight: battery doors, under plates, inside cases",
+  },
+  tq: {
+    id: "tq",
+    name: "Prep Check Tag",
+    size: "51 x 25 mm",
+    w: 51,
+    h: 25,
+    bleed: 1.4,
+    safe: 2,
+    desc: "Signed and dated when gear passes prep",
+  },
 };
 
 export const TEMPLATE_IDS = ["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4", "tp", "tq"];
@@ -261,7 +360,8 @@ export function getEquipmentType(category = "", name = "") {
 
 export function suggestTemplate(category, name = "") {
   const raw = `${category || ""} ${name || ""}`.toLowerCase();
-  if (/cable|cables|cord|wire|lead|extension|patch|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|power cable|powercon/.test(raw)) return "tc";
+  if (/cable|cables|cord|wire|lead|extension|patch|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|power cable|powercon/.test(raw))
+    return "tc";
   const type = getEquipmentType(category, name);
   return CAT_TEMPLATE[type] || CAT_TEMPLATE[category] || "t3";
 }
@@ -294,7 +394,7 @@ export function calculateFitSkuFontSize({
   const pillOverhead = (compact ? 8 : 12) + (showIcon ? 14 : 0);
   const availableTextW = Math.max(availableWidth - pillOverhead, 10);
   // Monospace tabular glyphs are approx 0.60 * fontSize wide
-  const fitFs = Math.floor(availableTextW / Math.max(raw.length * 0.60, 1));
+  const fitFs = Math.floor(availableTextW / Math.max(raw.length * 0.6, 1));
   return Math.max(minFs, Math.min(maxFs, fitFs));
 }
 
@@ -318,7 +418,7 @@ export function calculateSmartFontSizes({
   const skuNetWidth = Math.max(availableWidth - pillPadding - iconExtra, 16);
 
   const skuClean = String(sku || "").trim();
-  const skuFitW = Math.floor(skuNetWidth / Math.max(skuClean.length * 0.60, 1));
+  const skuFitW = Math.floor(skuNetWidth / Math.max(skuClean.length * 0.6, 1));
   const skuMax = Math.round(availableHeight * 0.32 * mult);
   const skuFs = Math.max(6.5, Math.min(skuMax, Math.round(skuFitW * 0.96 * mult)));
 
@@ -401,7 +501,10 @@ export function contentsCount(text) {
 
 // Case contents for a Flight Case label: one line each, at most `max` lines.
 export function parseContents(text, max = 3) {
-  const lines = String(text || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const lines = String(text || "")
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
   if (lines.length <= max) return lines;
   return [...lines.slice(0, max - 1), `+${lines.length - (max - 1)} more`];
 }

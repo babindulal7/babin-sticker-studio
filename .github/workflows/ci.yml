@@ -14,27 +14,81 @@ permissions:
   contents: read
 
 jobs:
-  test-and-build:
-    name: Test & Build (Node 22, Ubuntu)
+  quality:
+    name: Lint, format and typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22" # vitest 5 needs Node 22.12 or newer; Node 20 is past end of life
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Check formatting (Prettier)
+        run: npm run format:check
+
+      - name: Lint (ESLint)
+        run: npm run lint:ci
+
+      - name: Typecheck (TypeScript)
+        run: npm run typecheck
+
+  node-matrix:
+    name: Unit tests on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22 is the version the app ships against; 24 checks forward compatibility.
+        node: ["22", "24"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit test suite
+        run: npm test
+
+  test-and-build:
+    name: Test & Build (Node 22, Ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the hygiene check compares this pull request with origin/main
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '22' # vitest 5 needs Node 22.12 or newer; Node 20 is past end of life
-          cache: 'npm'
+          node-version: "22"
+          cache: "npm"
 
       - name: Install dependencies
         run: npm ci
         env:
-          HUSKY: '0'
+          HUSKY: "0"
 
       - name: Run unit test suite
         run: npm test
@@ -42,8 +96,11 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Check bundle size budget
+        run: npm run check:bundle
+
       - name: Desktop security check
-        run: node scripts/check-electron-security.mjs
+        run: npm run check:security
 
       - name: Repository hygiene check (files this pull request adds)
         if: github.event_name == 'pull_request'
@@ -53,6 +110,35 @@ jobs:
         continue-on-error: true
         run: npm audit --audit-level=high
 
+  coverage:
+    name: Unit test coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests with coverage
+        run: npm run test:coverage
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 7
+
   browser-acceptance:
     name: Browser acceptance (Chromium)
     # Playwright 1.60 does not support the newer ubuntu-latest image, so pin the release it supports.
@@ -61,18 +147,18 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '22'
-          cache: 'npm'
+          node-version: "22"
+          cache: "npm"
 
       - name: Install dependencies
         run: npm ci
         env:
-          HUSKY: '0'
+          HUSKY: "0"
 
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
@@ -84,12 +170,12 @@ jobs:
         timeout-minutes: 4
         env:
           DEBUG: pw:browser*
-          ELECTRON_ENABLE_LOGGING: '1'
+          ELECTRON_ENABLE_LOGGING: "1"
         run: bash scripts/run-electron-smoke-ci.sh
 
       - name: Upload Playwright report on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/

@@ -69,7 +69,10 @@ export function autoMapHeaders(hdrs = []) {
         m[f.key] = h;
       }
     });
-    const cleanSnake = h.toLowerCase().trim().replace(/[\s-]+/g, "_");
+    const cleanSnake = h
+      .toLowerCase()
+      .trim()
+      .replace(/[\s-]+/g, "_");
     if (BOOQABLE_AUTO[cleanSnake]) m[BOOQABLE_AUTO[cleanSnake]] = h;
     if (BOOQABLE_AUTO[h.toLowerCase()]) m[BOOQABLE_AUTO[h.toLowerCase()]] = h;
     if (BOOQABLE_AUTO[h]) m[BOOQABLE_AUTO[h]] = h;
@@ -87,12 +90,7 @@ export function autoMapHeaders(hdrs = []) {
  * 3. Detection of duplicates within the file itself.
  * 4. Transparent diffing: new vs update vs unchanged vs invalid.
  */
-export function analyzeImport({
-  rawData = [],
-  mapping = {},
-  existingItems = [],
-  settings = {},
-}) {
+export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }) {
   // Index existing items by normalized SKU
   const existingMap = new Map();
   existingItems.forEach((item) => {
@@ -135,9 +133,7 @@ export function analyzeImport({
     const normSku = normalizeSku(rawSku);
 
     if (missingName || !rawSku) {
-      const errorMsg = missingName
-        ? `Row ${rowNum}: Missing Item Name`
-        : `Row ${rowNum}: Missing SKU`;
+      const errorMsg = missingName ? `Row ${rowNum}: Missing Item Name` : `Row ${rowNum}: Missing SKU`;
       const invalidEntry = {
         _rowNum: rowNum,
         _error: errorMsg,
@@ -267,7 +263,15 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
     if (selectedMap.has(key)) {
       const incoming = selectedMap.get(key);
       // Clean internal preview metadata
-      const { _selected, _changeType, _isDuplicateInFile, _isSubsequentDuplicate, _fieldChanges, _rowNum, ...cleanItem } = incoming;
+      const {
+        _selected,
+        _changeType,
+        _isDuplicateInFile,
+        _isSubsequentDuplicate,
+        _fieldChanges,
+        _rowNum,
+        ...cleanItem
+      } = incoming;
       result.push(cleanItem);
       processedKeys.add(key);
     } else {
@@ -279,7 +283,15 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
   selected.forEach((item) => {
     const key = normalizeSku(item.sku);
     if (key && !processedKeys.has(key)) {
-      const { _selected, _changeType, _isDuplicateInFile, _isSubsequentDuplicate, _fieldChanges, _rowNum, ...cleanItem } = item;
+      const {
+        _selected,
+        _changeType,
+        _isDuplicateInFile,
+        _isSubsequentDuplicate,
+        _fieldChanges,
+        _rowNum,
+        ...cleanItem
+      } = item;
       result.push(cleanItem);
       processedKeys.add(key);
     }

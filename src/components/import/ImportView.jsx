@@ -1,17 +1,12 @@
 import React, { useState, useRef } from "react";
-import { UploadCloud, ArrowRight, ArrowLeft, Check, AlertTriangle, Info, AlertCircle } from "lucide-react";
+import { UploadCloud, ArrowRight, ArrowLeft, Check, AlertTriangle } from "lucide-react";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import { C } from "../../config/tokens.js";
 import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
 import { LegacyMigration } from "./LegacyMigration.jsx";
-import {
-  APP_FIELDS,
-  autoMapHeaders,
-  analyzeImport,
-  mergeImportedItems,
-} from "../../utils/importUtils.js";
+import { APP_FIELDS, autoMapHeaders, analyzeImport, mergeImportedItems } from "../../utils/importUtils.js";
 
 export function ImportView({
   queue,
@@ -152,98 +147,127 @@ export function ImportView({
     <div style={{ flex: 1, overflowY: "auto", padding: isPhone ? 12 : isMobile ? 16 : 32 }}>
       {step === "upload" && (
         <div className="studio-import-layout" data-testid="import-workspace">
-          <aside className="studio-import-methods" data-testid="import-controls"><h2 className="studio-import-title">Import sources</h2><p style={{fontSize:12,color:C.muted}}>Choose the workflow that matches your source data.</p>
-          <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
-          <LabelCatalogPreview />
-          <LegacyMigration items={items} queue={queue} setItems={setItems} setQueue={setQueue} settings={settings} showToast={showToast}/>
+          <aside className="studio-import-methods" data-testid="import-controls">
+            <h2 className="studio-import-title">Import sources</h2>
+            <p style={{ fontSize: 12, color: C.muted }}>Choose the workflow that matches your source data.</p>
+            <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
+            <LabelCatalogPreview />
+            <LegacyMigration
+              items={items}
+              queue={queue}
+              setItems={setItems}
+              setQueue={setQueue}
+              settings={settings}
+              showToast={showToast}
+            />
           </aside>
           <div className="studio-import-content" data-testid="import-content">
-          <SectionTitle n="1" t="Import Equipment Data" />
-          <p style={{ color: C.muted, fontSize: 13, marginBottom: 24, lineHeight: 1.6 }}>
-            Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet.
-            The studio protects existing items: unique IDs, print history, and custom notes are strictly preserved.
-          </p>
+            <SectionTitle n="1" t="Import Equipment Data" />
+            <p style={{ color: C.muted, fontSize: 13, marginBottom: 24, lineHeight: 1.6 }}>
+              Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects
+              existing items: unique IDs, print history, and custom notes are strictly preserved.
+            </p>
 
-          <p style={{ color: C.muted, fontSize: 12 }}>CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON handoff in Import sources for individual Rental OS assets.</p>
-          {/* Drop Zone */}
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={handleDrop}
-            onClick={() => fileRef.current?.click()}
-            style={{
-              border: `2px dashed ${dragging ? C.red : C.border}`,
-              borderRadius: 12,
-              padding: isPhone ? "24px 12px" : "32px 20px",
-              textAlign: "center",
-              cursor: "pointer",
-              transition: "all .2s",
-              background: dragging ? "rgba(215,25,32,.08)" : C.card,
-            }}
-          >
-            <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}>
-              <UploadCloud size={48} color={dragging ? C.red : C.muted} />
-            </div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: dragging ? C.red : C.white, marginBottom: 8 }}>
-              Drop CSV or Excel spreadsheet here
-            </div>
-            <div style={{ fontSize: 12, color: C.muted }}>or click to browse your computer (.csv, .xlsx, .xls)</div>
-            <input data-testid="inventory-file-input"
-              ref={fileRef}
-              type="file"
-              accept=".csv,.xlsx,.xls"
-              style={{ display: "none" }}
-              onChange={(e) => e.target.files?.[0] && parseFile(e.target.files[0])}
-            />
-          </div>
-
-          {items.length > 0 && (
+            <p style={{ color: C.muted, fontSize: 12 }}>
+              CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON handoff
+              in Import sources for individual Rental OS assets.
+            </p>
+            {/* Drop Zone */}
             <div
+              role="button"
+              tabIndex={0}
+              aria-label="Drop CSV or Excel spreadsheet here, or press Enter to browse"
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={handleDrop}
+              onClick={() => fileRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  fileRef.current?.click();
+                }
+              }}
               style={{
-                marginTop: 24,
-                background: C.card,
-                border: `1px solid ${C.border}`,
-                borderRadius: 8,
-                padding: 16,
-                display: "flex",
-                alignItems: isMobile ? "flex-start" : "center",
-                justifyContent: "space-between",
-                gap: 10,
-                flexDirection: isMobile ? "column" : "row",
+                border: `2px dashed ${dragging ? C.red : C.border}`,
+                borderRadius: 12,
+                padding: isPhone ? "24px 12px" : "32px 20px",
+                textAlign: "center",
+                cursor: "pointer",
+                transition: "all .2s",
+                background: dragging ? "rgba(215,25,32,.08)" : C.card,
               }}
             >
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: C.white }}>
-                  {items.length} items currently in your library
-                </div>
-                <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>
-                  Reimporting will safely merge by SKU without erasing print status or custom attributes.
-                </div>
+              <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}>
+                <UploadCloud size={48} color={dragging ? C.red : C.muted} />
               </div>
-              <button
-                onClick={onDone}
+              <div
                 style={{
-                  background: "var(--control2)",
-                  color: C.white,
-                  border: "none",
-                  borderRadius: 6,
-                  padding: "8px 16px",
-                  cursor: "pointer",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
+                  fontSize: 15,
+                  fontWeight: 700,
+                  color: dragging ? C.red : C.white,
+                  marginBottom: 8,
                 }}
               >
-                <span>View Library</span>
-                <ArrowRight size={14} />
-              </button>
+                Drop CSV or Excel spreadsheet here
+              </div>
+              <div style={{ fontSize: 12, color: C.muted }}>or click to browse your computer (.csv, .xlsx, .xls)</div>
+              <input
+                data-testid="inventory-file-input"
+                ref={fileRef}
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                style={{ display: "none" }}
+                onChange={(e) => e.target.files?.[0] && parseFile(e.target.files[0])}
+              />
             </div>
-          )}
+
+            {items.length > 0 && (
+              <div
+                style={{
+                  marginTop: 24,
+                  background: C.card,
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 8,
+                  padding: 16,
+                  display: "flex",
+                  alignItems: isMobile ? "flex-start" : "center",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  flexDirection: isMobile ? "column" : "row",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: C.white }}>
+                    {items.length} items currently in your library
+                  </div>
+                  <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>
+                    Reimporting will safely merge by SKU without erasing print status or custom attributes.
+                  </div>
+                </div>
+                <button
+                  onClick={onDone}
+                  style={{
+                    background: "var(--control2)",
+                    color: C.white,
+                    border: "none",
+                    borderRadius: 6,
+                    padding: "8px 16px",
+                    cursor: "pointer",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <span>View Library</span>
+                  <ArrowRight size={14} />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -254,7 +278,15 @@ export function ImportView({
           <p style={{ color: C.muted, fontSize: 12, marginBottom: 20 }}>
             Match your spreadsheet columns to sticker fields. Detected from {headers.length} spreadsheet columns.
           </p>
-          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, overflow: "auto", marginBottom: 24 }}>
+          <div
+            style={{
+              background: C.card,
+              border: `1px solid ${C.border}`,
+              borderRadius: 10,
+              overflow: "auto",
+              marginBottom: 24,
+            }}
+          >
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: isMobile ? 620 : 0 }}>
               <thead>
                 <tr style={{ borderBottom: `1px solid ${C.border}` }}>
@@ -310,7 +342,14 @@ export function ImportView({
                     <td style={{ padding: "10px 16px", fontSize: 11 }}>
                       {f.required ? (
                         mapping[f.key] ? (
-                          <span style={{ color: C.green, display: "inline-flex", alignItems: "center", gap: 3 }}>
+                          <span
+                            style={{
+                              color: C.green,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 3,
+                            }}
+                          >
                             <Check size={12} strokeWidth={3} /> Mapped
                           </span>
                         ) : (
@@ -383,29 +422,126 @@ export function ImportView({
                 marginBottom: 18,
               }}
             >
-              <div style={{ background: "var(--surface)", border: `1px solid ${C.border}`, padding: 12, borderRadius: 8 }}>
-                <div style={{ fontSize: 11, color: C.muted, fontWeight: 700, textTransform: "uppercase" }}>Total Rows</div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: C.white, marginTop: 4 }}>{analysis.summary.totalRows}</div>
+              <div
+                style={{
+                  background: "var(--surface)",
+                  border: `1px solid ${C.border}`,
+                  padding: 12,
+                  borderRadius: 8,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: C.muted,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Total Rows
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: C.white, marginTop: 4 }}>
+                  {analysis.summary.totalRows}
+                </div>
               </div>
 
-              <div style={{ background: "var(--tint-green)", border: `1px solid color-mix(in srgb, ${C.green} 27%, transparent)`, padding: 12, borderRadius: 8 }}>
-                <div style={{ fontSize: 11, color: C.green, fontWeight: 700, textTransform: "uppercase" }}>New Items</div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: C.green, marginTop: 4 }}>+{analysis.summary.newCount}</div>
+              <div
+                style={{
+                  background: "var(--tint-green)",
+                  border: `1px solid color-mix(in srgb, ${C.green} 27%, transparent)`,
+                  padding: 12,
+                  borderRadius: 8,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: C.green,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  New Items
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: C.green, marginTop: 4 }}>
+                  +{analysis.summary.newCount}
+                </div>
               </div>
 
-              <div style={{ background: "var(--tint-blue)", border: `1px solid color-mix(in srgb, ${C.blue} 27%, transparent)`, padding: 12, borderRadius: 8 }}>
-                <div style={{ fontSize: 11, color: C.blue, fontWeight: 700, textTransform: "uppercase" }}>Updates</div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: C.blue, marginTop: 4 }}>{analysis.summary.updateCount}</div>
+              <div
+                style={{
+                  background: "var(--tint-blue)",
+                  border: `1px solid color-mix(in srgb, ${C.blue} 27%, transparent)`,
+                  padding: 12,
+                  borderRadius: 8,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: C.blue,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Updates
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: C.blue, marginTop: 4 }}>
+                  {analysis.summary.updateCount}
+                </div>
               </div>
 
-              <div style={{ background: "var(--surface2)", border: `1px solid ${C.border}`, padding: 12, borderRadius: 8 }}>
-                <div style={{ fontSize: 11, color: C.muted, fontWeight: 700, textTransform: "uppercase" }}>Unchanged</div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: C.muted, marginTop: 4 }}>{analysis.summary.unchangedCount}</div>
+              <div
+                style={{
+                  background: "var(--surface2)",
+                  border: `1px solid ${C.border}`,
+                  padding: 12,
+                  borderRadius: 8,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: C.muted,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Unchanged
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: C.muted, marginTop: 4 }}>
+                  {analysis.summary.unchangedCount}
+                </div>
               </div>
 
-              <div style={{ background: analysis.summary.invalidCount > 0 ? "var(--tint-red)" : "var(--surface)", border: `1px solid ${analysis.summary.invalidCount > 0 ? C.red : C.border}`, padding: 12, borderRadius: 8 }}>
-                <div style={{ fontSize: 11, color: analysis.summary.invalidCount > 0 ? C.red : C.muted, fontWeight: 700, textTransform: "uppercase" }}>Invalid / Skipped</div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: analysis.summary.invalidCount > 0 ? C.red : C.muted, marginTop: 4 }}>{analysis.summary.invalidCount}</div>
+              <div
+                style={{
+                  background: analysis.summary.invalidCount > 0 ? "var(--tint-red)" : "var(--surface)",
+                  border: `1px solid ${analysis.summary.invalidCount > 0 ? C.red : C.border}`,
+                  padding: 12,
+                  borderRadius: 8,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: analysis.summary.invalidCount > 0 ? C.red : C.muted,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Invalid / Skipped
+                </div>
+                <div
+                  style={{
+                    fontSize: 20,
+                    fontWeight: 800,
+                    color: analysis.summary.invalidCount > 0 ? C.red : C.muted,
+                    marginTop: 4,
+                  }}
+                >
+                  {analysis.summary.invalidCount}
+                </div>
               </div>
             </div>
           )}
@@ -428,7 +564,8 @@ export function ImportView({
                 <span>Duplicate SKUs Detected ({analysis.summary.duplicateInFileCount} duplicate rows)</span>
               </div>
               <div style={{ marginTop: 6, color: C.white, lineHeight: 1.5, fontSize: 11 }}>
-                Multiple rows share the same SKU. To prevent accidental overwrites, only the first occurrence will be imported; subsequent duplicate rows are unselected by default.
+                Multiple rows share the same SKU. To prevent accidental overwrites, only the first occurrence will be
+                imported; subsequent duplicate rows are unselected by default.
               </div>
               <label
                 style={{
@@ -521,49 +658,105 @@ export function ImportView({
                       {/* Action Badge */}
                       <td style={{ padding: "8px 14px" }}>
                         {isNew && (
-                          <span style={{ padding: "2px 6px", borderRadius: 4, background: "var(--tint-green)", color: C.green, fontSize: 10, fontWeight: 700 }}>
+                          <span
+                            style={{
+                              padding: "2px 6px",
+                              borderRadius: 4,
+                              background: "var(--tint-green)",
+                              color: C.green,
+                              fontSize: 10,
+                              fontWeight: 700,
+                            }}
+                          >
                             NEW
                           </span>
                         )}
                         {isUpdate && (
-                          <span style={{ padding: "2px 6px", borderRadius: 4, background: "var(--tint-blue)", color: C.blue, fontSize: 10, fontWeight: 700 }}>
+                          <span
+                            style={{
+                              padding: "2px 6px",
+                              borderRadius: 4,
+                              background: "var(--tint-blue)",
+                              color: C.blue,
+                              fontSize: 10,
+                              fontWeight: 700,
+                            }}
+                          >
                             UPDATE
                           </span>
                         )}
                         {isUnchanged && (
-                          <span style={{ padding: "2px 6px", borderRadius: 4, background: "var(--control)", color: C.muted, fontSize: 10 }}>
+                          <span
+                            style={{
+                              padding: "2px 6px",
+                              borderRadius: 4,
+                              background: "var(--control)",
+                              color: C.muted,
+                              fontSize: 10,
+                            }}
+                          >
                             UNCHANGED
                           </span>
                         )}
                         {isInvalid && (
-                          <span style={{ padding: "2px 6px", borderRadius: 4, background: "var(--tint-red)", color: C.red, fontSize: 10, fontWeight: 700 }}>
+                          <span
+                            style={{
+                              padding: "2px 6px",
+                              borderRadius: 4,
+                              background: "var(--tint-red)",
+                              color: C.red,
+                              fontSize: 10,
+                              fontWeight: 700,
+                            }}
+                          >
                             INVALID
                           </span>
                         )}
                       </td>
 
                       {/* SKU */}
-                      <td style={{ padding: "8px 14px", fontSize: 12, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}>
+                      <td
+                        style={{
+                          padding: "8px 14px",
+                          fontSize: 12,
+                          fontFamily: "'BR Inter', sans-serif",
+                          color: C.yellow,
+                        }}
+                      >
                         {r.sku}
                         {r._isDuplicateInFile && (
-                          <span title="Duplicate SKU in file" style={{ color: "var(--orange)", marginLeft: 4 }}>⚠️</span>
+                          <span title="Duplicate SKU in file" style={{ color: "var(--orange)", marginLeft: 4 }}>
+                            ⚠️
+                          </span>
                         )}
                       </td>
 
                       {/* Name */}
-                      <td style={{ padding: "8px 14px", fontSize: 12, fontWeight: 600, color: C.white }}>
+                      <td
+                        style={{
+                          padding: "8px 14px",
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: C.white,
+                        }}
+                      >
                         {r.name}
                       </td>
 
                       {/* Category */}
-                      <td style={{ padding: "8px 14px", fontSize: 11, color: C.muted }}>
-                        {r.category}
-                      </td>
+                      <td style={{ padding: "8px 14px", fontSize: 11, color: C.muted }}>{r.category}</td>
 
                       {/* Print Status Preservation */}
                       <td style={{ padding: "8px 14px", fontSize: 11 }}>
                         {r.isPrinted ? (
-                          <span style={{ color: C.green, display: "inline-flex", alignItems: "center", gap: 3 }}>
+                          <span
+                            style={{
+                              color: C.green,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 3,
+                            }}
+                          >
                             <Check size={11} /> Printed
                           </span>
                         ) : (

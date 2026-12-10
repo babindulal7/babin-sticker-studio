@@ -89,7 +89,7 @@ describe("validateCustomSize", () => {
 
   it("needs a corner radius above 0 on a rounded rectangle", () => {
     expect(validateCustomSize({ shape: "rounded", w: 45, h: 25 }).errors).toContain(
-      "A rounded rectangle needs a corner radius above 0 mm.",
+      "A rounded rectangle needs a corner radius above 0 mm."
     );
     expect(validateCustomSize({ shape: "rounded", w: 45, h: 25, radius: 0 }).ok).toBe(false);
     expect(validateCustomSize({ shape: "rounded", w: 45, h: 25, radius: 3 }).size).toEqual({
@@ -103,13 +103,13 @@ describe("validateCustomSize", () => {
   it("caps the corner radius at half the shorter side", () => {
     expect(validateCustomSize({ shape: "rounded", w: 45, h: 25, radius: 12.5 }).ok).toBe(true);
     expect(validateCustomSize({ shape: "rounded", w: 45, h: 25, radius: 12.6 }).errors).toContain(
-      "Corner radius must be at most 12.5 mm, half the shorter side.",
+      "Corner radius must be at most 12.5 mm, half the shorter side."
     );
   });
 
   it("gives only a rounded rectangle corners", () => {
     expect(validateCustomSize({ shape: "rect", w: 45, h: 25, radius: 2 }).errors).toContain(
-      "Only a rounded rectangle can have rounded corners.",
+      "Only a rounded rectangle can have rounded corners."
     );
     expect(validateCustomSize({ shape: "cable", w: 98, h: 15, radius: 2 }).ok).toBe(false);
     expect(validateCustomSize({ shape: "rect", w: 45, h: 25, radius: "" }).ok).toBe(true);
@@ -122,7 +122,7 @@ describe("validateCustomSize", () => {
 
   it("rejects a corner radius that is not a number", () => {
     expect(validateCustomSize({ shape: "rounded", w: 45, h: 25, radius: "round" }).errors).toContain(
-      "Corner radius must be a number of mm.",
+      "Corner radius must be a number of mm."
     );
   });
 });
@@ -188,7 +188,14 @@ describe("safe areas", () => {
   });
 
   it("insets the safe area from every edge", () => {
-    expect(safeAreaMm({ w: 45, h: 25 })).toEqual({ inset: 2.5, x: 2.5, y: 2.5, w: 40, h: 20, radius: 0 });
+    expect(safeAreaMm({ w: 45, h: 25 })).toEqual({
+      inset: 2.5,
+      x: 2.5,
+      y: 2.5,
+      w: 40,
+      h: 20,
+      radius: 0,
+    });
   });
 
   it("drops the corner radius by the inset on a rounded label", () => {

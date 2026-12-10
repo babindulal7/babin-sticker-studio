@@ -27,11 +27,15 @@ function splitFree(free, used) {
       continue;
     }
     if (used.x > fr.x + EPS) next.push({ x: fr.x, y: fr.y, w: used.x - fr.x, h: fr.h });
-    if (used.x + used.w < fr.x + fr.w - EPS) next.push({ x: used.x + used.w, y: fr.y, w: fr.x + fr.w - used.x - used.w, h: fr.h });
+    if (used.x + used.w < fr.x + fr.w - EPS)
+      next.push({ x: used.x + used.w, y: fr.y, w: fr.x + fr.w - used.x - used.w, h: fr.h });
     if (used.y > fr.y + EPS) next.push({ x: fr.x, y: fr.y, w: fr.w, h: used.y - fr.y });
-    if (used.y + used.h < fr.y + fr.h - EPS) next.push({ x: fr.x, y: used.y + used.h, w: fr.w, h: fr.y + fr.h - used.y - used.h });
+    if (used.y + used.h < fr.y + fr.h - EPS)
+      next.push({ x: fr.x, y: used.y + used.h, w: fr.w, h: fr.y + fr.h - used.y - used.h });
   }
-  return next.filter((r, i) => r.w > EPS && r.h > EPS && !next.some((o, j) => j !== i && contains(o, r) && (!contains(r, o) || j < i)));
+  return next.filter(
+    (r, i) => r.w > EPS && r.h > EPS && !next.some((o, j) => j !== i && contains(o, r) && (!contains(r, o) || j < i))
+  );
 }
 
 const RULES = {
@@ -66,7 +70,9 @@ function packOnce(items, { binW, binH, gap, blocked, firstBlocked = [], rule, al
   const unplaced = [];
   // A label that cannot fit on an empty page is reported, never looped on.
   remaining = remaining.filter((it) => {
-    const fits = (it.w + gap <= binW + EPS && it.h + gap <= binH + EPS) || (allowRotate && it.h + gap <= binW + EPS && it.w + gap <= binH + EPS);
+    const fits =
+      (it.w + gap <= binW + EPS && it.h + gap <= binH + EPS) ||
+      (allowRotate && it.h + gap <= binW + EPS && it.w + gap <= binH + EPS);
     if (!fits) unplaced.push(it);
     return fits;
   });
@@ -92,7 +98,14 @@ function packOnce(items, { binW, binH, gap, blocked, firstBlocked = [], rule, al
         continue;
       }
       page.free = splitFree(page.free, { x: best.x, y: best.y, w: best.w, h: best.h });
-      page.items.push({ item: it, x: best.x, y: best.y, w: best.w - gap, h: best.h - gap, rotated: best.rotated });
+      page.items.push({
+        item: it,
+        x: best.x,
+        y: best.y,
+        w: best.w - gap,
+        h: best.h - gap,
+        rotated: best.rotated,
+      });
     }
     if (!page.items.length) {
       unplaced.push(...left);
@@ -159,7 +172,15 @@ export function packSheets(
     const ordered = indexed.slice().sort((a, b) => SORTS[sortKey](a, b) || a.__i - b.__i);
     for (const rule of Object.keys(RULES)) {
       for (const allowTurn of allowRotate ? [false, true] : [false]) {
-        const r = packOnce(ordered, { binW, binH, gap, blocked, firstBlocked, rule, allowRotate: allowTurn });
+        const r = packOnce(ordered, {
+          binW,
+          binH,
+          gap,
+          blocked,
+          firstBlocked,
+          rule,
+          allowRotate: allowTurn,
+        });
         const q = quality(r, rule);
         if (!best || better(q, best.q)) best = { r, q };
       }

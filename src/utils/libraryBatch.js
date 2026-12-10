@@ -3,63 +3,119 @@ import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { appendMultiSizeQueue, validateSizeVariants } from "./multiSizeQueue.js";
 import { expandQueue } from "./jobPlanner.js";
 import { checkJobIdentities } from "./assetIdentity.js";
-export function preferredSizes(item){
- const ids=Array.isArray(item?.preferredStickerSizes)?[...new Set(item.preferredStickerSizes.filter(id=>Object.hasOwn(TEMPLATES,id)))]:[];
- return ids.length?ids:[suggestTemplate(item?.category,item?.name)];
+export function preferredSizes(item) {
+  const ids = Array.isArray(item?.preferredStickerSizes)
+    ? [...new Set(item.preferredStickerSizes.filter((id) => Object.hasOwn(TEMPLATES, id)))]
+    : [];
+  return ids.length ? ids : [suggestTemplate(item?.category, item?.name)];
 }
-export function libraryCategories(items=[]){
- const known=CATEGORIES.filter(c=>c!=="All"),seen=new Set(known.map(c=>c.toLowerCase()));
- const extra=[];
- for(const item of items){const c=typeof item?.category==="string"?item.category.trim():"";if(c&&c.toLowerCase()!=="all"&&!seen.has(c.toLowerCase())){seen.add(c.toLowerCase());extra.push(c);}}
- return ["All",...known,...extra.sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}))];
+export function libraryCategories(items = []) {
+  const known = CATEGORIES.filter((c) => c !== "All"),
+    seen = new Set(known.map((c) => c.toLowerCase()));
+  const extra = [];
+  for (const item of items) {
+    const c = typeof item?.category === "string" ? item.category.trim() : "";
+    if (c && c.toLowerCase() !== "all" && !seen.has(c.toLowerCase())) {
+      seen.add(c.toLowerCase());
+      extra.push(c);
+    }
+  }
+  return ["All", ...known, ...extra.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))];
 }
-export function normalizeBatchPreference(value){
- const sizes=Array.isArray(value?.sizes)?[...new Set(value.sizes.filter(id=>Object.hasOwn(TEMPLATES,id)))]:[];
- const mode=["copies","inventory","inventory-copies"].includes(value?.mode)?value.mode:"copies";
- if(!sizes.length||(mode==="inventory"&&sizes.length!==1))return null;
- const quantities=Object.fromEntries(sizes.map(id=>[id,Number(value?.quantities?.[id]??1)]));
- if(Object.values(quantities).some(q=>!Number.isInteger(q)||q<1||q>500))return null;
- return {sizes,mode,quantities};
+export function normalizeBatchPreference(value) {
+  const sizes = Array.isArray(value?.sizes)
+    ? [...new Set(value.sizes.filter((id) => Object.hasOwn(TEMPLATES, id)))]
+    : [];
+  const mode = ["copies", "inventory", "inventory-copies"].includes(value?.mode) ? value.mode : "copies";
+  if (!sizes.length || (mode === "inventory" && sizes.length !== 1)) return null;
+  const quantities = Object.fromEntries(sizes.map((id) => [id, Number(value?.quantities?.[id] ?? 1)]));
+  if (Object.values(quantities).some((q) => !Number.isInteger(q) || q < 1 || q > 500)) return null;
+  return { sizes, mode, quantities };
 }
-export function quickEditMetadata(item,patch){
- if(isOsUnit(item))throw Error("Rental OS unit metadata must be changed in the authoritative source.");
- const name=String(patch.name??"").trim(),category=String(patch.category??"").trim(),quantity=Number(patch.quantity);
- if(!name||name.length>200||!category||category.length>100||category.toLowerCase()==="all"||/[\x00-\x1f\x7f]/.test(name+category)||!Number.isInteger(quantity)||quantity<1||quantity>500)throw Error("Enter a name, category and whole quantity (1–500).");
- return {...item,name,category,quantity};
+export function quickEditMetadata(item, patch) {
+  if (isOsUnit(item)) throw Error("Rental OS unit metadata must be changed in the authoritative source.");
+  const name = String(patch.name ?? "").trim(),
+    category = String(patch.category ?? "").trim(),
+    quantity = Number(patch.quantity);
+  if (
+    !name ||
+    name.length > 200 ||
+    !category ||
+    category.length > 100 ||
+    category.toLowerCase() === "all" ||
+    /[\x00-\x1f\x7f]/.test(name + category) ||
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > 500
+  )
+    throw Error("Enter a name, category and whole quantity (1–500).");
+  return { ...item, name, category, quantity };
 }
 // An atomic local batch: never partially queue or change an existing line on error.
-export function appendLibraryBatch(queue,requests,options={},items=[]){
- if(!Array.isArray(requests)||!requests.length)throw Error("Select equipment first.");
- let next=[...queue],added=0;
- const seen=new Set();
- for(const {item,sizes,mode="copies",quantities={}} of requests){
-  if(isOsUnit(item))throw Error("Use Rental OS unit-label import for authoritative unit tags.");
-  if(!item?.sku?.trim()||!item.id||seen.has(item.id))throw Error("Missing or repeated equipment identity.");
-  seen.add(item.id);
-  if(!Array.isArray(sizes)||!sizes.length||new Set(sizes).size!==sizes.length||sizes.some(id=>!Object.hasOwn(TEMPLATES,id)))throw Error("Choose valid sticker sizes.");
-  if(!["copies","inventory","inventory-copies"].includes(mode))throw Error("Choose a quantity mode.");
-  if(mode==="inventory"&&sizes.length!==1)throw Error("Numbered inventory units require one size. For multiple sizes use same-asset copies.");
-  const counts=mode==="inventory-copies"?Object.fromEntries(sizes.map(id=>[id,labelCountFor(item)])):quantities;
-  if(sizes.length>1){
-   const r=appendMultiSizeQueue(next,{item,templateIds:sizes,qtyBySize:counts,options});next=r.queue;added+=r.added;continue;
+export function appendLibraryBatch(queue, requests, options = {}, items = []) {
+  if (!Array.isArray(requests) || !requests.length) throw Error("Select equipment first.");
+  let next = [...queue],
+    added = 0;
+  const seen = new Set();
+  for (const { item, sizes, mode = "copies", quantities = {} } of requests) {
+    if (isOsUnit(item)) throw Error("Use Rental OS unit-label import for authoritative unit tags.");
+    if (!item?.sku?.trim() || !item.id || seen.has(item.id)) throw Error("Missing or repeated equipment identity.");
+    seen.add(item.id);
+    if (
+      !Array.isArray(sizes) ||
+      !sizes.length ||
+      new Set(sizes).size !== sizes.length ||
+      sizes.some((id) => !Object.hasOwn(TEMPLATES, id))
+    )
+      throw Error("Choose valid sticker sizes.");
+    if (!["copies", "inventory", "inventory-copies"].includes(mode)) throw Error("Choose a quantity mode.");
+    if (mode === "inventory" && sizes.length !== 1)
+      throw Error("Numbered inventory units require one size. For multiple sizes use same-asset copies.");
+    const counts =
+      mode === "inventory-copies" ? Object.fromEntries(sizes.map((id) => [id, labelCountFor(item)])) : quantities;
+    if (sizes.length > 1) {
+      const r = appendMultiSizeQueue(next, { item, templateIds: sizes, qtyBySize: counts, options });
+      next = r.queue;
+      added += r.added;
+      continue;
+    }
+    const templateId = sizes[0],
+      qty = mode === "inventory" ? labelCountFor(item) : counts[templateId];
+    if (!Number.isInteger(qty) || qty < 1 || qty > 500) throw Error("Each selected size needs 1–500 labels.");
+    const seq = { enabled: mode === "inventory" && qty > 1 };
+    const matches = next.filter((e) => String(e.item?.sku).trim().toUpperCase() === item.sku.trim().toUpperCase());
+    if (matches.length) {
+      const q = matches[0];
+      if (
+        matches.length !== 1 ||
+        q.item?.id !== item.id ||
+        q.item?.sku !== item.sku ||
+        q.sizeVariant ||
+        q.templateId !== templateId ||
+        Number(q.qty) !== qty ||
+        Boolean(q.sequenceConfig?.enabled) !== seq.enabled ||
+        JSON.stringify(q.options ?? {}) !== JSON.stringify(options)
+      )
+        throw Error(item.sku + " already has different queued settings. Review that line before adding.");
+      continue;
+    }
+    next.push({
+      item: { ...item },
+      templateId,
+      qty,
+      sequenceConfig: seq,
+      options: { ...options },
+      ...(!seq.enabled && qty > 1 ? { copies: true } : {}),
+    });
+    added += qty;
   }
-  const templateId=sizes[0],qty=mode==="inventory"?labelCountFor(item):counts[templateId];
-  if(!Number.isInteger(qty)||qty<1||qty>500)throw Error("Each selected size needs 1–500 labels.");
-  const seq={enabled:mode==="inventory"&&qty>1};
-  const matches=next.filter(e=>String(e.item?.sku).trim().toUpperCase()===item.sku.trim().toUpperCase());
-  if(matches.length){
-   const q=matches[0];
-   if(matches.length!==1||q.item?.id!==item.id||q.item?.sku!==item.sku||q.sizeVariant||q.templateId!==templateId||Number(q.qty)!==qty||Boolean(q.sequenceConfig?.enabled)!==seq.enabled||JSON.stringify(q.options??{})!==JSON.stringify(options))throw Error(item.sku+" already has different queued settings. Review that line before adding.");
-   continue;
-  }
-  next.push({item:{...item},templateId,qty,sequenceConfig:seq,options:{...options},...(!seq.enabled&&qty>1?{copies:true}:{})});added+=qty;
- }
- const total=next.reduce((n,e)=>n+(Number(e.qty)||1),0);
- if(total>10000)throw Error("This batch would exceed 10,000 queued labels. Print the existing batch first.");
- validateSizeVariants(next);validateOsQueue(next);
- const expanded=expandQueue(next,{maxLabels:Math.max(1,total)});
- validateOsQueue(next,expanded);
- const identity=checkJobIdentities(expanded,items);
- if(identity.errors.length)throw Error(identity.errors[0]);
- return {queue:next,added};
+  const total = next.reduce((n, e) => n + (Number(e.qty) || 1), 0);
+  if (total > 10000) throw Error("This batch would exceed 10,000 queued labels. Print the existing batch first.");
+  validateSizeVariants(next);
+  validateOsQueue(next);
+  const expanded = expandQueue(next, { maxLabels: Math.max(1, total) });
+  validateOsQueue(next, expanded);
+  const identity = checkJobIdentities(expanded, items);
+  if (identity.errors.length) throw Error(identity.errors[0]);
+  return { queue: next, added };
 }

@@ -55,7 +55,12 @@ function newId() {
 export function defaultPrinterProfile(kind = "a4", overrides = {}) {
   const k = PRINTER_KINDS.includes(kind) ? kind : "a4";
   const page = PAGE_FOR_KIND[k];
-  const names = { a4: "A4 inkjet (Epson L3210)", a3: "A3-capable printer", letter: "US Letter printer", thermal: "Thermal roll printer (203 dpi)" };
+  const names = {
+    a4: "A4 inkjet (Epson L3210)",
+    a3: "A3-capable printer",
+    letter: "US Letter printer",
+    thermal: "Thermal roll printer (203 dpi)",
+  };
   return {
     id: newId(),
     name: names[k],
@@ -90,7 +95,8 @@ export function validatePrinterProfile(p) {
     errors.push(`Across (X) shift must be a number within ±${OFFSET_LIMIT_MM} mm.`);
   if (!isNum(p.offsetY) || Math.abs(p.offsetY) > OFFSET_LIMIT_MM)
     errors.push(`Down (Y) shift must be a number within ±${OFFSET_LIMIT_MM} mm.`);
-  if (!isNum(p.pageW) || !isNum(p.pageH) || p.pageW <= 0 || p.pageH <= 0) errors.push("Page width and height must be positive numbers in mm.");
+  if (!isNum(p.pageW) || !isNum(p.pageH) || p.pageW <= 0 || p.pageH <= 0)
+    errors.push("Page width and height must be positive numbers in mm.");
   if (p.dpi != null && (!isNum(p.dpi) || p.dpi <= 0)) errors.push("Printer dpi must be a positive number.");
   const b = p.printableBounds || {};
   for (const side of ["top", "right", "bottom", "left"]) {
@@ -180,7 +186,9 @@ export function computePrinterCorrection(m = {}, current = null) {
     if (raw === undefined || raw === null || raw === "") return offOld;
     const v = readNumber(raw);
     if (Number.isNaN(v) || v < 0) {
-      errors.push(`The ${label} edge distance must be a number of mm (it should be close to ${expected}), or left blank.`);
+      errors.push(
+        `The ${label} edge distance must be a number of mm (it should be close to ${expected}), or left blank.`
+      );
       return NaN;
     }
     if (!isNum(scaleNew)) return NaN;
@@ -191,18 +199,29 @@ export function computePrinterCorrection(m = {}, current = null) {
   const offsetX = shift(m.edgeX, cur.scaleX, cur.offsetX, scaleX, "left");
   const offsetY = shift(m.edgeY, cur.scaleY, cur.offsetY, scaleY, "top");
   if (isNum(offsetX) && Math.abs(offsetX) > OFFSET_LIMIT_MM)
-    errors.push(`The left edge measurement gives a shift of ${round(offsetX, 2)} mm, more than ±${OFFSET_LIMIT_MM} mm. Check the paper sits against the guide and measure from the paper edge to the line.`);
+    errors.push(
+      `The left edge measurement gives a shift of ${round(offsetX, 2)} mm, more than ±${OFFSET_LIMIT_MM} mm. Check the paper sits against the guide and measure from the paper edge to the line.`
+    );
   if (isNum(offsetY) && Math.abs(offsetY) > OFFSET_LIMIT_MM)
-    errors.push(`The top edge measurement gives a shift of ${round(offsetY, 2)} mm, more than ±${OFFSET_LIMIT_MM} mm. Check the paper fed straight and measure from the paper edge to the line.`);
+    errors.push(
+      `The top edge measurement gives a shift of ${round(offsetY, 2)} mm, more than ±${OFFSET_LIMIT_MM} mm. Check the paper fed straight and measure from the paper edge to the line.`
+    );
 
   if (!errors.length) {
     if (Math.abs(scaleX - 1) > 0.03 || Math.abs(scaleY - 1) > 0.03)
-      warnings.push("The correction is more than 3%. That is unusual for a printer at 100%: double-check driver scaling before saving.");
+      warnings.push(
+        "The correction is more than 3%. That is unusual for a printer at 100%: double-check driver scaling before saving."
+      );
   }
 
   const correction = errors.length
     ? null
-    : { scaleX: round(scaleX, 5), scaleY: round(scaleY, 5), offsetX: round(offsetX, 2), offsetY: round(offsetY, 2) };
+    : {
+        scaleX: round(scaleX, 5),
+        scaleY: round(scaleY, 5),
+        offsetX: round(offsetX, 2),
+        offsetY: round(offsetY, 2),
+      };
   return { ok: !errors.length, errors, warnings, correction };
 }
 
@@ -212,7 +231,8 @@ export function readPrintableBounds(input = {}) {
   const errors = [];
   for (const side of ["top", "right", "bottom", "left"]) {
     const v = input[side] === "" || input[side] == null ? 0 : readNumber(input[side]);
-    if (Number.isNaN(v) || v < 0 || v > BOUND_LIMIT_MM) errors.push(`Unprintable ${side} margin must be a number from 0 to ${BOUND_LIMIT_MM} mm.`);
+    if (Number.isNaN(v) || v < 0 || v > BOUND_LIMIT_MM)
+      errors.push(`Unprintable ${side} margin must be a number from 0 to ${BOUND_LIMIT_MM} mm.`);
     else out[side] = v;
   }
   return { ok: !errors.length, errors, bounds: errors.length ? null : out };
@@ -277,10 +297,10 @@ export function normalizePrinterStore(raw) {
   const store = emptyPrinterStore();
   if (!raw || typeof raw !== "object") return store;
   store.profiles = (Array.isArray(raw.profiles) ? raw.profiles : []).map(normalizePrinterProfile).filter(Boolean);
-  const ids = new Map(store.profiles.map((p) => [p.id,p.kind]));
+  const ids = new Map(store.profiles.map((p) => [p.id, p.kind]));
   for (const kind of PRINTER_KINDS) {
     const id = raw.active?.[kind];
-    if (id && ids.get(id)===kind) store.active[kind] = id;
+    if (id && ids.get(id) === kind) store.active[kind] = id;
   }
   return store;
 }

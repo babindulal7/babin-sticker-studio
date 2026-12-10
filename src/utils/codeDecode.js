@@ -8,19 +8,78 @@
 // ---------------------------------------------------------------------------------------------
 
 // Error level as stored in the format bits.
-const EC_FROM_BITS = { 1: "L", 0: "M", 3: "Q", 2: "H" };
 const EC_TO_BITS = { L: 1, M: 0, Q: 3, H: 2 };
 
 // Reed-Solomon block layout for versions 1-10: [EC codewords per block, [blocks, data codewords], ...]
 const RS_BLOCKS = {
-  L: [null, [7, [1, 19]], [10, [1, 34]], [15, [1, 55]], [20, [1, 80]], [26, [1, 108]], [18, [2, 68]], [20, [2, 78]], [24, [2, 97]], [30, [2, 116]], [18, [2, 68], [2, 69]]],
-  M: [null, [10, [1, 16]], [16, [1, 28]], [26, [1, 44]], [18, [2, 32]], [24, [2, 43]], [16, [4, 27]], [18, [4, 31]], [22, [2, 38], [2, 39]], [22, [3, 36], [2, 37]], [26, [4, 43], [1, 44]]],
-  Q: [null, [13, [1, 13]], [22, [1, 22]], [18, [2, 17]], [26, [2, 24]], [18, [2, 15], [2, 16]], [24, [4, 19]], [18, [2, 14], [4, 15]], [22, [4, 18], [2, 19]], [20, [4, 16], [4, 17]], [24, [6, 19], [2, 20]]],
-  H: [null, [17, [1, 9]], [28, [1, 16]], [22, [2, 13]], [16, [4, 9]], [22, [2, 11], [2, 12]], [28, [4, 15]], [26, [4, 13], [1, 14]], [26, [4, 14], [2, 15]], [24, [4, 12], [4, 13]], [28, [6, 15], [2, 16]]],
+  L: [
+    null,
+    [7, [1, 19]],
+    [10, [1, 34]],
+    [15, [1, 55]],
+    [20, [1, 80]],
+    [26, [1, 108]],
+    [18, [2, 68]],
+    [20, [2, 78]],
+    [24, [2, 97]],
+    [30, [2, 116]],
+    [18, [2, 68], [2, 69]],
+  ],
+  M: [
+    null,
+    [10, [1, 16]],
+    [16, [1, 28]],
+    [26, [1, 44]],
+    [18, [2, 32]],
+    [24, [2, 43]],
+    [16, [4, 27]],
+    [18, [4, 31]],
+    [22, [2, 38], [2, 39]],
+    [22, [3, 36], [2, 37]],
+    [26, [4, 43], [1, 44]],
+  ],
+  Q: [
+    null,
+    [13, [1, 13]],
+    [22, [1, 22]],
+    [18, [2, 17]],
+    [26, [2, 24]],
+    [18, [2, 15], [2, 16]],
+    [24, [4, 19]],
+    [18, [2, 14], [4, 15]],
+    [22, [4, 18], [2, 19]],
+    [20, [4, 16], [4, 17]],
+    [24, [6, 19], [2, 20]],
+  ],
+  H: [
+    null,
+    [17, [1, 9]],
+    [28, [1, 16]],
+    [22, [2, 13]],
+    [16, [4, 9]],
+    [22, [2, 11], [2, 12]],
+    [28, [4, 15]],
+    [26, [4, 13], [1, 14]],
+    [26, [4, 14], [2, 15]],
+    [24, [4, 12], [4, 13]],
+    [28, [6, 15], [2, 16]],
+  ],
 };
 
 // Alignment pattern centre rows/columns for versions 1-10.
-const ALIGNMENT = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+const ALIGNMENT = [
+  null,
+  [],
+  [6, 18],
+  [6, 22],
+  [6, 26],
+  [6, 30],
+  [6, 34],
+  [6, 22, 38],
+  [6, 24, 42],
+  [6, 26, 46],
+  [6, 28, 50],
+];
 
 const MAX_VERSION = 10;
 
@@ -33,7 +92,8 @@ export function qrFormatBits(ecLevel, mask) {
 }
 
 const VALID_FORMATS = [];
-for (const ec of ["L", "M", "Q", "H"]) for (let m = 0; m < 8; m++) VALID_FORMATS.push({ ecLevel: ec, mask: m, bits: qrFormatBits(ec, m) });
+for (const ec of ["L", "M", "Q", "H"])
+  for (let m = 0; m < 8; m++) VALID_FORMATS.push({ ecLevel: ec, mask: m, bits: qrFormatBits(ec, m) });
 
 function popcount(n) {
   let c = 0;
@@ -56,17 +116,27 @@ export function qrNearestFormat(bits) {
 
 /** True when the mask pattern turns the module at (row, col) over. */
 export function qrMaskBit(mask, row, col) {
-  const i = row, j = col;
+  const i = row,
+    j = col;
   switch (mask) {
-    case 0: return (i + j) % 2 === 0;
-    case 1: return i % 2 === 0;
-    case 2: return j % 3 === 0;
-    case 3: return (i + j) % 3 === 0;
-    case 4: return (Math.floor(i / 2) + Math.floor(j / 3)) % 2 === 0;
-    case 5: return ((i * j) % 2) + ((i * j) % 3) === 0;
-    case 6: return (((i * j) % 2) + ((i * j) % 3)) % 2 === 0;
-    case 7: return (((i + j) % 2) + ((i * j) % 3)) % 2 === 0;
-    default: throw new Error(`Unknown QR mask ${mask}`);
+    case 0:
+      return (i + j) % 2 === 0;
+    case 1:
+      return i % 2 === 0;
+    case 2:
+      return j % 3 === 0;
+    case 3:
+      return (i + j) % 3 === 0;
+    case 4:
+      return (Math.floor(i / 2) + Math.floor(j / 3)) % 2 === 0;
+    case 5:
+      return ((i * j) % 2) + ((i * j) % 3) === 0;
+    case 6:
+      return (((i * j) % 2) + ((i * j) % 3)) % 2 === 0;
+    case 7:
+      return (((i + j) % 2) + ((i * j) % 3)) % 2 === 0;
+    default:
+      throw new Error(`Unknown QR mask ${mask}`);
   }
 }
 
@@ -89,7 +159,8 @@ export function qrFunctionMask(version) {
   const size = 17 + 4 * version;
   const f = Array.from({ length: size }, () => new Array(size).fill(false));
   const fill = (r0, c0, h, w) => {
-    for (let r = r0; r < r0 + h; r++) for (let c = c0; c < c0 + w; c++) if (r >= 0 && c >= 0 && r < size && c < size) f[r][c] = true;
+    for (let r = r0; r < r0 + h; r++)
+      for (let c = c0; c < c0 + w; c++) if (r >= 0 && c >= 0 && r < size && c < size) f[r][c] = true;
   };
   // Finders with separators and format areas, plus the dark module (inside the bottom-left block).
   fill(0, 0, 9, 9);
@@ -102,7 +173,8 @@ export function qrFunctionMask(version) {
   const pos = ALIGNMENT[version];
   for (const r of pos) {
     for (const c of pos) {
-      if ((r === 6 && c === 6) || (r === 6 && c === pos[pos.length - 1]) || (r === pos[pos.length - 1] && c === 6)) continue;
+      if ((r === 6 && c === 6) || (r === 6 && c === pos[pos.length - 1]) || (r === pos[pos.length - 1] && c === 6))
+        continue;
       fill(r - 2, c - 2, 5, 5);
     }
   }
@@ -152,7 +224,8 @@ function charCountBits(mode, version) {
 const ALNUM = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
 
 function utf8Decode(bytes) {
-  if (typeof TextDecoder !== "undefined") return new TextDecoder("utf-8", { fatal: false }).decode(new Uint8Array(bytes));
+  if (typeof TextDecoder !== "undefined")
+    return new TextDecoder("utf-8", { fatal: false }).decode(new Uint8Array(bytes));
   return String.fromCharCode(...bytes);
 }
 
@@ -282,7 +355,14 @@ export function decodeQrMatrix(matrix) {
 
   const data = blocks.flatMap((b) => b.data);
   const parsed = qrParseData(data, version);
-  return { text: parsed.text, segments: parsed.segments, version, ecLevel: fmt.ecLevel, mask: fmt.mask, formatDistance: fmt.distance };
+  return {
+    text: parsed.text,
+    segments: parsed.segments,
+    version,
+    ecLevel: fmt.ecLevel,
+    mask: fmt.mask,
+    formatDistance: fmt.distance,
+  };
 }
 
 function checkFinders(m) {
@@ -334,16 +414,23 @@ export function matrixFromQrSvg(markup) {
     }
   }
   if (!any) throw new Error("QR SVG path holds no modules");
-  let minR = total, maxR = -1, minC = total, maxC = -1;
+  let minR = total,
+    maxR = -1,
+    minC = total,
+    maxC = -1;
   for (let r = 0; r < total; r++) {
     for (let c = 0; c < total; c++) {
       if (!grid[r][c]) continue;
-      minR = Math.min(minR, r); maxR = Math.max(maxR, r);
-      minC = Math.min(minC, c); maxC = Math.max(maxC, c);
+      minR = Math.min(minR, r);
+      maxR = Math.max(maxR, r);
+      minC = Math.min(minC, c);
+      maxC = Math.max(maxC, c);
     }
   }
   const size = Math.max(maxR - minR, maxC - minC) + 1;
-  return Array.from({ length: size }, (_, r) => Array.from({ length: size }, (_, c) => Boolean(grid[minR + r]?.[minC + c])));
+  return Array.from({ length: size }, (_, r) =>
+    Array.from({ length: size }, (_, c) => Boolean(grid[minR + r]?.[minC + c]))
+  );
 }
 
 /** Margin (in modules) QrCodeSvg left around the code in its viewBox, from its markup. */
@@ -366,26 +453,125 @@ export function decodeQrSvg(markup) {
 
 // Bar/space widths (in modules) for symbol values 0-106. 103-105 are the start codes, 106 is stop.
 export const CODE128_PATTERNS = [
-  "212222", "222122", "222221", "121223", "121322", "131222", "122213", "122312", "132212", "221213",
-  "221312", "231212", "112232", "122132", "122231", "113222", "123122", "123221", "223211", "221132",
-  "221231", "213212", "223112", "312131", "311222", "321122", "321221", "312212", "322112", "322211",
-  "212123", "212321", "232121", "111323", "131123", "131321", "112313", "132113", "132311", "211313",
-  "231113", "231311", "112133", "112331", "132131", "113123", "113321", "133121", "313121", "211331",
-  "231131", "213113", "213311", "213131", "311123", "311321", "331121", "312113", "312311", "332111",
-  "314111", "221411", "431111", "111224", "111422", "121124", "121421", "141122", "141221", "112214",
-  "112412", "122114", "122411", "142112", "142211", "241211", "221114", "413111", "241112", "134111",
-  "111242", "121142", "121241", "114212", "124112", "124211", "411212", "421112", "421211", "212141",
-  "214121", "412121", "111143", "111341", "131141", "114113", "114311", "411113", "411311", "113141",
-  "114131", "311141", "411131", "211412", "211214", "211232", "2331112",
+  "212222",
+  "222122",
+  "222221",
+  "121223",
+  "121322",
+  "131222",
+  "122213",
+  "122312",
+  "132212",
+  "221213",
+  "221312",
+  "231212",
+  "112232",
+  "122132",
+  "122231",
+  "113222",
+  "123122",
+  "123221",
+  "223211",
+  "221132",
+  "221231",
+  "213212",
+  "223112",
+  "312131",
+  "311222",
+  "321122",
+  "321221",
+  "312212",
+  "322112",
+  "322211",
+  "212123",
+  "212321",
+  "232121",
+  "111323",
+  "131123",
+  "131321",
+  "112313",
+  "132113",
+  "132311",
+  "211313",
+  "231113",
+  "231311",
+  "112133",
+  "112331",
+  "132131",
+  "113123",
+  "113321",
+  "133121",
+  "313121",
+  "211331",
+  "231131",
+  "213113",
+  "213311",
+  "213131",
+  "311123",
+  "311321",
+  "331121",
+  "312113",
+  "312311",
+  "332111",
+  "314111",
+  "221411",
+  "431111",
+  "111224",
+  "111422",
+  "121124",
+  "121421",
+  "141122",
+  "141221",
+  "112214",
+  "112412",
+  "122114",
+  "122411",
+  "142112",
+  "142211",
+  "241211",
+  "221114",
+  "413111",
+  "241112",
+  "134111",
+  "111242",
+  "121142",
+  "121241",
+  "114212",
+  "124112",
+  "124211",
+  "411212",
+  "421112",
+  "421211",
+  "212141",
+  "214121",
+  "412121",
+  "111143",
+  "111341",
+  "131141",
+  "114113",
+  "114311",
+  "411113",
+  "411311",
+  "113141",
+  "114131",
+  "311141",
+  "411131",
+  "211412",
+  "211214",
+  "211232",
+  "2331112",
 ];
 const PATTERN_TO_VALUE = new Map(CODE128_PATTERNS.map((p, i) => [p, i]));
-const START_A = 103, START_B = 104, START_C = 105, STOP = 106;
+const START_A = 103,
+  START_B = 104,
+  START_C = 105,
+  STOP = 106;
 
 /** Turns a bar/space string ("1101...") into run widths, dropping quiet-zone spaces at both ends. */
 export function runsFromBinary(binary) {
   const s = String(binary).replace(/^0+|0+$/g, "");
   const runs = [];
-  for (let i = 0; i < s.length; ) {
+  for (let i = 0; i < s.length;) {
     let j = i;
     while (j < s.length && s[j] === s[i]) j++;
     runs.push(j - i);
@@ -408,7 +594,8 @@ export function code128ValuesFromRuns(runs) {
     }
     if (remaining < 6) break;
     const key = runs.slice(i, i + 6).join("");
-    if (!PATTERN_TO_VALUE.has(key) || PATTERN_TO_VALUE.get(key) === STOP) throw new Error(`Unknown Code 128 pattern ${key} at element ${i}`);
+    if (!PATTERN_TO_VALUE.has(key) || PATTERN_TO_VALUE.get(key) === STOP)
+      throw new Error(`Unknown Code 128 pattern ${key} at element ${i}`);
     values.push(PATTERN_TO_VALUE.get(key));
     i += 6;
   }
@@ -445,14 +632,26 @@ export function decodeCode128Values(values) {
       continue;
     }
     if (v === 102 || v === 96 || v === 97) continue; // FNC1, FNC3, FNC2
-    if (v === 98) { shift = true; continue; }
-    if (v === 99) { set = "C"; continue; }
+    if (v === 98) {
+      shift = true;
+      continue;
+    }
+    if (v === 99) {
+      set = "C";
+      continue;
+    }
     if (cur === "A") {
-      if (v === 100) { set = "B"; continue; }
+      if (v === 100) {
+        set = "B";
+        continue;
+      }
       if (v === 101) continue; // FNC4 (extended ASCII) not used by labels
       text += String.fromCharCode(v < 64 ? v + 32 : v - 64);
     } else {
-      if (v === 101) { set = "A"; continue; }
+      if (v === 101) {
+        set = "A";
+        continue;
+      }
       if (v === 100) continue; // FNC4
       text += String.fromCharCode(v + 32);
     }

@@ -12,17 +12,14 @@ const rows = [
   ["t4", "Large Sticker", 100, 45, 3, 4],
 ];
 
-export const LEGACY_GEOMETRY = Object.freeze(Object.fromEntries(
-  rows.map(([oldId, name, w, h, bleed, safe]) => [oldId, Object.freeze({ oldId, name, w, h, bleed, safe })])
-));
+export const LEGACY_GEOMETRY = Object.freeze(
+  Object.fromEntries(
+    rows.map(([oldId, name, w, h, bleed, safe]) => [oldId, Object.freeze({ oldId, name, w, h, bleed, safe })])
+  )
+);
 
-export const LEGACY_PROOF_CANDIDATES = Object.freeze([
-  LEGACY_GEOMETRY.t2,
-  LEGACY_GEOMETRY.t2m,
-]);
+export const LEGACY_PROOF_CANDIDATES = Object.freeze([LEGACY_GEOMETRY.t2, LEGACY_GEOMETRY.t2m]);
 
 export function legacyGeometryFor(oldId) {
-  return typeof oldId === "string" && Object.hasOwn(LEGACY_GEOMETRY, oldId)
-    ? { ...LEGACY_GEOMETRY[oldId] }
-    : null;
+  return typeof oldId === "string" && Object.hasOwn(LEGACY_GEOMETRY, oldId) ? { ...LEGACY_GEOMETRY[oldId] } : null;
 }

@@ -2,13 +2,13 @@
 
 This draft provides a synthetic preview model and an optional read-only catalog panel on the Import page. No device writes, production integration, or database migration. The model returns five types, recommended existing templates, parent/child relationships, and candidate identifiers. Equipment tags are preserved exactly.
 
-| Type | Parent | Preview template |
-|---|---|---|
-| Equipment | Optional kit, rack, warehouse | Existing category recommendation |
-| Kit/case | Optional rack or warehouse | t4 (100 × 45 mm) |
-| Child accessory | Required equipment or kit | t2x (51 × 25 mm) |
-| Rack/shelf | Required warehouse | t4 (100 × 45 mm) |
-| Warehouse | None | t4 (100 × 45 mm) |
+| Type            | Parent                        | Preview template                 |
+| --------------- | ----------------------------- | -------------------------------- |
+| Equipment       | Optional kit, rack, warehouse | Existing category recommendation |
+| Kit/case        | Optional rack or warehouse    | t4 (100 × 45 mm)                 |
+| Child accessory | Required equipment or kit     | t2x (51 × 25 mm)                 |
+| Rack/shelf      | Required warehouse            | t4 (100 × 45 mm)                 |
+| Warehouse       | None                          | t4 (100 × 45 mm)                 |
 
 Input schema: babin.label-catalog.v1, up to 500 rows, 5 MB. Required id/type/name; physical assets must carry their existing asset_tag. Optional category and parent_id. All row identities and preview codes must be case-insensitively unique; invalid or orphan relationships fail closed. Only allowlisted fields are carried to the preview.
 

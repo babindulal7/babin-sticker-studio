@@ -19,16 +19,43 @@ import { announceCalibrationChange } from "./useCalibrationProfiles.js";
 // cutter. Blade depth, force and speed are set on the cutter itself and are shown here as notes.
 
 const STEPS = ["Cutter profile", "Test files", "Measurements", "Save or reset"];
-const box = { background: "var(--control)", border: `1px solid ${C.border}`, borderRadius: 5, color: C.white, fontSize: 12, padding: "6px 8px", outline: "none" };
-const label = { fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: 0.4 };
-const button = { ...box, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700 };
+const box = {
+  background: "var(--control)",
+  border: `1px solid ${C.border}`,
+  borderRadius: 5,
+  color: C.white,
+  fontSize: 12,
+  padding: "6px 8px",
+  outline: "none",
+};
+const label = {
+  fontSize: 10,
+  fontWeight: 700,
+  color: C.muted,
+  textTransform: "uppercase",
+  letterSpacing: 0.4,
+};
+const button = {
+  ...box,
+  cursor: "pointer",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 6,
+  fontWeight: 700,
+};
 const note = { fontSize: 11, lineHeight: 1.5, color: C.muted };
 
 function Field({ id, title, hint, value, onChange, width = 110 }) {
   return (
     <label htmlFor={id} style={{ display: "grid", gap: 4 }}>
       <span style={label}>{title}</span>
-      <input id={id} inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} style={{ ...box, width }} />
+      <input
+        id={id}
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        style={{ ...box, width }}
+      />
       {hint && <span style={{ ...note, fontSize: 10 }}>{hint}</span>}
     </label>
   );
@@ -62,7 +89,13 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
   const [saved, setSaved] = useState(null); // null = nothing saved, the default is in use
   const [draft, setDraft] = useState({ ...DEFAULT_CUTTER_PROFILE });
   const [form, setForm] = useState({ unitsPerMm: "40", overcutMm: "1" });
-  const [m, setM] = useState({ lineX: "", lineY: "", diagonal: "", originErrorX: "", originErrorY: "" });
+  const [m, setM] = useState({
+    lineX: "",
+    lineY: "",
+    diagonal: "",
+    originErrorX: "",
+    originErrorY: "",
+  });
 
   useEffect(() => {
     let live = true;
@@ -79,7 +112,10 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
   }, []);
 
   // the profile with the typed units and overcut, checked
-  const editing = useMemo(() => ({ ...draft, unitsPerMm: num(form.unitsPerMm), overcutMm: num(form.overcutMm) }), [draft, form]);
+  const editing = useMemo(
+    () => ({ ...draft, unitsPerMm: num(form.unitsPerMm), overcutMm: num(form.overcutMm) }),
+    [draft, form]
+  );
   const profileErrors = validateCutterProfile(editing);
   const anyMeasured = Object.values(m).some((v) => String(v).trim() !== "");
   const result = useMemo(() => {
@@ -118,19 +154,38 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
   };
 
   const reset = () => {
-    if (typeof window !== "undefined" && window.confirm && !window.confirm("Reset the cutter correction to 100% with no origin shift?")) return;
+    if (
+      typeof window !== "undefined" &&
+      window.confirm &&
+      !window.confirm("Reset the cutter correction to 100% with no origin shift?")
+    )
+      return;
     store(resetCutterProfile(editing), "Cutter correction reset to 100%, no shift");
   };
 
   return (
     <section aria-label="Vinyl cutter calibration" style={{ display: "grid", gap: 14, color: C.white, fontSize: 12 }}>
-      <ol style={{ display: "flex", flexWrap: "wrap", gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
+      <ol
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 6,
+          listStyle: "none",
+          margin: 0,
+          padding: 0,
+        }}
+      >
         {STEPS.map((s, i) => (
           <li key={s}>
             <button
               onClick={() => setStep(i)}
               aria-current={step === i ? "step" : undefined}
-              style={{ ...button, background: step === i ? "var(--tint-blue)" : "var(--control)", borderColor: step === i ? C.cyan : C.border, color: step === i ? C.cyan : C.white }}
+              style={{
+                ...button,
+                background: step === i ? "var(--tint-blue)" : "var(--control)",
+                borderColor: step === i ? C.cyan : C.border,
+                color: step === i ? C.cyan : C.white,
+              }}
             >
               {i + 1}. {s}
             </button>
@@ -145,28 +200,53 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
             <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} style={box} />
           </label>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <Field id="cut-upm" title="HP-GL units per mm" hint="40 for most cutters" value={form.unitsPerMm} onChange={(v) => setForm({ ...form, unitsPerMm: v })} width={80} />
-            <Field id="cut-over" title="Overcut (mm)" hint={`0 to ${MAX_OVERCUT_MM}; closes each cut`} value={form.overcutMm} onChange={(v) => setForm({ ...form, overcutMm: v })} width={80} />
+            <Field
+              id="cut-upm"
+              title="HP-GL units per mm"
+              hint="40 for most cutters"
+              value={form.unitsPerMm}
+              onChange={(v) => setForm({ ...form, unitsPerMm: v })}
+              width={80}
+            />
+            <Field
+              id="cut-over"
+              title="Overcut (mm)"
+              hint={`0 to ${MAX_OVERCUT_MM}; closes each cut`}
+              value={form.overcutMm}
+              onChange={(v) => setForm({ ...form, overcutMm: v })}
+              width={80}
+            />
             <label style={{ display: "grid", gap: 4 }}>
               <span style={label}>Origin mark</span>
               <select value={draft.corner} onChange={(e) => setDraft({ ...draft, corner: e.target.value })} style={box}>
                 {Object.entries(ORIGIN_CORNERS).map(([k, v]) => (
-                  <option key={k} value={k}>{v}</option>
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
                 ))}
               </select>
             </label>
           </div>
           <label style={{ display: "grid", gap: 4 }}>
             <span style={label}>Notes: blade, force, speed, material</span>
-            <textarea value={draft.notes || ""} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} style={{ ...box, resize: "vertical" }} />
+            <textarea
+              value={draft.notes || ""}
+              onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+              rows={2}
+              style={{ ...box, resize: "vertical" }}
+            />
           </label>
           <div style={note}>
-            Blade depth, force and speed are set on the cutter (Setup and Test keys), not by this app; write what works in the notes.
-            Leave the cutter's own X/Y Scale in its Setup menu at 10000 (that means 100%) and correct here, so there is one place to look.
-            The origin mark chosen in Print for each job is what the cut file uses.
+            Blade depth, force and speed are set on the cutter (Setup and Test keys), not by this app; write what works
+            in the notes. Leave the cutter's own X/Y Scale in its Setup menu at 10000 (that means 100%) and correct
+            here, so there is one place to look. The origin mark chosen in Print for each job is what the cut file uses.
           </div>
           <div style={note}>
-            Now in use: {saved ? `${saved.name}, version ${saved.version}: X ×${saved.scaleX}, Y ×${saved.scaleY}, origin shift ${saved.offsetX} / ${saved.offsetY} mm` : "the default (40 units per mm, no correction)"}.
+            Now in use:{" "}
+            {saved
+              ? `${saved.name}, version ${saved.version}: X ×${saved.scaleX}, Y ×${saved.scaleY}, origin shift ${saved.offsetX} / ${saved.offsetY} mm`
+              : "the default (40 units per mm, no correction)"}
+            .
           </div>
           <Messages errors={profileErrors} />
         </div>
@@ -175,21 +255,43 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
       {step === 1 && (
         <div style={{ display: "grid", gap: 10 }}>
           <ol style={{ ...note, margin: 0, paddingLeft: 18 }}>
-            <li><strong>Pen first.</strong> Fit a pen (or the blade retracted with very low force) and plain paper. Never start on real stock.</li>
-            <li>Measure test: set the origin anywhere on the paper, send the file. It draws one 100 mm line along the cutter's X and one along its Y, nothing else.</li>
-            <li>Alignment test: print a cutter sheet from Print (vinyl cutter marks ON), load it, set the origin on the centre of the ORIGIN mark, send the file. Its two 5 mm lines should sit on the printed X and Y arms.</li>
-            <li><strong>Then scrap.</strong> Repeat both on scrap sticker material with the blade, force low enough to cut the vinyl but not the backing (use the Test key on a spare corner).</li>
-            <li><strong>Then one real A4 sheet</strong> from Print, once the numbers are saved.</li>
+            <li>
+              <strong>Pen first.</strong> Fit a pen (or the blade retracted with very low force) and plain paper. Never
+              start on real stock.
+            </li>
+            <li>
+              Measure test: set the origin anywhere on the paper, send the file. It draws one 100 mm line along the
+              cutter's X and one along its Y, nothing else.
+            </li>
+            <li>
+              Alignment test: print a cutter sheet from Print (vinyl cutter marks ON), load it, set the origin on the
+              centre of the ORIGIN mark, send the file. Its two 5 mm lines should sit on the printed X and Y arms.
+            </li>
+            <li>
+              <strong>Then scrap.</strong> Repeat both on scrap sticker material with the blade, force low enough to cut
+              the vinyl but not the backing (use the Test key on a spare corner).
+            </li>
+            <li>
+              <strong>Then one real A4 sheet</strong> from Print, once the numbers are saved.
+            </li>
           </ol>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button onClick={() => download("babin-cutter-measure-test.plt", (p) => buildMeasureTestHpgl(p))} style={button}>
+            <button
+              onClick={() => download("babin-cutter-measure-test.plt", (p) => buildMeasureTestHpgl(p))}
+              style={button}
+            >
               <Download size={13} /> Measure test (.plt)
             </button>
-            <button onClick={() => download("babin-cutter-alignment-test.plt", (p) => buildAlignmentTestHpgl(p))} style={button}>
+            <button
+              onClick={() => download("babin-cutter-alignment-test.plt", (p) => buildAlignmentTestHpgl(p))}
+              style={button}
+            >
               <Download size={13} /> Alignment test (.plt)
             </button>
           </div>
-          <div style={note}>Both files use the profile as it is now. After saving a correction, run them again to check.</div>
+          <div style={note}>
+            Both files use the profile as it is now. After saving a correction, run them again to check.
+          </div>
         </div>
       )}
 
@@ -197,19 +299,50 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
         <div style={{ display: "grid", gap: 12 }}>
           <div style={note}>From the measure test (blank keeps the current value):</div>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <Field id="cut-lx" title="X line (mm)" hint="should be 100" value={m.lineX} onChange={(v) => setM({ ...m, lineX: v })} />
-            <Field id="cut-ly" title="Y line (mm)" hint="should be 100" value={m.lineY} onChange={(v) => setM({ ...m, lineY: v })} />
-            <Field id="cut-diag" title="End to end (mm)" hint="optional, square check: about 141.4" value={m.diagonal} onChange={(v) => setM({ ...m, diagonal: v })} />
+            <Field
+              id="cut-lx"
+              title="X line (mm)"
+              hint="should be 100"
+              value={m.lineX}
+              onChange={(v) => setM({ ...m, lineX: v })}
+            />
+            <Field
+              id="cut-ly"
+              title="Y line (mm)"
+              hint="should be 100"
+              value={m.lineY}
+              onChange={(v) => setM({ ...m, lineY: v })}
+            />
+            <Field
+              id="cut-diag"
+              title="End to end (mm)"
+              hint="optional, square check: about 141.4"
+              value={m.diagonal}
+              onChange={(v) => setM({ ...m, diagonal: v })}
+            />
           </div>
           <div style={note}>
-            From the alignment test: how far the corner where the two cuts meet is from the centre of the ORIGIN mark, measured along the printed X arm and along
-            the Y arm. Positive if the corner is past the centre in the arm's direction, negative if it is short of it.
+            From the alignment test: how far the corner where the two cuts meet is from the centre of the ORIGIN mark,
+            measured along the printed X arm and along the Y arm. Positive if the corner is past the centre in the arm's
+            direction, negative if it is short of it.
           </div>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <Field id="cut-ox" title="Origin error along X (mm)" value={m.originErrorX} onChange={(v) => setM({ ...m, originErrorX: v })} />
-            <Field id="cut-oy" title="Origin error along Y (mm)" value={m.originErrorY} onChange={(v) => setM({ ...m, originErrorY: v })} />
+            <Field
+              id="cut-ox"
+              title="Origin error along X (mm)"
+              value={m.originErrorX}
+              onChange={(v) => setM({ ...m, originErrorX: v })}
+            />
+            <Field
+              id="cut-oy"
+              title="Origin error along Y (mm)"
+              value={m.originErrorY}
+              onChange={(v) => setM({ ...m, originErrorY: v })}
+            />
           </div>
-          <div style={note}>Skew is only checked, never corrected: if the lines are not square, reload the sheet straight.</div>
+          <div style={note}>
+            Skew is only checked, never corrected: if the lines are not square, reload the sheet straight.
+          </div>
           <Messages errors={anyMeasured ? result.errors : []} warnings={result.warnings} />
         </div>
       )}
@@ -218,11 +351,20 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
         <div style={{ display: "grid", gap: 10 }}>
           {result.ok && result.profile ? (
             <div style={note}>
-              New correction: X ×{result.profile.scaleX}, Y ×{result.profile.scaleY}, origin shift {result.profile.offsetX} mm along X and {result.profile.offsetY} mm along Y,
-              {" "}{result.profile.unitsPerMm} units per mm, overcut {result.profile.overcutMm} mm. Saved as version {result.profile.version}.
+              New correction: X ×{result.profile.scaleX}, Y ×{result.profile.scaleY}, origin shift{" "}
+              {result.profile.offsetX} mm along X and {result.profile.offsetY} mm along Y, {result.profile.unitsPerMm}{" "}
+              units per mm, overcut {result.profile.overcutMm} mm. Saved as version {result.profile.version}.
             </div>
           ) : (
-            <Messages errors={result.errors.length ? result.errors : profileErrors.length ? profileErrors : ["Check the profile and measurements."]} />
+            <Messages
+              errors={
+                result.errors.length
+                  ? result.errors
+                  : profileErrors.length
+                    ? profileErrors
+                    : ["Check the profile and measurements."]
+              }
+            />
           )}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button onClick={save} disabled={!result.ok} style={{ ...button, opacity: result.ok ? 1 : 0.5 }}>
@@ -234,7 +376,8 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
           </div>
           {saved && (
             <div style={{ ...note, display: "flex", gap: 6 }}>
-              <CheckCircle2 size={13} style={{ marginTop: 2 }} /> Cut files from Print use {saved.name}, version {saved.version}.
+              <CheckCircle2 size={13} style={{ marginTop: 2 }} /> Cut files from Print use {saved.name}, version{" "}
+              {saved.version}.
             </div>
           )}
         </div>

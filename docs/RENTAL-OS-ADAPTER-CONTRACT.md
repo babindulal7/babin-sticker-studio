@@ -17,21 +17,29 @@ Synthetic example (from `tests/fixtures/rental-os/unit-labels.v1.json`):
 {
   "schema": "babin.unit-labels.v1",
   "units": [
-    { "unit_id": "u-0001", "product_id": "p-001", "asset_code": "EQ000001",
-      "asset_tag": "EQ000001-01", "name": "Synthetic camera body A",
-      "category": "Camera", "status": "In Stock", "serial_no": "SYN-0001", "short_name": "CAM A" }
+    {
+      "unit_id": "u-0001",
+      "product_id": "p-001",
+      "asset_code": "EQ000001",
+      "asset_tag": "EQ000001-01",
+      "name": "Synthetic camera body A",
+      "category": "Camera",
+      "status": "In Stock",
+      "serial_no": "SYN-0001",
+      "short_name": "CAM A"
+    }
   ]
 }
 ```
 
 ## Identifiers
 
-| Field | Role |
-| --- | --- |
-| `asset_tag` | The canonical physical asset identifier. It is the bare value on the sticker and the unit SKU. Unique in the file, in any letter case. |
-| `unit_id` | The Rental OS record key for the physical unit. It identifies a re-import of the same unit. Unique in the file. |
-| `product_id` | The Rental OS product the unit belongs to. |
-| `asset_code` | The product code (for example `EQ000001`). It is never printed as a unit label, and it must differ from `asset_tag`. |
+| Field        | Role                                                                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `asset_tag`  | The canonical physical asset identifier. It is the bare value on the sticker and the unit SKU. Unique in the file, in any letter case. |
+| `unit_id`    | The Rental OS record key for the physical unit. It identifies a re-import of the same unit. Unique in the file.                        |
+| `product_id` | The Rental OS product the unit belongs to.                                                                                             |
+| `asset_code` | The product code (for example `EQ000001`). It is never printed as a unit label, and it must differ from `asset_tag`.                   |
 
 Product mapping: one product code (`asset_code`) maps to one or more unit tags (`asset_tag`). The mapping is taken from the file. It is never inferred from names or categories.
 
@@ -45,15 +53,15 @@ Product mapping: one product code (`asset_code`) maps to one or more unit tags (
 
 ## Conflict rules (fail closed)
 
-| Situation | Result |
-| --- | --- |
-| Two units share an asset tag, in any letter case | Preview refused |
-| Two rows share a `unit_id` | Preview refused |
-| `asset_tag` equals `asset_code` | Preview refused |
-| The queue holds the unit under another tag or product | Queueing refused, queue unchanged |
-| The queue holds the same unit with the same identity | Counted as already queued |
-| A queued OS label is changed (quantity, sequence or tag) | Refused before printing |
-| A legacy sequence expands to a tag the file also holds | Refused |
+| Situation                                                | Result                            |
+| -------------------------------------------------------- | --------------------------------- |
+| Two units share an asset tag, in any letter case         | Preview refused                   |
+| Two rows share a `unit_id`                               | Preview refused                   |
+| `asset_tag` equals `asset_code`                          | Preview refused                   |
+| The queue holds the unit under another tag or product    | Queueing refused, queue unchanged |
+| The queue holds the same unit with the same identity     | Counted as already queued         |
+| A queued OS label is changed (quantity, sequence or tag) | Refused before printing           |
+| A legacy sequence expands to a tag the file also holds   | Refused                           |
 
 ## Offline and retry
 

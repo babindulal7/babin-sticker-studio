@@ -19,7 +19,15 @@ export function calibrationSheetLayout(paperDims, kind = "a4") {
     const e = ROLL_EDGE_MM;
     const step = (room) => (room >= 10 ? 10 : 5);
     const fit = (room) => (room >= 5 ? Math.floor(room / step(room)) * step(room) : 0);
-    return { kind, W, H, expectedEdge: e, rulerX: fit(W - 2 * e), rulerY: fit(H - 2 * e), origin: { x: e, y: e } };
+    return {
+      kind,
+      W,
+      H,
+      expectedEdge: e,
+      rulerX: fit(W - 2 * e),
+      rulerY: fit(H - 2 * e),
+      origin: { x: e, y: e },
+    };
   }
   return {
     kind,
@@ -59,7 +67,12 @@ function sheetSvgA4(layout, heading) {
   const { W, H, expectedEdge: e, xRuler, yRuler, centre, square } = layout;
   const parts = [];
   // corner reference crosses, 10 mm in from both edges
-  for (const [cx, cy] of [[e, e], [W - e, e], [e, H - e], [W - e, H - e]]) {
+  for (const [cx, cy] of [
+    [e, e],
+    [W - e, e],
+    [e, H - e],
+    [W - e, H - e],
+  ]) {
     parts.push(line(cx - 5, cy, cx + 5, cy, 0.15), line(cx, cy - 5, cx, cy + 5, 0.15));
   }
   parts.push(text(e + 1, e + 4, "C", 2.4, "start", 700), text(e + 4, e - 1, "D", 2.4, "start", 700));
@@ -67,7 +80,8 @@ function sheetSvgA4(layout, heading) {
   CHECK_DISTANCES.forEach((d, i) => {
     const s = 2.5;
     const off = (i - (CHECK_DISTANCES.length - 1) / 2) * 5;
-    const box = (x, y) => `<rect x="${n(x)}" y="${n(y)}" width="${s}" height="${s}" fill="none" stroke="${INK}" stroke-width="0.15" />`;
+    const box = (x, y) =>
+      `<rect x="${n(x)}" y="${n(y)}" width="${s}" height="${s}" fill="none" stroke="${INK}" stroke-width="0.15" />`;
     parts.push(box(W / 2 + off - s / 2, d)); // top: outer side d mm from the top edge
     parts.push(box(W / 2 + off - s / 2, H - d - s)); // bottom
     parts.push(box(d, H / 2 + off - s / 2)); // left
@@ -82,16 +96,29 @@ function sheetSvgA4(layout, heading) {
   parts.push(ruler(yRuler.x, yRuler.y, 100, "y"));
   parts.push(text(yRuler.x - 2, yRuler.y - 3, "B: down (Y) ruler, 0 to 100 mm", 2.4, "start", 700));
   // centre cross and 50 mm square
-  parts.push(line(centre.x - 8, centre.y, centre.x + 8, centre.y, 0.15), line(centre.x, centre.y - 8, centre.x, centre.y + 8, 0.15));
-  parts.push(`<rect x="${n(centre.x - square / 2)}" y="${n(centre.y - square / 2)}" width="${square}" height="${square}" fill="none" stroke="${INK}" stroke-width="0.2" />`);
+  parts.push(
+    line(centre.x - 8, centre.y, centre.x + 8, centre.y, 0.15),
+    line(centre.x, centre.y - 8, centre.x, centre.y + 8, 0.15)
+  );
+  parts.push(
+    `<rect x="${n(centre.x - square / 2)}" y="${n(centre.y - square / 2)}" width="${square}" height="${square}" fill="none" stroke="${INK}" stroke-width="0.2" />`
+  );
   parts.push(text(centre.x, centre.y + square / 2 + 4, "50 mm square: each side should measure 50 mm", 2.2, "middle"));
 
   const lines = [
     [heading, 3.4, 700],
     ["Print at 100% / Actual size, no scaling", 3.2, 700],
     ['Turn OFF "Fit to page", "Shrink to fit" and borderless printing in the print dialog.', 2.4, 400],
-    ["Measure: A = across ruler, B = down ruler, C = left paper edge to the vertical line of the top-left cross (should be 10 mm),", 2.2, 400],
-    ["D = top paper edge to the horizontal line of the top-left cross (should be 10 mm). Boxes near each edge: note the smallest number fully printed.", 2.2, 400],
+    [
+      "Measure: A = across ruler, B = down ruler, C = left paper edge to the vertical line of the top-left cross (should be 10 mm),",
+      2.2,
+      400,
+    ],
+    [
+      "D = top paper edge to the horizontal line of the top-left cross (should be 10 mm). Boxes near each edge: note the smallest number fully printed.",
+      2.2,
+      400,
+    ],
   ];
   lines.forEach(([s, size, w], i) => parts.push(text(W / 2, 22 + i * 4.4, s, size, "middle", w)));
   return parts.join("\n    ");

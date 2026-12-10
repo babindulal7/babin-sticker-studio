@@ -2,23 +2,72 @@ import { FONT_FACE_CSS, FONT_FAMILY } from "./fonts.js";
 
 // Colours for the app screens. Printed stickers use their own fixed colours.
 const LIGHT = {
-  bg: "#E9EBED", "bg-subtle": "#F0F1F3", card: "#F5F6F7", surface: "#F1F2F4", surface2: "#ECEEF0",
-  control: "#E2E5E8", control2: "#D7DBDF", canvas: "#E6E8EB", dot: "#C9CDD2",
-  border: "#D0D4D9", "border-hover": "#AEB5BD", text: "#20262D", muted: "#59636E", disabled: "#939BA3",
-  wash: "rgba(0,0,0,0.05)", red: "#C8141B", "red-dim": "#8B0F13", accent: "#C81E30", orange: "#B45F06",
-  yellow: "#8A6100", gray: "#5C636E", green: "#137A41", cyan: "#0B7285", blue: "#1C62C4", purple: "#6D3FD1",
-  "tint-green": "#E6F4EB", "tint-blue": "#E7F0FC", "tint-red": "#FCEAEB", "tint-amber": "#FDF3DC",
+  bg: "#E9EBED",
+  "bg-subtle": "#F0F1F3",
+  card: "#F5F6F7",
+  surface: "#F1F2F4",
+  surface2: "#ECEEF0",
+  control: "#E2E5E8",
+  control2: "#D7DBDF",
+  canvas: "#E6E8EB",
+  dot: "#C9CDD2",
+  border: "#D0D4D9",
+  "border-hover": "#AEB5BD",
+  text: "#20262D",
+  muted: "#59636E",
+  disabled: "#939BA3",
+  wash: "rgba(0,0,0,0.05)",
+  red: "#C8141B",
+  "red-dim": "#8B0F13",
+  accent: "#C81E30",
+  orange: "#B45F06",
+  yellow: "#8A6100",
+  gray: "#5C636E",
+  green: "#137A41",
+  cyan: "#0B7285",
+  blue: "#1C62C4",
+  purple: "#6D3FD1",
+  "tint-green": "#E6F4EB",
+  "tint-blue": "#E7F0FC",
+  "tint-red": "#FCEAEB",
+  "tint-amber": "#FDF3DC",
 };
 const DARK = {
-  bg: "#0F0F0F", "bg-subtle": "#141414", card: "#111111", surface: "#141414", surface2: "#181818",
-  control: "#202020", control2: "#2A2A2A", canvas: "#080808", dot: "#1E1E1E",
-  border: "#262626", "border-hover": "#383838", text: "#F4F4F2", muted: "#9A9AA1", disabled: "#555555",
-  wash: "rgba(255,255,255,0.07)", red: "#D71920", "red-dim": "#8B0F13", accent: "#E23142", orange: "#F28C28",
-  yellow: "#F5C542", gray: "#8A8F98", green: "#32D074", cyan: "#24C7DB", blue: "#4C94F5", purple: "#9D75F8",
-  "tint-green": "#16261B", "tint-blue": "#17222F", "tint-red": "#2B1618", "tint-amber": "#2A1D0B",
+  bg: "#0F0F0F",
+  "bg-subtle": "#141414",
+  card: "#111111",
+  surface: "#141414",
+  surface2: "#181818",
+  control: "#202020",
+  control2: "#2A2A2A",
+  canvas: "#080808",
+  dot: "#1E1E1E",
+  border: "#262626",
+  "border-hover": "#383838",
+  text: "#F4F4F2",
+  muted: "#9A9AA1",
+  disabled: "#555555",
+  wash: "rgba(255,255,255,0.07)",
+  red: "#D71920",
+  "red-dim": "#8B0F13",
+  accent: "#E23142",
+  orange: "#F28C28",
+  yellow: "#F5C542",
+  gray: "#8A8F98",
+  green: "#32D074",
+  cyan: "#24C7DB",
+  blue: "#4C94F5",
+  purple: "#9D75F8",
+  "tint-green": "#16261B",
+  "tint-blue": "#17222F",
+  "tint-red": "#2B1618",
+  "tint-amber": "#2A1D0B",
 };
 
-const vars = (set) => Object.entries(set).map(([k, v]) => `--${k}:${v};`).join("");
+const vars = (set) =>
+  Object.entries(set)
+    .map(([k, v]) => `--${k}:${v};`)
+    .join("");
 
 export const APP_CSS = `${FONT_FACE_CSS}
 :root{color-scheme:light;${vars(LIGHT)}}
@@ -31,6 +80,39 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .library-batch-layout{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);flex:1;min-height:0;overflow:hidden}.library-batch-panel{background:var(--surface);border-right:1px solid var(--border);min-height:0;overflow:auto;padding:12px;box-sizing:border-box}.library-list-content{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}.library-batch-panel input[type=number]{width:64px;max-width:100%;box-sizing:border-box}.library-batch-panel button{min-height:36px}.library-batch-panel select{max-width:100%}.library-batch-panel input,.library-batch-panel select{background:var(--control);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:5px}@media(max-width:640px){.library-batch-layout{grid-template-columns:1fr;grid-template-rows:minmax(100px,48%) minmax(0,1fr)}.library-batch-panel{border-right:0;border-bottom:1px solid var(--border)}}
 .studio-workspace{flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(290px,360px) minmax(0,1fr);grid-template-areas:"controls preview";overflow:hidden;background:var(--bg)}
 .studio-controls{grid-area:controls;min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--border);background:var(--surface);overflow:hidden}
+:focus:not(:focus-visible){outline:none}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.skip-link{position:absolute;top:-100%;left:16px;padding:12px 16px;background:var(--red);color:#FFFFFF;font-weight:700;border-radius:6px;z-index:10000;text-decoration:none;transition:top .2s}
+.skip-link:focus{top:16px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.theme-choice:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes overlayIn{from{opacity:0}to{opacity:1}}
+@keyframes dialogIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+::selection{background:var(--blue);color:#FFFFFF}
+*{scrollbar-width:thin;scrollbar-color:var(--border-hover) transparent}
+button:not(:disabled){cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease,filter .15s ease,transform .08s ease,box-shadow .15s ease}
+button:not(:disabled):hover{filter:brightness(1.06)}
+button:not(:disabled):active{transform:translateY(1px) scale(.985)}
+.ui-btn-ghost:not(:disabled):hover{background:var(--wash)!important;filter:none}
+.ui-btn-secondary:not(:disabled):hover{background:var(--control)!important;border-color:var(--border-hover)!important;filter:none}
+.studio-header nav button:not(:disabled):not([aria-current=page]):hover{background:var(--wash)!important;color:var(--text)!important;filter:none}
+.studio-global-tools button:not(:disabled):hover{background:var(--wash)!important;border-color:var(--border-hover)!important;filter:none}
+.studio-header>button:not(:disabled):hover{filter:none}
+.ui-modal-overlay{animation:overlayIn .15s ease}
+.ui-modal{animation:dialogIn .18s ease}
+.app-toast-region{position:fixed;right:24px;bottom:24px;z-index:99999;display:flex;flex-direction:column;gap:10px;pointer-events:none;max-width:calc(100vw - 48px)}
+.app-toast{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;min-width:260px;max-width:420px;padding:12px 12px 12px 16px;border:1px solid;border-radius:8px;font-size:13px;font-weight:600;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:toastIn .25s ease}
+.app-toast-success{background:var(--tint-green);border-color:var(--green);color:var(--text)}
+.app-toast-error{background:var(--red);border-color:var(--red-dim);color:#FFFFFF}
+.app-toast-icon{flex-shrink:0;margin-top:1px}
+.app-toast-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.app-toast-close{flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:2px;border:none;border-radius:4px;background:transparent;color:inherit;opacity:.75}
+.app-toast-close:hover{opacity:1;background:rgba(0,0,0,.12)!important}
+@media(max-width:640px){.app-toast-region{left:12px;right:12px;bottom:12px;max-width:none}.app-toast{min-width:0;max-width:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 .studio-controls-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
 .studio-section{padding:12px 14px;border-bottom:1px solid var(--border);min-width:0}
 .studio-section-title{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}

@@ -1,9 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import {
-  createPreRestoreSnapshot,
-  getPreRestoreSnapshot,
-  mergeBackupData,
-} from "../src/utils/backupUtils.js";
+import { createPreRestoreSnapshot, getPreRestoreSnapshot, mergeBackupData } from "../src/utils/backupUtils.js";
 
 const SNAPSHOT_KEY = "babin_pre_restore_snapshot";
 const QUOTA_ERROR = "QuotaExceededError: storage is full";
@@ -45,7 +41,9 @@ describe("pre-restore snapshot when one copy fails", () => {
     const desktop = makeDesktop("ok");
     global.window = { localStorage: makeLocalStorage({ failSet: QUOTA_ERROR }), storage: desktop };
 
-    const result = await createPreRestoreSnapshot({ items: [{ id: "1", name: "Lens", sku: "LENS-01" }] });
+    const result = await createPreRestoreSnapshot({
+      items: [{ id: "1", name: "Lens", sku: "LENS-01" }],
+    });
 
     expect(result.ok).toBe(true);
     expect(result.desktopOk).toBe(true);
@@ -75,7 +73,10 @@ describe("pre-restore snapshot when one copy fails", () => {
   });
 
   it("fails, giving both reasons, when no copy can be saved", async () => {
-    global.window = { localStorage: makeLocalStorage({ failSet: QUOTA_ERROR }), storage: makeDesktop("fail") };
+    global.window = {
+      localStorage: makeLocalStorage({ failSet: QUOTA_ERROR }),
+      storage: makeDesktop("fail"),
+    };
 
     const result = await createPreRestoreSnapshot({ items: [] });
 
@@ -91,7 +92,10 @@ describe("reading the pre-restore snapshot back", () => {
   });
 
   it("finds a snapshot that was only saved to the desktop file", async () => {
-    global.window = { localStorage: makeLocalStorage({ failSet: QUOTA_ERROR }), storage: makeDesktop("ok") };
+    global.window = {
+      localStorage: makeLocalStorage({ failSet: QUOTA_ERROR }),
+      storage: makeDesktop("ok"),
+    };
     await createPreRestoreSnapshot({
       items: [{ id: "1", name: "Lens", sku: "LENS-01" }],
       settings: { brand: "Original Brand" },
