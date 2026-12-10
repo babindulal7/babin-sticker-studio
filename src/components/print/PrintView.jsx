@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from "react";
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import {
   Trash2,
   Scissors,
@@ -10,21 +10,20 @@ import {
   ChevronRight,
   ZoomIn,
   ZoomOut,
+  ArrowUp,
+  ArrowDown,
+  RotateCcw,
   Download,
   FlaskConical,
-} from "lucide-react";
-import {
-  C,
-  TEMPLATES,
-  resolveTemplateId,
-  blackOnThermal,
-} from "../../config/tokens.js";
-import { StickerRender } from "../sticker/StickerRender.jsx";
-import { PlacedSticker } from "./PlacedSticker.jsx";
-import { SheetReuseEditor } from "./SheetReuseEditor.jsx";
-import { CutterMarks } from "./CutterMarks.jsx";
-import { ScanCheck } from "../verify/ScanCheck.jsx";
-import { planJob, planBlockReason } from "../../utils/jobPlanner.js";
+} from 'lucide-react';
+import { C, TEMPLATES, resolveTemplateId, blackOnThermal } from '../../config/tokens.js';
+import { StickerRender } from '../sticker/StickerRender.jsx';
+import { PlacedSticker } from './PlacedSticker.jsx';
+import { SheetReuseEditor } from './SheetReuseEditor.jsx';
+import { CutterMarks } from './CutterMarks.jsx';
+import { ScanCheck } from '../verify/ScanCheck.jsx';
+import { planJob, planBlockReason } from '../../utils/jobPlanner.js';
+import { sortQueueEntries } from '../../utils/queueSort.js';
 import {
   ARTWORK_PX_PER_MM,
   buildJobBundle,
@@ -32,14 +31,20 @@ import {
   downloadBytesFile,
   readArtworkPages,
   sha256Hex,
-} from "../../utils/jobBundle.js";
+} from '../../utils/jobBundle.js';
 // ST-11: the job history of printed and cut labels, and the records the print page makes
-import { labelKeysOfPlan } from "../../utils/jobHistory.js";
-import { bundleDrafts, exportDrafts, printDrafts, printEndDrafts, printReadiness } from "../../utils/jobHistoryActions.js";
-import { useJobHistory } from "./useJobHistory.js";
-import { AwaitingPrints, JobHistoryPanel, ReprintNotice } from "./JobHistoryPanel.jsx";
-import { identityReportCsv } from "../../utils/assetIdentity.js";
-import { repairMixedSizeQueue } from "../../utils/multiSizeQueue.js";
+import { labelKeysOfPlan } from '../../utils/jobHistory.js';
+import {
+  bundleDrafts,
+  exportDrafts,
+  printDrafts,
+  printEndDrafts,
+  printReadiness,
+} from '../../utils/jobHistoryActions.js';
+import { useJobHistory } from './useJobHistory.js';
+import { AwaitingPrints, JobHistoryPanel, ReprintNotice } from './JobHistoryPanel.jsx';
+import { identityReportCsv } from '../../utils/assetIdentity.js';
+import { repairMixedSizeQueue } from '../../utils/multiSizeQueue.js';
 import {
   ORIGIN_CORNERS,
   buildSheetHpgl,
@@ -49,12 +54,12 @@ import {
   checkCutBounds,
   cutFileName,
   pageIdFor,
-} from "../../utils/cutterUtils.js";
+} from '../../utils/cutterUtils.js';
 // ST-04 / ST-05: saved printer and cutter calibration
-import { usePrinterProfile, useCutterProfile } from "../calibration/useCalibrationProfiles.js";
+import { usePrinterProfile, useCutterProfile } from '../calibration/useCalibrationProfiles.js';
 // ST-09: saved stock profiles (the stock loaded for this paper, and its editor)
-import { useMediaStore } from "./useMediaProfiles.js";
-import { StockProfileEditor } from "./StockProfileEditor.jsx";
+import { useMediaStore } from './useMediaProfiles.js';
+import { StockProfileEditor } from './StockProfileEditor.jsx';
 import {
   SHEET_DEFAULT_GAP_MM,
   SHEET_DEFAULT_MARGIN_MM,
@@ -65,13 +70,23 @@ import {
   setActiveMedia,
   slotFor,
   upsertMediaProfile,
-} from "../../utils/mediaProfiles.js";
+} from '../../utils/mediaProfiles.js';
 
 // One label of each size, for a test print: check sizes, scanning and cutting before real stock.
 const TEST_LABELS = [
-  ["t1", "light"], ["t1l", "light"], ["t2", "light"], ["t2x", "light"], ["t2l", "light"],
-  ["t2m", "light"], ["t3", "light"], ["t4", "light"], ["tc", "light"], ["tp", "light"], ["tq", "light"],
-  ["t2x", "dark"], ["t2x", "warning"],
+  ['t1', 'light'],
+  ['t1l', 'light'],
+  ['t2', 'light'],
+  ['t2x', 'light'],
+  ['t2l', 'light'],
+  ['t2m', 'light'],
+  ['t3', 'light'],
+  ['t4', 'light'],
+  ['tc', 'light'],
+  ['tp', 'light'],
+  ['tq', 'light'],
+  ['t2x', 'dark'],
+  ['t2x', 'warning'],
 ];
 
 const readPref = (key, fallback) => {
@@ -95,65 +110,66 @@ import {
   renderPrintPdf,
   reservePrintWindow,
   rollPageName,
-} from "../../utils/printUtils.js";
+} from '../../utils/printUtils.js';
 
 const cutterButton = {
-  padding: "6px 8px",
-  background: "var(--control)",
+  padding: '6px 8px',
+  background: 'var(--control)',
   border: `1px solid ${C.border}`,
   borderRadius: 5,
   color: C.white,
   fontSize: 11,
-  cursor: "pointer",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
   gap: 5,
 };
 
-export function PrintView({
-  queue,
-  setQueue,
-  showToast,
-  isMobile,
-  isPhone,
-  settings,
-  items = [],
-}) {
-  const [paperSize, setPaperSize] = useState(() => settings?.paperSize || "A4"); // "A4" | "Letter" | "Roll"
-  const [themeOverride, setThemeOverride] = useState("auto"); // "auto" | "dark" | "light" | "warning"
-  const [codeOverride, setCodeOverride] = useState("auto"); // "auto" | "qr" | "barcode" | "none"
+export function PrintView({ queue, setQueue, showToast, isMobile, isPhone, settings, items = [] }) {
+  const [paperSize, setPaperSize] = useState(() => settings?.paperSize || 'A4'); // "A4" | "Letter" | "Roll"
+  const [themeOverride, setThemeOverride] = useState('auto'); // "auto" | "dark" | "light" | "warning"
+  const [codeOverride, setCodeOverride] = useState('auto'); // "auto" | "qr" | "barcode" | "none"
   const [showCutMarks, setShowCutMarks] = useState(false);
   const [sheetGap, setSheetGap] = useState(1.5); // mm
   const [sheetMargin, setSheetMargin] = useState(5); // mm
   const [previewPage, setPreviewPage] = useState(0);
   const [previewZoom, setPreviewZoom] = useState(0.7);
+  // The queue list can be sorted for review without reordering the queue itself, so the printed
+  // sheet keeps the order the operator built. { key: "queue" | "name" | "sku" | "template" | "size" | "qty" }
+  const [queueSort, setQueueSort] = useState({ key: 'queue', dir: 'asc' });
+  // Drag-to-pan on the sheet preview, and the zoom reset that recentres it.
+  const canvasRef = useRef(null);
+  const panStart = useRef(null);
+  const [isPanning, setIsPanning] = useState(false);
   // Vinyl cutter sheets: registration marks, bleed and cut files
-  const [cutterMode, setCutterModeState] = useState(() => readPref("babin_cutter_mode", "off") === "on");
+  const [cutterMode, setCutterModeState] = useState(
+    () => readPref('babin_cutter_mode', 'off') === 'on'
+  );
   const [cutterCorner, setCutterCornerState] = useState(() => {
-    const saved = readPref("babin_cutter_origin", "bottom-right");
-    return ORIGIN_CORNERS[saved] ? saved : "bottom-right";
+    const saved = readPref('babin_cutter_origin', 'bottom-right');
+    return ORIGIN_CORNERS[saved] ? saved : 'bottom-right';
   });
-  const setCutterMode = (on) => {
+  const setCutterMode = on => {
     setCutterModeState(on);
-    writePref("babin_cutter_mode", on ? "on" : "off");
+    writePref('babin_cutter_mode', on ? 'on' : 'off');
   };
-  const setCutterCorner = (corner) => {
+  const setCutterCorner = corner => {
     setCutterCornerState(corner);
-    writePref("babin_cutter_origin", corner);
+    writePref('babin_cutter_origin', corner);
   };
 
   const printRef = useRef(null);
-  const dispatchLock=useRef(false);
-  const [printing,setPrinting]=useState(false);
-  const [dispatchError,setDispatchError]=useState("");
+  const dispatchLock = useRef(false);
+  const [printing, setPrinting] = useState(false);
+  const [dispatchError, setDispatchError] = useState('');
   // ST-04 / ST-05: saved calibration (null = none saved, prints and cuts exactly as before)
   const printerProfile = usePrinterProfile(paperSize);
   const cutterProfile = useCutterProfile();
   // ST-11: the job history. A print is recorded before the dialog opens, and counts only once the operator confirms
   // the labels came out (see src/utils/jobHistory.js).
   const history = useJobHistory();
-  const isElectron = Boolean(typeof window !== "undefined" && window.desktopPrint?.isElectron);
+  const isElectron = Boolean(typeof window !== 'undefined' && window.desktopPrint?.isElectron);
   // A reprint takes its queue from a saved job, so each label keeps its SKU and copy number. null when not reprinting.
   const [reprint, setReprint] = useState(null);
   const activeQueue = reprint ? reprint.queue : queue;
@@ -163,16 +179,22 @@ export function PrintView({
   const [batch, setBatch] = useState(0);
   // A partly used first sheet (ST-08): null for fresh sheets.
   const [reuse, setReuse] = useState(null);
-  const cutterOn = cutterMode && paperSize !== "Roll";
+  const cutterOn = cutterMode && paperSize !== 'Roll';
   // ST-09: the stock loaded for this paper (inkjet sheet, vinyl print-and-cut, or thermal roll).
   // Until the saved stock has loaded, the job plans exactly as it did before stock profiles existed.
   const { store: mediaStore, commit: commitMedia } = useMediaStore();
   const mediaSlotKey = slotFor(paperSize, cutterOn);
-  const media = useMemo(() => (mediaStore ? activeMediaFor(mediaStore, mediaSlotKey) : null), [mediaStore, mediaSlotKey]);
-  const mediaChoices = useMemo(() => (mediaStore ? profilesForSlot(mediaStore, mediaSlotKey) : []), [mediaStore, mediaSlotKey]);
+  const media = useMemo(
+    () => (mediaStore ? activeMediaFor(mediaStore, mediaSlotKey) : null),
+    [mediaStore, mediaSlotKey]
+  );
+  const mediaChoices = useMemo(
+    () => (mediaStore ? profilesForSlot(mediaStore, mediaSlotKey) : []),
+    [mediaStore, mediaSlotKey]
+  );
   // A sheet stock sets the margin and gap a sheet starts with; the Sticker Gap slider can still change them.
   useEffect(() => {
-    if (!media || paperSize === "Roll") return;
+    if (!media || paperSize === 'Roll') return;
     setSheetGap(media.gapMm ?? SHEET_DEFAULT_GAP_MM);
     setSheetMargin(media.marginMm ?? SHEET_DEFAULT_MARGIN_MM);
   }, [media?.id, media?.version, paperSize]);
@@ -191,25 +213,87 @@ export function PrintView({
         reuse: reprint ? null : reuse,
         jobId: reprint?.reprintJobId,
       }),
-    [activeQueue, paperSize, sheetMargin, sheetGap, cutterOn, settings, items, batch, reuse, media, reprint]
+    [
+      activeQueue,
+      paperSize,
+      sheetMargin,
+      sheetGap,
+      cutterOn,
+      settings,
+      items,
+      batch,
+      reuse,
+      media,
+      reprint,
+    ]
   );
   const stickerList = plan.labels;
   const previewPages = plan.pages;
+
+  // The queue list, sorted for review. The queue itself is never reordered, so the sheet packs in
+  // the order the operator built and the +/- controls keep pointing at the right entry.
+  const sortedQueue = useMemo(() => sortQueueEntries(queue, queueSort), [queue, queueSort]);
+
+  // Drag-to-pan the sheet preview. Mouse drags move the canvas scroll position; touch keeps the
+  // browser's native scrolling, which already pans this container.
+  const beginPan = e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const el = canvasRef.current;
+    if (!el) return;
+    panStart.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop };
+    setIsPanning(true);
+    if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  };
+  const movePan = e => {
+    if (!panStart.current) return;
+    const el = canvasRef.current;
+    if (!el) return;
+    el.scrollLeft = panStart.current.left - (e.clientX - panStart.current.x);
+    el.scrollTop = panStart.current.top - (e.clientY - panStart.current.y);
+  };
+  const endPan = e => {
+    if (!panStart.current) return;
+    panStart.current = null;
+    setIsPanning(false);
+    const el = canvasRef.current;
+    if (el?.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
+  };
+  // Back to the default zoom, with the sheet centred in the canvas.
+  const resetPreview = () => {
+    setPreviewZoom(0.7);
+    requestAnimationFrame(() => {
+      const el = canvasRef.current;
+      if (!el) return;
+      el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
+      el.scrollTop = Math.max(0, (el.scrollHeight - el.clientHeight) / 2);
+    });
+  };
 
   // ST-11: what the history records for this plan: the geometry, the settings and profiles it prints with, and the
   // queue as printed. A change to any of them is a new revision, and never a repeat of a print already confirmed.
   const keysInfo = useMemo(() => labelKeysOfPlan(plan), [plan]);
   const geometryHash = useMemo(
-    () => (plan.ok ? bundleGeometryHash(plan, { cutterOn, corner: cutterCorner, profile: cutterProfile }) : null),
+    () =>
+      plan.ok
+        ? bundleGeometryHash(plan, { cutterOn, corner: cutterCorner, profile: cutterProfile })
+        : null,
     [plan, cutterOn, cutterCorner, cutterProfile]
   );
   const settingsHash = useMemo(() => sha256Hex(JSON.stringify(settings ?? {})), [settings]);
   const profilesUsed = useMemo(
     () => ({
       printer: printerProfile
-        ? { id: printerProfile.id ?? null, name: printerProfile.name ?? null, version: printerProfile.version ?? null }
+        ? {
+            id: printerProfile.id ?? null,
+            name: printerProfile.name ?? null,
+            version: printerProfile.version ?? null,
+          }
         : null,
-      cutter: cutterOn && cutterProfile ? { name: cutterProfile.name ?? null, version: cutterProfile.version ?? null } : null,
+      cutter:
+        cutterOn && cutterProfile
+          ? { name: cutterProfile.name ?? null, version: cutterProfile.version ?? null }
+          : null,
     }),
     [printerProfile, cutterProfile, cutterOn]
   );
@@ -224,24 +308,46 @@ export function PrintView({
           parentJobId: reprint?.parentJobId ?? null,
           profiles: profilesUsed,
           keys: keysInfo.keys,
-          allowLocalRepeat:!reprint,
+          allowLocalRepeat: !reprint,
         }
       : null;
-  const historyReady = history.status === "ready";
-  const readiness=useMemo(()=>historyReady&&planCtx?printReadiness(history.events,history.view,planCtx):null,[historyReady,history.events,history.view,plan,geometryHash,settingsHash,activeQueue,profilesUsed,reprint]);
-  const canPrint = Boolean(planCtx) && historyReady && readiness?.ok===true && !printing;
-  const repair=useMemo(()=>{if(reprint)return null;try{const r=repairMixedSizeQueue(queue);return r.changed?r:null;}catch{return null;}},[queue,reprint]);
+  const historyReady = history.status === 'ready';
+  const readiness = useMemo(
+    () => (historyReady && planCtx ? printReadiness(history.events, history.view, planCtx) : null),
+    [
+      historyReady,
+      history.events,
+      history.view,
+      plan,
+      geometryHash,
+      settingsHash,
+      activeQueue,
+      profilesUsed,
+      reprint,
+    ]
+  );
+  const canPrint = Boolean(planCtx) && historyReady && readiness?.ok === true && !printing;
+  const repair = useMemo(() => {
+    if (reprint) return null;
+    try {
+      const r = repairMixedSizeQueue(queue);
+      return r.changed ? r : null;
+    } catch {
+      return null;
+    }
+  }, [queue, reprint]);
   const printBlockedReason = () => {
-    if(printing)return "Preparing or sending the print job…";
-    if (history.status === "error") return history.error;
-    if (history.status !== "ready") return "The job history is still loading. Try again in a moment.";
+    if (printing) return 'Preparing or sending the print job…';
+    if (history.status === 'error') return history.error;
+    if (history.status !== 'ready')
+      return 'The job history is still loading. Try again in a moment.';
     if (!plan.ok) return planBlockReason(plan);
-    return keysInfo.errors[0] || readiness?.error || "This job cannot be recorded yet.";
+    return keysInfo.errors[0] || readiness?.error || 'This job cannot be recorded yet.';
   };
   // A reprint ends once the operator has confirmed all of its labels as printed.
   useEffect(() => {
     if (!reprint || !history.view) return;
-    const job = history.view.jobs.find((j) => j.jobId === reprint.reprintJobId);
+    const job = history.view.jobs.find(j => j.jobId === reprint.reprintJobId);
     if (job && job.counts.labels > 0 && job.counts.good === job.counts.labels) {
       setReprint(null);
       showToast(`Reprint ${reprint.reprintJobId} confirmed: ${job.counts.good} labels printed.`);
@@ -249,22 +355,24 @@ export function PrintView({
   }, [reprint, history.view]);
 
   // ST-09: choose the stock for this paper, or save an edit to a stock. Errors are shown, never silent.
-  const chooseStock = (id) => {
+  const chooseStock = id => {
     if (!mediaStore) return;
     try {
-      commitMedia(setActiveMedia(mediaStore, mediaSlotKey, id)).catch(() => showToast("Could not save the stock choice.", "error"));
+      commitMedia(setActiveMedia(mediaStore, mediaSlotKey, id)).catch(() =>
+        showToast('Could not save the stock choice.', 'error')
+      );
     } catch (err) {
-      showToast(err.message, "error");
+      showToast(err.message, 'error');
     }
   };
-  const saveStock = (profile) => {
+  const saveStock = profile => {
     if (!mediaStore) return;
     try {
       commitMedia(upsertMediaProfile(mediaStore, profile, true))
         .then(() => showToast(`Saved stock: ${profile.name}`))
-        .catch(() => showToast("Could not save the stock profile.", "error"));
+        .catch(() => showToast('Could not save the stock profile.', 'error'));
     } catch (err) {
-      showToast(err.message, "error");
+      showToast(err.message, 'error');
     }
   };
 
@@ -272,14 +380,14 @@ export function PrintView({
   // A trimmed piece prints on paper of its own size.
   const paperDims = useMemo(() => {
     const dims = getPaperDimensions(paperSize, stickerList[0]?.templateId);
-    return paperSize === "Roll" ? dims : { ...dims, w: plan.pageW, h: plan.pageH };
+    return paperSize === 'Roll' ? dims : { ...dims, w: plan.pageW, h: plan.pageH };
   }, [paperSize, stickerList, plan.pageW, plan.pageH]);
-  const sheetDims = getPaperDimensions(paperSize === "Roll" ? "A4" : paperSize);
+  const sheetDims = getPaperDimensions(paperSize === 'Roll' ? 'A4' : paperSize);
 
   // Marks the queue lines behind a duplicate as deliberate copies.
-  const markAsCopies = (entryIndexes) => {
+  const markAsCopies = entryIndexes => {
     setQueue(queue.map((q, i) => (entryIndexes.includes(i) ? { ...q, copies: true } : q)));
-    showToast("Marked as deliberate copies");
+    showToast('Marked as deliberate copies');
   };
 
   const totalPages = Math.max(1, previewPages.length);
@@ -294,10 +402,10 @@ export function PrintView({
       k={k}
       bleed={cutterMode ? cutterSpacingFor(settings, media).bleed : 0}
       entry={placed.entry}
-      theme={themeOverride !== "auto" ? themeOverride : placed.entry.options?.theme || "light"}
-      codeType={codeOverride !== "auto" ? codeOverride : placed.entry.options?.codeType || "qr"}
-      logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
-      fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
+      theme={themeOverride !== 'auto' ? themeOverride : placed.entry.options?.theme || 'light'}
+      codeType={codeOverride !== 'auto' ? codeOverride : placed.entry.options?.codeType || 'qr'}
+      logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || 'left'}
+      fontScale={placed.entry.options?.fontScale || settings?.fontScale || 'standard'}
       showCutMarks={showCutMarks && !cutterMode}
       outline={!cutterMode}
       settings={settings}
@@ -305,41 +413,54 @@ export function PrintView({
   );
 
   const cutPages = () =>
-    previewPages.map((page) => ({
-      items: page.items.map((pl) => ({ x: pl.x, y: pl.y, w: pl.w, h: pl.h, templateId: pl.t.id, labelH: pl.t.h })),
+    previewPages.map(page => ({
+      items: page.items.map(pl => ({
+        x: pl.x,
+        y: pl.y,
+        w: pl.w,
+        h: pl.h,
+        templateId: pl.t.id,
+        labelH: pl.t.h,
+      })),
     }));
-  const downloadCutFiles = (kind) => {
+  const downloadCutFiles = kind => {
     const pages = cutPages();
     if (!pages.length || !pages[0].items.length) {
-      showToast("Add stickers to the queue first.", "error");
+      showToast('Add stickers to the queue first.', 'error');
       return;
     }
     if (!plan.ok) {
-      showToast(planBlockReason(plan), "error");
+      showToast(planBlockReason(plan), 'error');
       return;
     }
     // ST-05: cut with the saved cutter profile, refuse cuts off the page or on a mark, and give the
     // .plt and .svg for one sheet the same job and page id in their names (the planner's job id).
-    const opts = { pageW: paperDims.w, pageH: paperDims.h, corner: cutterCorner, profile: cutterProfile };
+    const opts = {
+      pageW: paperDims.w,
+      pageH: paperDims.h,
+      corner: cutterCorner,
+      profile: cutterProfile,
+    };
     try {
-      const failed = pages.map((page) => checkCutBounds(page, opts)).findIndex((r) => !r.ok);
+      const failed = pages.map(page => checkCutBounds(page, opts)).findIndex(r => !r.ok);
       if (failed >= 0) {
         const first = checkCutBounds(pages[failed], opts).errors[0];
-        showToast(`Cut files not saved. Sheet ${failed + 1}: ${first}`, "error");
+        showToast(`Cut files not saved. Sheet ${failed + 1}: ${first}`, 'error');
         return;
       }
     } catch (err) {
-      showToast(`Cut files not saved: ${err.message}`, "error");
+      showToast(`Cut files not saved: ${err.message}`, 'error');
       return;
     }
     const jobId = plan.jobId;
     pages.forEach((page, i) => {
       const pageId = pageIdFor(jobId, i + 1);
       const name = cutFileName(jobId, pageId, kind);
-      if (kind === "svg") downloadTextFile(name, buildSheetCutSvg(page, { ...opts, jobId, pageId }), "image/svg+xml");
-      else downloadTextFile(name, buildSheetHpgl(page, opts), "application/octet-stream");
+      if (kind === 'svg')
+        downloadTextFile(name, buildSheetCutSvg(page, { ...opts, jobId, pageId }), 'image/svg+xml');
+      else downloadTextFile(name, buildSheetHpgl(page, opts), 'application/octet-stream');
     });
-    showToast(`${pages.length} cut ${pages.length === 1 ? "file" : "files"} saved, one per sheet`);
+    showToast(`${pages.length} cut ${pages.length === 1 ? 'file' : 'files'} saved, one per sheet`);
   };
   const addTestLabels = () => {
     setQueue([
@@ -349,58 +470,93 @@ export function PrintView({
         return {
           templateId,
           qty: 1,
-          item: { sku: `TEST-${t.w}X${t.h}`, name: `Test label ${t.size}`, category: "Camera" },
-          options: { theme, codeType: "qr" },
+          item: { sku: `TEST-${t.w}X${t.h}`, name: `Test label ${t.size}`, category: 'Camera' },
+          options: { theme, codeType: 'qr' },
         };
       }),
     ]);
-    showToast("Test labels added: one of each size, plus a black and a yellow 51 x 25");
+    showToast('Test labels added: one of each size, plus a black and a yellow 51 x 25');
   };
 
   // The print document for the labels on the sheet. A PDF is written without the print dialog and without auto-close.
   const printDocument = ({ forPdf = false } = {}) =>
     buildPrintDocumentHtml({
-      contentHtml: printRef.current?.innerHTML ?? "",
+      contentHtml: printRef.current?.innerHTML ?? '',
       paperSize,
       paperDims,
       sheetMargin,
-      title: `Print Stickers - ${settings?.brand || "Babin Rentals"} (${stickerList.length} Labels)`,
-      brandName: settings?.brand || "Babin Rentals",
+      title: `Print Stickers - ${settings?.brand || 'Babin Rentals'} (${stickerList.length} Labels)`,
+      brandName: settings?.brand || 'Babin Rentals',
       autoClose: !forPdf,
       suppressWindowPrint: forPdf || isElectron,
-      rollTemplateIds: stickerList.map((entry) => entry.templateId),
+      rollTemplateIds: stickerList.map(entry => entry.templateId),
       calibration: printerProfile, // ST-04: active printer profile for this paper, or none
     });
 
   // Print function. The labels are recorded as sent to the printer before the dialog opens, so a crash cannot lose the
   // print. Nothing counts as printed until the operator confirms it in the job history.
   const handlePrint = async () => {
-    if(dispatchLock.current)return;
+    if (dispatchLock.current) return;
     if (!canPrint || !printRef.current) {
-      setDispatchError(!canPrint?printBlockedReason():"Print contents not ready yet. Try again.");
+      setDispatchError(
+        !canPrint ? printBlockedReason() : 'Print contents not ready yet. Try again.'
+      );
       return;
     }
-    dispatchLock.current=true;setPrinting(true);setDispatchError("");
-    let reservedWin=null,recorded=null,html;
+    dispatchLock.current = true;
+    setPrinting(true);
+    setDispatchError('');
+    let reservedWin = null,
+      recorded = null,
+      html;
     try {
       // Capture the exact artwork synchronously before awaiting storage; never print a changed selection.
-      html=printDocument();
-      if(!html||!printRef.current.innerHTML.trim())throw Error("Print contents are empty.");
-      reservedWin=reservePrintWindow();
-      recorded=await history.recordAll(view=>printDrafts(view,planCtx));
-      if(!recorded.ok){reservedWin?.close?.();throw Error(recorded.errors[0]);}
-      const res=await executePrintHtml(html,`Print Stickers - ${settings?.brand || "Babin Rentals"}`,reservedWin);
-      if(res.ok&&!res.cancelled){showToast("Sent to the printer. Confirm the labels in Job history once they are out.");return;}
+      html = printDocument();
+      if (!html || !printRef.current.innerHTML.trim()) throw Error('Print contents are empty.');
+      reservedWin = reservePrintWindow();
+      recorded = await history.recordAll(view => printDrafts(view, planCtx));
+      if (!recorded.ok) {
+        reservedWin?.close?.();
+        throw Error(recorded.errors[0]);
+      }
+      const res = await executePrintHtml(
+        html,
+        `Print Stickers - ${settings?.brand || 'Babin Rentals'}`,
+        reservedWin
+      );
+      if (res.ok && !res.cancelled) {
+        showToast('Sent to the printer. Confirm the labels in Job history once they are out.');
+        return;
+      }
       reservedWin?.close?.();
-      const ended=await history.recordAll(()=>printEndDrafts(plan.jobId,recorded.result.revisionId,planCtx.keys,res.cancelled?"print_cancelled":"print_failed"));
-      if(!ended.ok)throw Error("Printer did not report success, and history could not record the result: "+ended.errors[0]);
-      if(res.cancelled){showToast("Print cancelled. Nothing was counted.");return;}
-      throw Error(res.error||"Failed to launch print dialog. Check your printer and try again.");
-    }catch(error){
+      const ended = await history.recordAll(() =>
+        printEndDrafts(
+          plan.jobId,
+          recorded.result.revisionId,
+          planCtx.keys,
+          res.cancelled ? 'print_cancelled' : 'print_failed'
+        )
+      );
+      if (!ended.ok)
+        throw Error(
+          `Printer did not report success, and history could not record the result: ${
+            ended.errors[0]
+          }`
+        );
+      if (res.cancelled) {
+        showToast('Print cancelled. Nothing was counted.');
+        return;
+      }
+      throw Error(res.error || 'Failed to launch print dialog. Check your printer and try again.');
+    } catch (error) {
       reservedWin?.close?.();
-      const message=error?.message||"Print could not be started.";
-      setDispatchError(message);showToast(message,"error");
-    }finally{dispatchLock.current=false;setPrinting(false);}
+      const message = error?.message || 'Print could not be started.';
+      setDispatchError(message);
+      showToast(message, 'error');
+    } finally {
+      dispatchLock.current = false;
+      setPrinting(false);
+    }
   };
 
   // ST-11: the job bundle for this job, saved as one zip: the print-ready PDF, the cut files, a README and a manifest.
@@ -408,25 +564,27 @@ export function PrintView({
   // checksum once it is saved.
   const exportJobBundle = async () => {
     if (!canPrint) {
-      showToast(printBlockedReason(), "error");
+      showToast(printBlockedReason(), 'error');
       return;
     }
     if (!printRef.current) {
-      showToast("Print contents not ready yet, please wait a moment.", "error");
+      showToast('Print contents not ready yet, please wait a moment.', 'error');
       return;
     }
-    const recorded = await history.recordAll((view) => exportDrafts(view, planCtx));
+    const recorded = await history.recordAll(view => exportDrafts(view, planCtx));
     if (!recorded.ok) {
-      showToast(recorded.errors[0], "error");
+      showToast(recorded.errors[0], 'error');
       return;
     }
     const { revisionId, number } = recorded.result;
     const pdf = await renderPrintPdf(printDocument({ forPdf: true }), `Babin job ${plan.jobId}`);
     if (!pdf.ok) {
-      showToast(pdf.error, "error");
+      showToast(pdf.error, 'error');
       return;
     }
-    const sheetEls = Array.from(printRef.current.querySelectorAll(paperSize === "Roll" ? ".roll-label" : ".page-sheet"));
+    const sheetEls = Array.from(
+      printRef.current.querySelectorAll(paperSize === 'Roll' ? '.roll-label' : '.page-sheet')
+    );
     const artworkPages = readArtworkPages(sheetEls, {
       k: ARTWORK_PX_PER_MM,
       bleedMm: cutterMode ? cutterSpacingFor(settings, media).bleed : 0, // the bleed the labels are drawn with
@@ -443,664 +601,1058 @@ export function PrintView({
       createdAt: new Date().toISOString(),
     });
     if (!built.ok) {
-      showToast(`The job bundle was not made: ${built.errors[0]}`, "error");
+      showToast(`The job bundle was not made: ${built.errors[0]}`, 'error');
       return;
     }
-    downloadBytesFile(built.zipName, built.zip, "application/zip");
-    const saved = await history.recordAll((view) =>
-      bundleDrafts(plan.jobId, revisionId, { name: built.zipName, sha256: sha256Hex(built.zip), bytes: built.zip.length })
+    downloadBytesFile(built.zipName, built.zip, 'application/zip');
+    const saved = await history.recordAll(view =>
+      bundleDrafts(plan.jobId, revisionId, {
+        name: built.zipName,
+        sha256: sha256Hex(built.zip),
+        bytes: built.zip.length,
+      })
     );
     if (saved.ok) showToast(`Job bundle saved: ${built.zipName}`);
-    else showToast(`Job bundle saved, but its record was not kept: ${saved.errors[0]}`, "error");
+    else showToast(`Job bundle saved, but its record was not kept: ${saved.errors[0]}`, 'error');
   };
 
   // ST-11: a reprint is started from the job history. Its queue is the saved one, so the labels keep their numbers.
-  const startReprint = (result) => {
+  const startReprint = result => {
     setReprint(result);
     setPreviewPage(0);
-    showToast(`Reprint ready: ${result.keys.length} label${result.keys.length === 1 ? "" : "s"}. Check the sheet, then print.`);
+    showToast(
+      `Reprint ready: ${result.keys.length} label${result.keys.length === 1 ? '' : 's'}. Check the sheet, then print.`
+    );
   };
   const cancelReprint = () => {
     setReprint(null);
     setPreviewPage(0);
-    showToast("Reprint cancelled. The labels stay spoiled in the job history.");
+    showToast('Reprint cancelled. The labels stay spoiled in the job history.');
   };
 
   return (
     <div className="studio-workspace" data-testid="print-workspace">
       <aside className="studio-controls" data-testid="print-controls" aria-label="Print controls">
         <div data-testid="print-scroll-area" className="studio-controls-scroll">
-        {/* Queue Header */}
-        <div
-          style={{
-            padding: "14px 16px",
-            borderBottom: `1px solid ${C.border}`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: C.white }}>
-              {reprint ? "Reprint" : "Print Queue"} ({stickerList.length} Labels)
-            </div>
-            <div style={{ fontSize: 11, color: C.muted }}>
-              {queue.length} equipment entries queued
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: 6 }}>
-          <button
-            onClick={addTestLabels}
-            title="Add one label of each size to check printing, scanning and cutting"
+          {/* Queue Header */}
+          <div
             style={{
-              background: "none",
-              border: `1px solid ${C.border}`,
-              color: C.muted,
-              padding: "4px 8px",
-              borderRadius: 4,
-              fontSize: 11,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 4,
+              padding: '14px 16px',
+              borderBottom: `1px solid ${C.border}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
             }}
           >
-            <FlaskConical size={12} />
-            Test labels
-          </button>
-          {queue.length > 0 && (
-            <button
-              onClick={() => {
-                if (window.confirm("Clear all items from the print queue?")) {
-                  setQueue([]);
-                  showToast("Print queue cleared");
-                }
-              }}
-              style={{
-                background: "none",
-                border: `1px solid ${C.border}`,
-                color: C.muted,
-                padding: "4px 8px",
-                borderRadius: 4,
-                fontSize: 11,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 4,
-              }}
-            >
-              <Trash2 size={12} />
-              Clear All
-            </button>
-          )}
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: C.white }}>
+                {reprint ? 'Reprint' : 'Print Queue'} ({stickerList.length} Labels)
+              </div>
+              <div style={{ fontSize: 11, color: C.muted }}>
+                {queue.length} equipment entries queued
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                onClick={addTestLabels}
+                title="Add one label of each size to check printing, scanning and cutting"
+                style={{
+                  background: 'none',
+                  border: `1px solid ${C.border}`,
+                  color: C.muted,
+                  padding: '4px 8px',
+                  borderRadius: 4,
+                  fontSize: 11,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                <FlaskConical size={12} />
+                Test labels
+              </button>
+              {queue.length > 0 && (
+                <button
+                  onClick={() => {
+                    if (window.confirm('Clear all items from the print queue?')) {
+                      setQueue([]);
+                      showToast('Print queue cleared');
+                    }
+                  }}
+                  style={{
+                    background: 'none',
+                    border: `1px solid ${C.border}`,
+                    color: C.muted,
+                    padding: '4px 8px',
+                    borderRadius: 4,
+                    fontSize: 11,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 4,
+                  }}
+                >
+                  <Trash2 size={12} />
+                  Clear All
+                </button>
+              )}
+            </div>
           </div>
-        </div>
 
           {/* Preview controls are kept with print settings. */}
           <div
             style={{
-              padding: "10px 16px",
+              padding: '10px 16px',
               borderBottom: `1px solid ${C.border}`,
-              background: "var(--surface)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",flexWrap:"wrap",gap:8,
+              background: 'var(--surface)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 8,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ fontSize: 12, color: C.muted }}>
-                {paperSize === "Roll" ? `Label ${activePageIdx + 1} of ${totalPages}` : `Page ${activePageIdx + 1} of ${totalPages}`}
+                {paperSize === 'Roll'
+                  ? `Label ${activePageIdx + 1} of ${totalPages}`
+                  : `Page ${activePageIdx + 1} of ${totalPages}`}
               </span>
-              <div style={{ display: "flex", gap: 4 }}>
+              <div style={{ display: 'flex', gap: 4 }}>
                 <button
-                  onClick={() => setPreviewPage((p) => Math.max(0, p - 1))}
+                  onClick={() => setPreviewPage(p => Math.max(0, p - 1))}
                   disabled={activePageIdx === 0}
                   style={{
-                    padding: "4px 8px",
-                    background: "var(--control)",
+                    padding: '4px 8px',
+                    background: 'var(--control)',
                     border: `1px solid ${C.border}`,
-                    color: activePageIdx === 0 ? "var(--disabled)" : C.white,
+                    color: activePageIdx === 0 ? 'var(--disabled)' : C.white,
                     borderRadius: 4,
                     fontSize: 11,
-                    cursor: activePageIdx === 0 ? "not-allowed" : "pointer",
-                    display: "flex",
-                    alignItems: "center",
+                    cursor: activePageIdx === 0 ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
                   }}
-                  title="Previous page" aria-label="Previous page"
+                  title="Previous page"
+                  aria-label="Previous page"
                 >
                   <ChevronLeft size={13} />
                 </button>
                 <button
-                  onClick={() => setPreviewPage((p) => Math.min(totalPages - 1, p + 1))}
+                  onClick={() => setPreviewPage(p => Math.min(totalPages - 1, p + 1))}
                   disabled={activePageIdx >= totalPages - 1}
                   style={{
-                    padding: "4px 8px",
-                    background: "var(--control)",
+                    padding: '4px 8px',
+                    background: 'var(--control)',
                     border: `1px solid ${C.border}`,
-                    color: activePageIdx >= totalPages - 1 ? "var(--disabled)" : C.white,
+                    color: activePageIdx >= totalPages - 1 ? 'var(--disabled)' : C.white,
                     borderRadius: 4,
                     fontSize: 11,
-                    cursor: activePageIdx >= totalPages - 1 ? "not-allowed" : "pointer",
-                    display: "flex",
-                    alignItems: "center",
+                    cursor: activePageIdx >= totalPages - 1 ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
                   }}
-                  title="Next page" aria-label="Next page"
+                  title="Next page"
+                  aria-label="Next page"
                 >
                   <ChevronRight size={13} />
                 </button>
               </div>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <button
-                onClick={() => setPreviewZoom((z) => Math.max(0.6, z - 0.15))}
-                style={{ padding: "4px 8px", background: "var(--control)", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
-                title="Zoom out" aria-label="Zoom out"
+                onClick={() => setPreviewZoom(z => Math.max(0.6, z - 0.15))}
+                style={{
+                  padding: '4px 8px',
+                  background: 'var(--control)',
+                  border: `1px solid ${C.border}`,
+                  color: C.white,
+                  borderRadius: 4,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+                title="Zoom out"
+                aria-label="Zoom out"
               >
                 <ZoomOut size={13} />
               </button>
               <span style={{ fontSize: 11, color: C.muted }}>{Math.round(previewZoom * 100)}%</span>
               <button
-                onClick={() => setPreviewZoom((z) => Math.min(2.0, z + 0.15))}
-                style={{ padding: "4px 8px", background: "var(--control)", border: `1px solid ${C.border}`, color: C.white, borderRadius: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
-                title="Zoom in" aria-label="Zoom in"
+                onClick={() => setPreviewZoom(z => Math.min(2.0, z + 0.15))}
+                style={{
+                  padding: '4px 8px',
+                  background: 'var(--control)',
+                  border: `1px solid ${C.border}`,
+                  color: C.white,
+                  borderRadius: 4,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+                title="Zoom in"
+                aria-label="Zoom in"
               >
                 <ZoomIn size={13} />
+              </button>
+              <button
+                onClick={resetPreview}
+                style={{
+                  padding: '4px 8px',
+                  background: 'var(--control)',
+                  border: `1px solid ${C.border}`,
+                  color: C.white,
+                  borderRadius: 4,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+                title="Reset zoom and centre the sheet"
+                aria-label="Reset zoom and centre the sheet"
+              >
+                <RotateCcw size={13} />
               </button>
             </div>
           </div>
 
-        {/* Paper & Layout Options */}
-        <div
-          style={{
-            padding: 12,
-            background: "var(--surface2)",
-            borderBottom: `1px solid ${C.border}`,
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: 8,
-          }}
-        >
-          <div>
-            <label style={{ display: "block", fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 3 }}>
-              Paper Format
-            </label>
-            <select
-              aria-label="Paper Format"
-              value={paperSize}
-              onChange={(e) => setPaperSize(e.target.value)}
-              disabled={Boolean(reprint)}
-              style={{
-                width: "100%",
-                padding: "6px 8px",
-                background: "var(--control)",
-                border: `1px solid ${C.border}`,
-                borderRadius: 5,
-                color: C.white,
-                fontSize: 11,
-                outline: "none",
-              }}
-            >
-              <option value="A4">A4 Sheet (Sheet Packing)</option>
-              <option value="Letter">US Letter Sheet</option>
-              <option value="Roll">Thermal Roll (1 Label/Page)</option>
-            </select>
-          </div>
-
-          <div style={{ gridColumn: "1 / -1" }}>
-            <StockProfileEditor media={media} profiles={mediaChoices} onChoose={chooseStock} onSave={saveStock} />
-          </div>
-
-          <div>
-            <label style={{ display: "block", fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 3 }}>
-              Visual Theme Override
-            </label>
-            <select
-              value={themeOverride}
-              onChange={(e) => setThemeOverride(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "6px 8px",
-                background: "var(--control)",
-                border: `1px solid ${C.border}`,
-                borderRadius: 5,
-                color: C.white,
-                fontSize: 11,
-                outline: "none",
-              }}
-            >
-              <option value="auto">Per-item Theme</option>
-              <option value="dark">Force Black</option>
-              <option value="light">Force White</option>
-              <option value="warning">Force Yellow (hazard)</option>
-            </select>
-          </div>
-
-          {blackOnThermal(paperSize, themeOverride !== "auto" ? [themeOverride] : queue.map((e) => e.options?.theme || "light")) && (
-            <div role="alert" style={{ fontSize: 11, lineHeight: 1.4, padding: "6px 8px", borderRadius: 5, border: `1px solid ${C.border}`, color: C.white }}>
-              <strong>Black stickers: print on the A4 printer.</strong> A thermal roll prints a full black fill patchy and wears the print head.
+          {/* Paper & Layout Options */}
+          <div
+            style={{
+              padding: 12,
+              background: 'var(--surface2)',
+              borderBottom: `1px solid ${C.border}`,
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: 8,
+            }}
+          >
+            <div>
+              <label
+                style={{
+                  display: 'block',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  color: C.muted,
+                  textTransform: 'uppercase',
+                  marginBottom: 3,
+                }}
+              >
+                Paper Format
+              </label>
+              <select
+                aria-label="Paper Format"
+                value={paperSize}
+                onChange={e => setPaperSize(e.target.value)}
+                disabled={Boolean(reprint)}
+                style={{
+                  width: '100%',
+                  padding: '6px 8px',
+                  background: 'var(--control)',
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 5,
+                  color: C.white,
+                  fontSize: 11,
+                  outline: 'none',
+                }}
+              >
+                <option value="A4">A4 Sheet (Sheet Packing)</option>
+                <option value="Letter">US Letter Sheet</option>
+                <option value="Roll">Thermal Roll (1 Label/Page)</option>
+              </select>
             </div>
-          )}
 
-          {paperSize !== "Roll" && (
-            <>
-              <div>
-                <label style={{ display: "block", fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 3 }}>
-                  Sticker Gap: {sheetGap} mm
-                </label>
-                <input
-                  type="range"
-                  min="0"
-                  max="5"
-                  step="0.5"
-                  value={sheetGap}
-                  onChange={(e) => setSheetGap(parseFloat(e.target.value))}
-                  style={{ width: "100%" }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 3 }}>
-                  Crop Cut Marks
-                </label>
-                <button
-                  onClick={() => setShowCutMarks(!showCutMarks)}
-                  style={{
-                    width: "100%",
-                    padding: "6px 8px",
-                    background: showCutMarks ? "var(--tint-blue)" : "var(--control)",
-                    border: `1px solid ${showCutMarks ? C.cyan : C.border}`,
-                    borderRadius: 5,
-                    color: showCutMarks ? C.cyan : C.muted,
-                    fontSize: 11,
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 5,
-                  }}
-                >
-                  <Scissors size={12} />
-                  {showCutMarks ? "Cut Guides ON" : "Cut Guides OFF"}
-                </button>
-              </div>
-
-              <div style={{ gridColumn: "1 / -1", display: "grid", gap: 6, paddingTop: 4, borderTop: `1px solid ${C.border}` }}>
-                <button
-                  onClick={() => setCutterMode(!cutterMode)}
-                  disabled={Boolean(reprint)}
-                  aria-pressed={cutterMode}
-                  style={{
-                    width: "100%",
-                    padding: "7px 8px",
-                    background: cutterMode ? "var(--tint-blue)" : "var(--control)",
-                    border: `1px solid ${cutterMode ? C.cyan : C.border}`,
-                    borderRadius: 5,
-                    color: cutterMode ? C.cyan : C.white,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 6,
-                  }}
-                >
-                  <Scissors size={12} />
-                  {cutterMode ? "Vinyl cutter sheet: marks ON" : "Vinyl cutter sheet: marks OFF"}
-                </button>
-
-                {cutterMode && (
-                  <>
-                    <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase" }} htmlFor="cutter-origin">
-                      Cutter origin mark
-                    </label>
-                    <select
-                      id="cutter-origin"
-                      value={cutterCorner}
-                      onChange={(e) => setCutterCorner(e.target.value)}
-                      style={{ width: "100%", padding: "6px 8px", background: "var(--control)", border: `1px solid ${C.border}`, borderRadius: 5, color: C.white, fontSize: 11, outline: "none" }}
-                    >
-                      {Object.entries(ORIGIN_CORNERS).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                      <button onClick={() => downloadCutFiles("plt")} style={cutterButton}>
-                        <Download size={12} /> Cut file (.plt)
-                      </button>
-                      <button onClick={() => downloadCutFiles("svg")} style={cutterButton}>
-                        <Download size={12} /> Cut file (.svg)
-                      </button>
-                      <button
-                        onClick={() => downloadTextFile("babin-cutter-alignment-test.plt", buildAlignmentTestHpgl(cutterProfile), "application/octet-stream")}
-                        style={{ ...cutterButton, gridColumn: "1 / -1" }}
-                      >
-                        <Download size={12} /> Alignment test (.plt)
-                      </button>
-                    </div>
-                    <details style={{ fontSize: 11, lineHeight: 1.45, color: C.muted }}>
-                      <summary style={{ cursor: "pointer", color: C.white, fontWeight: 700 }}>How to print and cut</summary>
-                      <ol style={{ margin: "6px 0 0 16px", padding: 0 }}>
-                        <li>Print the sheet at 100% (Actual size, no scaling). The ruler at the bottom must measure 100 mm.</li>
-                        <li>Load the sheet straight, with the edge named in the origin setting going in first.</li>
-                        <li>On the cutter, press Pause, move the blade with the arrow keys until its tip sits on the centre of the ORIGIN mark, and set the origin.</li>
-                        <li>First time only: send the alignment test with low force. Its two short cuts should lie on the X and Y arms of the ORIGIN mark. If not, change the origin setting.</li>
-                        <li>Press Test on a spare corner to set the force so the blade cuts the sticker but not the backing, then send the cut file for that sheet.</li>
-                      </ol>
-                    </details>
-                  </>
-                )}
-              </div>
-
-              {!reprint && (
-                <SheetReuseEditor
-                  value={reuse}
-                  onChange={setReuse}
-                  pageW={sheetDims.w}
-                  pageH={sheetDims.h}
-                  paperSize={paperSize}
-                  showToast={showToast}
-                />
-              )}
-            </>
-          )}
-        </div>
-
-        {/* Queued Items List */}
-        <div style={{ padding: 8 }}>
-          {reprint ? (
-            <ReprintNotice reprint={reprint} onCancel={cancelReprint} />
-          ) : queue.length === 0 ? (
-            <div style={{ padding: 40, textAlign: "center", color: C.muted, fontSize: 12 }}>
-              Your print queue is empty.
-              <br />
-              <br />
-              Go to <strong>Library</strong> or <strong>Designer</strong> to add stickers here.
-            </div>
-          ) : (
-            queue.map((entry, idx) => {
-              const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
-              return (
-                <div
-                  key={idx}
-                  style={{
-                    padding: "10px 12px",
-                    background: "var(--surface2)",
-                    border: `1px solid ${C.border}`,
-                    borderRadius: 8,
-                    marginBottom: 6,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 10,
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: C.white, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {entry.item?.name}
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
-                      <span style={{ fontSize: 11, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}>
-                        {entry.item?.sku}
-                      </span>
-                      <span style={{ fontSize: 10, color: C.muted }}>• {t.name} ({t.size})</span>
-                    </div>
-                  </div>
-
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                    {/* Quantity controls */}
-                    <div style={{ display: "flex", alignItems: "center" }}>
-                      <button
-                        onClick={() => {
-                          const qty = parseInt(entry.qty, 10) || 1;
-                          if (qty > 1) {
-                            setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty - 1 } : q)));
-                          } else {
-                            setQueue(queue.filter((_, i) => i !== idx));
-                          }
-                        }}
-                        style={{
-                          padding: "3px 6px",
-                          background: "var(--control2)",
-                          border: `1px solid ${C.border}`,
-                          color: C.white,
-                          borderRadius: "4px 0 0 4px",
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                        }}
-                        title="Decrease quantity"
-                      >
-                        <Minus size={11} />
-                      </button>
-                      <span style={{ padding: "2px 8px", background: "var(--control)", borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, fontSize: 11, color: C.white, fontWeight: 700 }}>
-                        {parseInt(entry.qty, 10) || 1}
-                      </span>
-                      <button
-                        onClick={() => {
-                          const qty = parseInt(entry.qty, 10) || 1;
-                          // Raising the count of an un-numbered line asks for copies of the same label.
-                          const copies = entry.copies || !entry.sequenceConfig?.enabled;
-                          setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty + 1, copies } : q)));
-                        }}
-                        style={{
-                          padding: "3px 6px",
-                          background: "var(--control2)",
-                          border: `1px solid ${C.border}`,
-                          color: C.white,
-                          borderRadius: "0 4px 4px 0",
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                        }}
-                        disabled={Boolean(entry.item?.osUnitId)}
-                        title={entry.item?.osUnitId ? "OS asset: use job history for a deliberate reprint" : "Increase quantity"}
-                      >
-                        <Plus size={11} />
-                      </button>
-                    </div>
-
-                    <button
-                      onClick={() => setQueue(queue.filter((_, i) => i !== idx))}
-                      style={{ background: "none", border: "none", color: C.muted, cursor: "pointer", display: "flex", alignItems: "center", padding: 3 }}
-                      title="Remove from queue"
-                    >
-                      <X size={14} />
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          )}
-          {/* ST-11: the job history of this page: totals, the steps taken on each job, and its reprints */}
-          <details style={{ marginTop: 10, border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", background: "var(--surface2)" }}>
-            <summary style={{ fontSize: 12, fontWeight: 800, color: C.white, cursor: "pointer" }}>Job history</summary>
-            <div style={{ marginTop: 8, maxHeight: 420, overflowY: "auto" }}>
-              <JobHistoryPanel
-                history={history}
-                showToast={showToast}
-                paperSize={paperSize}
-                cutterOn={cutterOn}
-                reprintBlocked={Boolean(reprint)}
-                onStartReprint={startReprint}
+            <div style={{ gridColumn: '1 / -1' }}>
+              <StockProfileEditor
+                media={media}
+                profiles={mediaChoices}
+                onChoose={chooseStock}
+                onSave={saveStock}
               />
             </div>
-          </details>
-        </div>
 
-        {/* All long diagnostics remain scrollable, never push the main action offscreen. */}
-        <div style={{padding:12}}>
-          {paperSize==="Roll"&&!plan.ok&&!reprint&&<button style={{...cutterButton,width:"100%",minHeight:44,marginBottom:8}} onClick={()=>{setPaperSize("A4");setPreviewPage(0);}}>Use A4 sheet instead</button>}
-          {stickerList.length > 0 && (
-            <PreflightPanel plan={plan} batch={batch} setBatch={setBatch} onMarkCopies={reprint ? null : markAsCopies} media={media} />
-          )}
-          <AwaitingPrints history={history} showToast={showToast} />
-          {history.status === "error" && (
-            <div role="alert" style={{ fontSize: 11, lineHeight: 1.4, color: C.red, marginBottom: 8 }}>
-              {history.error} Printing is paused until the job history can be read.
+            <div>
+              <label
+                style={{
+                  display: 'block',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  color: C.muted,
+                  textTransform: 'uppercase',
+                  marginBottom: 3,
+                }}
+              >
+                Visual Theme Override
+              </label>
+              <select
+                value={themeOverride}
+                onChange={e => setThemeOverride(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '6px 8px',
+                  background: 'var(--control)',
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 5,
+                  color: C.white,
+                  fontSize: 11,
+                  outline: 'none',
+                }}
+              >
+                <option value="auto">Per-item Theme</option>
+                <option value="dark">Force Black</option>
+                <option value="light">Force White</option>
+                <option value="warning">Force Yellow (hazard)</option>
+              </select>
             </div>
-          )}
-          {isElectron && stickerList.length > 0 && (
-            <button
-              onClick={exportJobBundle}
-              disabled={!canPrint}
-              title={canPrint ? "Save the print PDF, the cut files and a manifest as one zip" : printBlockedReason()}
+
+            {blackOnThermal(
+              paperSize,
+              themeOverride !== 'auto'
+                ? [themeOverride]
+                : queue.map(e => e.options?.theme || 'light')
+            ) && (
+              <div
+                role="alert"
+                style={{
+                  fontSize: 11,
+                  lineHeight: 1.4,
+                  padding: '6px 8px',
+                  borderRadius: 5,
+                  border: `1px solid ${C.border}`,
+                  color: C.white,
+                }}
+              >
+                <strong>Black stickers: print on the A4 printer.</strong> A thermal roll prints a
+                full black fill patchy and wears the print head.
+              </div>
+            )}
+
+            {paperSize !== 'Roll' && (
+              <>
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: 10,
+                      fontWeight: 700,
+                      color: C.muted,
+                      textTransform: 'uppercase',
+                      marginBottom: 3,
+                    }}
+                  >
+                    Sticker Gap: {sheetGap} mm
+                  </label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="5"
+                    step="0.5"
+                    value={sheetGap}
+                    onChange={e => setSheetGap(parseFloat(e.target.value))}
+                    style={{ width: '100%' }}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: 10,
+                      fontWeight: 700,
+                      color: C.muted,
+                      textTransform: 'uppercase',
+                      marginBottom: 3,
+                    }}
+                  >
+                    Crop Cut Marks
+                  </label>
+                  <button
+                    onClick={() => setShowCutMarks(!showCutMarks)}
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      background: showCutMarks ? 'var(--tint-blue)' : 'var(--control)',
+                      border: `1px solid ${showCutMarks ? C.cyan : C.border}`,
+                      borderRadius: 5,
+                      color: showCutMarks ? C.cyan : C.muted,
+                      fontSize: 11,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    <Scissors size={12} />
+                    {showCutMarks ? 'Cut Guides ON' : 'Cut Guides OFF'}
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    gridColumn: '1 / -1',
+                    display: 'grid',
+                    gap: 6,
+                    paddingTop: 4,
+                    borderTop: `1px solid ${C.border}`,
+                  }}
+                >
+                  <button
+                    onClick={() => setCutterMode(!cutterMode)}
+                    disabled={Boolean(reprint)}
+                    aria-pressed={cutterMode}
+                    style={{
+                      width: '100%',
+                      padding: '7px 8px',
+                      background: cutterMode ? 'var(--tint-blue)' : 'var(--control)',
+                      border: `1px solid ${cutterMode ? C.cyan : C.border}`,
+                      borderRadius: 5,
+                      color: cutterMode ? C.cyan : C.white,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <Scissors size={12} />
+                    {cutterMode ? 'Vinyl cutter sheet: marks ON' : 'Vinyl cutter sheet: marks OFF'}
+                  </button>
+
+                  {cutterMode && (
+                    <>
+                      <label
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 700,
+                          color: C.muted,
+                          textTransform: 'uppercase',
+                        }}
+                        htmlFor="cutter-origin"
+                      >
+                        Cutter origin mark
+                      </label>
+                      <select
+                        id="cutter-origin"
+                        value={cutterCorner}
+                        onChange={e => setCutterCorner(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '6px 8px',
+                          background: 'var(--control)',
+                          border: `1px solid ${C.border}`,
+                          borderRadius: 5,
+                          color: C.white,
+                          fontSize: 11,
+                          outline: 'none',
+                        }}
+                      >
+                        {Object.entries(ORIGIN_CORNERS).map(([key, label]) => (
+                          <option key={key} value={key}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                        <button onClick={() => downloadCutFiles('plt')} style={cutterButton}>
+                          <Download size={12} /> Cut file (.plt)
+                        </button>
+                        <button onClick={() => downloadCutFiles('svg')} style={cutterButton}>
+                          <Download size={12} /> Cut file (.svg)
+                        </button>
+                        <button
+                          onClick={() =>
+                            downloadTextFile(
+                              'babin-cutter-alignment-test.plt',
+                              buildAlignmentTestHpgl(cutterProfile),
+                              'application/octet-stream'
+                            )
+                          }
+                          style={{ ...cutterButton, gridColumn: '1 / -1' }}
+                        >
+                          <Download size={12} /> Alignment test (.plt)
+                        </button>
+                      </div>
+                      <details style={{ fontSize: 11, lineHeight: 1.45, color: C.muted }}>
+                        <summary style={{ cursor: 'pointer', color: C.white, fontWeight: 700 }}>
+                          How to print and cut
+                        </summary>
+                        <ol style={{ margin: '6px 0 0 16px', padding: 0 }}>
+                          <li>
+                            Print the sheet at 100% (Actual size, no scaling). The ruler at the
+                            bottom must measure 100 mm.
+                          </li>
+                          <li>
+                            Load the sheet straight, with the edge named in the origin setting going
+                            in first.
+                          </li>
+                          <li>
+                            On the cutter, press Pause, move the blade with the arrow keys until its
+                            tip sits on the centre of the ORIGIN mark, and set the origin.
+                          </li>
+                          <li>
+                            First time only: send the alignment test with low force. Its two short
+                            cuts should lie on the X and Y arms of the ORIGIN mark. If not, change
+                            the origin setting.
+                          </li>
+                          <li>
+                            Press Test on a spare corner to set the force so the blade cuts the
+                            sticker but not the backing, then send the cut file for that sheet.
+                          </li>
+                        </ol>
+                      </details>
+                    </>
+                  )}
+                </div>
+
+                {!reprint && (
+                  <SheetReuseEditor
+                    value={reuse}
+                    onChange={setReuse}
+                    pageW={sheetDims.w}
+                    pageH={sheetDims.h}
+                    paperSize={paperSize}
+                    showToast={showToast}
+                  />
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Queued Items List */}
+          <div style={{ padding: 8 }}>
+            {/* Sort view: review order only. The sheet still packs in queue order. */}
+            {!reprint && queue.length > 1 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                <label
+                  htmlFor="queueSortKey"
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 700,
+                    color: C.muted,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Sort view
+                </label>
+                <select
+                  id="queueSortKey"
+                  value={queueSort.key}
+                  onChange={e => setQueueSort(s => ({ ...s, key: e.target.value }))}
+                  style={{
+                    flex: 1,
+                    padding: '5px 8px',
+                    background: 'var(--control)',
+                    border: `1px solid ${C.border}`,
+                    borderRadius: 5,
+                    color: C.white,
+                    fontSize: 11,
+                    outline: 'none',
+                  }}
+                >
+                  <option value="queue">Queue order</option>
+                  <option value="name">Item</option>
+                  <option value="sku">SKU</option>
+                  <option value="template">Template</option>
+                  <option value="size">Size</option>
+                  <option value="qty">Qty</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setQueueSort(s => ({ ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' }))
+                  }
+                  disabled={queueSort.key === 'queue'}
+                  aria-label={queueSort.dir === 'asc' ? 'Sort ascending' : 'Sort descending'}
+                  title={queueSort.dir === 'asc' ? 'Ascending' : 'Descending'}
+                  style={{
+                    padding: '4px 8px',
+                    background: 'var(--control)',
+                    border: `1px solid ${C.border}`,
+                    color: queueSort.key === 'queue' ? C.muted : C.white,
+                    borderRadius: 4,
+                    cursor: queueSort.key === 'queue' ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                  }}
+                >
+                  {queueSort.dir === 'asc' ? <ArrowUp size={13} /> : <ArrowDown size={13} />}
+                </button>
+              </div>
+            )}
+            {reprint ? (
+              <ReprintNotice reprint={reprint} onCancel={cancelReprint} />
+            ) : queue.length === 0 ? (
+              <div style={{ padding: 40, textAlign: 'center', color: C.muted, fontSize: 12 }}>
+                Your print queue is empty.
+                <br />
+                <br />
+                Go to <strong>Library</strong> or <strong>Designer</strong> to add stickers here.
+              </div>
+            ) : (
+              sortedQueue.map(({ entry, idx }) => {
+                const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      padding: '10px 12px',
+                      background: 'var(--surface2)',
+                      border: `1px solid ${C.border}`,
+                      borderRadius: 8,
+                      marginBottom: 6,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 700,
+                          color: C.white,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {entry.item?.name}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontFamily: "'BR Inter', sans-serif",
+                            color: C.yellow,
+                          }}
+                        >
+                          {entry.item?.sku}
+                        </span>
+                        <span style={{ fontSize: 10, color: C.muted }}>
+                          • {t.name} ({t.size})
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                      {/* Quantity controls */}
+                      <div style={{ display: 'flex', alignItems: 'center' }}>
+                        <button
+                          onClick={() => {
+                            const qty = parseInt(entry.qty, 10) || 1;
+                            if (qty > 1) {
+                              setQueue(
+                                queue.map((q, i) => (i === idx ? { ...q, qty: qty - 1 } : q))
+                              );
+                            } else {
+                              setQueue(queue.filter((_, i) => i !== idx));
+                            }
+                          }}
+                          style={{
+                            padding: '3px 6px',
+                            background: 'var(--control2)',
+                            border: `1px solid ${C.border}`,
+                            color: C.white,
+                            borderRadius: '4px 0 0 4px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                          }}
+                          title="Decrease quantity"
+                        >
+                          <Minus size={11} />
+                        </button>
+                        <span
+                          style={{
+                            padding: '2px 8px',
+                            background: 'var(--control)',
+                            borderTop: `1px solid ${C.border}`,
+                            borderBottom: `1px solid ${C.border}`,
+                            fontSize: 11,
+                            color: C.white,
+                            fontWeight: 700,
+                          }}
+                        >
+                          {parseInt(entry.qty, 10) || 1}
+                        </span>
+                        <button
+                          onClick={() => {
+                            const qty = parseInt(entry.qty, 10) || 1;
+                            // Raising the count of an un-numbered line asks for copies of the same label.
+                            const copies = entry.copies || !entry.sequenceConfig?.enabled;
+                            setQueue(
+                              queue.map((q, i) => (i === idx ? { ...q, qty: qty + 1, copies } : q))
+                            );
+                          }}
+                          style={{
+                            padding: '3px 6px',
+                            background: 'var(--control2)',
+                            border: `1px solid ${C.border}`,
+                            color: C.white,
+                            borderRadius: '0 4px 4px 0',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                          }}
+                          disabled={Boolean(entry.item?.osUnitId)}
+                          title={
+                            entry.item?.osUnitId
+                              ? 'OS asset: use job history for a deliberate reprint'
+                              : 'Increase quantity'
+                          }
+                        >
+                          <Plus size={11} />
+                        </button>
+                      </div>
+
+                      <button
+                        onClick={() => setQueue(queue.filter((_, i) => i !== idx))}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: C.muted,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          padding: 3,
+                        }}
+                        title="Remove from queue"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+            {/* ST-11: the job history of this page: totals, the steps taken on each job, and its reprints */}
+            <details
               style={{
-                width: "100%",
-                marginTop: 8,
-                padding: "9px",
-                background: "var(--control)",
+                marginTop: 10,
                 border: `1px solid ${C.border}`,
                 borderRadius: 8,
-                color: canPrint ? C.white : C.muted,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: canPrint ? "pointer" : "not-allowed",
+                padding: '8px 10px',
+                background: 'var(--surface2)',
               }}
             >
-              Save job bundle (.zip)
-            </button>
-          )}
-          {plan.ok && plan.manifest.expected.length > 0 && (
-            // ST-03: check the printed labels against this job. A new job gets a new check (key).
-            <details style={{ marginTop: 12 }}>
-              <summary style={{ fontSize: 12, fontWeight: 800, color: C.white, cursor: "pointer" }}>Scan check after printing</summary>
-              <div style={{ marginTop: 8 }}>
-                <ScanCheck key={plan.jobId} manifest={plan.manifest} />
+              <summary style={{ fontSize: 12, fontWeight: 800, color: C.white, cursor: 'pointer' }}>
+                Job history
+              </summary>
+              <div style={{ marginTop: 8, maxHeight: 420, overflowY: 'auto' }}>
+                <JobHistoryPanel
+                  history={history}
+                  showToast={showToast}
+                  paperSize={paperSize}
+                  cutterOn={cutterOn}
+                  reprintBlocked={Boolean(reprint)}
+                  onStartReprint={startReprint}
+                />
               </div>
             </details>
-          )}
-        </div>
+          </div>
+
+          {/* All long diagnostics remain scrollable, never push the main action offscreen. */}
+          <div style={{ padding: 12 }}>
+            {paperSize === 'Roll' && !plan.ok && !reprint && (
+              <button
+                style={{ ...cutterButton, width: '100%', minHeight: 44, marginBottom: 8 }}
+                onClick={() => {
+                  setPaperSize('A4');
+                  setPreviewPage(0);
+                }}
+              >
+                Use A4 sheet instead
+              </button>
+            )}
+            {stickerList.length > 0 && (
+              <PreflightPanel
+                plan={plan}
+                batch={batch}
+                setBatch={setBatch}
+                onMarkCopies={reprint ? null : markAsCopies}
+                media={media}
+              />
+            )}
+            <AwaitingPrints history={history} showToast={showToast} />
+            {history.status === 'error' && (
+              <div
+                role="alert"
+                style={{ fontSize: 11, lineHeight: 1.4, color: C.red, marginBottom: 8 }}
+              >
+                {history.error} Printing is paused until the job history can be read.
+              </div>
+            )}
+            {isElectron && stickerList.length > 0 && (
+              <button
+                onClick={exportJobBundle}
+                disabled={!canPrint}
+                title={
+                  canPrint
+                    ? 'Save the print PDF, the cut files and a manifest as one zip'
+                    : printBlockedReason()
+                }
+                style={{
+                  width: '100%',
+                  marginTop: 8,
+                  padding: '9px',
+                  background: 'var(--control)',
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 8,
+                  color: canPrint ? C.white : C.muted,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: canPrint ? 'pointer' : 'not-allowed',
+                }}
+              >
+                Save job bundle (.zip)
+              </button>
+            )}
+            {plan.ok && plan.manifest.expected.length > 0 && (
+              // ST-03: check the printed labels against this job. A new job gets a new check (key).
+              <details style={{ marginTop: 12 }}>
+                <summary
+                  style={{ fontSize: 12, fontWeight: 800, color: C.white, cursor: 'pointer' }}
+                >
+                  Scan check after printing
+                </summary>
+                <div style={{ marginTop: 8 }}>
+                  <ScanCheck key={plan.jobId} manifest={plan.manifest} />
+                </div>
+              </details>
+            )}
+          </div>
         </div>
         {/* Fixed primary action; diagnostics above it scroll independently. */}
-        <div data-testid="print-action-bar" style={{flexShrink:0,padding:"8px 12px",borderTop:`1px solid ${C.border}`,background:"var(--surface)",paddingBottom:"max(8px, env(safe-area-inset-bottom))"}}>
-          {(!canPrint||dispatchError)&&<div role="status" data-testid="print-block-reason" style={{fontSize:11,color:C.yellow,lineHeight:1.35,marginBottom:6,maxHeight:64,overflowY:"auto",overflowWrap:"anywhere"}}>{dispatchError||(!stickerList.length?"Add stickers to the queue first.":printBlockedReason())}</div>}
-          {repair&&<button data-testid="repair-mixed-sizes" style={{...cutterButton,width:"100%",minHeight:36,marginBottom:6}} onClick={()=>{setQueue(repair.queue);setDispatchError("");showToast("Mixed sizes prepared with separate physical label identities.");}}>Prepare existing mixed sizes ({repair.changed} lines)</button>}
-          {canPrint&&readiness?.warnings?.length>0&&<div role="status" data-testid="already-printed-warning" style={{fontSize:11,lineHeight:1.35,color:C.yellow,marginBottom:6}}>⚠ {readiness.warnings.length} selected sticker(s) were already printed. You can print them again; the earlier history is kept.</div>}
+        <div
+          data-testid="print-action-bar"
+          style={{
+            flexShrink: 0,
+            padding: '8px 12px',
+            borderTop: `1px solid ${C.border}`,
+            background: 'var(--surface)',
+            paddingBottom: 'max(8px, env(safe-area-inset-bottom))',
+          }}
+        >
+          {(!canPrint || dispatchError) && (
+            <div
+              role="status"
+              data-testid="print-block-reason"
+              style={{
+                fontSize: 11,
+                color: C.yellow,
+                lineHeight: 1.35,
+                marginBottom: 6,
+                maxHeight: 64,
+                overflowY: 'auto',
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {dispatchError ||
+                (!stickerList.length ? 'Add stickers to the queue first.' : printBlockedReason())}
+            </div>
+          )}
+          {repair && (
+            <button
+              data-testid="repair-mixed-sizes"
+              style={{ ...cutterButton, width: '100%', minHeight: 36, marginBottom: 6 }}
+              onClick={() => {
+                setQueue(repair.queue);
+                setDispatchError('');
+                showToast('Mixed sizes prepared with separate physical label identities.');
+              }}
+            >
+              Prepare existing mixed sizes ({repair.changed} lines)
+            </button>
+          )}
+          {canPrint && readiness?.warnings?.length > 0 && (
+            <div
+              role="status"
+              data-testid="already-printed-warning"
+              style={{ fontSize: 11, lineHeight: 1.35, color: C.yellow, marginBottom: 6 }}
+            >
+              ⚠ {readiness.warnings.length} selected sticker(s) were already printed. You can print
+              them again; the earlier history is kept.
+            </div>
+          )}
           <button
             data-testid="primary-print-button"
             onClick={handlePrint}
             disabled={!canPrint}
             title={canPrint ? undefined : printBlockedReason()}
             style={{
-              minHeight:44,
-              width: "100%",
-              padding: "12px",
-              background: canPrint ? C.red : "var(--control2)",
-              border: "none",
+              minHeight: 44,
+              width: '100%',
+              padding: '12px',
+              background: canPrint ? C.red : 'var(--control2)',
+              border: 'none',
               borderRadius: 8,
-              color: "#FFFFFF",
+              color: '#FFFFFF',
               fontSize: 14,
               fontWeight: 800,
-              cursor: canPrint ? "pointer" : "not-allowed",
-              boxShadow: stickerList.length > 0 ? "0 4px 14px rgba(215,25,32,0.4)" : "none",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
+              cursor: canPrint ? 'pointer' : 'not-allowed',
+              boxShadow: stickerList.length > 0 ? '0 4px 14px rgba(215,25,32,0.4)' : 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               gap: 8,
             }}
           >
-            <Printer size={16} /> {printing?"Preparing print…":`Print ${stickerList.length} Stickers (${totalPages} ${paperSize === "Roll" ? "Labels" : "Pages"})`}
+            <Printer size={16} />{' '}
+            {printing
+              ? 'Preparing print…'
+              : `Print ${stickerList.length} Stickers (${totalPages} ${paperSize === 'Roll' ? 'Labels' : 'Pages'})`}
           </button>
-
         </div>
       </aside>
 
       {/* Left: Print Sheet & Roll Visual Preview */}
-        <section className="studio-preview" data-testid="print-preview" aria-label="Print preview">
-          <div className="studio-preview-head"><span>Print preview</span><span>{paperSize==="Roll"?"Thermal roll":paperSize+" sheet"} · {stickerList.length} labels</span></div>
-          {/* Visual Sheet Canvas */}
-          <div className="studio-preview-scroll" style={{justifyContent:"flex-start",alignItems:"flex-start"}}>
-            {stickerList.length === 0 ? (
-              <div style={{ color: C.muted, fontSize: 13, margin: "auto" }}>No stickers to display</div>
-            ) : paperSize === "Roll" ? (
-              // Continuous Roll Single Label Preview
-              <div
-                style={{
-                  transform: `scale(${(previewZoom*(isPhone ? .45 : 1)) * 1.5})`,
-                  transformOrigin: "center center",
-                  margin: "auto",
-                  boxShadow: "0 15px 40px rgba(0,0,0,0.25)",
-                  borderRadius: 6,
-                }}
-              >
-                {currentPage?.items?.[0] && (
-                  <StickerRender
-                    templateId={currentPage.items[0].entry.templateId}
-                    item={currentPage.items[0].entry.item}
-                    scale={3.78}
-                    theme={themeOverride !== "auto" ? themeOverride : currentPage.items[0].entry.options?.theme || "light"}
-                    codeType={codeOverride !== "auto" ? codeOverride : currentPage.items[0].entry.options?.codeType || "qr"}
-                    logoPlacement={currentPage.items[0].entry.options?.logoPlacement || settings?.logoPlacement || "left"}
-                    fontScale={currentPage.items[0].entry.options?.fontScale || settings?.fontScale || "standard"}
-                    showCutMarks={showCutMarks}
-                    settings={settings}
+      <section className="studio-preview" data-testid="print-preview" aria-label="Print preview">
+        <div className="studio-preview-head">
+          <span>Print preview</span>
+          <span>
+            {paperSize === 'Roll' ? 'Thermal roll' : `${paperSize} sheet`} · {stickerList.length}{' '}
+            labels
+          </span>
+        </div>
+        {/* Visual Sheet Canvas */}
+        {/* Native scrolling covers touch and keyboard; mouse drag is an extra convenience. */}
+        {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
+        <div
+          ref={canvasRef}
+          className="studio-preview-scroll"
+          onPointerDown={beginPan}
+          onPointerMove={movePan}
+          onPointerUp={endPan}
+          onPointerCancel={endPan}
+          onDragStart={e => e.preventDefault()}
+          title="Drag to pan the sheet"
+          style={{
+            justifyContent: 'flex-start',
+            alignItems: 'flex-start',
+            cursor: isPanning ? 'grabbing' : 'grab',
+            userSelect: isPanning ? 'none' : 'auto',
+          }}
+        >
+          {stickerList.length === 0 ? (
+            <div style={{ color: C.muted, fontSize: 13, margin: 'auto' }}>
+              No stickers to display
+            </div>
+          ) : paperSize === 'Roll' ? (
+            // Continuous Roll Single Label Preview
+            <div
+              style={{
+                transform: `scale(${previewZoom * (isPhone ? 0.45 : 1) * 1.5})`,
+                transformOrigin: 'center center',
+                margin: 'auto',
+                boxShadow: '0 15px 40px rgba(0,0,0,0.25)',
+                borderRadius: 6,
+              }}
+            >
+              {currentPage?.items?.[0] && (
+                <StickerRender
+                  templateId={currentPage.items[0].entry.templateId}
+                  item={currentPage.items[0].entry.item}
+                  scale={3.78}
+                  theme={
+                    themeOverride !== 'auto'
+                      ? themeOverride
+                      : currentPage.items[0].entry.options?.theme || 'light'
+                  }
+                  codeType={
+                    codeOverride !== 'auto'
+                      ? codeOverride
+                      : currentPage.items[0].entry.options?.codeType || 'qr'
+                  }
+                  logoPlacement={
+                    currentPage.items[0].entry.options?.logoPlacement ||
+                    settings?.logoPlacement ||
+                    'left'
+                  }
+                  fontScale={
+                    currentPage.items[0].entry.options?.fontScale ||
+                    settings?.fontScale ||
+                    'standard'
+                  }
+                  showCutMarks={showCutMarks}
+                  settings={settings}
+                />
+              )}
+            </div>
+          ) : (
+            // A4 / Letter Sheet Preview
+            <div
+              style={{
+                width: paperDims.w * 3.78 * (previewZoom * (isPhone ? 0.45 : 1)),
+                height: paperDims.h * 3.78 * (previewZoom * (isPhone ? 0.45 : 1)),
+                backgroundColor: '#FFFFFF',
+                margin: 'auto',
+                flexShrink: 0,
+                boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
+                position: 'relative',
+                boxSizing: 'border-box',
+              }}
+            >
+              {activePageIdx === 0 &&
+                plan.usedAreas.map((r, i) => (
+                  <div
+                    key={`used${i}`}
+                    title="Already used"
+                    style={{
+                      position: 'absolute',
+                      left: r.x * 3.78 * (previewZoom * (isPhone ? 0.45 : 1)),
+                      top: r.y * 3.78 * (previewZoom * (isPhone ? 0.45 : 1)),
+                      width: r.w * 3.78 * (previewZoom * (isPhone ? 0.45 : 1)),
+                      height: r.h * 3.78 * (previewZoom * (isPhone ? 0.45 : 1)),
+                      background:
+                        'repeating-linear-gradient(45deg, rgba(0,0,0,0.18) 0 4px, rgba(0,0,0,0.05) 4px 8px)',
+                    }}
                   />
-                )}
-              </div>
-            ) : (
-              // A4 / Letter Sheet Preview
-              <div
-                style={{
-                  width: paperDims.w * 3.78 * (previewZoom*(isPhone ? .45 : 1)),
-                  height: paperDims.h * 3.78 * (previewZoom*(isPhone ? .45 : 1)),
-                  backgroundColor: "#FFFFFF",
-                  margin: "auto",
-                  flexShrink: 0,
-                  boxShadow: "0 20px 50px rgba(0,0,0,0.25)",
-                  position: "relative",
-                  boxSizing: "border-box",
-                }}
-              >
-                {activePageIdx === 0 &&
-                  plan.usedAreas.map((r, i) => (
-                    <div
-                      key={`used${i}`}
-                      title="Already used"
-                      style={{
-                        position: "absolute",
-                        left: r.x * 3.78 * (previewZoom*(isPhone ? .45 : 1)),
-                        top: r.y * 3.78 * (previewZoom*(isPhone ? .45 : 1)),
-                        width: r.w * 3.78 * (previewZoom*(isPhone ? .45 : 1)),
-                        height: r.h * 3.78 * (previewZoom*(isPhone ? .45 : 1)),
-                        background: "repeating-linear-gradient(45deg, rgba(0,0,0,0.18) 0 4px, rgba(0,0,0,0.05) 4px 8px)",
-                      }}
-                    />
-                  ))}
-                {currentPage?.items?.map((placed, pIdx) => renderPlaced(placed, pIdx, 3.78 * (previewZoom*(isPhone ? .45 : 1))))}
-                {cutterMode && (
-                  <CutterMarks
-                    pageW={paperDims.w}
-                    pageH={paperDims.h}
-                    corner={cutterCorner}
-                    width={paperDims.w * 3.78 * (previewZoom*(isPhone ? .45 : 1))}
-                    height={paperDims.h * 3.78 * (previewZoom*(isPhone ? .45 : 1))}
-                    sheetNo={activePageIdx + 1}
-                    sheetCount={totalPages}
-                    cutLines={(currentPage?.items || []).map((pl) => ({ x: pl.x, y: pl.y, w: pl.w, h: pl.h, templateId: pl.t.id, labelH: pl.t.h }))}
-                  />
-                )}
-              </div>
-            )}
-          </div>
-        </section>
+                ))}
+              {currentPage?.items?.map((placed, pIdx) =>
+                renderPlaced(placed, pIdx, 3.78 * (previewZoom * (isPhone ? 0.45 : 1)))
+              )}
+              {cutterMode && (
+                <CutterMarks
+                  pageW={paperDims.w}
+                  pageH={paperDims.h}
+                  corner={cutterCorner}
+                  width={paperDims.w * 3.78 * (previewZoom * (isPhone ? 0.45 : 1))}
+                  height={paperDims.h * 3.78 * (previewZoom * (isPhone ? 0.45 : 1))}
+                  sheetNo={activePageIdx + 1}
+                  sheetCount={totalPages}
+                  cutLines={(currentPage?.items || []).map(pl => ({
+                    x: pl.x,
+                    y: pl.y,
+                    w: pl.w,
+                    h: pl.h,
+                    templateId: pl.t.id,
+                    labelH: pl.t.h,
+                  }))}
+                />
+              )}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Offscreen Staging Container Rendered for Printing Extraction */}
       <div
         style={{
-          position: "fixed",
+          position: 'fixed',
           left: -99999,
           top: -99999,
-          pointerEvents: "none",
+          pointerEvents: 'none',
           opacity: 0,
         }}
       >
         <div ref={printRef}>
           {previewPages.map((page, pIdx) => {
-            if (paperSize === "Roll") {
+            if (paperSize === 'Roll') {
               const item = page.items[0];
               if (!item) return null;
               return (
@@ -1115,10 +1667,18 @@ export function PrintView({
                     templateId={item.entry.templateId}
                     item={item.entry.item}
                     scale={ARTWORK_PX_PER_MM} // 96 DPI exact conversion
-                    theme={themeOverride !== "auto" ? themeOverride : item.entry.options?.theme || "light"}
-                    codeType={codeOverride !== "auto" ? codeOverride : item.entry.options?.codeType || "qr"}
-                    logoPlacement={item.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
-                    fontScale={item.entry.options?.fontScale || settings?.fontScale || "standard"}
+                    theme={
+                      themeOverride !== 'auto'
+                        ? themeOverride
+                        : item.entry.options?.theme || 'light'
+                    }
+                    codeType={
+                      codeOverride !== 'auto' ? codeOverride : item.entry.options?.codeType || 'qr'
+                    }
+                    logoPlacement={
+                      item.entry.options?.logoPlacement || settings?.logoPlacement || 'left'
+                    }
+                    fontScale={item.entry.options?.fontScale || settings?.fontScale || 'standard'}
                     showCutMarks={showCutMarks}
                     settings={settings}
                   />
@@ -1128,7 +1688,9 @@ export function PrintView({
 
             return (
               <div key={pIdx} className="page-sheet" style={{ padding: 0 }}>
-                {page.items.map((placed, itemIdx) => renderPlaced(placed, itemIdx, ARTWORK_PX_PER_MM))}
+                {page.items.map((placed, itemIdx) =>
+                  renderPlaced(placed, itemIdx, ARTWORK_PX_PER_MM)
+                )}
                 {cutterMode && (
                   <CutterMarks
                     pageW={paperDims.w}
@@ -1152,25 +1714,40 @@ export function PrintView({
 // What the planner found, shown above the Print button: ready, or what to fix first.
 function PreflightPanel({ plan, batch, setBatch, onMarkCopies, media = null }) {
   const problems = [
-    ...plan.unplaced.map((u) => `${u.sku} (${u.size}) ${u.reason}. ${u.fix}`),
+    ...plan.unplaced.map(u => `${u.sku} (${u.size}) ${u.reason}. ${u.fix}`),
     ...plan.errors,
   ];
   const shown = problems.slice(0, 6);
-  const line = { fontSize: 11, lineHeight: 1.4, color: C.white, margin: "2px 0" };
-  const hasIdentityIssues = plan.identity.duplicates.length || plan.identity.collisions.length || plan.identity.clashes.length || plan.identity.newCodes.length;
+  const line = { fontSize: 11, lineHeight: 1.4, color: C.white, margin: '2px 0' };
+  const hasIdentityIssues =
+    plan.identity.duplicates.length ||
+    plan.identity.collisions.length ||
+    plan.identity.clashes.length ||
+    plan.identity.newCodes.length;
   return (
-    <div role="status" aria-live="polite" style={{ marginBottom: 10, padding: "8px 10px", border: `1px solid ${plan.ok ? C.border : C.red}`, borderRadius: 6, background: "var(--surface2)" }}>
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        marginBottom: 10,
+        padding: '8px 10px',
+        border: `1px solid ${plan.ok ? C.border : C.red}`,
+        borderRadius: 6,
+        background: 'var(--surface2)',
+      }}
+    >
       <div style={{ fontSize: 12, fontWeight: 800, color: plan.ok ? C.green : C.red }}>
         {plan.ok
-          ? `Ready: ${plan.counts.placed} label${plan.counts.placed === 1 ? "" : "s"} on ${plan.pages.length} ${plan.paperSize === "Roll" ? "roll label" : "sheet"}${plan.pages.length === 1 ? "" : "s"}`
-          : `Fix ${problems.length} problem${problems.length === 1 ? "" : "s"} before printing`}
+          ? `Ready: ${plan.counts.placed} label${plan.counts.placed === 1 ? '' : 's'} on ${plan.pages.length} ${plan.paperSize === 'Roll' ? 'roll label' : 'sheet'}${plan.pages.length === 1 ? '' : 's'}`
+          : `Fix ${problems.length} problem${problems.length === 1 ? '' : 's'} before printing`}
       </div>
       <div style={{ fontSize: 10, color: C.muted, marginBottom: 4 }}>
         Job {plan.jobId}
-        {plan.paperSize !== "Roll" && plan.pages.length > 0 && (
+        {plan.paperSize !== 'Roll' && plan.pages.length > 0 && (
           <>
-            {" · "}paper use {Math.round(plan.stats.utilization * 100)}% · waste {Math.round(plan.stats.wasteArea / 100)} cm²
-            {plan.stats.rotated ? ` · ${plan.stats.rotated} turned` : ""}
+            {' · '}paper use {Math.round(plan.stats.utilization * 100)}% · waste{' '}
+            {Math.round(plan.stats.wasteArea / 100)} cm²
+            {plan.stats.rotated ? ` · ${plan.stats.rotated} turned` : ''}
           </>
         )}
       </div>
@@ -1180,26 +1757,35 @@ function PreflightPanel({ plan, batch, setBatch, onMarkCopies, media = null }) {
         </div>
       )}
       {shown.map((p, i) => (
-        <div key={i} style={line}>• {p}</div>
+        <div key={i} style={line}>
+          • {p}
+        </div>
       ))}
-      {problems.length > shown.length && <div style={{ ...line, color: C.muted }}>and {problems.length - shown.length} more</div>}
-      {onMarkCopies && plan.identity.duplicates.map((d) => (
-        <button
-          key={`${d.sku}|${d.templateId}`}
-          onClick={() => onMarkCopies(d.entryIndexes)}
-          style={{ ...cutterButton, marginTop: 4, width: "100%" }}
-          title="Use this when you want several labels with the same code, such as a reprint or two labels for one unit"
-        >
-          {d.sku} x {d.count} are deliberate copies
-        </button>
-      ))}
+      {problems.length > shown.length && (
+        <div style={{ ...line, color: C.muted }}>and {problems.length - shown.length} more</div>
+      )}
+      {onMarkCopies &&
+        plan.identity.duplicates.map(d => (
+          <button
+            key={`${d.sku}|${d.templateId}`}
+            onClick={() => onMarkCopies(d.entryIndexes)}
+            style={{ ...cutterButton, marginTop: 4, width: '100%' }}
+            title="Use this when you want several labels with the same code, such as a reprint or two labels for one unit"
+          >
+            {d.sku} x {d.count} are deliberate copies
+          </button>
+        ))}
       {plan.warnings.map((w, i) => (
-        <div key={`w${i}`} style={{ ...line, color: C.yellow }}>! {w}</div>
+        <div key={`w${i}`} style={{ ...line, color: C.yellow }}>
+          ! {w}
+        </div>
       ))}
       {plan.identity.sequences.length > 0 && (
         <details style={{ marginTop: 4 }}>
-          <summary style={{ fontSize: 11, color: C.white, cursor: "pointer" }}>Numbered codes</summary>
-          {plan.identity.sequences.map((q) => (
+          <summary style={{ fontSize: 11, color: C.white, cursor: 'pointer' }}>
+            Numbered codes
+          </summary>
+          {plan.identity.sequences.map(q => (
             <div key={q.entryIndex} style={line}>
               {q.name}: {q.first} to {q.last} ({q.count})
             </div>
@@ -1208,20 +1794,36 @@ function PreflightPanel({ plan, batch, setBatch, onMarkCopies, media = null }) {
       )}
       {hasIdentityIssues ? (
         <button
-          onClick={() => downloadTextFile(`${plan.jobId}-code-report.csv`, identityReportCsv(plan.identity), "text/csv")}
-          style={{ ...cutterButton, marginTop: 6, width: "100%" }}
+          onClick={() =>
+            downloadTextFile(
+              `${plan.jobId}-code-report.csv`,
+              identityReportCsv(plan.identity),
+              'text/csv'
+            )
+          }
+          style={{ ...cutterButton, marginTop: 6, width: '100%' }}
         >
           <Download size={12} /> Code report (.csv)
         </button>
       ) : null}
       {plan.batches > 1 && (
-        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
-          <label htmlFor="print-batch" style={{ fontSize: 11, color: C.white }}>Batch</label>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}>
+          <label htmlFor="print-batch" style={{ fontSize: 11, color: C.white }}>
+            Batch
+          </label>
           <select
             id="print-batch"
             value={batch}
-            onChange={(e) => setBatch(parseInt(e.target.value, 10) || 0)}
-            style={{ flex: 1, padding: "4px 6px", background: "var(--control)", border: `1px solid ${C.border}`, borderRadius: 5, color: C.white, fontSize: 11 }}
+            onChange={e => setBatch(parseInt(e.target.value, 10) || 0)}
+            style={{
+              flex: 1,
+              padding: '4px 6px',
+              background: 'var(--control)',
+              border: `1px solid ${C.border}`,
+              borderRadius: 5,
+              color: C.white,
+              fontSize: 11,
+            }}
           >
             {Array.from({ length: plan.batches }, (_, i) => (
               <option key={i} value={i}>
