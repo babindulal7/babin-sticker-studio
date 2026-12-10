@@ -24,8 +24,7 @@ export function buildSizeRecommendationIndex(markdown) {
     if (!line) continue;
     const columns = raw.split("\t").map((column) => column.trim());
     const explicit = columns.length === 3 && Object.hasOwn(sizes, columns[1]);
-    // Tabular rows have authoritative column boundaries. Space-only rows use a rightward
-    // category match so a word such as "small" inside a product name isn't a category.
+    // Tabular rows have authoritative column boundaries. Keep the conservative parser for legacy space-only rows.
     const match = explicit ? null : line.match(/^(.+?)\s+(micro|small|medium|large)\s+(.+)$/);
     const incomplete = line.match(/^(.+?)\s+(micro|small|medium|large)$/);
     const name = explicit ? columns[0] : match?.[1] ?? incomplete?.[1] ?? line;
