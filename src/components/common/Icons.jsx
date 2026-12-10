@@ -1,36 +1,18 @@
 import React from "react";
-import { Camera, Aperture, Lightbulb, Wrench, Mic, Radio, BatteryCharging, Monitor, Package } from "lucide-react";
 import { C, TYPE_COLORS, getEquipmentType } from "../../config/tokens.js";
+import { ICON_SIZE, ICON_STROKE, TYPE_ICONS } from "./Icon.jsx";
 
-export function getTypeIcon(type, color = C.white, size = 12, stroke = 1.8) {
-  const props = { size, color, strokeWidth: stroke };
-  switch (type) {
-    case "Camera":
-      return <Camera {...props} />;
-    case "Lens":
-      return <Aperture {...props} />;
-    case "Lighting":
-      return <Lightbulb {...props} />;
-    case "Grip":
-      return <Wrench {...props} />;
-    case "Audio":
-      return <Mic {...props} />;
-    case "Wireless":
-      return <Radio {...props} />;
-    case "Battery / Power":
-      return <BatteryCharging {...props} />;
-    case "Monitor":
-      return <Monitor {...props} />;
-    default:
-      return <Package {...props} />;
-  }
+// The on-screen icon for an equipment type. Unknown types fall back to the generic package icon.
+export function getTypeIcon(type, color = C.white, size = ICON_SIZE.xs, stroke = ICON_STROKE) {
+  const Glyph = TYPE_ICONS[type] || TYPE_ICONS.Other;
+  return <Glyph size={size} color={color} strokeWidth={stroke} aria-hidden="true" focusable="false" />;
 }
 
 export function CategoryTypeBadge({ category = "", name = "", compact = false, forceLabel = "" }) {
   const type = getEquipmentType(category, name);
   const color = TYPE_COLORS[type] || TYPE_COLORS.Other || C.white;
   const label = forceLabel || category || type || "Other";
-  const iconSize = compact ? 11 : 12;
+  const iconSize = ICON_SIZE.xs;
   return (
     <span
       style={{

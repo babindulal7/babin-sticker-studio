@@ -25,8 +25,11 @@ export function Button({
   rightIcon,
   ariaLabel,
   type = "button",
+  className,
+  style: callerStyle,
   ...rest
 }) {
+  // A caller's style is merged over the variant styles, never replacing them.
   const baseStyle = {
     display: "inline-flex",
     alignItems: "center",
@@ -39,7 +42,6 @@ export function Button({
     fontWeight: 600,
     transition: "all .15s ease",
     opacity: disabled || loading ? 0.6 : 1,
-    ...rest.style,
   };
 
   const variantStyles = {
@@ -75,6 +77,7 @@ export function Button({
     ...baseStyle,
     ...variantStyles[variant],
     ...sizeStyles[size],
+    ...callerStyle,
   };
 
   return (
@@ -84,6 +87,7 @@ export function Button({
       disabled={disabled || loading}
       aria-label={ariaLabel}
       aria-busy={loading}
+      className={["ui-btn", `ui-btn-${variant}`, className].filter(Boolean).join(" ")}
       style={style}
       {...rest}
     >
@@ -122,6 +126,7 @@ export function IconButton({
   size = "md",
   disabled = false,
   ariaLabel,
+  style: callerStyle,
   ...rest
 }) {
   return (
@@ -131,8 +136,8 @@ export function IconButton({
       size={size}
       disabled={disabled}
       ariaLabel={ariaLabel}
-      style={{ ...rest.style, padding: size === "sm" ? "4px" : size === "lg" ? "10px" : "6px" }}
       {...rest}
+      style={{ padding: size === "sm" ? "4px" : size === "lg" ? "10px" : "6px", ...callerStyle }}
     >
       {children}
     </Button>

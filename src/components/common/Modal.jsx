@@ -136,6 +136,7 @@ export function Modal({
 
   return (
     <div
+      className="ui-modal-overlay"
       style={{
         position: "fixed",
         inset: 0,
@@ -166,6 +167,7 @@ export function Modal({
       )}
       <div
         ref={containerRef}
+        className="ui-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
