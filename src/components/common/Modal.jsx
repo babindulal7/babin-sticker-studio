@@ -57,8 +57,9 @@ export function useFocusTrap(enabled) {
 
     document.addEventListener("keydown", handleTab);
 
-    // Focus the first focusable element so keyboard users start inside the dialog.
-    const initial = container.querySelector("[autofocus]") || getFocusables()[0] || container;
+    // Start on the field the dialog marks with data-autofocus, else the first focusable element. React's
+    // autoFocus is no use here: it moves focus before previouslyFocused is read and sets no attribute.
+    const initial = container.querySelector("[data-autofocus]") || getFocusables()[0] || container;
     initial.focus();
 
     return () => {

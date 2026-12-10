@@ -481,3 +481,42 @@ test("production tool navigation and desktop layout editor inspector are on the 
   b = await page.getByTestId("draft-layout").boundingBox();
   expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
 });
+
+test("the item dialog starts on the name field and gives focus back when closed", async ({ page }) => {
+  await openApp(page);
+  const add = page.getByRole("button", { name: "Add Item" });
+  await add.click();
+  await expect(page.getByTestId("item-name-input")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(add).toBeFocused();
+});
+
+test("a success message still shows while an error message is open", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Import/).click();
+  await page
+    .getByTestId("inventory-file-input")
+    .setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+  const error = page.locator(".app-toast-error");
+  await expect(error).toContainText("Unsupported file type");
+  await nav(page, /Library/).click();
+  await page.getByTestId("queue-item").first().click();
+  await expect(page.locator(".app-toast-success")).toBeVisible();
+  await expect(error).toBeVisible();
+  await error.getByRole("button", { name: "Dismiss notification" }).click();
+  await expect(error).toHaveCount(0);
+});
+
+test("phones get larger tap targets in the sheet reuse and cutter controls", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page);
+  await nav(page, /Print Queue/).click();
+  await page.getByLabel("First sheet is partly used").check();
+  const clear = page.getByRole("button", { name: "Clear", exact: true });
+  expect((await clear.boundingBox()).height).toBeGreaterThanOrEqual(32);
+  await page.getByTitle("App Settings & Branding").click();
+  await page.getByRole("tab", { name: "Printing" }).click();
+  const step = page.getByRole("button", { name: /Cutter profile/ }).first();
+  expect((await step.boundingBox()).height).toBeGreaterThanOrEqual(44);
+});

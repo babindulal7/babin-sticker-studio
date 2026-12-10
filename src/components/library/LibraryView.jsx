@@ -945,8 +945,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
             placeholder="e.g. Sony FX3 Cinema Line Camera Kit"
             // The item form is a modal data-entry surface: focusing the name field
             // on open lets keyboard users start typing straight away.
-            // eslint-disable-next-line jsx-a11y/no-autofocus
-            autoFocus
+            data-autofocus
           />
         </div>
 

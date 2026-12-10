@@ -46,6 +46,7 @@ export function SettingsModal({
   allItems = [],
   allQueue = [],
   onRestoreBackup,
+  isPhone = false,
 }) {
   const fileInputRef = useRef(null);
   const backupInputRef = useRef(null);
@@ -483,7 +484,7 @@ export function SettingsModal({
         </legend>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <CalibrationPanel settings={currentSettings} onChange={handleChange} />
-          <CutterCalibration settings={currentSettings} onChange={handleChange} />
+          <CutterCalibration settings={currentSettings} onChange={handleChange} isPhone={isPhone} />
         </div>
       </fieldset>
     </div>

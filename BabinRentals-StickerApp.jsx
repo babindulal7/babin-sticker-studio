@@ -73,28 +73,26 @@ export default function App() {
   const isPrintingRef = useRef(false);
 
   // Toast Helper
-  // Error toasts stay until dismissed, and a success message never replaces one still in view, so a failed
-  // save cannot be wiped out by an unrelated confirmation. Each message gets its own id so it animates in again.
-  const toastTypeRef = useRef(null);
+  // Errors stay until dismissed and have their own slot, so a confirmation can neither wipe one out nor be
+  // hidden behind it. Each message gets its own id so it animates in again.
+  const [errorToast, setErrorToast] = useState(null);
   const showToast = useCallback((message, type = "success") => {
-    if (toastTypeRef.current === "error" && type !== "error") return;
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTypeRef.current = type;
-    setToast({ id: Date.now() + Math.random(), message, type });
+    const next = { id: Date.now() + Math.random(), message, type };
     if (type === "error") {
-      toastTimerRef.current = null;
+      setErrorToast(next);
       return;
     }
-    toastTimerRef.current = setTimeout(() => {
-      toastTypeRef.current = null;
-      setToast(null);
-    }, 3200);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast(next);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3200);
   }, []);
 
-  const dismissToast = useCallback(() => {
+  const dismissToast = useCallback((type) => {
+    if (type === "error") {
+      setErrorToast(null);
+      return;
+    }
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = null;
-    toastTypeRef.current = null;
     setToast(null);
   }, []);
 
@@ -779,6 +777,7 @@ export default function App() {
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         showToast={showToast}
+        isPhone={isPhone}
         settings={settings}
         onSaveSettings={setSettings}
         allItems={items}
@@ -827,7 +826,7 @@ export default function App() {
       {/* Toast Notification */}
       {/* The live region is always mounted so screen readers announce each new message. */}
       <div className="app-toast-region" role="status" aria-live="polite" aria-atomic="false">
-        {toast && (
+        {[errorToast, toast].filter(Boolean).map((toast) => (
           <div
             key={toast.id}
             className={`app-toast ${toast.type === "error" ? "app-toast-error" : "app-toast-success"}`}
@@ -844,12 +843,12 @@ export default function App() {
               className="app-toast-close"
               aria-label="Dismiss notification"
               title="Dismiss notification"
-              onClick={dismissToast}
+              onClick={() => dismissToast(toast.type)}
             >
               <Icon as={CONCEPT_ICONS.close} />
             </button>
           </div>
-        )}
+        ))}
       </div>
 
       {/* Offscreen Staging Container for Direct / Instant Printing */}

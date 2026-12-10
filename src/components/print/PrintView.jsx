@@ -1114,6 +1114,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                     pageH={sheetDims.h}
                     paperSize={paperSize}
                     showToast={showToast}
+                    isPhone={isPhone}
                   />
                 )}
               </>
@@ -1378,6 +1379,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                   cutterOn={cutterOn}
                   reprintBlocked={Boolean(reprint)}
                   onStartReprint={startReprint}
+                  isPhone={isPhone}
                 />
               </div>
             </details>
@@ -1405,7 +1407,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                 media={media}
               />
             )}
-            <AwaitingPrints history={history} showToast={showToast} />
+            <AwaitingPrints history={history} showToast={showToast} isPhone={isPhone} />
             {history.status === "error" && (
               <div role="alert" style={{ fontSize: 11, lineHeight: 1.4, color: C.red, marginBottom: 8 }}>
                 {history.error} Printing is paused until the job history can be read.
