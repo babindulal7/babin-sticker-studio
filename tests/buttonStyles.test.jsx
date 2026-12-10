@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Button, IconButton } from "../src/components/common/Button.jsx";
@@ -7,6 +7,28 @@ import { Button, IconButton } from "../src/components/common/Button.jsx";
 // hover hooks must reach the rendered button through its class names.
 
 describe("Button", () => {
+  it("keeps a busy button focusable and labelled while preventing duplicate activation", () => {
+    const action = vi.fn();
+    const preventDefault = vi.fn();
+    const element = Button({ loading: true, onClick: action, children: "Save" });
+    expect(element.props.disabled).toBe(false);
+    expect(element.props["aria-disabled"]).toBe("true");
+    element.props.onClick({ preventDefault });
+    expect(action).not.toHaveBeenCalled();
+    expect(preventDefault).toHaveBeenCalledOnce();
+    const html = renderToStaticMarkup(<Button loading>Save</Button>);
+    expect(html).toContain("Save");
+    expect(html).toContain('role="status"');
+  });
+
+  it("still uses native disabled behavior for explicitly disabled actions", () => {
+    const action = vi.fn();
+    const element = Button({ disabled: true, onClick: action, children: "Delete" });
+    expect(element.props.disabled).toBe(true);
+    element.props.onClick({ preventDefault: vi.fn() });
+    expect(action).not.toHaveBeenCalled();
+  });
+
   it("keeps the variant background when the caller passes a style", () => {
     const html = renderToStaticMarkup(
       <Button variant="primary" style={{ marginTop: 4 }}>

@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef } from "react";
-import { X } from "lucide-react";
 import { C } from "../../config/tokens.js";
 import { Button } from "./Button.jsx";
+import { CONCEPT_ICONS, Icon } from "./Icon.jsx";
 
 const FOCUSABLE_SELECTOR = [
   "button:not([disabled])",
@@ -58,7 +58,7 @@ export function useFocusTrap(enabled) {
     document.addEventListener("keydown", handleTab);
 
     // Focus the first focusable element so keyboard users start inside the dialog.
-    const initial = getFocusables()[0] || container;
+    const initial = container.querySelector("[autofocus]") || getFocusables()[0] || container;
     initial.focus();
 
     return () => {
@@ -80,6 +80,7 @@ export function useFocusTrap(enabled) {
  * @param {React.ReactNode} props.children
  * @param {string} [props.title]
  * @param {string} [props.description]
+ * @param {string} [props.describedBy] id of an element in children that describes the dialog
  * @param {"sm"|"md"|"lg"|"xl"|"full"} [props.size="md"]
  * @param {boolean} [props.closeOnOverlayClick=true]
  * @param {boolean} [props.closeOnEscape=true]
@@ -92,6 +93,7 @@ export function Modal({
   children,
   title,
   description,
+  describedBy,
   size = "md",
   closeOnOverlayClick = true,
   closeOnEscape = true,
@@ -102,6 +104,7 @@ export function Modal({
   const reactId = useId();
   const titleId = `modal-title-${reactId}`;
   const descriptionId = `modal-description-${reactId}`;
+  const describedById = description ? descriptionId : describedBy;
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -151,7 +154,8 @@ export function Modal({
       {closeOnOverlayClick && (
         <button
           type="button"
-          aria-label="Close modal"
+          aria-hidden="true"
+          tabIndex={-1}
           onClick={onClose}
           style={{
             position: "absolute",
@@ -171,7 +175,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-describedby={describedById || undefined}
         tabIndex={-1}
         style={{
           position: "relative",
@@ -199,38 +203,41 @@ export function Modal({
               flexShrink: 0,
             }}
           >
-            {title && (
-              <h2
-                id={titleId}
-                style={{
-                  margin: 0,
-                  fontSize: 16,
-                  fontWeight: 700,
-                  color: C.white,
-                }}
-              >
-                {title}
-              </h2>
-            )}
-            {description && (
-              <p
-                id={descriptionId}
-                style={{
-                  margin: "4px 0 0",
-                  fontSize: 13,
-                  color: C.muted,
-                }}
-              >
-                {description}
-              </p>
-            )}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {title && (
+                <h2
+                  id={titleId}
+                  style={{
+                    margin: 0,
+                    fontSize: 16,
+                    fontWeight: 700,
+                    color: C.white,
+                  }}
+                >
+                  {title}
+                </h2>
+              )}
+              {description && (
+                <p
+                  id={descriptionId}
+                  style={{
+                    margin: "4px 0 0",
+                    fontSize: 13,
+                    color: C.muted,
+                  }}
+                >
+                  {description}
+                </p>
+              )}
+            </div>
             {showCloseButton && (
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
+                title="Close modal"
                 style={{
-                  padding: 6,
+                  padding: 8,
                   background: "transparent",
                   border: "none",
                   color: C.muted,
@@ -244,7 +251,7 @@ export function Modal({
                 onMouseEnter={(e) => (e.currentTarget.style.color = C.white)}
                 onMouseLeave={(e) => (e.currentTarget.style.color = C.muted)}
               >
-                <X size={18} />
+                <Icon as={CONCEPT_ICONS.close} size="md" />
               </button>
             )}
           </div>
@@ -294,11 +301,13 @@ export function ConfirmDialog({
   variant = "danger",
   loading = false,
 }) {
+  const messageId = useId();
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={title}
+      describedBy={messageId}
       size="sm"
       footer={
         <>
@@ -311,7 +320,9 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p style={{ margin: 0, color: C.muted, lineHeight: 1.6 }}>{message}</p>
+      <p id={messageId} style={{ margin: 0, color: C.muted, lineHeight: 1.6 }}>
+        {message}
+      </p>
     </Modal>
   );
 }

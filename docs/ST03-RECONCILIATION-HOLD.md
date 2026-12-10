@@ -1,0 +1,5 @@
+# ST-03 accessibility staging — not release ready
+
+Base: PR #39 commit `33be637`. Original PR #38 remains intact. This isolated branch stages six non-overlapping shared UI components, theme contrast/touch changes, and busy/disabled button regression tests. No print planning, history, queue identity, stock geometry or data restore code changed.
+
+Remaining: manually reconcile all 20 other changed #38 files (19 screens plus App), including the Settings restore UI, Library selection, Print undo, Designer, import and production views. Preserve native disabled state for OS import while busy; #38 removes it. Review sheet reuse presets, stock profile drafts, and history actions independently; no automatic acceptance of these behavior changes. Reconcile App shortcut and persistent error feedback with current app, retain explicit accessible names and left controls. Add browser tests for filtered bulk selection, undo, keyboard navigation, dialog focus and safe stock/reprint handling. Run full exact-head CI only after reconciliation; do not merge, package, deploy, install, or physically print. This branch is intentionally incomplete and not a replacement for PR #38.

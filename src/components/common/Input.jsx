@@ -1,5 +1,20 @@
 import React from "react";
+import { ChevronDown } from "lucide-react";
 import { C } from "../../config/tokens.js";
+import { Icon } from "./Icon.jsx";
+
+// One label style for every form field (Input, Select, Textarea), matching the uppercase labels
+// used across the app's forms.
+const LABEL_STYLE = {
+  fontSize: 11,
+  fontWeight: 700,
+  color: C.muted,
+  textTransform: "uppercase",
+  letterSpacing: "0.06em",
+  display: "flex",
+  alignItems: "center",
+  gap: 4,
+};
 
 /**
  * Text input component with consistent styling.
@@ -34,6 +49,7 @@ export function Input({
   id,
   name,
   autoComplete,
+  style: callerStyle,
   ...rest
 }) {
   const generatedId = React.useId?.() || Math.random().toString(36).slice(2, 9);
@@ -47,21 +63,11 @@ export function Input({
         display: "flex",
         flexDirection: "column",
         gap: 6,
-        width: rest.style?.width || "100%",
+        width: callerStyle?.width || "100%",
       }}
     >
       {label && (
-        <label
-          htmlFor={inputId}
-          style={{
-            fontSize: 12,
-            fontWeight: 600,
-            color: C.white,
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-          }}
-        >
+        <label htmlFor={inputId} style={LABEL_STYLE}>
           {label}
           {required && <span style={{ color: C.red }}>*</span>}
         </label>
@@ -109,7 +115,7 @@ export function Input({
             outline: "none",
             transition: "border-color .15s, box-shadow .15s",
             boxSizing: "border-box",
-            ...rest.style,
+            ...callerStyle,
           }}
           onFocus={(e) => {
             e.currentTarget.style.borderColor = error ? C.red : C.blue;
@@ -148,7 +154,7 @@ export function Input({
           style={{
             margin: 0,
             fontSize: 11,
-            color: C.red,
+            color: "var(--error-text)",
             display: "flex",
             alignItems: "center",
             gap: 4,
@@ -194,6 +200,7 @@ export function Select({
   helperText,
   id,
   name,
+  style: callerStyle,
   ...rest
 }) {
   const generatedId = React.useId?.() || Math.random().toString(36).slice(2, 9);
@@ -207,77 +214,83 @@ export function Select({
         display: "flex",
         flexDirection: "column",
         gap: 6,
-        width: rest.style?.width || "100%",
+        width: callerStyle?.width || "100%",
       }}
     >
       {label && (
-        <label
-          htmlFor={selectId}
-          style={{
-            fontSize: 12,
-            fontWeight: 600,
-            color: C.white,
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-          }}
-        >
+        <label htmlFor={selectId} style={LABEL_STYLE}>
           {label}
           {required && <span style={{ color: C.red }}>*</span>}
         </label>
       )}
 
-      <select
-        id={selectId}
-        name={name}
-        value={value}
-        onChange={(e) => onChange?.(e.target.value)}
-        disabled={disabled}
-        required={required}
-        aria-invalid={error ? "true" : "false"}
-        aria-describedby={[errorId, helperId].filter(Boolean).join(" ") || undefined}
-        style={{
-          width: "100%",
-          padding: "8px 12px",
-          background: disabled ? "var(--control)" : "var(--surface2)",
-          border: `1px solid ${error ? C.red : value ? C.border : C.border}`,
-          borderRadius: 6,
-          color: disabled ? C.disabled : value ? C.white : C.muted,
-          fontSize: 12,
-          fontFamily: "inherit",
-          outline: "none",
-          cursor: disabled ? "not-allowed" : "pointer",
-          transition: "border-color .15s, box-shadow .15s",
-          appearance: "none",
-          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239A9AA1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`,
-          backgroundRepeat: "no-repeat",
-          backgroundPosition: "right 12px center",
-          paddingRight: 40,
-          ...rest.style,
-        }}
-        onFocus={(e) => {
-          e.currentTarget.style.borderColor = error ? C.red : C.blue;
-          e.currentTarget.style.boxShadow = `0 0 0 2px ${error ? "rgba(215,25,32,0.2)" : "rgba(28,98,196,0.2)"}`;
-          rest.onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          e.currentTarget.style.borderColor = error ? C.red : C.border;
-          e.currentTarget.style.boxShadow = "none";
-          rest.onBlur?.(e);
-        }}
-        {...rest}
-      >
-        {placeholder && (
-          <option value="" disabled>
-            {placeholder}
-          </option>
-        )}
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+      <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+        <select
+          id={selectId}
+          name={name}
+          value={value}
+          onChange={(e) => onChange?.(e.target.value)}
+          disabled={disabled}
+          required={required}
+          aria-invalid={error ? "true" : "false"}
+          aria-describedby={[errorId, helperId].filter(Boolean).join(" ") || undefined}
+          style={{
+            width: "100%",
+            padding: "8px 12px",
+            background: disabled ? "var(--control)" : "var(--surface2)",
+            border: `1px solid ${error ? C.red : value ? C.border : C.border}`,
+            borderRadius: 6,
+            color: disabled ? C.disabled : value ? C.white : C.muted,
+            fontSize: 13,
+            fontFamily: "inherit",
+            outline: "none",
+            cursor: disabled ? "not-allowed" : "pointer",
+            transition: "border-color .15s, box-shadow .15s",
+            appearance: "none",
+            paddingRight: 40,
+            boxSizing: "border-box",
+            ...callerStyle,
+          }}
+          onFocus={(e) => {
+            e.currentTarget.style.borderColor = error ? C.red : C.blue;
+            e.currentTarget.style.boxShadow = `0 0 0 2px ${error ? "rgba(215,25,32,0.2)" : "rgba(28,98,196,0.2)"}`;
+            rest.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            e.currentTarget.style.borderColor = error ? C.red : C.border;
+            e.currentTarget.style.boxShadow = "none";
+            rest.onBlur?.(e);
+          }}
+          {...rest}
+        >
+          {placeholder && (
+            <option value="" disabled>
+              {placeholder}
+            </option>
+          )}
+          {options.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        <span
+          style={{
+            position: "absolute",
+            right: 12,
+            top: "50%",
+            transform: "translateY(-50%)",
+            color: disabled ? C.disabled : C.muted,
+            pointerEvents: "none",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+          aria-hidden="true"
+        >
+          <Icon as={ChevronDown} size="sm" />
+        </span>
+      </div>
 
       {error && (
         <p
@@ -285,7 +298,7 @@ export function Select({
           style={{
             margin: 0,
             fontSize: 11,
-            color: C.red,
+            color: "var(--error-text)",
             display: "flex",
             alignItems: "center",
             gap: 4,
@@ -319,6 +332,7 @@ export function Textarea({
   rows = 4,
   id,
   name,
+  style: callerStyle,
   ...rest
 }) {
   const generatedId = React.useId?.() || Math.random().toString(36).slice(2, 9);
@@ -332,21 +346,11 @@ export function Textarea({
         display: "flex",
         flexDirection: "column",
         gap: 6,
-        width: rest.style?.width || "100%",
+        width: callerStyle?.width || "100%",
       }}
     >
       {label && (
-        <label
-          htmlFor={textareaId}
-          style={{
-            fontSize: 12,
-            fontWeight: 600,
-            color: C.white,
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-          }}
-        >
+        <label htmlFor={textareaId} style={LABEL_STYLE}>
           {label}
           {required && <span style={{ color: C.red }}>*</span>}
         </label>
@@ -377,7 +381,7 @@ export function Textarea({
           minHeight: rows * 24,
           transition: "border-color .15s, box-shadow .15s",
           boxSizing: "border-box",
-          ...rest.style,
+          ...callerStyle,
         }}
         onFocus={(e) => {
           e.currentTarget.style.borderColor = error ? C.red : C.blue;
@@ -398,7 +402,7 @@ export function Textarea({
           style={{
             margin: 0,
             fontSize: 11,
-            color: C.red,
+            color: "var(--error-text)",
             display: "flex",
             alignItems: "center",
             gap: 4,
