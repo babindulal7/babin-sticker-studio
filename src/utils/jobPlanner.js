@@ -187,6 +187,7 @@ export function expandQueue(queue = [], { batch = 0, maxLabels = MAX_LABELS_PER_
     const templateId = resolveLayoutTemplateId(entry.templateId);
     for (let copy = Math.max(0, from - start); copy < Math.min(count, to - start); copy++) {
       const sku = makeSequencedSku(entry.item?.sku, seq, copy + offset);
+      const historyOccurrence = occurrences.get(`${entryIndex}:${copy}`);
       labels.push({
         ...entry,
         templateId,
@@ -198,7 +199,7 @@ export function expandQueue(queue = [], { batch = 0, maxLabels = MAX_LABELS_PER_
         copyIndex: copy + offset,
         numbered,
         _uniqueId: `${entryIndex}-${copy}-${sku}`,
-        ...(occurrences.has(`${entryIndex}:${copy}`) ? { historyOccurrence: occurrences.get(`${entryIndex}:${copy}`) } : {}),
+        ...(historyOccurrence ? { historyOccurrence } : {}),
       });
     }
   });
@@ -220,7 +221,10 @@ const pad2 = (n) => String(n).padStart(2, "0");
 /** Job id from the date and the job's contents: the same job keeps the same id. */
 export function makeJobId(labels, paperSize, now = new Date()) {
   const day = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
-  const identities = labels.map((l) => `${l.sku}@${l.templateId}${l.historyOccurrence ? `.${l.historyOccurrence}` : ""}`);
+  const identities = labels.map((l) => {
+    const suffix = l.historyOccurrence ? `.${l.historyOccurrence}` : "";
+    return `${l.sku}@${l.templateId}${suffix}`;
+  });
   const content = `${paperSize}|${identities.join(",")}`;
   return `J-${day}-${hash6(content)}`;
 }
