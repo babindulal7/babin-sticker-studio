@@ -22,13 +22,18 @@ export function buildSizeRecommendationIndex(markdown) {
   for (const raw of lines.slice(start + 1, end)) {
     const line = raw.trim();
     if (!line) continue;
-    const match = line.match(/^(.+?)\s+(micro|small|medium|large)\s+(.+)$/);
+    const columns = raw.split("\t").map((column) => column.trim());
+    const explicit = columns.length === 3 && Object.hasOwn(sizes, columns[1]);
+    // Tabular rows have authoritative column boundaries. Space-only rows use a rightward
+    // category match so a word such as "small" inside a product name isn't a category.
+    const match = explicit ? null : line.match(/^(.+?)\s+(micro|small|medium|large)\s+(.+)$/);
     const incomplete = line.match(/^(.+?)\s+(micro|small|medium|large)$/);
-    const name = match?.[1] ?? incomplete?.[1] ?? line;
+    const name = explicit ? columns[0] : match?.[1] ?? incomplete?.[1] ?? line;
     const key = normalizeProductName(name);
     if (!key) continue;
-    const category = match?.[2];
-    const valid = category && sizes[category].pattern.test(match[3]);
+    const category = explicit ? columns[1] : match?.[2];
+    const value = explicit ? columns[2] : match?.[3];
+    const valid = category && sizes[category].pattern.test(value);
     const current = index.get(key);
     if (!valid || current?.status === "review" || (current && current.category !== category)) {
       index.set(key, { status: "review" });
