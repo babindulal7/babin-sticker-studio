@@ -14,3 +14,10 @@ dbg*.png
 debug*.png
 designer-*.png
 print-*.png
+
+# Test and tooling artifacts
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
