@@ -19,7 +19,7 @@ import prettier from "prettier";
 import { ESLint } from "eslint";
 
 const ROOT = process.cwd();
-const PRETTIER_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".json", ".md", ".css"]);
+const PRETTIER_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".json", ".md", ".css", ".yml", ".yaml"]);
 const ESLINT_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs"]);
 
 /** Returns the paths staged for the next commit, relative to the repository root. */
