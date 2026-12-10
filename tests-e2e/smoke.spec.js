@@ -38,6 +38,12 @@ test("import an Excel workbook with the locally bundled spreadsheet parser", asy
   await page.getByRole("button", { name: /Analyze & Preview/ }).click();
   await page.getByRole("button", { name: /Confirm Safe Merge \(1 items\)/ }).click();
   await expect(page.getByText("E2E-XLS-01").first()).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export Excel", exact: true }).click();
+  const download = await downloadPromise;
+  const exported = XLSX.read(await readFile(await download.path()), { type: "buffer" });
+  const rows = XLSX.utils.sheet_to_json(exported.Sheets[exported.SheetNames[0]]);
+  expect(rows.some((row) => row.SKU === "E2E-XLS-01")).toBe(true);
 });
 
 test("import a CSV, design the item, queue it and see it on the Print page", async ({ page }) => {

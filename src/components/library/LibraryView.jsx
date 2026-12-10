@@ -269,6 +269,14 @@ export function LibraryView({
   };
 
   // Opens every selected item in the Designer together. The selection is cleared, as the queue actions do.
+  const handleExport = async (exporter) => {
+    try {
+      await exporter(filtered);
+    } catch (error) {
+      showToast(`Export failed: ${error.message}`, "error");
+    }
+  };
+
   const handleBulkDesign = () => {
     const batch = batchFromSelection(items, selectedIds);
     if (batch.length === 0) return;
@@ -610,7 +618,7 @@ export function LibraryView({
                 {/* Action buttons */}
                 <div className="studio-filter-actions" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <button
-                    onClick={() => exportItemsToExcel(filtered)}
+                    onClick={() => handleExport(exportItemsToExcel)}
                     style={{
                       padding: "8px 12px",
                       background: "var(--tint-green)",
@@ -630,7 +638,7 @@ export function LibraryView({
                     Export Excel
                   </button>
                   <button
-                    onClick={() => exportItemsToCsv(filtered)}
+                    onClick={() => handleExport(exportItemsToCsv)}
                     style={{
                       padding: "8px 12px",
                       background: "var(--control)",

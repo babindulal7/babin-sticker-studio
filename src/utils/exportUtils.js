@@ -1,8 +1,9 @@
-import * as XLSX from "xlsx";
 import { suggestTemplate } from "../config/tokens.js";
 
-export function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xlsx") {
+export async function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xlsx") {
   if (!items || items.length === 0) return false;
+
+  const XLSX = await import("xlsx");
 
   const data = items.map((item) => ({
     SKU: item.sku || "",
@@ -43,8 +44,10 @@ export function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xls
   return true;
 }
 
-export function exportItemsToCsv(items, filename = "BabinRentals-Inventory.csv") {
+export async function exportItemsToCsv(items, filename = "BabinRentals-Inventory.csv") {
   if (!items || items.length === 0) return false;
+
+  const XLSX = await import("xlsx");
 
   const data = items.map((item) => ({
     SKU: item.sku || "",
