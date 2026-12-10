@@ -109,3 +109,13 @@ describe("createFileStore", () => {
     expect(leftovers).toHaveLength(0);
   });
 });
+
+describe("loading a damaged save file", () => {
+  it("serves the backup to every request made at once", async () => {
+    fs.writeFileSync(mainFile(), "{broken");
+    fs.writeFileSync(bakFile(), JSON.stringify({ items: "kept" }));
+    const store = newStore();
+    const loads = await Promise.all(Array.from({ length: 7 }, () => store.load()));
+    expect(loads).toEqual(Array(7).fill({ items: "kept" }));
+  });
+});
