@@ -155,14 +155,15 @@ export function SettingsModal({
     if (!restoreCandidate?.data) return;
 
     if (mode === "replace") {
-      const safetyCheck = await canSafelyRestore(restoreCandidate.data);
-      const snapResult = await createPreRestoreSnapshot({
+      // The snapshot comes first: whether Replace All may go ahead depends on whether it was saved.
+      const snapshotResult = await createPreRestoreSnapshot({
         settings: currentSettings,
         items: allItems,
         queue: allQueue,
       });
+      const safetyCheck = canSafelyRestore({ mode, snapshotResult });
       if (!safetyCheck.allowed) {
-        setSnapshotError(snapResult.error || "Could not write emergency safety snapshot to local storage.");
+        setSnapshotError(safetyCheck.reason);
         return;
       }
     }

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   validateBackupPayload,
@@ -255,5 +256,14 @@ describe("backupUtils", () => {
       expect(merged.queue[0].quantity).toBe(1); // Keeps current
       expect(merged.queue[1].item.sku).toBe("CAM-02");
     });
+  });
+});
+
+describe("SettingsModal Replace All", () => {
+  // The modal once passed the backup file to canSafelyRestore, which refused every restore.
+  it("takes the snapshot before asking whether the restore may go ahead", () => {
+    const source = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
+    expect(source).toContain("canSafelyRestore({ mode, snapshotResult })");
+    expect(source.indexOf("await createPreRestoreSnapshot(")).toBeLessThan(source.indexOf("canSafelyRestore({"));
   });
 });
