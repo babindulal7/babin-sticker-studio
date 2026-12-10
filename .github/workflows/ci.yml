@@ -80,6 +80,10 @@ jobs:
       - name: Run browser acceptance tests
         run: npm run test:e2e
 
+      - name: Native Electron smoke (isolated Linux profile)
+        timeout-minutes: 3
+        run: xvfb-run -a node scripts/smoke-electron.mjs
+
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v4
