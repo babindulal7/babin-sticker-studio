@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, createContext, useContext } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from "react";
 import { CheckCircle2, AlertTriangle, Info, AlertCircle, X } from "lucide-react";
 import { C } from "../../config/tokens.js";
 
@@ -11,7 +11,11 @@ const ToastContext = createContext(null);
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
-  const toast = (message, options = {}) => {
+  const dismiss = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const toast = useCallback((message, options = {}) => {
     const id = Date.now() + Math.random();
     const type = options.type || "success";
     const duration = options.duration ?? (type === "error" ? 5000 : 3200);
@@ -19,19 +23,21 @@ export function ToastProvider({ children }) {
     setToasts((prev) => [...prev, { id, message, type, duration }]);
 
     return id;
-  };
+  }, []);
 
-  const dismiss = (id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
+  const success = useCallback((message, options) => toast(message, { ...options, type: "success" }), [toast]);
+  const error = useCallback((message, options) => toast(message, { ...options, type: "error" }), [toast]);
+  const info = useCallback((message, options) => toast(message, { ...options, type: "info" }), [toast]);
+  const warning = useCallback((message, options) => toast(message, { ...options, type: "warning" }), [toast]);
 
-  const success = (message, options) => toast(message, { ...options, type: "success" });
-  const error = (message, options) => toast(message, { ...options, type: "error" });
-  const info = (message, options) => toast(message, { ...options, type: "info" });
-  const warning = (message, options) => toast(message, { ...options, type: "warning" });
+  // Keep the context value stable so consumers do not re-render on every toast.
+  const value = useMemo(
+    () => ({ toast, dismiss, success, error, info, warning }),
+    [toast, dismiss, success, error, info, warning]
+  );
 
   return (
-    <ToastContext.Provider value={{ toast, dismiss, success, error, info, warning }}>
+    <ToastContext.Provider value={value}>
       {children}
       <ToastContainer toasts={toasts} onDismiss={dismiss} />
     </ToastContext.Provider>
@@ -55,18 +61,28 @@ export function useToast() {
 function ToastItem({ toast, onDismiss }) {
   const [visible, setVisible] = useState(true);
   const timerRef = useRef(null);
+  const dismissRef = useRef(onDismiss);
+
+  // Keep the dismiss callback out of the timer effect's dependencies. When it
+  // was listed there, every re-render of the provider reset the countdown on
+  // every visible toast, so an older toast outlived its own duration.
+  useEffect(() => {
+    dismissRef.current = onDismiss;
+  }, [onDismiss]);
+
+  const { id, duration } = toast;
 
   useEffect(() => {
-    if (toast.duration > 0) {
+    if (duration > 0) {
       timerRef.current = setTimeout(() => {
         setVisible(false);
-        setTimeout(() => onDismiss(toast.id), 200);
-      }, toast.duration);
+        setTimeout(() => dismissRef.current(id), 200);
+      }, duration);
     }
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [toast, onDismiss]);
+  }, [id, duration]);
 
   const icons = {
     success: <CheckCircle2 size={16} />,
@@ -93,9 +109,6 @@ function ToastItem({ toast, onDismiss }) {
 
   return (
     <div
-      role="alert"
-      aria-live="polite"
-      aria-atomic="true"
       style={{
         display: "flex",
         alignItems: "flex-start",
@@ -114,11 +127,12 @@ function ToastItem({ toast, onDismiss }) {
       <span style={{ flexShrink: 0, marginTop: 1 }}>{icons[toast.type]}</span>
       <span style={{ flex: 1, fontSize: 13, fontWeight: 500, lineHeight: 1.5 }}>{toast.message}</span>
       <button
+        type="button"
         onClick={() => {
           setVisible(false);
           setTimeout(() => onDismiss(toast.id), 200);
         }}
-        aria-label="Dismiss"
+        aria-label="Dismiss notification"
         style={{
           padding: 2,
           background: "transparent",
@@ -140,6 +154,11 @@ function ToastItem({ toast, onDismiss }) {
 
 /**
  * Toast container - renders all active toasts.
+ *
+ * This container is the single live region. The toasts inside it carry no live
+ * region semantics of their own, because nested live regions make screen readers
+ * announce the same message twice. `aria-relevant="additions"` means only a newly
+ * added toast is announced, not the whole stack every time one changes.
  */
 function ToastContainer({ toasts, onDismiss }) {
   return (
@@ -154,8 +173,10 @@ function ToastContainer({ toasts, onDismiss }) {
         gap: 10,
         pointerEvents: "none",
       }}
+      role="status"
       aria-live="polite"
-      aria-atomic="true"
+      aria-atomic="false"
+      aria-relevant="additions"
     >
       {toasts.map((toast) => (
         <div key={toast.id} style={{ pointerEvents: "auto" }}>

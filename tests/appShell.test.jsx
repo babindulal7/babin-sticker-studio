@@ -16,6 +16,7 @@ import { Modal } from "../src/components/common/Modal.jsx";
 import { Table } from "../src/components/common/Table.jsx";
 import { Button } from "../src/components/common/Button.jsx";
 import { Input, Select, Textarea } from "../src/components/common/Input.jsx";
+import { ToastProvider } from "../src/components/common/Toast.jsx";
 
 describe("the app shell renders", () => {
   it("renders the whole application without throwing", () => {
@@ -92,5 +93,23 @@ describe("the shared primitives render", () => {
     expect(html).toContain("Name");
     expect(html).toContain("Category");
     expect(html).toContain("Notes");
+  });
+});
+
+describe("the toast container is a single live region", () => {
+  // Nested live regions make a screen reader announce the same toast twice, so
+  // only the container may carry live region semantics.
+  it("announces additions once, from the container", () => {
+    const html = renderToStaticMarkup(
+      <ToastProvider>
+        <p>content</p>
+      </ToastProvider>
+    );
+
+    const liveRegions = html.match(/aria-live=/g) ?? [];
+    expect(liveRegions.length).toBe(1);
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-relevant="additions"');
+    expect(html).not.toContain('role="alert"');
   });
 });
