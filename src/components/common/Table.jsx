@@ -54,6 +54,10 @@ export function Table({
   const [hoveredKey, setHoveredKey] = useState(null);
   const selectAllRef = useRef(null);
 
+  const isSelected = (key) => selectedKeys.includes(key);
+  const isAllSelected = data.length > 0 && data.every((row) => isSelected(row[rowKey]));
+  const isIndeterminate = data.length > 0 && data.some((row) => isSelected(row[rowKey])) && !isAllSelected;
+
   useEffect(() => {
     if (selectAllRef.current) {
       selectAllRef.current.indeterminate = isIndeterminate;
@@ -71,10 +75,6 @@ export function Table({
       return aVal > bVal ? dir : -dir;
     });
   }, [data, sortKey, sortDirection, onSort]);
-
-  const isSelected = (key) => selectedKeys.includes(key);
-  const isAllSelected = data.length > 0 && data.every((row) => isSelected(row[rowKey]));
-  const isIndeterminate = data.length > 0 && data.some((row) => isSelected(row[rowKey])) && !isAllSelected;
 
   const handleSelectAll = () => {
     if (!onSelectionChange) return;

@@ -862,7 +862,9 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
             {item ? "Edit Equipment Item" : "Create New Equipment Item"}
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close item dialog"
             style={{
               background: "none",
               border: "none",

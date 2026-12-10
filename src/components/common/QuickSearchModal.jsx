@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Search, Plus, Palette } from "lucide-react";
 import { C, suggestTemplate, TEMPLATES } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "./Icons.jsx";
@@ -11,6 +11,28 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
   const inputRef = useRef(null);
   const resultsRef = useRef(null);
   const containerRef = useFocusTrap(isOpen);
+
+  // The matched list is needed by the keyboard handler below, so it has to be
+  // computed before the effect that lists it as a dependency.
+  const trimmed = query.trim().toLowerCase();
+  const matchedItems = useMemo(
+    () =>
+      trimmed
+        ? items
+            .filter(
+              (i) =>
+                (i.sku && i.sku.toLowerCase().includes(trimmed)) ||
+                (i.name && i.name.toLowerCase().includes(trimmed)) ||
+                (i.category && i.category.toLowerCase().includes(trimmed))
+            )
+            .slice(0, 8)
+        : items.slice(0, 5),
+    [items, trimmed]
+  );
+  const exactSkuMatch = useMemo(
+    () => (trimmed ? items.find((i) => i.sku && i.sku.toLowerCase() === trimmed) : null),
+    [items, trimmed]
+  );
 
   useEffect(() => {
     if (isOpen) {
@@ -57,20 +79,6 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
   }, [isOpen, matchedItems, exactSkuMatch, onClose, onAddToQueue, selectedIndex]);
 
   if (!isOpen) return null;
-
-  const trimmed = query.trim().toLowerCase();
-  const matchedItems = trimmed
-    ? items
-        .filter(
-          (i) =>
-            (i.sku && i.sku.toLowerCase().includes(trimmed)) ||
-            (i.name && i.name.toLowerCase().includes(trimmed)) ||
-            (i.category && i.category.toLowerCase().includes(trimmed))
-        )
-        .slice(0, 8)
-    : items.slice(0, 5);
-
-  const exactSkuMatch = trimmed ? items.find((i) => i.sku && i.sku.toLowerCase() === trimmed) : null;
 
   const activeOptionId =
     selectedIndex >= 0 && matchedItems[selectedIndex] ? `quick-search-option-${selectedIndex}` : undefined;
