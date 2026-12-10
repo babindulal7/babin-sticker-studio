@@ -1,0 +1,50 @@
+import reference from "../../Sticker size.md?raw";
+import { TEMPLATES } from "../config/tokens.js";
+
+const sizes = {
+  micro: { widthMm: 20, heightMm: 5, templateId: null, pattern: /^5mm x 20mm \(approx 0\.2" x 0\.8"\)$/ },
+  small: { widthMm: 38, heightMm: 19, templateId: "t2", pattern: /^1\.5" x 0\.75" \(approx 38mm x 19mm\)$/ },
+  medium: { widthMm: 51, heightMm: 19, templateId: null, pattern: /^2\.0" x 0\.75" \(approx 51mm x 19mm\)$/ },
+  large: { widthMm: 51, heightMm: 25, templateId: "t2x", pattern: /^2\.0" x 1\.0" \(approx 51mm x 25mm\)$/ },
+};
+
+export function normalizeProductName(value) {
+  return typeof value === "string" ? value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase() : "";
+}
+
+// Advisory only: never alters an item, its selected template, SKU, queue or print history.
+export function buildSizeRecommendationIndex(markdown) {
+  const index = new Map();
+  const lines = String(markdown ?? "").split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim() === "name Category Recommended Sticker Size");
+  const end = lines.findIndex((line, i) => i > start && line.trim().startsWith("Thermal roll sizes"));
+  if (start < 0 || end < 0) return index;
+  for (const raw of lines.slice(start + 1, end)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const match = line.match(/^(.+?)\s+(micro|small|medium|large)\s+(.+)$/);
+    const incomplete = line.match(/^(.+?)\s+(micro|small|medium|large)$/);
+    const name = match?.[1] ?? incomplete?.[1] ?? line;
+    const key = normalizeProductName(name);
+    if (!key) continue;
+    const category = match?.[2];
+    const valid = category && sizes[category].pattern.test(match[3]);
+    const current = index.get(key);
+    if (!valid || current?.status === "review" || (current && current.category !== category)) {
+      index.set(key, { status: "review" });
+    } else {
+      const { widthMm, heightMm, templateId } = sizes[category];
+      const template = templateId ? TEMPLATES[templateId] : null;
+      const exact = template?.w === widthMm && template?.h === heightMm ? templateId : null;
+      index.set(key, { status: "advisory", category, widthMm, heightMm, templateId: exact });
+    }
+  }
+  return index;
+}
+
+const catalog = buildSizeRecommendationIndex(reference);
+
+export function productSizeRecommendation(name, index = catalog) {
+  const result = index.get(normalizeProductName(name));
+  return result ? { ...result } : null;
+}
