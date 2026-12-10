@@ -14,9 +14,23 @@ import { deriveHistory } from "../src/utils/jobHistory.js";
 
 // Every expected number below is worked out by hand, so a change in the arithmetic fails a test.
 // Sheet: 8 labels a sheet, a pack of 100 sheets for NPR 2,000 (NPR 20 a sheet).
-const A4 = { id: "a4-8up", name: "A4 label sheet, 8 up", kind: "sheet", labelsPerUnit: 8, packPriceNpr: 2000, unitsPerPack: 100 };
+const A4 = {
+  id: "a4-8up",
+  name: "A4 label sheet, 8 up",
+  kind: "sheet",
+  labelsPerUnit: 8,
+  packPriceNpr: 2000,
+  unitsPerPack: 100,
+};
 // Roll: 300 labels a roll, NPR 1,500 a roll.
-const ROLL = { id: "dk-11209", name: "Roll of 300 labels", kind: "roll", labelsPerUnit: 300, packPriceNpr: 1500, unitsPerPack: 1 };
+const ROLL = {
+  id: "dk-11209",
+  name: "Roll of 300 labels",
+  kind: "roll",
+  labelsPerUnit: 300,
+  packPriceNpr: 1500,
+  unitsPerPack: 1,
+};
 const INK = { basis: "estimated", mlPerUnit: 2, pricePerMlNpr: 5 };
 const LAMINATION = { pricePerUnitNpr: 15 };
 const ADJUSTMENTS = [
@@ -122,7 +136,10 @@ describe("estimateCost defaults, rolls and rounding", () => {
   });
 
   it("rounds to whole paisa", () => {
-    const plan = estimateCost({ media: { ...A4, packPriceNpr: 1000, unitsPerPack: 3, labelsPerUnit: 4 }, printedLabels: 10 });
+    const plan = estimateCost({
+      media: { ...A4, packPriceNpr: 1000, unitsPerPack: 3, labelsPerUnit: 4 },
+      printedLabels: 10,
+    });
     expect(plan.lines[0].amountNpr).toBe(833.33);
     expect(plan.lines[0].unitCostNpr).toBe(333.33);
     expect(plan.totalNpr).toBe(833.33);
@@ -155,7 +172,11 @@ describe("estimateCost refuses bad input", () => {
   });
 
   it("needs ink to say whether it is entered or estimated", () => {
-    const r = estimateCost({ media: A4, labelsRequested: 10, ink: { mlPerUnit: 2, pricePerMlNpr: 5 } });
+    const r = estimateCost({
+      media: A4,
+      labelsRequested: 10,
+      ink: { mlPerUnit: 2, pricePerMlNpr: 5 },
+    });
     expect(r.ok).toBe(false);
     expect(r.errors.join(" ")).toContain("entered or estimated");
   });
@@ -178,7 +199,11 @@ describe("estimateCost refuses bad input", () => {
   });
 
   it("needs a reason for every manual adjustment", () => {
-    const r = estimateCost({ media: A4, labelsRequested: 10, adjustments: [{ label: "Courier", amountNpr: 150 }] });
+    const r = estimateCost({
+      media: A4,
+      labelsRequested: 10,
+      adjustments: [{ label: "Courier", amountNpr: 150 }],
+    });
     expect(r.ok).toBe(false);
     expect(r.errors[0]).toContain("reason");
   });
@@ -279,7 +304,13 @@ describe("costEstimateCsv", () => {
 
 describe("stockDeductionPlan", () => {
   const inventory = [
-    { id: "a4-8up", name: "A4 label sheet, 8 up", kind: "sheet", onHandUnits: 40, reorderLevelUnits: 20 },
+    {
+      id: "a4-8up",
+      name: "A4 label sheet, 8 up",
+      kind: "sheet",
+      onHandUnits: 40,
+      reorderLevelUnits: 20,
+    },
     { id: "dk-11209", name: "Roll of 300 labels", kind: "roll", onHandUnits: 3 },
   ];
   const use = { itemId: "a4-8up", kind: "sheet", units: 14 };
@@ -306,7 +337,12 @@ describe("stockDeductionPlan", () => {
   });
 
   it("takes only the confirmed waste of a failed print", () => {
-    const plan = stockDeductionPlan({ inventory, stockUse: use, outcome: "failed", confirmedWasteUnits: 2 });
+    const plan = stockDeductionPlan({
+      inventory,
+      stockUse: use,
+      outcome: "failed",
+      confirmedWasteUnits: 2,
+    });
     expect(plan.deductUnits).toBe(2);
     expect(plan.onHandAfter).toBe(38);
   });
@@ -328,7 +364,11 @@ describe("stockDeductionPlan", () => {
   });
 
   it("refuses an item that is not in the stock list", () => {
-    const plan = stockDeductionPlan({ inventory, stockUse: { itemId: "nope", units: 1 }, outcome: "completed" });
+    const plan = stockDeductionPlan({
+      inventory,
+      stockUse: { itemId: "nope", units: 1 },
+      outcome: "completed",
+    });
     expect(plan.ok).toBe(false);
     expect(plan.errors[0]).toContain("not in the stock list");
   });

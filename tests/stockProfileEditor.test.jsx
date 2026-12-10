@@ -29,7 +29,9 @@ describe("stock profile editor", () => {
   });
 
   it("shows a loading line until the saved stock has loaded", () => {
-    const html = renderToStaticMarkup(<StockProfileEditor media={null} profiles={[]} onChoose={() => {}} onSave={() => {}} />);
+    const html = renderToStaticMarkup(
+      <StockProfileEditor media={null} profiles={[]} onChoose={() => {}} onSave={() => {}} />
+    );
     expect(html).toContain("Loading stock profiles");
   });
 });

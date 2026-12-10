@@ -39,7 +39,13 @@ const line = (item, templateId, qty = 1) => ({
 });
 
 function planA4(queue, extra = {}) {
-  return planJob(queue, { paperSize: "A4", items: [fx3, lens], now: fixedNow, cutter: cutterSpacing({}), ...extra });
+  return planJob(queue, {
+    paperSize: "A4",
+    items: [fx3, lens],
+    now: fixedNow,
+    cutter: cutterSpacing({}),
+    ...extra,
+  });
 }
 const keysOf = (plan) => labelKeysOfPlan(plan).keys;
 
@@ -51,7 +57,14 @@ function jobOf({ cutter = false, count = 3, queue = [line(fx3, TEMPLATE, count)]
 
 // The builder context for one job: the same plan, queue and geometry unless a test changes them.
 function ctxOf(job, extra = {}) {
-  return { plan: job.plan, geometryHash: H1, queue: job.queue, keys: job.keys, cutter: job.cutter, ...extra };
+  return {
+    plan: job.plan,
+    geometryHash: H1,
+    queue: job.queue,
+    keys: job.keys,
+    cutter: job.cutter,
+    ...extra,
+  };
 }
 
 // Applies drafts to a history, or throws with the refusal, so the happy path reads plainly.
@@ -175,7 +188,11 @@ describe("job history actions: exports", () => {
     const job = jobOf();
     const made = exportDrafts(deriveHistory([]), ctxOf(job));
     const events = apply([], made.drafts);
-    const drafts = bundleDrafts(job.jobId, made.result.revisionId, { name: "b.zip", sha256: "not-a-checksum", bytes: 1 });
+    const drafts = bundleDrafts(job.jobId, made.result.revisionId, {
+      name: "b.zip",
+      sha256: "not-a-checksum",
+      bytes: 1,
+    });
     const bad = appendHistoryEvents(events, drafts.drafts);
     expect(bad.ok).toBe(false);
     expect(bad.errors[0]).toMatch(/valid checksum/);
@@ -263,7 +280,9 @@ describe("job history actions: reprints", () => {
   it("a job with no spoiled label has nothing to print again", () => {
     const job = jobOf();
     const events = printedEvents(job);
-    expect(spoiledReprint(deriveHistory(events), events, job.jobId).errors[0]).toMatch(/No label of this job is spoiled/);
+    expect(spoiledReprint(deriveHistory(events), events, job.jobId).errors[0]).toMatch(
+      /No label of this job is spoiled/
+    );
   });
 
   it("a label that was not confirmed printed cannot be reprinted, and the history says why", async () => {
@@ -317,7 +336,9 @@ describe("job history actions: saving", () => {
 
   it("a refused draft saves nothing", async () => {
     const store = memoryStore();
-    const done = await recordInSavedHistory(store, () => ({ errors: ["That is not allowed yet."] }));
+    const done = await recordInSavedHistory(store, () => ({
+      errors: ["That is not allowed yet."],
+    }));
     expect(done.ok).toBe(false);
     expect(done.errors).toEqual(["That is not allowed yet."]);
     expect(store.box.saves).toBe(0);
@@ -332,7 +353,12 @@ describe("job history actions: saving", () => {
   });
 
   it("events this version cannot read stay in the saved history", async () => {
-    const later = { id: "ev-from-a-later-version", type: "a-later-event", jobId: "J-LATER", at: "2027-01-01T00:00:00.000Z" };
+    const later = {
+      id: "ev-from-a-later-version",
+      type: "a-later-event",
+      jobId: "J-LATER",
+      at: "2027-01-01T00:00:00.000Z",
+    };
     const store = memoryStore({ version: JOB_HISTORY_VERSION, events: [later] });
     const done = await recordInSavedHistory(store, (v) => printDrafts(v, ctxOf(jobOf())));
     expect(done.ok).toBe(true);
@@ -341,36 +367,53 @@ describe("job history actions: saving", () => {
   });
 });
 
-it("blocks repeat dispatch while waiting for the same revision and permits retry after cancellation",()=>{
- const job=jobOf(),ctx=ctxOf(job),first=printDrafts(deriveHistory([]),ctx);
- let events=apply([],first.drafts);
- expect(printReadiness(events,deriveHistory(events),ctx).ok).toBe(false);
- expect(printDrafts(deriveHistory(events),ctx).errors[0]).toContain("waiting");
- events=apply(events,printEndDrafts(job.jobId,first.result.revisionId,job.keys,"print_cancelled").drafts);
- expect(printReadiness(events,deriveHistory(events),ctx).ok).toBe(true);
+it("blocks repeat dispatch while waiting for the same revision and permits retry after cancellation", () => {
+  const job = jobOf(),
+    ctx = ctxOf(job),
+    first = printDrafts(deriveHistory([]), ctx);
+  let events = apply([], first.drafts);
+  expect(printReadiness(events, deriveHistory(events), ctx).ok).toBe(false);
+  expect(printDrafts(deriveHistory(events), ctx).errors[0]).toContain("waiting");
+  events = apply(events, printEndDrafts(job.jobId, first.result.revisionId, job.keys, "print_cancelled").drafts);
+  expect(printReadiness(events, deriveHistory(events), ctx).ok).toBe(true);
 });
 
-it("queue warning allows already-confirmed local prints, keeps the old status on cancellation, and audits a successful repeat",()=>{
- const job=jobOf({count:1}),ctx=ctxOf(job,{allowLocalRepeat:true});
- let events=printedEvents(job);
- const key=job.keys[0];
- events=apply(events,stepDrafts(deriveHistory(events),job.jobId,"applied").drafts);
- const before=deriveHistory(events).labels.get(key);
- const ready=printReadiness(events,deriveHistory(events),ctx);expect(ready.ok).toBe(true);expect(ready.warnings).toEqual([key]);
- let again=printDrafts(deriveHistory(events),ctx);events=apply(events,again.drafts);
- expect(deriveHistory(events).labels.get(key).status).toBe("applied");
- events=apply(events,printEndDrafts(job.jobId,again.result.revisionId,[key],"print_cancelled").drafts);
- expect(deriveHistory(events).labels.get(key).printedAt).toBe(before.printedAt);
- expect(deriveHistory(events).labels.get(key).status).toBe("applied");
- again=printDrafts(deriveHistory(events),ctx);events=apply(events,again.drafts);
- events=apply(events,resultDrafts(deriveHistory(events),"printed",[key]).drafts);
- expect(deriveHistory(events).labels.get(key).status).toBe("printed");
- expect(deriveHistory(events).labels.get(key).printedAt).not.toBe(before.printedAt);
- expect(events.filter(e=>e.type==="printed")).toHaveLength(2);
+it("queue warning allows already-confirmed local prints, keeps the old status on cancellation, and audits a successful repeat", () => {
+  const job = jobOf({ count: 1 }),
+    ctx = ctxOf(job, { allowLocalRepeat: true });
+  let events = printedEvents(job);
+  const key = job.keys[0];
+  events = apply(events, stepDrafts(deriveHistory(events), job.jobId, "applied").drafts);
+  const before = deriveHistory(events).labels.get(key);
+  const ready = printReadiness(events, deriveHistory(events), ctx);
+  expect(ready.ok).toBe(true);
+  expect(ready.warnings).toEqual([key]);
+  let again = printDrafts(deriveHistory(events), ctx);
+  events = apply(events, again.drafts);
+  expect(deriveHistory(events).labels.get(key).status).toBe("applied");
+  events = apply(events, printEndDrafts(job.jobId, again.result.revisionId, [key], "print_cancelled").drafts);
+  expect(deriveHistory(events).labels.get(key).printedAt).toBe(before.printedAt);
+  expect(deriveHistory(events).labels.get(key).status).toBe("applied");
+  again = printDrafts(deriveHistory(events), ctx);
+  events = apply(events, again.drafts);
+  events = apply(events, resultDrafts(deriveHistory(events), "printed", [key]).drafts);
+  expect(deriveHistory(events).labels.get(key).status).toBe("printed");
+  expect(deriveHistory(events).labels.get(key).printedAt).not.toBe(before.printedAt);
+  expect(events.filter((e) => e.type === "printed")).toHaveLength(2);
 });
-it("does not permit the warning-only local route to bypass Rental OS receipt reprint rules",()=>{
- const unit={id:"os-unit:unit1",osUnitId:"unit1",osProductId:"product1",osAssetTag:"UNIT-001",productCode:"PRODUCT-1",sku:"UNIT-001",name:"OS unit",category:"Camera"};
- const job=jobOf({queue:[line(unit,TEMPLATE,1)]}),ctx=ctxOf(job,{allowLocalRepeat:true});
- const events=printedEvents(job);
- expect(printReadiness(events,deriveHistory(events),ctx).ok).toBe(false);
+it("does not permit the warning-only local route to bypass Rental OS receipt reprint rules", () => {
+  const unit = {
+    id: "os-unit:unit1",
+    osUnitId: "unit1",
+    osProductId: "product1",
+    osAssetTag: "UNIT-001",
+    productCode: "PRODUCT-1",
+    sku: "UNIT-001",
+    name: "OS unit",
+    category: "Camera",
+  };
+  const job = jobOf({ queue: [line(unit, TEMPLATE, 1)] }),
+    ctx = ctxOf(job, { allowLocalRepeat: true });
+  const events = printedEvents(job);
+  expect(printReadiness(events, deriveHistory(events), ctx).ok).toBe(false);
 });

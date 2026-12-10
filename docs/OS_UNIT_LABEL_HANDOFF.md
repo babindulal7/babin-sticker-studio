@@ -10,6 +10,6 @@ The file is not authenticated proof of asset ownership. A legacy product-only im
 
 Asset tags must fit the existing history key (118 characters maximum). A physical tag matching any product code in the same export or accumulated OS queue is rejected, not renamed.
 
-
 ## Shared template preferences (candidate)
+
 Studio is the geometry source of truth. The versioned catalog at src/config/sharedStickerTemplates.v1.json records all 11 existing templates; the five explicitly selectable physical-unit handoff templates are t2x (51×25), t2l (45×25), t2m (62×29), t3 (70×30), t4 (100×45), in mm. Smaller, cable flag, hidden and prep tags remain available through Studio's existing design workflow, not explicit OS preferences. OS unit files may include optional top-level template_hint {catalog:'babin.sticker-template-catalog.v1',id,width_mm,height_mm}; no hint preserves current automatic selection. Consumer checks exact version, ID, dimensions and actual local renderer geometry; never accepts supplied arbitrary geometry. Reimport of a unit already queued with a different preferred template is refused, not overwritten. The preference is not a new print event or physical verification; existing preflight and design remain authoritative. No change to bare asset tags, code settings, existing quick-print sizes, renderer, or database. Keep both repos' catalog files identical and bump schema for incompatible geometry changes. CI and full cross-app/physical acceptance pending.

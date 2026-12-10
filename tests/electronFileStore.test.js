@@ -65,16 +65,16 @@ describe("createFileStore", () => {
   });
 
   it("moves a damaged save file aside and starts from the backup copy", async () => {
-    fs.writeFileSync(bakFile(), JSON.stringify({ babin_items: "[\"good\"]" }));
+    fs.writeFileSync(bakFile(), JSON.stringify({ babin_items: '["good"]' }));
     fs.writeFileSync(mainFile(), "{ this is not json");
     const store = newStore();
-    expect(await store.load()).toEqual({ babin_items: "[\"good\"]" });
+    expect(await store.load()).toEqual({ babin_items: '["good"]' });
 
     const corrupt = fs.readdirSync(dir).filter((n) => n.startsWith("app-storage.corrupt-"));
     expect(corrupt).toHaveLength(1);
     expect(fs.readFileSync(path.join(dir, corrupt[0]), "utf8")).toBe("{ this is not json");
     // The good copy is put back as the save file.
-    expect(readJson(mainFile())).toEqual({ babin_items: "[\"good\"]" });
+    expect(readJson(mainFile())).toEqual({ babin_items: '["good"]' });
     expect(warnings.length).toBeGreaterThan(0);
   });
 

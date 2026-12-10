@@ -3,7 +3,12 @@ import { findForbiddenFiles, normalisePath, parseGitNameList } from "../scripts/
 
 describe("repository hygiene rules", () => {
   it("flags new screenshots at the top level only", () => {
-    const bad = findForbiddenFiles(["debug-step9.png", "Screenshot 2026.PNG", "src/assets/logo.png", "docs/img/flow.png"]);
+    const bad = findForbiddenFiles([
+      "debug-step9.png",
+      "Screenshot 2026.PNG",
+      "src/assets/logo.png",
+      "docs/img/flow.png",
+    ]);
     expect(bad.map((b) => b.path)).toEqual(["debug-step9.png", "Screenshot 2026.PNG"]);
     expect(bad[0].rule).toBe("root-screenshot");
   });

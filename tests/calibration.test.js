@@ -63,7 +63,12 @@ describe("printer profiles", () => {
     expect(validatePrinterProfile({ ...base, offsetX: 10.5 }).length).toBe(1);
     expect(validatePrinterProfile({ ...base, offsetY: "2" }).length).toBe(1);
     expect(validatePrinterProfile({ ...base, scaleX: NaN }).length).toBe(1);
-    expect(validatePrinterProfile({ ...base, printableBounds: { top: -1, right: 0, bottom: 0, left: 0 } }).length).toBe(1);
+    expect(
+      validatePrinterProfile({
+        ...base,
+        printableBounds: { top: -1, right: 0, bottom: 0, left: 0 },
+      }).length
+    ).toBe(1);
     expect(validatePrinterProfile(null)).toEqual(["The printer profile is missing."]);
     expect(normalizePrinterProfile({ kind: "a4", scaleX: 5 })).toBe(null);
     expect(normalizePrinterProfile({ kind: "a4", offsetX: 1.5 }).offsetX).toBe(1.5);
@@ -122,7 +127,14 @@ describe("correction from measurements", () => {
     // corrects part of that, so the new measurements are taken through it.
     const printer = (pt) => ({ x: 0.98 * pt.x - 1.4, y: 1.03 * pt.y + 0.6 });
     const printed = (profile, pt) => printer(applyProfileToPoint(profile, pt));
-    const current = { ...defaultPrinterProfile("a4"), scaleX: 1.012, scaleY: 0.995, offsetX: 0.8, offsetY: -0.3, version: 3 };
+    const current = {
+      ...defaultPrinterProfile("a4"),
+      scaleX: 1.012,
+      scaleY: 0.995,
+      offsetX: 0.8,
+      offsetY: -0.3,
+      version: 3,
+    };
     const measure = (profile) => ({
       rulerX: printed(profile, { x: 110, y: 0 }).x - printed(profile, { x: 10, y: 0 }).x,
       rulerY: printed(profile, { x: 0, y: 110 }).y - printed(profile, { x: 0, y: 10 }).y,
@@ -170,27 +182,51 @@ describe("correction from measurements", () => {
   });
 
   it("uses the short roll rulers as the nominal length", () => {
-    const r = computePrinterCorrection({ rulerX: 40.4, rulerY: 10, nominalX: 40, nominalY: 10, edgeX: 4, edgeY: 4, expectedEdge: 4 });
+    const r = computePrinterCorrection({
+      rulerX: 40.4,
+      rulerY: 10,
+      nominalX: 40,
+      nominalY: 10,
+      edgeX: 4,
+      edgeY: 4,
+      expectedEdge: 4,
+    });
     expect(r.correction.scaleX).toBeCloseTo(40 / 40.4, 5);
     expect(r.correction.offsetX).toBeCloseTo(4 - 4 * (40 / 40.4), 2);
   });
 
   it("reads the printable margins", () => {
-    expect(readPrintableBounds({ top: "3", right: "", bottom: 5, left: "3.5" }).bounds).toEqual({ top: 3, right: 0, bottom: 5, left: 3.5 });
+    expect(readPrintableBounds({ top: "3", right: "", bottom: 5, left: "3.5" }).bounds).toEqual({
+      top: 3,
+      right: 0,
+      bottom: 5,
+      left: 3.5,
+    });
     expect(readPrintableBounds({ top: "x" }).ok).toBe(false);
     expect(readPrintableBounds({ top: 30 }).ok).toBe(false);
   });
 
   it("refuses to save a correction that breaks the profile", () => {
-    expect(() => applyCorrection(defaultPrinterProfile("a4"), { scaleX: 2, scaleY: 1, offsetX: 0, offsetY: 0 })).toThrow();
+    expect(() =>
+      applyCorrection(defaultPrinterProfile("a4"), { scaleX: 2, scaleY: 1, offsetX: 0, offsetY: 0 })
+    ).toThrow();
   });
 });
 
 describe("applying a profile", () => {
-  const p = { ...defaultPrinterProfile("a4"), scaleX: 0.99, scaleY: 1.01, offsetX: -1.5, offsetY: 0.5 };
+  const p = {
+    ...defaultPrinterProfile("a4"),
+    scaleX: 0.99,
+    scaleY: 1.01,
+    offsetX: -1.5,
+    offsetY: 0.5,
+  };
 
   it("transforms points and rectangles: scale about the top-left, then shift", () => {
-    expect(applyProfileToPoint(p, { x: 100, y: 200 })).toEqual({ x: 0.99 * 100 - 1.5, y: 1.01 * 200 + 0.5 });
+    expect(applyProfileToPoint(p, { x: 100, y: 200 })).toEqual({
+      x: 0.99 * 100 - 1.5,
+      y: 1.01 * 200 + 0.5,
+    });
     const r = applyProfileToRect(p, { x: 10, y: 20, w: 50, h: 25 });
     expect(r.x).toBeCloseTo(8.4, 9);
     expect(r.y).toBeCloseTo(20.7, 9);
@@ -209,7 +245,15 @@ describe("applying a profile", () => {
 
   it("resets to no correction as a new version, keeping the name and paper", () => {
     const r = resetPrinterProfile({ ...p, name: "Epson", version: 4 }, NOW);
-    expect(r).toMatchObject({ name: "Epson", kind: "a4", scaleX: 1, scaleY: 1, offsetX: 0, offsetY: 0, version: 5 });
+    expect(r).toMatchObject({
+      name: "Epson",
+      kind: "a4",
+      scaleX: 1,
+      scaleY: 1,
+      offsetX: 0,
+      offsetY: 0,
+      version: 5,
+    });
     expect(isIdentityProfile(r)).toBe(true);
   });
 });
@@ -230,7 +274,12 @@ describe("print document with calibration", () => {
     expect(buildPrintDocumentHtml({ ...args, calibration: undefined })).toBe(plain);
     expect(buildPrintDocumentHtml({ ...args, calibration: defaultPrinterProfile("a4") })).toBe(plain);
     expect(plain).not.toContain("printer calibration");
-    const roll = { ...args, paperSize: "Roll", paperDims: { w: 51, h: 25 }, rollTemplateIds: ["t2x"] };
+    const roll = {
+      ...args,
+      paperSize: "Roll",
+      paperDims: { w: 51, h: 25 },
+      rollTemplateIds: ["t2x"],
+    };
     expect(buildPrintDocumentHtml({ ...roll, calibration: null })).toBe(buildPrintDocumentHtml(roll));
   });
 
@@ -238,7 +287,9 @@ describe("print document with calibration", () => {
     const p = { ...defaultPrinterProfile("a4"), scaleX: 0.995, offsetY: 1 };
     const html = buildPrintDocumentHtml({ ...args, calibration: p });
     expect(html).toContain("@media print");
-    expect(html).toContain(".page-sheet, .roll-label { transform-origin: 0 0; transform: translate(0mm, 1mm) scale(0.995, 1); }");
+    expect(html).toContain(
+      ".page-sheet, .roll-label { transform-origin: 0 0; transform: translate(0mm, 1mm) scale(0.995, 1); }"
+    );
     // the rest of the document is unchanged
     expect(html.replace(printerCalibrationCss(p), "")).toBe(buildPrintDocumentHtml(args));
   });
@@ -273,9 +324,20 @@ describe("calibration test sheet", () => {
     const dims = getPaperDimensions("Roll", "t2x");
     const html = buildCalibrationSheetHtml(null, dims, { kind: "thermal" });
     expect(html).toContain("@page { size: 51mm 25mm; margin: 0mm; }");
-    expect(calibrationSheetLayout(dims, "thermal")).toMatchObject({ rulerX: 40, rulerY: 10, expectedEdge: 4 });
-    expect(calibrationSheetLayout({ w: 32, h: 10 }, "thermal")).toMatchObject({ rulerX: 20, rulerY: 0 });
-    expect(calibrationSheetLayout({ w: 210, h: 297 }, "a4")).toMatchObject({ rulerX: 100, rulerY: 100, expectedEdge: 10 });
+    expect(calibrationSheetLayout(dims, "thermal")).toMatchObject({
+      rulerX: 40,
+      rulerY: 10,
+      expectedEdge: 4,
+    });
+    expect(calibrationSheetLayout({ w: 32, h: 10 }, "thermal")).toMatchObject({
+      rulerX: 20,
+      rulerY: 0,
+    });
+    expect(calibrationSheetLayout({ w: 210, h: 297 }, "a4")).toMatchObject({
+      rulerX: 100,
+      rulerY: 100,
+      expectedEdge: 10,
+    });
   });
 });
 
@@ -297,7 +359,10 @@ describe("saved profiles", () => {
   it("drops broken saved profiles and empty stores safely", async () => {
     const mem = memoryStore();
     expect(await loadPrinterProfiles(mem.load)).toEqual({ schema: 1, active: {}, profiles: [] });
-    const s = normalizePrinterStore({ active: { a4: "bad" }, profiles: [{ id: "bad", kind: "a4", scaleX: 9 }] });
+    const s = normalizePrinterStore({
+      active: { a4: "bad" },
+      profiles: [{ id: "bad", kind: "a4", scaleX: 9 }],
+    });
     expect(s.profiles).toEqual([]);
     expect(s.active).toEqual({});
   });
@@ -308,7 +373,13 @@ describe("saved profiles", () => {
     await saveCutterProfile({ name: "Red 14 inch", scaleX: 1.002 }, mem.save);
     expect(Object.keys(mem.data)).toEqual([STORE_KEYS.cutterCalibration]);
     const p = await loadCutterProfile(mem.load);
-    expect(p).toMatchObject({ name: "Red 14 inch", scaleX: 1.002, unitsPerMm: 40, corner: "bottom-right", overcutMm: 1 });
+    expect(p).toMatchObject({
+      name: "Red 14 inch",
+      scaleX: 1.002,
+      unitsPerMm: 40,
+      corner: "bottom-right",
+      overcutMm: 1,
+    });
     let refused = false;
     try {
       await saveCutterProfile({ scaleX: 2 }, mem.save);

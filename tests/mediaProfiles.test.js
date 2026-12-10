@@ -91,7 +91,11 @@ describe("validating a stock profile", () => {
   });
 
   it("requires a label width and length for die-cut labels", () => {
-    const errors = validateMediaProfile({ ...dieCut(), rollWidthMm: null, labelLengthMm: null }).join(" ");
+    const errors = validateMediaProfile({
+      ...dieCut(),
+      rollWidthMm: null,
+      labelLengthMm: null,
+    }).join(" ");
     expect(errors).toContain("label width");
     expect(errors).toContain("label length");
   });
@@ -105,7 +109,12 @@ describe("validating a stock profile", () => {
 
 describe("reading saved stock data", () => {
   it("drops the fields that do not apply to the stock's family", () => {
-    const sheet = normalizeMediaProfile({ ...inkjetA4(), bleedMm: 1, rollWidthMm: 62, geometry: "die_cut" });
+    const sheet = normalizeMediaProfile({
+      ...inkjetA4(),
+      bleedMm: 1,
+      rollWidthMm: 62,
+      geometry: "die_cut",
+    });
     expect(sheet).toMatchObject({ bleedMm: null, rollWidthMm: null, geometry: null });
     const roll = normalizeMediaProfile({ ...rollContinuous(), labelLengthMm: 29, marginMm: 5 });
     expect(roll).toMatchObject({ labelLengthMm: null, marginMm: null, paper: "Roll" });
@@ -136,7 +145,10 @@ describe("reading saved stock data", () => {
 
   it("ignores a chosen stock that points at another paper's stock", () => {
     const store = normalizeMediaStore({
-      active: { "inkjet:A4": "media-thermal-62x29-die-cut", "thermal:Roll": "media-thermal-62x29-die-cut" },
+      active: {
+        "inkjet:A4": "media-thermal-62x29-die-cut",
+        "thermal:Roll": "media-thermal-62x29-die-cut",
+      },
     });
     expect(activeMediaFor(store, "inkjet:A4").id).toBe("media-inkjet-a4");
     expect(activeMediaFor(store, "thermal:Roll").id).toBe("media-thermal-62x29-die-cut");
@@ -236,6 +248,10 @@ describe("labels against the loaded stock", () => {
   });
 
   it("does not check sheets here, because the planner checks their fit", () => {
-    expect(checkLabelsForStock([label("A", "t4")], inkjetA4())).toEqual({ ok: true, errors: [], groups: [] });
+    expect(checkLabelsForStock([label("A", "t4")], inkjetA4())).toEqual({
+      ok: true,
+      errors: [],
+      groups: [],
+    });
   });
 });

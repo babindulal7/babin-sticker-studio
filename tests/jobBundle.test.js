@@ -59,7 +59,13 @@ function fakePdf(sizesMm) {
 }
 
 function planA4(queue, extra = {}) {
-  return planJob(queue, { paperSize: "A4", items: [fx3, lens], now: fixedNow, cutter: cutterSpacing({}), ...extra });
+  return planJob(queue, {
+    paperSize: "A4",
+    items: [fx3, lens],
+    now: fixedNow,
+    cutter: cutterSpacing({}),
+    ...extra,
+  });
 }
 
 // A stand-in for one rendered element: its data attributes and its inline style.
@@ -171,7 +177,14 @@ describe("checksums and the zip container", () => {
 
 describe("reading the artwork PDF", () => {
   it("reads each page's size from its MediaBox", () => {
-    expect(pdfPageBoxes(fakePdf([[210, 297], [148, 210]]))).toEqual([
+    expect(
+      pdfPageBoxes(
+        fakePdf([
+          [210, 297],
+          [148, 210],
+        ])
+      )
+    ).toEqual([
       { widthMm: 210, heightMm: 297 },
       { widthMm: 148, heightMm: 210 },
     ]);
@@ -187,7 +200,13 @@ describe("reading the artwork PDF", () => {
     const off = checkArtworkPages([{ widthMm: 210.5, heightMm: 297 }], planned);
     expect(off.ok).toBe(false);
     expect(off.errors[0]).toMatch(/Page 1 of the PDF is 210.5 x 297 mm/);
-    const two = checkArtworkPages([{ widthMm: 210, heightMm: 297 }, { widthMm: 210, heightMm: 297 }], planned);
+    const two = checkArtworkPages(
+      [
+        { widthMm: 210, heightMm: 297 },
+        { widthMm: 210, heightMm: 297 },
+      ],
+      planned
+    );
     expect(two.ok).toBe(false);
     expect(two.errors[0]).toMatch(/has 2 pages/);
   });
@@ -228,7 +247,13 @@ describe("reading cut files", () => {
 describe("checking the artwork's labels against the plan", () => {
   const plan = planA4([line(fx3, "t3", 3), line(lens, "t2x", 2)]);
   const build = (artworkPages) =>
-    buildJobBundle({ plan, pdfBytes: fakePdf([[plan.pageW, plan.pageH]]), artworkPages, cutterOn: true, createdAt });
+    buildJobBundle({
+      plan,
+      pdfBytes: fakePdf([[plan.pageW, plan.pageH]]),
+      artworkPages,
+      cutterOn: true,
+      createdAt,
+    });
 
   it("reads back what the sheets show, to within rounding", () => {
     const read = artworkFor(plan, CUTTER_BLEED_MM);
@@ -285,9 +310,21 @@ describe("checking the artwork's labels against the plan", () => {
     const read = artworkFor(roll, 0);
     expect(read).toHaveLength(2);
     expect(read[0][0].w).toBeNull();
-    const ok = buildJobBundle({ plan: roll, pdfBytes: fakePdf(sizes), artworkPages: read, cutterOn: false, createdAt });
+    const ok = buildJobBundle({
+      plan: roll,
+      pdfBytes: fakePdf(sizes),
+      artworkPages: read,
+      cutterOn: false,
+      createdAt,
+    });
     expect(ok.ok).toBe(true);
-    const short = buildJobBundle({ plan: roll, pdfBytes: fakePdf(sizes), artworkPages: read.slice(1), cutterOn: false, createdAt });
+    const short = buildJobBundle({
+      plan: roll,
+      pdfBytes: fakePdf(sizes),
+      artworkPages: read.slice(1),
+      cutterOn: false,
+      createdAt,
+    });
     expect(short.ok).toBe(false);
     expect(short.errors[0]).toMatch(/pages but the plan has 2/);
   });
@@ -349,10 +386,25 @@ describe("building a job bundle", () => {
 
   it("refuses artwork whose page count or size does not match the plan", () => {
     const artworkPages = artworkFor(plan, CUTTER_BLEED_MM);
-    const wrongCount = buildJobBundle({ plan, pdfBytes: fakePdf([[210, 297], [210, 297]]), artworkPages, cutterOn: true, createdAt });
+    const wrongCount = buildJobBundle({
+      plan,
+      pdfBytes: fakePdf([
+        [210, 297],
+        [210, 297],
+      ]),
+      artworkPages,
+      cutterOn: true,
+      createdAt,
+    });
     expect(wrongCount.ok).toBe(false);
     expect(wrongCount.errors[0]).toMatch(/has 2 pages/);
-    const wrongSize = buildJobBundle({ plan, pdfBytes: fakePdf([[297, 210]]), artworkPages, cutterOn: true, createdAt });
+    const wrongSize = buildJobBundle({
+      plan,
+      pdfBytes: fakePdf([[297, 210]]),
+      artworkPages,
+      cutterOn: true,
+      createdAt,
+    });
     expect(wrongSize.ok).toBe(false);
     expect(wrongSize.errors[0]).toMatch(/Page 1 of the PDF is 297 x 210 mm/);
   });
@@ -374,7 +426,9 @@ describe("building a job bundle", () => {
       pages: plan.pages.map((p, i) => (i === 0 ? { ...p, items: [at(p.items[0]), ...p.items.slice(1)] } : p)),
       manifest: {
         ...plan.manifest,
-        pages: plan.manifest.pages.map((m, i) => (i === 0 ? { ...m, placements: [at(m.placements[0]), ...m.placements.slice(1)] } : m)),
+        pages: plan.manifest.pages.map((m, i) =>
+          i === 0 ? { ...m, placements: [at(m.placements[0]), ...m.placements.slice(1)] } : m
+        ),
       },
     };
     const r = bundleFor(moved);
@@ -383,7 +437,10 @@ describe("building a job bundle", () => {
   });
 
   it("keeps the job ID a reprint is given", () => {
-    const again = planA4([line(fx3, "t3", 3)], { jobId: plan.jobId, now: new Date("2027-01-01T00:00:00Z") });
+    const again = planA4([line(fx3, "t3", 3)], {
+      jobId: plan.jobId,
+      now: new Date("2027-01-01T00:00:00Z"),
+    });
     expect(again.jobId).toBe(plan.jobId);
   });
 
@@ -392,10 +449,22 @@ describe("building a job bundle", () => {
     expect(roll.ok).toBe(true);
     const sizes = roll.pages.map((p) => [p.items[0].t.w, p.items[0].t.h]);
     const read = artworkFor(roll, 0);
-    const withCutter = buildJobBundle({ plan: roll, pdfBytes: fakePdf(sizes), artworkPages: read, cutterOn: true, createdAt });
+    const withCutter = buildJobBundle({
+      plan: roll,
+      pdfBytes: fakePdf(sizes),
+      artworkPages: read,
+      cutterOn: true,
+      createdAt,
+    });
     expect(withCutter.ok).toBe(false);
     expect(withCutter.errors[0]).toMatch(/thermal roll/);
-    const plain = buildJobBundle({ plan: roll, pdfBytes: fakePdf(sizes), artworkPages: read, cutterOn: false, createdAt });
+    const plain = buildJobBundle({
+      plan: roll,
+      pdfBytes: fakePdf(sizes),
+      artworkPages: read,
+      cutterOn: false,
+      createdAt,
+    });
     expect(plain.ok).toBe(true);
     expect(verifyBundle(plain.zip).ok).toBe(true);
   });
@@ -416,7 +485,15 @@ describe("building a job bundle", () => {
   });
 
   it("verifies a bundle made with a saved cutter profile, and hashes the profile", () => {
-    const profile = { scaleX: 1.01, scaleY: 0.99, offsetX: 0.5, offsetY: -0.25, corner: "bottom-left", name: "Test cutter", version: 3 };
+    const profile = {
+      scaleX: 1.01,
+      scaleY: 0.99,
+      offsetX: 0.5,
+      offsetY: -0.25,
+      corner: "bottom-left",
+      name: "Test cutter",
+      version: 3,
+    };
     const b = bundleFor(plan, { profile });
     expect(b.ok).toBe(true);
     expect(verifyBundle(b.zip).errors).toEqual([]);

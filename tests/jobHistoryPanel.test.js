@@ -18,7 +18,13 @@ const fx3 = { id: "i1", sku: "CAM-FX3-01", name: "Sony FX3", category: "Camera" 
 // A planned job of three labels of one SKU, not yet printed.
 function planned() {
   const queue = [
-    { item: fx3, templateId: TEMPLATE, qty: 3, sequenceConfig: { enabled: true }, options: { theme: "light", codeType: "qr" } },
+    {
+      item: fx3,
+      templateId: TEMPLATE,
+      qty: 3,
+      sequenceConfig: { enabled: true },
+      options: { theme: "light", codeType: "qr" },
+    },
   ];
   const plan = planJob(queue, { paperSize: "A4", items: [fx3], now: fixedNow, cutter: null });
   return { queue, plan, keys: labelKeysOfPlan(plan).keys };
@@ -37,7 +43,10 @@ function printedEvents() {
 function submittedEvents() {
   const { queue, plan, keys } = planned();
   const ctx = { plan, geometryHash: H1, queue, keys, cutter: false };
-  return { plan, events: appendHistoryEvents([], printDrafts(deriveHistory([]), ctx).drafts).events };
+  return {
+    plan,
+    events: appendHistoryEvents([], printDrafts(deriveHistory([]), ctx).drafts).events,
+  };
 }
 
 // A history view the panel can render, as the screens build it.
@@ -55,7 +64,9 @@ function readyWith(events, extra = {}) {
 
 describe("job history panel", () => {
   it("shows that the history is loading, and why it cannot be read", () => {
-    expect(markup(h(JobHistoryPanel, { history: { status: "loading" }, showToast: noop }))).toMatch(/Loading the job history/);
+    expect(markup(h(JobHistoryPanel, { history: { status: "loading" }, showToast: noop }))).toMatch(
+      /Loading the job history/
+    );
     const broken = { status: "error", error: "The saved job history could not be read." };
     expect(markup(h(JobHistoryPanel, { history: broken, showToast: noop }))).toMatch(/could not be read/);
   });
@@ -68,7 +79,14 @@ describe("job history panel", () => {
 
   it("shows a printed job with its stage and the reprint action", () => {
     const { plan, events } = printedEvents();
-    const html = markup(h(JobHistoryPanel, { history: readyWith(events), showToast: noop, paperSize: "A4", cutterOn: false }));
+    const html = markup(
+      h(JobHistoryPanel, {
+        history: readyWith(events),
+        showToast: noop,
+        paperSize: "A4",
+        cutterOn: false,
+      })
+    );
     expect(html.includes(plan.jobId)).toBe(true);
     expect(html).toMatch(/printed/);
     expect(html).toMatch(/Reprint/);
@@ -76,13 +94,27 @@ describe("job history panel", () => {
 
   it("says why a reprint is blocked when the paper format differs from the job's", () => {
     const { events } = printedEvents();
-    const html = markup(h(JobHistoryPanel, { history: readyWith(events), showToast: noop, paperSize: "Roll", cutterOn: false }));
+    const html = markup(
+      h(JobHistoryPanel, {
+        history: readyWith(events),
+        showToast: noop,
+        paperSize: "Roll",
+        cutterOn: false,
+      })
+    );
     expect(html).toMatch(/Set Paper Format to match first/);
   });
 
   it("counts a print sent to the printer as waiting for a result, not as printed", () => {
     const { events } = submittedEvents();
-    const html = markup(h(JobHistoryPanel, { history: readyWith(events), showToast: noop, paperSize: "A4", cutterOn: false }));
+    const html = markup(
+      h(JobHistoryPanel, {
+        history: readyWith(events),
+        showToast: noop,
+        paperSize: "A4",
+        cutterOn: false,
+      })
+    );
     expect(html).toMatch(/0 labels confirmed printed/);
     expect(html).toMatch(/3 waiting for a result/);
   });

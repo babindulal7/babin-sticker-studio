@@ -39,7 +39,13 @@ const line = (item, templateId, qty = 1) => ({
 const at = (seconds) => new Date(Date.parse("2026-12-09T10:00:00Z") + seconds * 1000);
 
 function planA4(queue, extra = {}) {
-  return planJob(queue, { paperSize: "A4", items: [fx3, lens], now: fixedNow, cutter: cutterSpacing({}), ...extra });
+  return planJob(queue, {
+    paperSize: "A4",
+    items: [fx3, lens],
+    now: fixedNow,
+    cutter: cutterSpacing({}),
+    ...extra,
+  });
 }
 const keysOf = (plan) => labelKeysOfPlan(plan).keys;
 
@@ -64,13 +70,24 @@ function refusal(events, draft, options = {}) {
   return r.errors[0];
 }
 
-const submit = (jobId, revisionId, labels) => ({ type: "print_submitted", jobId, revisionId, labels });
+const submit = (jobId, revisionId, labels) => ({
+  type: "print_submitted",
+  jobId,
+  revisionId,
+  labels,
+});
 const printed = (jobId, revisionId, labels) => ({ type: "printed", jobId, revisionId, labels });
 
 // A planned job of `count` labels of one SKU, its revision not yet recorded.
 function freshJob({ cutter = false, count = 3, queue = [line(fx3, TEMPLATE, count)] } = {}) {
   const plan = planA4(queue, cutter ? {} : { cutter: null });
-  return { queue, plan, jobId: plan.jobId, keys: keysOf(plan), rev: revise(plan, queue, { cutter }) };
+  return {
+    queue,
+    plan,
+    jobId: plan.jobId,
+    keys: keysOf(plan),
+    rev: revise(plan, queue, { cutter }),
+  };
 }
 
 // A job whose labels were sent to the printer and then confirmed printed.
@@ -110,13 +127,23 @@ describe("job history: printing", () => {
     const job = freshJob();
     let events = add([], job.rev);
     events = add(events, submit(job.jobId, job.rev.id, job.keys));
-    events = add(events, { type: "print_cancelled", jobId: job.jobId, revisionId: job.rev.id, labels: job.keys });
+    events = add(events, {
+      type: "print_cancelled",
+      jobId: job.jobId,
+      revisionId: job.rev.id,
+      labels: job.keys,
+    });
     let view = deriveHistory(events);
     expect(view.totals.goodLabels).toBe(0);
     expect(view.totals.awaitingResult).toBe(0);
 
     events = add(events, submit(job.jobId, job.rev.id, job.keys));
-    events = add(events, { type: "print_failed", jobId: job.jobId, revisionId: job.rev.id, labels: job.keys });
+    events = add(events, {
+      type: "print_failed",
+      jobId: job.jobId,
+      revisionId: job.rev.id,
+      labels: job.keys,
+    });
     view = deriveHistory(events);
     expect(view.totals.goodLabels).toBe(0);
     expect(view.jobs[0].counts.pending).toBe(3);
@@ -135,7 +162,9 @@ describe("job history: printing", () => {
     const job = freshJob();
     let events = add([], job.rev);
     events = add(events, submit(job.jobId, job.rev.id, [job.keys[0]]));
-    expect(refusal(events, printed(job.jobId, job.rev.id, [job.keys[0], job.keys[1]]))).toMatch(/was not in the last print sent/);
+    expect(refusal(events, printed(job.jobId, job.rev.id, [job.keys[0], job.keys[1]]))).toMatch(
+      /was not in the last print sent/
+    );
     events = add(events, printed(job.jobId, job.rev.id, [job.keys[0]]));
     expect(deriveHistory(events).totals.goodLabels).toBe(1);
   });
@@ -200,7 +229,13 @@ describe("job history: reprints", () => {
     const job = printedJob();
     const reprintJobId = nextReprintJobId(job.events, job.jobId);
     expect(
-      refusal(job.events, { type: "reprint_requested", jobId: job.jobId, labels: [job.keys[0]], reason: "  ", data: { reprintJobId } })
+      refusal(job.events, {
+        type: "reprint_requested",
+        jobId: job.jobId,
+        labels: [job.keys[0]],
+        reason: "  ",
+        data: { reprintJobId },
+      })
     ).toMatch(/needs a reason/);
   });
 
@@ -283,7 +318,12 @@ describe("job history: cut, verify and apply", () => {
   it("a cut can only be confirmed on a revision that has a cutter", () => {
     const job = printedJob({ cutter: false });
     expect(
-      refusal(job.events, { type: "cut_confirmed", jobId: job.jobId, revisionId: job.rev.id, labels: job.keys })
+      refusal(job.events, {
+        type: "cut_confirmed",
+        jobId: job.jobId,
+        revisionId: job.rev.id,
+        labels: job.keys,
+      })
     ).toMatch(/no cut/);
   });
 
@@ -291,18 +331,38 @@ describe("job history: cut, verify and apply", () => {
     const job = freshJob({ cutter: true });
     const events = add([], job.rev);
     expect(
-      refusal(events, { type: "cut_confirmed", jobId: job.jobId, revisionId: job.rev.id, labels: job.keys })
+      refusal(events, {
+        type: "cut_confirmed",
+        jobId: job.jobId,
+        revisionId: job.rev.id,
+        labels: job.keys,
+      })
     ).toMatch(/not ready for this step/);
   });
 
   it("a job moves from printed to cut, verified and applied, and its stage follows", () => {
     const job = printedJob({ cutter: true });
     expect(deriveHistory(job.events).jobs[0].stage).toBe("printed");
-    let events = add(job.events, { type: "cut_confirmed", jobId: job.jobId, revisionId: job.rev.id, labels: job.keys });
+    let events = add(job.events, {
+      type: "cut_confirmed",
+      jobId: job.jobId,
+      revisionId: job.rev.id,
+      labels: job.keys,
+    });
     expect(deriveHistory(events).jobs[0].stage).toBe("cut");
-    events = add(events, { type: "verified", jobId: job.jobId, revisionId: job.rev.id, labels: job.keys });
+    events = add(events, {
+      type: "verified",
+      jobId: job.jobId,
+      revisionId: job.rev.id,
+      labels: job.keys,
+    });
     expect(deriveHistory(events).jobs[0].stage).toBe("verified");
-    events = add(events, { type: "applied", jobId: job.jobId, revisionId: job.rev.id, labels: job.keys });
+    events = add(events, {
+      type: "applied",
+      jobId: job.jobId,
+      revisionId: job.rev.id,
+      labels: job.keys,
+    });
     const view = deriveHistory(events);
     expect(view.jobs[0].stage).toBe("applied");
     expect(view.totals.goodLabels).toBe(3);
@@ -314,13 +374,23 @@ describe("job history: revisions", () => {
     const queue = [line(fx3, TEMPLATE, 2)];
     const plan = planA4(queue, { cutter: null });
     const second = revise(plan, queue, { geometryHash: H2 });
-    const events = add(add([], revise(plan, queue, { geometryHash: H1 }), { now: at(0) }), second, { now: at(1) });
+    const events = add(add([], revise(plan, queue, { geometryHash: H1 }), { now: at(0) }), second, {
+      now: at(1),
+    });
     const view = deriveHistory(events);
     const job = view.jobs[0];
     expect(job.revisions.map((r) => r.number)).toEqual([1, 2]);
     expect(job.latestRevisionId).toBe(second.id);
-    expect(nextRevision(view, plan.jobId, H2)).toEqual({ repeat: true, revisionId: second.id, number: 2 });
-    expect(nextRevision(view, plan.jobId, H1)).toEqual({ repeat: false, revisionId: null, number: 3 });
+    expect(nextRevision(view, plan.jobId, H2)).toEqual({
+      repeat: true,
+      revisionId: second.id,
+      number: 2,
+    });
+    expect(nextRevision(view, plan.jobId, H1)).toEqual({
+      repeat: false,
+      revisionId: null,
+      number: 3,
+    });
   });
 
   it("a revision with the latest geometry is refused, so the print reuses it", () => {
@@ -367,11 +437,20 @@ describe("job history: revisions", () => {
 describe("job history: the view and saved events", () => {
   it("a damaged event is skipped on load and counted, and saving keeps it", () => {
     const job = printedJob();
-    const damaged = { id: "ev-damaged", type: "note", jobId: "not a job id!", at: "2026-12-09T10:00:00.000Z" };
+    const damaged = {
+      id: "ev-damaged",
+      type: "note",
+      jobId: "not a job id!",
+      at: "2026-12-09T10:00:00.000Z",
+    };
     const loaded = normalizeHistory({ events: [...job.events, damaged, "junk"] });
     expect(loaded.skipped).toBe(2);
     expect(loaded.events).toHaveLength(job.events.length);
-    const saved = add([...job.events, damaged], { type: "note", jobId: job.jobId, note: "Checked on the bench" });
+    const saved = add([...job.events, damaged], {
+      type: "note",
+      jobId: job.jobId,
+      note: "Checked on the bench",
+    });
     expect(saved.some((e) => e.id === "ev-damaged")).toBe(true);
   });
 
@@ -412,7 +491,11 @@ describe("job history: the view and saved events", () => {
 
   it("a note is kept on its job", () => {
     const job = printedJob();
-    const events = add(job.events, { type: "note", jobId: job.jobId, note: "Gear checked on the bench" });
+    const events = add(job.events, {
+      type: "note",
+      jobId: job.jobId,
+      note: "Gear checked on the bench",
+    });
     expect(deriveHistory(events).jobs[0].notes).toHaveLength(1);
   });
 });
@@ -425,8 +508,12 @@ describe("job history: merging devices", () => {
     const rev = revise(plan, queue);
     const base = add([], rev, { now: at(0) });
     // Two devices start from the same history. Each prints and confirms a different label.
-    const a = add(add(base, submit(plan.jobId, rev.id, [k1]), { now: at(10) }), printed(plan.jobId, rev.id, [k1]), { now: at(11) });
-    const b = add(add(base, submit(plan.jobId, rev.id, [k2]), { now: at(20) }), printed(plan.jobId, rev.id, [k2]), { now: at(21) });
+    const a = add(add(base, submit(plan.jobId, rev.id, [k1]), { now: at(10) }), printed(plan.jobId, rev.id, [k1]), {
+      now: at(11),
+    });
+    const b = add(add(base, submit(plan.jobId, rev.id, [k2]), { now: at(20) }), printed(plan.jobId, rev.id, [k2]), {
+      now: at(21),
+    });
     const ab = mergeHistories({ events: a }, { events: b });
     const ba = mergeHistories({ events: b }, { events: a });
     expect(deriveHistory(ab.events).totals).toEqual(deriveHistory(ba.events).totals);
@@ -442,8 +529,12 @@ describe("job history: merging devices", () => {
     const [k1] = keysOf(plan);
     const rev = revise(plan, queue);
     const base = add([], rev, { now: at(0) });
-    const a = add(add(base, submit(plan.jobId, rev.id, [k1]), { now: at(10) }), printed(plan.jobId, rev.id, [k1]), { now: at(11) });
-    const b = add(add(base, submit(plan.jobId, rev.id, [k1]), { now: at(20) }), printed(plan.jobId, rev.id, [k1]), { now: at(21) });
+    const a = add(add(base, submit(plan.jobId, rev.id, [k1]), { now: at(10) }), printed(plan.jobId, rev.id, [k1]), {
+      now: at(11),
+    });
+    const b = add(add(base, submit(plan.jobId, rev.id, [k1]), { now: at(20) }), printed(plan.jobId, rev.id, [k1]), {
+      now: at(21),
+    });
     const view = deriveHistory(mergeHistories({ events: a }, { events: b }).events);
     expect(view.totals.goodLabels).toBe(1);
     expect(view.rejected).toHaveLength(2);
@@ -468,7 +559,11 @@ describe("job history: limits", () => {
   it("a note longer than the limit is refused", () => {
     const job = printedJob();
     expect(
-      refusal(job.events, { type: "note", jobId: job.jobId, note: "x".repeat(HISTORY_LIMITS.noteChars + 1) })
+      refusal(job.events, {
+        type: "note",
+        jobId: job.jobId,
+        note: "x".repeat(HISTORY_LIMITS.noteChars + 1),
+      })
     ).toMatch(/Notes are limited/);
   });
 
@@ -509,7 +604,12 @@ describe("job history: limits", () => {
     expect(labelsForStep(before, job.jobId, "cut_confirmed")).toEqual([...job.keys].sort());
     expect(labelsForStep(before, job.jobId, "verified")).toHaveLength(3);
     expect(labelsForStep(before, job.jobId, "applied")).toHaveLength(3);
-    const cut = add(job.events, { type: "cut_confirmed", jobId: job.jobId, revisionId: job.rev.id, labels: job.keys });
+    const cut = add(job.events, {
+      type: "cut_confirmed",
+      jobId: job.jobId,
+      revisionId: job.rev.id,
+      labels: job.keys,
+    });
     const after = deriveHistory(cut);
     expect(labelsForStep(after, job.jobId, "cut_confirmed")).toEqual([]);
     expect(labelsForStep(after, job.jobId, "verified")).toHaveLength(3);
@@ -532,7 +632,11 @@ describe("job history: failed prints", () => {
     const job = freshJob({ count: 2 });
     let events = add([], job.rev, { now: at(0) });
     events = add(events, submit(job.jobId, job.rev.id, job.keys), { now: at(1) });
-    events = add(events, { type: "print_failed", jobId: job.jobId, revisionId: job.rev.id, labels: [job.keys[0]] }, { now: at(2) });
+    events = add(
+      events,
+      { type: "print_failed", jobId: job.jobId, revisionId: job.rev.id, labels: [job.keys[0]] },
+      { now: at(2) }
+    );
     let view = deriveHistory(events);
     expect(view.failures.has(job.keys[0])).toBe(true);
     expect(view.failures.has(job.keys[1])).toBe(false);
@@ -547,7 +651,11 @@ describe("job history: failed prints", () => {
     const job = freshJob({ count: 2 });
     let events = add([], job.rev, { now: at(0) });
     events = add(events, submit(job.jobId, job.rev.id, job.keys), { now: at(1) });
-    events = add(events, { type: "print_cancelled", jobId: job.jobId, revisionId: job.rev.id, labels: job.keys }, { now: at(2) });
+    events = add(
+      events,
+      { type: "print_cancelled", jobId: job.jobId, revisionId: job.rev.id, labels: job.keys },
+      { now: at(2) }
+    );
     expect(deriveHistory(events).failures.size).toBe(0);
   });
 });

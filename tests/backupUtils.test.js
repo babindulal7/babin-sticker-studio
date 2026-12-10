@@ -53,11 +53,7 @@ describe("backupUtils", () => {
 
     it("detects malformed items array or missing required fields", () => {
       const badItemsPayload = {
-        items: [
-          { name: "Missing SKU" },
-          { sku: "SKU-ONLY" },
-          null,
-        ],
+        items: [{ name: "Missing SKU" }, { sku: "SKU-ONLY" }, null],
       };
       const result = validateBackupPayload(badItemsPayload);
       expect(result.isValid).toBe(false);
@@ -181,14 +177,26 @@ describe("backupUtils", () => {
   describe("mergeBackupData", () => {
     it("merges incoming items idempotently and preserves existing IDs and isPrinted flag", () => {
       const currentItems = [
-        { id: "local-id-1", name: "Existing Item", sku: "EX-01", isPrinted: true, customNote: "Keep this" },
+        {
+          id: "local-id-1",
+          name: "Existing Item",
+          sku: "EX-01",
+          isPrinted: true,
+          customNote: "Keep this",
+        },
         { id: "local-id-2", name: "Untouched Item", sku: "EX-02", isPrinted: false },
       ];
 
       const backupData = {
         items: [
           // Update to EX-01
-          { id: "remote-id-999", name: "Existing Item Updated", sku: "ex-01", isPrinted: false, price: "$50" },
+          {
+            id: "remote-id-999",
+            name: "Existing Item Updated",
+            sku: "ex-01",
+            isPrinted: false,
+            price: "$50",
+          },
           // New item
           { id: "remote-id-3", name: "Brand New Item", sku: "NEW-03", isPrinted: false },
         ],
@@ -223,9 +231,7 @@ describe("backupUtils", () => {
     });
 
     it("deduplicates queue entries during merge", () => {
-      const currentQueue = [
-        { templateId: "roll-50x30", item: { sku: "CAM-01" }, quantity: 1 },
-      ];
+      const currentQueue = [{ templateId: "roll-50x30", item: { sku: "CAM-01" }, quantity: 1 }];
 
       const backupData = {
         items: [],

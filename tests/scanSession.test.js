@@ -69,8 +69,22 @@ describe("parseManifest", () => {
   });
 
   it("counts placements when a manifest has pages but no expected list", () => {
-    const m = parseManifest({ jobId: "J1", pages: [{ placements: [{ sku: "A-01", templateId: "t3" }, { sku: "A-01", templateId: "t3" }, { sku: "B-01", templateId: "t2x" }] }] });
-    expect(m.expected).toEqual([{ sku: "A-01", templateId: "t3", count: 2 }, { sku: "B-01", templateId: "t2x", count: 1 }]);
+    const m = parseManifest({
+      jobId: "J1",
+      pages: [
+        {
+          placements: [
+            { sku: "A-01", templateId: "t3" },
+            { sku: "A-01", templateId: "t3" },
+            { sku: "B-01", templateId: "t2x" },
+          ],
+        },
+      ],
+    });
+    expect(m.expected).toEqual([
+      { sku: "A-01", templateId: "t3", count: 2 },
+      { sku: "B-01", templateId: "t2x", count: 1 },
+    ]);
   });
 
   it("gives a plain error for bad input", () => {
@@ -81,7 +95,12 @@ describe("parseManifest", () => {
 
 describe("scan session", () => {
   it("passes every expected label once and completes", () => {
-    const { session, results } = scanAll(createScanSession(manifest, { now: AT }), ["CAM-FX3-01", "LNS-SIG-2470-01", "KIT_001", "KIT_001"]);
+    const { session, results } = scanAll(createScanSession(manifest, { now: AT }), [
+      "CAM-FX3-01",
+      "LNS-SIG-2470-01",
+      "KIT_001",
+      "KIT_001",
+    ]);
     expect(results.map((r) => r.status)).toEqual(["pass", "pass", "pass", "pass"]);
     const sum = sessionSummary(session);
     expect(sum.passed).toBe(4);
@@ -117,7 +136,10 @@ describe("scan session", () => {
   });
 
   it("merges repeated rows for the same SKU and size into one count", () => {
-    const s = createScanSession([{ sku: "A-01", count: 1 }, { sku: "A-01", count: 1 }]);
+    const s = createScanSession([
+      { sku: "A-01", count: 1 },
+      { sku: "A-01", count: 1 },
+    ]);
     expect(sessionRows(s)[0].expected).toBe(2);
   });
 
@@ -134,7 +156,9 @@ describe("scan session", () => {
     expect(scan.sku).toBe("CAM-FX3-01");
     const row = sessionRows(session).find((r) => r.sku === "CAM-FX3-01");
     expect(row.status).toBe("failed");
-    expect(reprintList(session, { includeMissing: false })).toEqual([{ sku: "CAM-FX3-01", templateId: "t3", reason: "Would not scan" }]);
+    expect(reprintList(session, { includeMissing: false })).toEqual([
+      { sku: "CAM-FX3-01", templateId: "t3", reason: "Would not scan" },
+    ]);
   });
 
   it("matches a different letter case with a warning", () => {
@@ -184,7 +208,12 @@ describe("scan session", () => {
     session = markFailed(session, "CAM-FX3-01", "Smudged");
     session = clearSku(session, "CAM-FX3-01");
     const rows = sessionRows(session);
-    expect(rows.find((r) => r.sku === "CAM-FX3-01")).toMatchObject({ passed: 0, duplicates: 0, failed: 0, status: "missing" });
+    expect(rows.find((r) => r.sku === "CAM-FX3-01")).toMatchObject({
+      passed: 0,
+      duplicates: 0,
+      failed: 0,
+      status: "missing",
+    });
     expect(rows.find((r) => r.sku === "KIT_001").passed).toBe(1);
   });
 
@@ -210,7 +239,10 @@ describe("reprint list", () => {
   });
 
   it("splits missing copies across sizes in job order", () => {
-    let s = createScanSession([{ sku: "A-01", templateId: "t3", count: 1 }, { sku: "A-01", templateId: "t1", count: 2 }]);
+    let s = createScanSession([
+      { sku: "A-01", templateId: "t3", count: 1 },
+      { sku: "A-01", templateId: "t1", count: 2 },
+    ]);
     s = recordScan(s, "A-01").session;
     expect(reprintList(s).map((r) => r.templateId)).toEqual(["t1", "t1"]);
   });
@@ -223,7 +255,12 @@ describe("reprint list", () => {
 
 describe("reports", () => {
   it("writes a CSV with the summary, per-SKU table and scan log", () => {
-    let { session } = scanAll(createScanSession(manifest, { now: AT }), ["CAM-FX3-01", "=HYPERLINK(1)", "KIT_001", 'A,"B']);
+    const { session } = scanAll(createScanSession(manifest, { now: AT }), [
+      "CAM-FX3-01",
+      "=HYPERLINK(1)",
+      "KIT_001",
+      'A,"B',
+    ]);
     const csv = sessionReportCsv(session, { sizeName: (id) => ({ t3: "70 x 30 mm" })[id] || id });
     const lines = csv.split("\r\n");
     expect(lines[0]).toBe("Babin Sticker Studio scan check");

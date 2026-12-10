@@ -32,9 +32,22 @@ describe("cutter profile", () => {
   });
 
   it("resetting keeps the name, units and corner, and clears the correction", () => {
-    const p = { ...DEFAULT_CUTTER_PROFILE, name: "Red 14 inch", scaleX: 1.01, offsetX: 0.4, corner: "top-left", version: 2 };
+    const p = {
+      ...DEFAULT_CUTTER_PROFILE,
+      name: "Red 14 inch",
+      scaleX: 1.01,
+      offsetX: 0.4,
+      corner: "top-left",
+      version: 2,
+    };
     const r = resetCutterProfile(p, new Date("2026-12-09T00:00:00Z"));
-    expect(r).toMatchObject({ name: "Red 14 inch", scaleX: 1, offsetX: 0, corner: "top-left", version: 3 });
+    expect(r).toMatchObject({
+      name: "Red 14 inch",
+      scaleX: 1,
+      offsetX: 0,
+      corner: "top-left",
+      version: 3,
+    });
   });
 });
 
@@ -111,24 +124,36 @@ describe("cut bounds", () => {
   const page = (...items) => ({ items: items.map((it) => ({ labelH: it.h, ...it })) });
 
   it("accepts labels well clear of the page edges and the registration marks", () => {
-    const r = checkCutBounds(page({ x: 30, y: 30, w: 51, h: 25, templateId: "t2x" }), { pageW: 210, pageH: 297 });
+    const r = checkCutBounds(page({ x: 30, y: 30, w: 51, h: 25, templateId: "t2x" }), {
+      pageW: 210,
+      pageH: 297,
+    });
     expect(r.ok).toBe(true);
   });
 
   it("refuses a cut that lands on a registration mark", () => {
-    const r = checkCutBounds(page({ x: 12, y: 12, w: 51, h: 25, templateId: "t2x" }), { pageW: 210, pageH: 297 });
+    const r = checkCutBounds(page({ x: 12, y: 12, w: 51, h: 25, templateId: "t2x" }), {
+      pageW: 210,
+      pageH: 297,
+    });
     expect(r.ok).toBe(false);
     expect(r.errors[0]).toMatch(/registration mark/);
   });
 
   it("refuses a cut that runs off the page", () => {
-    const r = checkCutBounds(page({ x: -3, y: 120, w: 51, h: 25, templateId: "t2x" }), { pageW: 210, pageH: 297 });
+    const r = checkCutBounds(page({ x: -3, y: 120, w: 51, h: 25, templateId: "t2x" }), {
+      pageW: 210,
+      pageH: 297,
+    });
     expect(r.ok).toBe(false);
     expect(r.errors[0]).toMatch(/off the page/);
   });
 
   it("refuses a label past the origin mark, since the cut would move behind the origin", () => {
-    const r = checkCutBounds(page({ x: 180, y: 120, w: 51, h: 25, templateId: "t2x" }), { pageW: 210, pageH: 297 });
+    const r = checkCutBounds(page({ x: 180, y: 120, w: 51, h: 25, templateId: "t2x" }), {
+      pageW: 210,
+      pageH: 297,
+    });
     expect(r.ok).toBe(false);
     expect(r.errors[0]).toMatch(/behind the origin/);
   });
@@ -148,17 +173,24 @@ describe("cut file output", () => {
   });
 
   it("changes the HP-GL when a scale correction is saved", () => {
-    const scaled = buildSheetHpgl(sheet, { ...opts, profile: { ...DEFAULT_CUTTER_PROFILE, scaleX: 1.02 } });
+    const scaled = buildSheetHpgl(sheet, {
+      ...opts,
+      profile: { ...DEFAULT_CUTTER_PROFILE, scaleX: 1.02 },
+    });
     expect(scaled).not.toBe(buildSheetHpgl(sheet, opts));
     expect(scaled.startsWith("IN;")).toBe(true);
   });
 
   it("measure test draws two plain lines of 100 mm in cutter units", () => {
-    expect(buildMeasureTestHpgl(null)).toBe(["IN;", "PA;", "PU0,0;", "PD4000,0;", "PU0,0;", "PD0,4000;", "PU0,0;"].join("\n") + "\n");
+    expect(buildMeasureTestHpgl(null)).toBe(
+      ["IN;", "PA;", "PU0,0;", "PD4000,0;", "PU0,0;", "PD0,4000;", "PU0,0;"].join("\n") + "\n"
+    );
   });
 
   it("names a job's cut files from the job and page id, the same for .plt and .svg", () => {
-    expect(cutFileName("J-20261209-093012-ab12", "J-20261209-093012-ab12-p1", "plt")).toBe("babin-cut-J-20261209-093012-ab12-p1.plt");
+    expect(cutFileName("J-20261209-093012-ab12", "J-20261209-093012-ab12-p1", "plt")).toBe(
+      "babin-cut-J-20261209-093012-ab12-p1.plt"
+    );
     expect(cutFileName("J-20261209-093012-ab12", "p2", "SVG")).toBe("babin-cut-J-20261209-093012-ab12-p2.svg");
     expect(() => cutFileName("", "")).toThrow();
   });

@@ -15,11 +15,11 @@ The check looks only at files the pull request adds, so files already in the rep
 
 The ST-07 audit found these tracked files. This work did not remove or untrack any of them.
 
-| Files | Why they are there | Suggested owner decision |
-| --- | --- | --- |
-| `dist/index.html`, `dist/assets/index-BgdPjedh.js` | Output of `npm run build`. The desktop scripts build it again before packaging. | Stop tracking `dist/` (`git rm -r --cached dist`) and add it to `.gitignore`. |
-| 13 debug screenshots in the root folder (`dbg*.png`, `debug*.png`, `designer-*.png`, `print-*.png`) | Debugging captures | Delete them, or keep them outside the repository. |
-| `products-export-2026-05-26-with-categories.xlsx` | An inventory export. Private business data. | Move it outside the repository. |
+| Files                                                                                               | Why they are there                                                              | Suggested owner decision                                                      |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `dist/index.html`, `dist/assets/index-BgdPjedh.js`                                                  | Output of `npm run build`. The desktop scripts build it again before packaging. | Stop tracking `dist/` (`git rm -r --cached dist`) and add it to `.gitignore`. |
+| 13 debug screenshots in the root folder (`dbg*.png`, `debug*.png`, `designer-*.png`, `print-*.png`) | Debugging captures                                                              | Delete them, or keep them outside the repository.                             |
+| `products-export-2026-05-26-with-categories.xlsx`                                                   | An inventory export. Private business data.                                     | Move it outside the repository.                                               |
 
 `.gitignore` already blocks new copies of these names. It does not remove files that are already tracked.
 

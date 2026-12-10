@@ -45,8 +45,8 @@ describe("importUtils - Inventory Reimport Integrity & Idempotence", () => {
     ];
 
     const rawRows = [
-      { "Item Name": "Sony FX3 Camera Kit", "Item Code": "CAM-FX3-01", "Cat": "Camera", "Qty": "1" },
-      { "Item Name": "Aputure 600d Pro", "Item Code": "LIGHT-600D-01", "Cat": "Lighting", "Qty": "2" },
+      { "Item Name": "Sony FX3 Camera Kit", "Item Code": "CAM-FX3-01", Cat: "Camera", Qty: "1" },
+      { "Item Name": "Aputure 600d Pro", "Item Code": "LIGHT-600D-01", Cat: "Lighting", Qty: "2" },
     ];
 
     const mapping = {
@@ -90,9 +90,7 @@ describe("importUtils - Inventory Reimport Integrity & Idempotence", () => {
       },
     ];
 
-    const rawRows = [
-      { name: "Updated Sony Cinema Camera", sku: "CAM-01", category: "Camera" },
-    ];
+    const rawRows = [{ name: "Updated Sony Cinema Camera", sku: "CAM-01", category: "Camera" }];
 
     const mapping = { name: "name", sku: "sku", category: "category" };
 
@@ -135,8 +133,8 @@ describe("importUtils - Inventory Reimport Integrity & Idempotence", () => {
       {
         "Item Name": "Sony 50mm f/1.2 GM",
         "Item Code": "LENS-50-01",
-        "Serial": "",
-        "QR": "",
+        Serial: "",
+        QR: "",
       },
     ];
 
@@ -217,7 +215,10 @@ describe("importUtils - Inventory Reimport Integrity & Idempotence", () => {
 describe("saved items after import", () => {
   it("keep none of the preview's internal flags", () => {
     const analysis = analyzeImport({
-      rawData: [{ Name: "Sony FX3", SKU: "CAM-FX3-01" }, { Name: "Sony FX3 again", SKU: "CAM-FX3-01" }],
+      rawData: [
+        { Name: "Sony FX3", SKU: "CAM-FX3-01" },
+        { Name: "Sony FX3 again", SKU: "CAM-FX3-01" },
+      ],
       mapping: { name: "Name", sku: "SKU" },
       existingItems: [],
     });
@@ -232,7 +233,13 @@ describe("short names in spreadsheets", () => {
     const mapping = autoMapHeaders(["Item Name", "SKU", "Short Name"]);
     expect(mapping.shortName).toBe("Short Name");
     const analysis = analyzeImport({
-      rawData: [{ "Item Name": "Sigma 24-70mm f/2.8 DG DN Art Lens", SKU: "LNS-SIG-2470", "Short Name": "Sigma 24-70" }],
+      rawData: [
+        {
+          "Item Name": "Sigma 24-70mm f/2.8 DG DN Art Lens",
+          SKU: "LNS-SIG-2470",
+          "Short Name": "Sigma 24-70",
+        },
+      ],
       mapping,
       existingItems: [],
     });
@@ -251,9 +258,24 @@ describe("Babin Rentals OS inventory export", () => {
   });
 
   it("maps the export's columns, with the asset code as the SKU", () => {
-    const headers = ["Equipment", "Asset code", "Category", "Brand", "Model", "Tracking", "Stock", "Status", "Condition"];
+    const headers = [
+      "Equipment",
+      "Asset code",
+      "Category",
+      "Brand",
+      "Model",
+      "Tracking",
+      "Stock",
+      "Status",
+      "Condition",
+    ];
     const mapping = autoMapHeaders(headers);
-    expect(mapping).toMatchObject({ name: "Equipment", sku: "Asset code", category: "Category", quantity: "Stock" });
+    expect(mapping).toMatchObject({
+      name: "Equipment",
+      sku: "Asset code",
+      category: "Category",
+      quantity: "Stock",
+    });
     const analysis = analyzeImport({
       rawData: [{ Equipment: "Sony FX3", "Asset code": "CAM-FX3-01", Category: "Camera", Stock: "2 units" }],
       mapping,

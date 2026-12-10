@@ -6,15 +6,15 @@ Status: implemented on `roadmap/st0102-planner` (PR #8). Not merged. Printing an
 
 Every print, bundle export and cut is written to an append-only history (`src/utils/jobHistory.js`). No running total is stored. Each count is folded from the events, so a repeated, merged or refused event cannot count a label twice.
 
-| Step | Event | What it counts as |
-| --- | --- | --- |
-| Labels sent to the printer | `print_submitted` | Waiting for a result. Not printed |
-| Operator confirms the labels came out | `printed` | Printed |
-| Print cancelled in the dialog | `print_cancelled` | Nothing. The labels can be printed again |
-| Print failed, or the operator says the labels did not come out | `print_failed` | Nothing. The labels can be printed again |
-| Job bundle saved | `bundle_exported` | The zip's name, SHA-256 and size |
-| Cut confirmed, verified, applied | `cut_confirmed`, `verified`, `applied` | The next stage, for printed labels only |
-| Reprint requested | `reprint_requested` | Printed labels are spoiled, with a reason |
+| Step                                                           | Event                                  | What it counts as                         |
+| -------------------------------------------------------------- | -------------------------------------- | ----------------------------------------- |
+| Labels sent to the printer                                     | `print_submitted`                      | Waiting for a result. Not printed         |
+| Operator confirms the labels came out                          | `printed`                              | Printed                                   |
+| Print cancelled in the dialog                                  | `print_cancelled`                      | Nothing. The labels can be printed again  |
+| Print failed, or the operator says the labels did not come out | `print_failed`                         | Nothing. The labels can be printed again  |
+| Job bundle saved                                               | `bundle_exported`                      | The zip's name, SHA-256 and size          |
+| Cut confirmed, verified, applied                               | `cut_confirmed`, `verified`, `applied` | The next stage, for printed labels only   |
+| Reprint requested                                              | `reprint_requested`                    | Printed labels are spoiled, with a reason |
 
 ## Rules the history enforces
 
@@ -34,12 +34,12 @@ Every print, bundle export and cut is written to an append-only history (`src/ut
 
 ## Acceptance (ROADMAP ST-11)
 
-| Criterion | Where it is covered |
-| --- | --- |
-| Cancellation is not counted as printed | "a print that is cancelled or fails counts nothing"; "a cancelled print frees its labels, and printing again reuses the same revision" |
+| Criterion                                    | Where it is covered                                                                                                                                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cancellation is not counted as printed       | "a print that is cancelled or fails counts nothing"; "a cancelled print frees its labels, and printing again reuses the same revision"                                                                                   |
 | Reprinting a subset keeps SKU and audit link | "a reprint keeps the SKU and copy number of each label it reprints"; "a reprint prints the same SKU and copy number again, under the next reprint id"; "a reprint spoils the old sticker, and its new print counts once" |
-| History survives restart and backup | "a backup round trip gives the same totals" (`jobHistory.test.js`); backup and restore tests in `profileBackup.test.js` and `storage.test.js` |
-| No double counting | "two devices confirming the same label count it once, and the second confirmation is refused"; "the same event id twice is one event"; "merging is order-free, and merging again changes nothing" |
+| History survives restart and backup          | "a backup round trip gives the same totals" (`jobHistory.test.js`); backup and restore tests in `profileBackup.test.js` and `storage.test.js`                                                                            |
+| No double counting                           | "two devices confirming the same label count it once, and the second confirmation is refused"; "the same event id twice is one event"; "merging is order-free, and merging again changes nothing"                        |
 
 ## Changed files
 

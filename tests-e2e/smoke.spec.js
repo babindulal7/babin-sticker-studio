@@ -73,8 +73,20 @@ test("add an item by hand, queue it, and the queue survives a reload", async ({ 
 test("import a physical-unit JSON file, preview, confirm and retry without duplicates", async ({ page }) => {
   await openApp(page);
   await nav(page, /Import/).click();
-  const unit = { unit_id: "e2e-unit-1", product_id: "e2e-product", asset_code: "E2E-PRODUCT", asset_tag: "E2E-PRODUCT-09", name: "Synthetic camera", category: "Camera", status: "In Stock" };
-  const upload = { name: "e2e-units.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ schema: "babin.unit-labels.v1", units: [unit] })) };
+  const unit = {
+    unit_id: "e2e-unit-1",
+    product_id: "e2e-product",
+    asset_code: "E2E-PRODUCT",
+    asset_tag: "E2E-PRODUCT-09",
+    name: "Synthetic camera",
+    category: "Camera",
+    status: "In Stock",
+  };
+  const upload = {
+    name: "e2e-units.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ schema: "babin.unit-labels.v1", units: [unit] })),
+  };
   const input = page.getByLabel("Choose JSON file");
   await input.setInputFiles(upload);
   await expect(page.getByText("1 unit labels · 0 retired skipped")).toBeVisible();
@@ -94,12 +106,25 @@ test("preview a label catalog without modifying the library or print queue", asy
   await openApp(page);
   await nav(page, /Import/).click();
   await page.getByText("Equipment & location label preview", { exact: true }).click();
-  const data = { schema: "babin.label-catalog.v1", rows: [
-    { id: "WH01", type: "warehouse", name: "Synthetic warehouse" },
-    { id: "R01", type: "rack", name: "Synthetic rack", parent_id: "WH01" },
-    { id: "E01", type: "equipment", name: "Synthetic camera", asset_tag: "E2E-ASSET-09", parent_id: "R01" }
-  ] };
-  await page.getByTestId("label-catalog-input").setInputFiles({ name: "catalog.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)) });
+  const data = {
+    schema: "babin.label-catalog.v1",
+    rows: [
+      { id: "WH01", type: "warehouse", name: "Synthetic warehouse" },
+      { id: "R01", type: "rack", name: "Synthetic rack", parent_id: "WH01" },
+      {
+        id: "E01",
+        type: "equipment",
+        name: "Synthetic camera",
+        asset_tag: "E2E-ASSET-09",
+        parent_id: "R01",
+      },
+    ],
+  };
+  await page.getByTestId("label-catalog-input").setInputFiles({
+    name: "catalog.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
   await expect(page.getByText("3 catalog labels · preview only")).toBeVisible();
   await expect(page.getByTestId("catalog-label-layout")).toContainText("LOC:WAREHOUSE:WH01");
   await page.getByLabel("Label type").selectOption("equipment");
@@ -117,18 +142,43 @@ test("preview a label catalog without modifying the library or print queue", asy
 test("all three import entry points coexist and catalog preview leaves OS queue unchanged", async ({ page }) => {
   await openApp(page);
   await nav(page, /Import/).click();
-  const unit = { unit_id: "combined-u1", product_id: "combined-p1", asset_code: "COMBINED-P1", asset_tag: "COMBINED-P1-09", name: "Synthetic unit", category: "Camera", status: "In Stock" };
+  const unit = {
+    unit_id: "combined-u1",
+    product_id: "combined-p1",
+    asset_code: "COMBINED-P1",
+    asset_tag: "COMBINED-P1-09",
+    name: "Synthetic unit",
+    category: "Camera",
+    status: "In Stock",
+  };
   const input = page.getByLabel("Choose JSON file");
   await expect(page.getByTestId("inventory-file-input")).toHaveCount(1);
-  await input.setInputFiles({ name: "units.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ schema: "babin.unit-labels.v1", units: [unit] })) });
+  await input.setInputFiles({
+    name: "units.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ schema: "babin.unit-labels.v1", units: [unit] })),
+  });
   await page.getByRole("button", { name: "Add to print queue" }).click();
   await expect(page.getByText(/1 added; 0 already queued/)).toBeVisible();
   await page.getByText("Equipment & location label preview", { exact: true }).click();
-  const catalog = { schema: "babin.label-catalog.v1", rows: [
-    { id: "WH-TEST", type: "warehouse", name: "Test warehouse" },
-    { id: "COMBINED-U1", type: "equipment", name: "Synthetic unit", asset_tag: unit.asset_tag, parent_id: "WH-TEST" }
-  ] };
-  await page.getByTestId("label-catalog-input").setInputFiles({ name: "catalog.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(catalog)) });
+  const catalog = {
+    schema: "babin.label-catalog.v1",
+    rows: [
+      { id: "WH-TEST", type: "warehouse", name: "Test warehouse" },
+      {
+        id: "COMBINED-U1",
+        type: "equipment",
+        name: "Synthetic unit",
+        asset_tag: unit.asset_tag,
+        parent_id: "WH-TEST",
+      },
+    ],
+  };
+  await page.getByTestId("label-catalog-input").setInputFiles({
+    name: "catalog.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(catalog)),
+  });
   await expect(page.getByText("2 catalog labels · preview only")).toBeVisible();
   await page.getByLabel("Label type").selectOption("equipment");
   await expect(page.getByTestId("catalog-label-layout")).toContainText(unit.asset_tag);
@@ -142,174 +192,290 @@ test("all three import entry points coexist and catalog preview leaves OS queue 
 test("production workspace exposes history, dimension and placement checks without printing", async ({ page }) => {
   await openApp(page);
   await nav(page, /Production/).click();
-  await expect(page.getByRole("heading",{name:"Production workspace"})).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Production workspace" })).toBeVisible();
   await expect(page.getByText("0 jobs · 0 unique label keys in recorded history")).toBeVisible();
-  await page.getByRole("button",{name:"Dimensions",exact:true}).click();
+  await page.getByRole("button", { name: "Dimensions", exact: true }).click();
   await expect(page.getByText(/Safe area:/)).toBeVisible();
-  await page.getByLabel("Width (mm)",{exact:true}).fill("0");
+  await page.getByLabel("Width (mm)", { exact: true }).fill("0");
   await expect(page.getByRole("alert")).toBeVisible();
-  await page.getByRole("button",{name:"Placement",exact:true}).click();
+  await page.getByRole("button", { name: "Placement", exact: true }).click();
   await page.getByLabel("Clear width (mm)").fill("55");
   await page.getByLabel("Clear height (mm)").fill("26");
   await expect(page.getByText("Suggested size: 51 × 25 mm")).toBeVisible();
-  await page.getByLabel("vent",{exact:true}).check();
+  await page.getByLabel("vent", { exact: true }).check();
   await expect(page.getByText("Do not cover a protected area.")).toBeVisible();
-  await page.getByRole("button",{name:"Layout draft",exact:true}).click();
+  await page.getByRole("button", { name: "Layout draft", exact: true }).click();
   await expect(page.getByTestId("draft-layout")).toBeVisible();
-  await page.getByRole("button",{name:"Layout logo",exact:true}).focus();
+  await page.getByRole("button", { name: "Layout logo", exact: true }).focus();
   await page.keyboard.press("ArrowLeft");
-  await expect(page.getByRole("button",{name:"Undo",exact:true})).toBeEnabled();
-  await page.getByRole("button",{name:"Undo",exact:true}).click();
-  await expect(page.getByRole("button",{name:"Redo",exact:true})).toBeEnabled();
-  await nav(page,/Print Queue/).click();
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Redo", exact: true })).toBeEnabled();
+  await nav(page, /Print Queue/).click();
   await expect(page.getByText("Your print queue is empty.")).toBeVisible();
 });
 
-test("save and reopen an equipment placement guide with a photo",async({page})=>{
- await openApp(page);await nav(page,/Production/).click();await page.getByRole("button",{name:"Placement",exact:true}).click();
- await page.getByLabel("Equipment",{exact:true}).selectOption({label:"Sony FX3 Cinema Line Camera Kit — CAM-FX3-01"});
- await expect(page.getByLabel("Placement instructions")).toBeVisible();
- await page.getByLabel("Clear width (mm)").fill("55");await page.getByLabel("Clear height (mm)").fill("26");await page.getByLabel("Placement instructions").fill("Synthetic clear panel.");
- const photo=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=40;c.height=30;const ctx=c.getContext("2d");ctx.fillStyle="#ccc";ctx.fillRect(0,0,40,30);return c.toDataURL("image/png").split(",")[1]});
- await page.getByLabel("Equipment photo").setInputFiles({name:"synthetic.png",mimeType:"image/png",buffer:Buffer.from(photo,"base64")});
- await expect(page.getByAltText("Equipment placement reference")).toBeVisible();
- await page.getByLabel("Marker X (%)").fill("25");await page.getByLabel("Marker Y (%)").fill("60");
- await page.getByRole("button",{name:"Save placement guide"}).click();await expect(page.getByText("Placement guide saved locally.")).toBeVisible();
- await page.reload();await page.getByRole("button",{name:"Placement",exact:true}).click();
- await page.getByLabel("Equipment",{exact:true}).selectOption({label:"Sony FX3 Cinema Line Camera Kit — CAM-FX3-01"});
- await expect(page.getByLabel("Placement instructions")).toHaveValue("Synthetic clear panel.");
- await expect(page.getByAltText("Equipment placement reference")).toBeVisible();await expect(page.getByLabel("Marker X (%)")).toHaveValue("25");await expect(page.getByLabel("Marker Y (%)")).toHaveValue("60");
- await page.getByLabel("vent",{exact:true}).check();await expect(page.getByRole("button",{name:"Save placement guide"})).toBeDisabled();
+test("save and reopen an equipment placement guide with a photo", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Production/).click();
+  await page.getByRole("button", { name: "Placement", exact: true }).click();
+  await page
+    .getByLabel("Equipment", { exact: true })
+    .selectOption({ label: "Sony FX3 Cinema Line Camera Kit — CAM-FX3-01" });
+  await expect(page.getByLabel("Placement instructions")).toBeVisible();
+  await page.getByLabel("Clear width (mm)").fill("55");
+  await page.getByLabel("Clear height (mm)").fill("26");
+  await page.getByLabel("Placement instructions").fill("Synthetic clear panel.");
+  const photo = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 40;
+    c.height = 30;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#ccc";
+    ctx.fillRect(0, 0, 40, 30);
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await page.getByLabel("Equipment photo").setInputFiles({
+    name: "synthetic.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(photo, "base64"),
+  });
+  await expect(page.getByAltText("Equipment placement reference")).toBeVisible();
+  await page.getByLabel("Marker X (%)").fill("25");
+  await page.getByLabel("Marker Y (%)").fill("60");
+  await page.getByRole("button", { name: "Save placement guide" }).click();
+  await expect(page.getByText("Placement guide saved locally.")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Placement", exact: true }).click();
+  await page
+    .getByLabel("Equipment", { exact: true })
+    .selectOption({ label: "Sony FX3 Cinema Line Camera Kit — CAM-FX3-01" });
+  await expect(page.getByLabel("Placement instructions")).toHaveValue("Synthetic clear panel.");
+  await expect(page.getByAltText("Equipment placement reference")).toBeVisible();
+  await expect(page.getByLabel("Marker X (%)")).toHaveValue("25");
+  await expect(page.getByLabel("Marker Y (%)")).toHaveValue("60");
+  await page.getByLabel("vent", { exact: true }).check();
+  await expect(page.getByRole("button", { name: "Save placement guide" })).toBeDisabled();
 });
 
-test("custom dimensions use shared geometry without adding production labels",async({page})=>{
- await openApp(page);await nav(page,/Production/).click();await page.getByRole("button",{name:"Dimensions",exact:true}).click();
- await page.getByLabel("Width (mm)",{exact:true}).fill("55.5");await page.getByLabel("Height (mm)",{exact:true}).fill("26");
- await expect(page.getByTestId("custom-geometry-status")).toContainText("Geometry checks passed");
- await page.getByLabel("Reserve vinyl cutter marks").check();
- await expect(page.getByTestId("custom-geometry-status")).toContainText("2/2 labels placed");
- await nav(page,/Print Queue/).click();await expect(page.getByText("Your print queue is empty.")).toBeVisible();
+test("custom dimensions use shared geometry without adding production labels", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Production/).click();
+  await page.getByRole("button", { name: "Dimensions", exact: true }).click();
+  await page.getByLabel("Width (mm)", { exact: true }).fill("55.5");
+  await page.getByLabel("Height (mm)", { exact: true }).fill("26");
+  await expect(page.getByTestId("custom-geometry-status")).toContainText("Geometry checks passed");
+  await page.getByLabel("Reserve vinyl cutter marks").check();
+  await expect(page.getByTestId("custom-geometry-status")).toContainText("2/2 labels placed");
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByText("Your print queue is empty.")).toBeVisible();
 });
 
-
-test("reusable layout drafts persist and can be cloned without entering print queue",async({page})=>{
- await openApp(page);await nav(page,/Production/).click();await page.getByRole("button",{name:"Layout draft",exact:true}).click();
- await page.getByLabel("Design name",{exact:true}).fill("E2E camera draft");
- await page.getByRole("button",{name:"Save as new / clone",exact:true}).click();
- await expect(page.getByText("Draft version saved locally.")).toBeVisible();
- await page.getByRole("button",{name:"Layout logo",exact:true}).focus();await page.keyboard.press("ArrowLeft");
- await page.getByRole("button",{name:"Save new version",exact:true}).click();
- await expect(page.getByLabel("Saved version",{exact:true})).toHaveValue("2");
- await page.getByLabel("Saved version",{exact:true}).selectOption("1");
- await page.getByRole("button",{name:"Load selected version",exact:true}).click();
- await expect(page.getByLabel("Selected X (mm)",{exact:true})).toHaveValue("4");
- await page.getByLabel("Design name",{exact:true}).fill("E2E clone");
- await page.getByRole("button",{name:"Save as new / clone",exact:true}).click();
- await expect(page.getByLabel("Saved design",{exact:true}).locator("option")).toHaveCount(3);
- await nav(page,/Print Queue/).click();await expect(page.getByText("Your print queue is empty.")).toBeVisible();
- await nav(page,/Production/).click();await page.getByRole("button",{name:"Layout draft",exact:true}).click();
- await expect(page.getByLabel("Saved design",{exact:true}).locator("option")).toHaveCount(3);
- await page.getByLabel("Saved design",{exact:true}).selectOption({label:"E2E camera draft"});
- await expect(page.getByLabel("Saved version",{exact:true})).toHaveValue("2");
+test("reusable layout drafts persist and can be cloned without entering print queue", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Production/).click();
+  await page.getByRole("button", { name: "Layout draft", exact: true }).click();
+  await page.getByLabel("Design name", { exact: true }).fill("E2E camera draft");
+  await page.getByRole("button", { name: "Save as new / clone", exact: true }).click();
+  await expect(page.getByText("Draft version saved locally.")).toBeVisible();
+  await page.getByRole("button", { name: "Layout logo", exact: true }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.getByRole("button", { name: "Save new version", exact: true }).click();
+  await expect(page.getByLabel("Saved version", { exact: true })).toHaveValue("2");
+  await page.getByLabel("Saved version", { exact: true }).selectOption("1");
+  await page.getByRole("button", { name: "Load selected version", exact: true }).click();
+  await expect(page.getByLabel("Selected X (mm)", { exact: true })).toHaveValue("4");
+  await page.getByLabel("Design name", { exact: true }).fill("E2E clone");
+  await page.getByRole("button", { name: "Save as new / clone", exact: true }).click();
+  await expect(page.getByLabel("Saved design", { exact: true }).locator("option")).toHaveCount(3);
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByText("Your print queue is empty.")).toBeVisible();
+  await nav(page, /Production/).click();
+  await page.getByRole("button", { name: "Layout draft", exact: true }).click();
+  await expect(page.getByLabel("Saved design", { exact: true }).locator("option")).toHaveCount(3);
+  await page.getByLabel("Saved design", { exact: true }).selectOption({ label: "E2E camera draft" });
+  await expect(page.getByLabel("Saved version", { exact: true })).toHaveValue("2");
 });
 
-test("choose several sizes of the same asset and queue distinct physical stickers",async({page})=>{
- await openApp(page);await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();
- await page.getByLabel("Select multiple sticker sizes",{exact:true}).check();
- await page.getByRole("button",{name:/Lens \/ monitor/}).click();
- await expect(page.getByText(/2 sizes selected · 2 stickers/)).toBeVisible();
- await page.getByRole("button",{name:"Add 2 to Print Queue",exact:true}).click();
- await nav(page,/Print Queue/).click();
- await expect(page.getByRole("button",{name:/Print 2 Stickers/})).toBeVisible();
+test("choose several sizes of the same asset and queue distinct physical stickers", async ({ page }) => {
+  await openApp(page);
+  await page
+    .locator("tr", { hasText: "CAM-FX3-01" })
+    .getByRole("button", { name: /Design/ })
+    .click();
+  await page.getByLabel("Select multiple sticker sizes", { exact: true }).check();
+  await page.getByRole("button", { name: /Lens \/ monitor/ }).click();
+  await expect(page.getByText(/2 sizes selected · 2 stickers/)).toBeVisible();
+  await page.getByRole("button", { name: "Add 2 to Print Queue", exact: true }).click();
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByRole("button", { name: /Print 2 Stickers/ })).toBeVisible();
 });
 
-test("mixed sizes actually dispatch printable artwork, cancel safely and keep Print reachable",async({page})=>{
- await page.addInitScript(()=>{
-  window.__printCalls=[];
-  window.desktopPrint={isElectron:true,printHtml:async payload=>{
-   window.__printCalls.push(payload);
-   return window.__printCalls.length===1?{ok:false,cancelled:true}:{ok:true};
-  }};
- });
- await openApp(page);await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();
- await page.getByLabel("Select multiple sticker sizes",{exact:true}).check();
- await page.getByRole("button",{name:/Lens \/ monitor/}).click();
- await page.getByRole("button",{name:"Add 2 to Print Queue",exact:true}).click();
- await nav(page,/Print Queue/).click();
- const button=page.getByTestId("primary-print-button");
- await expect(button).toBeEnabled();
- for(const size of [{width:1440,height:900},{width:1024,height:600},{width:768,height:1024},{width:390,height:650}]){
-  await page.setViewportSize(size);
+test("mixed sizes actually dispatch printable artwork, cancel safely and keep Print reachable", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__printCalls = [];
+    window.desktopPrint = {
+      isElectron: true,
+      printHtml: async (payload) => {
+        window.__printCalls.push(payload);
+        return window.__printCalls.length === 1 ? { ok: false, cancelled: true } : { ok: true };
+      },
+    };
+  });
+  await openApp(page);
+  await page
+    .locator("tr", { hasText: "CAM-FX3-01" })
+    .getByRole("button", { name: /Design/ })
+    .click();
+  await page.getByLabel("Select multiple sticker sizes", { exact: true }).check();
+  await page.getByRole("button", { name: /Lens \/ monitor/ }).click();
+  await page.getByRole("button", { name: "Add 2 to Print Queue", exact: true }).click();
+  await nav(page, /Print Queue/).click();
+  const button = page.getByTestId("primary-print-button");
+  await expect(button).toBeEnabled();
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 600 },
+    { width: 768, height: 1024 },
+    { width: 390, height: 650 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(button).toBeInViewport();
+  }
+  await button.click();
+  await expect.poll(() => page.evaluate(() => window.__printCalls.length)).toBe(1);
+  await expect(button).toBeEnabled();
+  await expect(page.getByText("Print cancelled. Nothing was counted.")).toBeVisible();
+  await button.click();
+  await expect.poll(() => page.evaluate(() => window.__printCalls.length)).toBe(2);
+  await expect(page.getByText(/2 labels sent to the printer/)).toBeVisible();
+  await expect(button).toBeDisabled();
+  await expect(page.getByTestId("print-block-reason")).toContainText(/waiting|already/i);
+  const payload = await page.evaluate(() => window.__printCalls[1]);
+  expect(payload.html).toContain("CAM-FX3-01");
+  expect(payload.html).toContain("t3");
+  expect(payload.html).toContain("t2x");
   await expect(button).toBeInViewport();
- }
- await button.click();
- await expect.poll(()=>page.evaluate(()=>window.__printCalls.length)).toBe(1);
- await expect(button).toBeEnabled();
- await expect(page.getByText("Print cancelled. Nothing was counted.")).toBeVisible();
- await button.click();
- await expect.poll(()=>page.evaluate(()=>window.__printCalls.length)).toBe(2);
- await expect(page.getByText(/2 labels sent to the printer/)).toBeVisible();
- await expect(button).toBeDisabled();
- await expect(page.getByTestId("print-block-reason")).toContainText(/waiting|already/i);
- const payload=await page.evaluate(()=>window.__printCalls[1]);
- expect(payload.html).toContain("CAM-FX3-01");
- expect(payload.html).toContain("t3");expect(payload.html).toContain("t2x");
- await expect(button).toBeInViewport();
 });
-test("legacy mixed size queue can be explicitly repaired without dropping labels",async({page})=>{
- await page.addInitScript(()=>{
- const item={id:"demo-1",sku:"CAM-FX3-01",name:"Sony FX3 Cinema Line Camera Kit",category:"Camera"};
- localStorage.setItem("babin_sticker_queue",JSON.stringify([{item,templateId:"t3",qty:1},{item,templateId:"t2x",qty:1}]));
- });
- await openApp(page);await nav(page,/Print Queue/).click();
- await expect(page.getByTestId("primary-print-button")).toBeDisabled();
- await page.getByTestId("repair-mixed-sizes").click();
- await expect(page.getByTestId("primary-print-button")).toBeEnabled();
- await expect(page.getByTestId("primary-print-button")).toContainText("Print 2 Stickers");
+test("legacy mixed size queue can be explicitly repaired without dropping labels", async ({ page }) => {
+  await page.addInitScript(() => {
+    const item = {
+      id: "demo-1",
+      sku: "CAM-FX3-01",
+      name: "Sony FX3 Cinema Line Camera Kit",
+      category: "Camera",
+    };
+    localStorage.setItem(
+      "babin_sticker_queue",
+      JSON.stringify([
+        { item, templateId: "t3", qty: 1 },
+        { item, templateId: "t2x", qty: 1 },
+      ])
+    );
+  });
+  await openApp(page);
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByTestId("primary-print-button")).toBeDisabled();
+  await page.getByTestId("repair-mixed-sizes").click();
+  await expect(page.getByTestId("primary-print-button")).toBeEnabled();
+  await expect(page.getByTestId("primary-print-button")).toContainText("Print 2 Stickers");
 });
 
-test("already printed local labels show a warning and remain printable",async({page})=>{
- await page.addInitScript(()=>{window.__printCalls=0;window.desktopPrint={isElectron:true,printHtml:async()=>{window.__printCalls++;return {ok:true};}};});
- await openApp(page);await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();
- await page.getByLabel("Select multiple sticker sizes",{exact:true}).check();
- await page.getByRole("button",{name:/Lens \/ monitor/}).click();
- await page.getByRole("button",{name:"Add 2 to Print Queue",exact:true}).click();
- await nav(page,/Print Queue/).click();
- const print=page.getByTestId("primary-print-button");
- await expect(print).toBeEnabled();await print.click();
- await expect(page.getByRole("button",{name:"Confirm printed (2)",exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Confirm printed (2)",exact:true}).click();
- await expect(page.getByTestId("already-printed-warning")).toContainText("2 selected sticker(s) were already printed");
- await expect(print).toBeEnabled();await print.click();
- await expect.poll(()=>page.evaluate(()=>window.__printCalls)).toBe(2);
+test("already printed local labels show a warning and remain printable", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__printCalls = 0;
+    window.desktopPrint = {
+      isElectron: true,
+      printHtml: async () => {
+        window.__printCalls++;
+        return { ok: true };
+      },
+    };
+  });
+  await openApp(page);
+  await page
+    .locator("tr", { hasText: "CAM-FX3-01" })
+    .getByRole("button", { name: /Design/ })
+    .click();
+  await page.getByLabel("Select multiple sticker sizes", { exact: true }).check();
+  await page.getByRole("button", { name: /Lens \/ monitor/ }).click();
+  await page.getByRole("button", { name: "Add 2 to Print Queue", exact: true }).click();
+  await nav(page, /Print Queue/).click();
+  const print = page.getByTestId("primary-print-button");
+  await expect(print).toBeEnabled();
+  await print.click();
+  await expect(page.getByRole("button", { name: "Confirm printed (2)", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Confirm printed (2)", exact: true }).click();
+  await expect(page.getByTestId("already-printed-warning")).toContainText("2 selected sticker(s) were already printed");
+  await expect(print).toBeEnabled();
+  await print.click();
+  await expect.poll(() => page.evaluate(() => window.__printCalls)).toBe(2);
 });
 
-test("light grey workspace keeps controls on right and preview available at all sizes",async({page})=>{
- await page.emulateMedia({colorScheme:"dark"});
- await openApp(page);
- await expect(page.locator("html")).toHaveAttribute("data-theme","light");
- await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();
- const controls=page.getByTestId("designer-controls"),preview=page.getByTestId("designer-preview");
- await expect(controls.getByRole("button",{name:"Zoom in",exact:true})).toBeVisible();
- await expect(preview.getByRole("button")).toHaveCount(0);
- await page.getByLabel("Select multiple sticker sizes",{exact:true}).check();
- await page.getByRole("button",{name:/Lens \/ monitor/}).click();
- await expect(preview.getByText(/51 × 25 mm/)).toBeVisible();
- await expect(preview.getByText(/70 × 30 mm/)).toBeVisible();
- for(const size of [{width:1440,height:900},{width:1024,height:600},{width:768,height:1024},{width:390,height:650}]){
-  await page.setViewportSize(size);await expect(preview).toBeInViewport();
-  await expect(page.getByRole("button",{name:"Add 2 to Print Queue",exact:true})).toBeInViewport();
-  if(size.width>640){const a=await controls.boundingBox(),b=await preview.boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(a.x+1);}
- }
- await page.getByRole("button",{name:"Add 2 to Print Queue",exact:true}).click();
- await nav(page,/Print Queue/).click();
- const pc=page.getByTestId("print-controls"),pp=page.getByTestId("print-preview");
- await expect(pc.getByRole("button",{name:"Next page",exact:true})).toBeVisible();
- await expect(pp.getByRole("button")).toHaveCount(0);
- for(const size of [{width:1440,height:900},{width:1024,height:600},{width:768,height:1024},{width:390,height:650}]){
-  await page.setViewportSize(size);await expect(pp).toBeInViewport();await expect(page.getByTestId("primary-print-button")).toBeInViewport();
-  if(size.width>640){const a=await pc.boundingBox(),b=await pp.boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(a.x+1);}
- }
+test("light grey workspace keeps controls on right and preview available at all sizes", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openApp(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page
+    .locator("tr", { hasText: "CAM-FX3-01" })
+    .getByRole("button", { name: /Design/ })
+    .click();
+  const controls = page.getByTestId("designer-controls"),
+    preview = page.getByTestId("designer-preview");
+  await expect(controls.getByRole("button", { name: "Zoom in", exact: true })).toBeVisible();
+  await expect(preview.getByRole("button")).toHaveCount(0);
+  await page.getByLabel("Select multiple sticker sizes", { exact: true }).check();
+  await page.getByRole("button", { name: /Lens \/ monitor/ }).click();
+  await expect(preview.getByText(/51 × 25 mm/)).toBeVisible();
+  await expect(preview.getByText(/70 × 30 mm/)).toBeVisible();
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 600 },
+    { width: 768, height: 1024 },
+    { width: 390, height: 650 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(preview).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Add 2 to Print Queue", exact: true })).toBeInViewport();
+    if (size.width > 640) {
+      const a = await controls.boundingBox(),
+        b = await preview.boundingBox();
+      expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
+    }
+  }
+  await page.getByRole("button", { name: "Add 2 to Print Queue", exact: true }).click();
+  await nav(page, /Print Queue/).click();
+  const pc = page.getByTestId("print-controls"),
+    pp = page.getByTestId("print-preview");
+  await expect(pc.getByRole("button", { name: "Next page", exact: true })).toBeVisible();
+  await expect(pp.getByRole("button")).toHaveCount(0);
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 600 },
+    { width: 768, height: 1024 },
+    { width: 390, height: 650 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(pp).toBeInViewport();
+    await expect(page.getByTestId("primary-print-button")).toBeInViewport();
+    if (size.width > 640) {
+      const a = await pc.boundingBox(),
+        b = await pp.boundingBox();
+      expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
+    }
+  }
 });
 
-test("production tool navigation and desktop layout editor inspector are on the right",async({page})=>{await openApp(page);await nav(page,/Production/).click();const tools=page.getByTestId("production-controls"),content=page.locator(".studio-production-content");let a=await tools.boundingBox(),b=await content.boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(a.x+1);await tools.getByRole("button",{name:"Layout draft",exact:true}).click();a=await page.getByTestId("layout-draft-controls").boundingBox();b=await page.getByTestId("draft-layout").boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(a.x+1);});
+test("production tool navigation and desktop layout editor inspector are on the right", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Production/).click();
+  const tools = page.getByTestId("production-controls"),
+    content = page.locator(".studio-production-content");
+  let a = await tools.boundingBox(),
+    b = await content.boundingBox();
+  expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
+  await tools.getByRole("button", { name: "Layout draft", exact: true }).click();
+  a = await page.getByTestId("layout-draft-controls").boundingBox();
+  b = await page.getByTestId("draft-layout").boundingBox();
+  expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
+});

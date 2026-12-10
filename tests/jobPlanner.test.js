@@ -50,7 +50,11 @@ describe("expanding the queue", () => {
 
 describe("planning a job", () => {
   it("places every label once and reports a manifest", () => {
-    const plan = planJob([line(fx3, "t3", 3), line(lens, "t2x", 2)], { paperSize: "A4", items: [fx3, lens], now: fixedNow });
+    const plan = planJob([line(fx3, "t3", 3), line(lens, "t2x", 2)], {
+      paperSize: "A4",
+      items: [fx3, lens],
+      now: fixedNow,
+    });
     expect(plan.ok).toBe(true);
     expect(plan.counts).toMatchObject({ requested: 5, placed: 5, unplaced: 0 });
     expect(plan.pages).toHaveLength(1);
@@ -77,10 +81,18 @@ describe("planning a job", () => {
   });
 
   it("blocks a label too big for the sheet and says how to fix it", () => {
-    const plan = planJob([line(fx3, "t1", 1), line(lens, "t4", 1)], { paperSize: "A4", sheetMargin: 100, items: [fx3, lens] });
+    const plan = planJob([line(fx3, "t1", 1), line(lens, "t4", 1)], {
+      paperSize: "A4",
+      sheetMargin: 100,
+      items: [fx3, lens],
+    });
     expect(plan.ok).toBe(false);
     expect(plan.unplaced).toHaveLength(1);
-    expect(plan.unplaced[0]).toMatchObject({ sku: "LNS-SIG-2470", templateId: "t4", size: "100 x 45 mm" });
+    expect(plan.unplaced[0]).toMatchObject({
+      sku: "LNS-SIG-2470",
+      templateId: "t4",
+      size: "100 x 45 mm",
+    });
     expect(plan.unplaced[0].reason).toContain("larger than the printable area");
     expect(planBlockReason(plan)).toContain("cannot be placed");
   });
@@ -100,7 +112,10 @@ describe("planning a job", () => {
   });
 
   it("gives each roll label its own page", () => {
-    const plan = planJob([line(fx3, "t3", 2), line(lens, "t2x", 1)], { paperSize: "Roll", items: [fx3, lens] });
+    const plan = planJob([line(fx3, "t3", 2), line(lens, "t2x", 1)], {
+      paperSize: "Roll",
+      items: [fx3, lens],
+    });
     expect(plan.ok).toBe(true);
     expect(plan.pages).toHaveLength(3);
     expect(plan.pages[2].items[0]).toMatchObject({ x: 0, y: 0, w: 51, h: 25 });
@@ -113,7 +128,11 @@ describe("planning a job", () => {
   });
 
   it("splits a big queue into batches", () => {
-    const plan = planJob([line(fx3, "t1", 300), line(lens, "t1", 300)], { maxLabels: 250, batch: 2, items: [fx3, lens] });
+    const plan = planJob([line(fx3, "t1", 300), line(lens, "t1", 300)], {
+      maxLabels: 250,
+      batch: 2,
+      items: [fx3, lens],
+    });
     expect(plan.batches).toBe(3);
     expect(plan.counts.requested).toBe(100);
     expect(plan.warnings.some((w) => w.includes("3 batches"))).toBe(true);
@@ -121,7 +140,11 @@ describe("planning a job", () => {
 
   it("warns when a QR code would be too small to scan on the thermal roll", () => {
     const longSku = { id: "x", sku: "GRIP-MATTHEWS-CSTAND-40-KIT-0001", name: "C-stand" };
-    const plan = planJob([line(longSku, "t1", 1)], { paperSize: "Roll", settings: { codeOnSmallLabels: true }, items: [longSku] });
+    const plan = planJob([line(longSku, "t1", 1)], {
+      paperSize: "Roll",
+      settings: { codeOnSmallLabels: true },
+      items: [longSku],
+    });
     expect(plan.warnings.some((w) => w.includes("below the 0.375 mm"))).toBe(true);
     const ok = planJob([line(fx3, "t3", 1)], { paperSize: "Roll", items: [fx3] });
     expect(ok.warnings).toEqual([]);
@@ -161,7 +184,11 @@ describe("asset identity", () => {
     expect(plan.ok).toBe(true);
     expect(plan.identity.newCodes).toEqual(["LNS-SIG-2470-01", "LNS-SIG-2470-02"]);
     expect(plan.warnings[0]).toContain("Add them to the rental system");
-    expect(plan.identity.sequences[0]).toMatchObject({ first: "LNS-SIG-2470-01", last: "LNS-SIG-2470-02", count: 2 });
+    expect(plan.identity.sequences[0]).toMatchObject({
+      first: "LNS-SIG-2470-01",
+      last: "LNS-SIG-2470-02",
+      count: 2,
+    });
   });
 
   it("blocks printing a SKU two library items share", () => {
@@ -205,7 +232,10 @@ describe("partly used sheets", () => {
   const used = [{ x: 0, y: 0, w: 210, h: 150 }];
 
   it("keeps labels off the used part of the first sheet only", () => {
-    const plan = planJob(queue, { reuse: { mode: "refeed", used, confirmedSafe: true }, items: [fx3] });
+    const plan = planJob(queue, {
+      reuse: { mode: "refeed", used, confirmedSafe: true },
+      items: [fx3],
+    });
     expect(plan.errors).toEqual([]);
     expect(plan.ok).toBe(true);
     plan.pages[0].items.forEach((p) => expect(p.y).toBeGreaterThanOrEqual(150));
@@ -215,31 +245,54 @@ describe("partly used sheets", () => {
   });
 
   it("needs the sheet confirmed safe to feed", () => {
-    const plan = planJob(queue, { reuse: { mode: "refeed", used, confirmedSafe: false }, items: [fx3] });
+    const plan = planJob(queue, {
+      reuse: { mode: "refeed", used, confirmedSafe: false },
+      items: [fx3],
+    });
     expect(plan.ok).toBe(false);
     expect(plan.errors.some((e) => e.includes("safe to feed"))).toBe(true);
   });
 
   it("refuses a used area over a cutter mark", () => {
     const cutter = cutterSpacing({});
-    const plan = planJob(queue, { cutter, reuse: { mode: "refeed", used: [{ x: 0, y: 0, w: 30, h: 30 }], confirmedSafe: true }, items: [fx3] });
+    const plan = planJob(queue, {
+      cutter,
+      reuse: { mode: "refeed", used: [{ x: 0, y: 0, w: 30, h: 30 }], confirmedSafe: true },
+      items: [fx3],
+    });
     expect(plan.errors.some((e) => e.includes("covers a cutter mark"))).toBe(true);
   });
 
   it("prints on trimmed pieces of the size given, within limits", () => {
-    const plan = planJob([line(fx3, "t3", 4)], { reuse: { mode: "trimmed", pageW: 105, pageH: 148, confirmedSafe: true }, items: [fx3] });
+    const plan = planJob([line(fx3, "t3", 4)], {
+      reuse: { mode: "trimmed", pageW: 105, pageH: 148, confirmedSafe: true },
+      items: [fx3],
+    });
     expect(plan.ok).toBe(true);
     expect([plan.pageW, plan.pageH]).toEqual([105, 148]);
     plan.pages.forEach((page) => page.items.forEach((p) => expect(p.x + p.w).toBeLessThanOrEqual(105)));
-    const tiny = planJob(queue, { reuse: { mode: "trimmed", pageW: 60, pageH: 100, confirmedSafe: true }, items: [fx3] });
+    const tiny = planJob(queue, {
+      reuse: { mode: "trimmed", pageW: 60, pageH: 100, confirmedSafe: true },
+      items: [fx3],
+    });
     expect(tiny.errors[0]).toContain("at least 89 x 127 mm");
-    const cut = planJob(queue, { cutter: cutterSpacing({}), reuse: { mode: "trimmed", pageW: 105, pageH: 148, confirmedSafe: true }, items: [fx3] });
+    const cut = planJob(queue, {
+      cutter: cutterSpacing({}),
+      reuse: { mode: "trimmed", pageW: 105, pageH: 148, confirmedSafe: true },
+      items: [fx3],
+    });
     expect(cut.errors.some((e) => e.includes("cannot go through the cutter"))).toBe(true);
   });
 
   it("reproduces the same layout for the same saved sheet", () => {
-    const a = planJob(queue, { reuse: { mode: "refeed", used, confirmedSafe: true }, items: [fx3] });
-    const b = planJob(queue, { reuse: { mode: "refeed", used, confirmedSafe: true }, items: [fx3] });
+    const a = planJob(queue, {
+      reuse: { mode: "refeed", used, confirmedSafe: true },
+      items: [fx3],
+    });
+    const b = planJob(queue, {
+      reuse: { mode: "refeed", used, confirmedSafe: true },
+      items: [fx3],
+    });
     expect(JSON.stringify(a.manifest.pages)).toBe(JSON.stringify(b.manifest.pages));
   });
 });
@@ -256,7 +309,10 @@ describe("paper use", () => {
 
   it("does not count the used part of a re-fed sheet as waste", () => {
     const used = [{ x: 0, y: 0, w: 210, h: 100 }];
-    const plan = planJob([line(fx3, "t3", 2)], { reuse: { mode: "refeed", used, confirmedSafe: true }, items: [fx3] });
+    const plan = planJob([line(fx3, "t3", 2)], {
+      reuse: { mode: "refeed", used, confirmedSafe: true },
+      items: [fx3],
+    });
     expect(plan.stats.paperArea).toBe(210 * 297 - 210 * 100);
   });
 });

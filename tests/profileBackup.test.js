@@ -15,7 +15,12 @@ import {
   setActiveMedia,
   upsertMediaProfile,
 } from "../src/utils/mediaProfiles.js";
-import { defaultPrinterProfile, emptyPrinterStore, normalizePrinterStore, upsertPrinterProfile } from "../src/utils/calibration.js";
+import {
+  defaultPrinterProfile,
+  emptyPrinterStore,
+  normalizePrinterStore,
+  upsertPrinterProfile,
+} from "../src/utils/calibration.js";
 import { STORE_KEYS } from "../src/config/tokens.js";
 
 function memoryStore(initial = {}) {
@@ -44,7 +49,14 @@ describe("collecting profiles for a backup", () => {
   });
 
   it("keeps only the profile keys when it builds a snapshot", () => {
-    expect(pickProfileBackup({ mediaProfiles: { profiles: [] }, items: [1], cutterCalibration: null, printerCalibration: "x" })).toEqual({
+    expect(
+      pickProfileBackup({
+        mediaProfiles: { profiles: [] },
+        items: [1],
+        cutterCalibration: null,
+        printerCalibration: "x",
+      })
+    ).toEqual({
       mediaProfiles: { profiles: [] },
     });
   });
@@ -63,7 +75,11 @@ describe("validating profiles in a backup file", () => {
       cutterCalibration: { schema: 1, profile: null },
     });
     expect(result.isValid).toBe(true);
-    expect(result.summary).toMatchObject({ stockProfilesCount: 6, printerProfilesCount: 1, hasCutterProfile: false });
+    expect(result.summary).toMatchObject({
+      stockProfilesCount: 6,
+      printerProfilesCount: 1,
+      hasCutterProfile: false,
+    });
   });
 
   it("rejects a malformed stock or cutter section with a clear message", () => {
@@ -83,7 +99,11 @@ describe("validating profiles in a backup file", () => {
   it("treats a backup from before profiles existed exactly as before", () => {
     const result = validateBackupPayload({ version: "1.0", items: [], queue: [], settings: {} });
     expect(result.isValid).toBe(true);
-    expect(result.summary).toMatchObject({ stockProfilesCount: 0, printerProfilesCount: 0, hasCutterProfile: false });
+    expect(result.summary).toMatchObject({
+      stockProfilesCount: 0,
+      printerProfilesCount: 0,
+      hasCutterProfile: false,
+    });
   });
 });
 
@@ -113,8 +133,12 @@ describe("restoring profiles from a backup", () => {
   });
 
   it("merge takes the newer version of a profile that is in both", async () => {
-    const local = normalizeMediaStore({ profiles: [{ ...presetById("media-inkjet-a4"), name: "Local name", version: 3 }] });
-    const backup = normalizeMediaStore({ profiles: [{ ...presetById("media-inkjet-a4"), name: "Backup newer", version: 5 }] });
+    const local = normalizeMediaStore({
+      profiles: [{ ...presetById("media-inkjet-a4"), name: "Local name", version: 3 }],
+    });
+    const backup = normalizeMediaStore({
+      profiles: [{ ...presetById("media-inkjet-a4"), name: "Backup newer", version: 5 }],
+    });
     const mem = memoryStore({ [STORE_KEYS.mediaProfiles]: local });
     await applyProfileBackup({ mediaProfiles: backup }, "merge", mem);
     const merged = normalizeMediaStore(JSON.parse(mem.data[STORE_KEYS.mediaProfiles]));
@@ -155,7 +179,9 @@ describe("job history in backups", () => {
   });
 
   it("a backup carries the saved job events, with their version", async () => {
-    const mem = memoryStore({ [STORE_KEYS.jobHistory]: { version: 1, events: [event("ev-1"), event("ev-2")] } });
+    const mem = memoryStore({
+      [STORE_KEYS.jobHistory]: { version: 1, events: [event("ev-1"), event("ev-2")] },
+    });
     const out = await collectJobHistoryBackup(mem.loadChecked);
     expect(out.jobHistory.version).toBe(1);
     expect(out.jobHistory.events.map((e) => e.id)).toEqual(["ev-1", "ev-2"]);
@@ -164,7 +190,11 @@ describe("job history in backups", () => {
   it("a backup is not made when the saved job history cannot be read", async () => {
     let refused = null;
     try {
-      await collectJobHistoryBackup(async () => ({ ok: false, value: null, error: "disk offline" }));
+      await collectJobHistoryBackup(async () => ({
+        ok: false,
+        value: null,
+        error: "disk offline",
+      }));
     } catch (e) {
       refused = e;
     }
@@ -175,7 +205,11 @@ describe("job history in backups", () => {
   it("a backup from a newer version of the app is refused rather than read", async () => {
     let refused = null;
     try {
-      await collectJobHistoryBackup(async () => ({ ok: true, value: { version: 2, events: [] }, error: null }));
+      await collectJobHistoryBackup(async () => ({
+        ok: true,
+        value: { version: 2, events: [] },
+        error: null,
+      }));
     } catch (e) {
       refused = e;
     }
@@ -185,8 +219,14 @@ describe("job history in backups", () => {
 
   it("a restore adds the events a backup has and keeps the events on this computer, in either mode", async () => {
     for (const mode of ["replace", "merge"]) {
-      const mem = memoryStore({ [STORE_KEYS.jobHistory]: { version: 1, events: [event("ev-a"), event("ev-b")] } });
-      const { written } = await applyProfileBackup({ jobHistory: { version: 1, events: [event("ev-b"), event("ev-c")] } }, mode, mem);
+      const mem = memoryStore({
+        [STORE_KEYS.jobHistory]: { version: 1, events: [event("ev-a"), event("ev-b")] },
+      });
+      const { written } = await applyProfileBackup(
+        { jobHistory: { version: 1, events: [event("ev-b"), event("ev-c")] } },
+        mode,
+        mem
+      );
       expect(written).toEqual(["job history"]);
       const saved = JSON.parse(mem.data[STORE_KEYS.jobHistory]);
       expect(saved.events.map((e) => e.id).sort()).toEqual(["ev-a", "ev-b", "ev-c"]);
@@ -196,7 +236,11 @@ describe("job history in backups", () => {
   it("a restore leaves the job history alone when this computer cannot read it", async () => {
     const mem = memoryStore();
     mem.loadChecked = async () => ({ ok: false, value: null, error: "disk offline" });
-    const { written, skipped } = await applyProfileBackup({ jobHistory: { version: 1, events: [event("ev-c")] } }, "replace", mem);
+    const { written, skipped } = await applyProfileBackup(
+      { jobHistory: { version: 1, events: [event("ev-c")] } },
+      "replace",
+      mem
+    );
     expect(written).toEqual([]);
     expect(skipped).toEqual(["job history"]);
     expect(mem.data[STORE_KEYS.jobHistory]).toBeUndefined();
@@ -204,7 +248,11 @@ describe("job history in backups", () => {
 
   it("a restore does not take a history from a newer version of the app", async () => {
     const mem = memoryStore();
-    const { skipped } = await applyProfileBackup({ jobHistory: { version: 2, events: [event("ev-z")] } }, "replace", mem);
+    const { skipped } = await applyProfileBackup(
+      { jobHistory: { version: 2, events: [event("ev-z")] } },
+      "replace",
+      mem
+    );
     expect(skipped).toEqual(["job history"]);
     expect(mem.data[STORE_KEYS.jobHistory]).toBeUndefined();
   });

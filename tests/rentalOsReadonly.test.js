@@ -50,9 +50,7 @@ describe("Rental OS unit labels: fixture import", () => {
 
 describe("Rental OS unit labels: duplicate conflicts fail closed", () => {
   it("two units with one asset tag, in any letter case, are refused", () => {
-    expect(() =>
-      previewValue(file([unit("01"), unit("01", { unit_id: "u-02", asset_tag: "eq000001-01" })]))
-    ).toThrow();
+    expect(() => previewValue(file([unit("01"), unit("01", { unit_id: "u-02", asset_tag: "eq000001-01" })]))).toThrow();
   });
 
   it("two rows with one unit ID are refused", () => {
@@ -112,7 +110,9 @@ describe("Rental OS unit labels: offline import and retry", () => {
 describe("Rental OS unit labels: no credentials, no network, no live data", () => {
   it("a file carrying credentials does not put them on any label", () => {
     const secret = "synthetic-secret-value";
-    const value = file([unit("01", { token: secret, password: secret, service_role_key: secret })], { api_key: secret });
+    const value = file([unit("01", { token: secret, password: secret, service_role_key: secret })], {
+      api_key: secret,
+    });
     const { labels } = previewValue(value);
     expect(JSON.stringify(labels).includes(secret)).toBe(false);
     expect(Object.keys(labels[0]).includes("token")).toBe(false);

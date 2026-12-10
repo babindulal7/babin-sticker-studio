@@ -10,14 +10,14 @@ Status: **NOT RUN**. Owner or independent desktop verifier must record results. 
 
 ## Required cases
 
-| ID | Steps | Pass criterion |
-| --- | --- | --- |
-| D1 | Add synthetic item and queue; restart app. | Both survive restart. |
-| D2 | Minimize first instance; launch same candidate again in same test user session. | First window restores/focuses; only one editing instance remains. |
-| D3 | Create synthetic backup A; edit item and queue to B; restore A using replace; use undo restore. | A appears after restore; B returns on undo, including queue and settings. |
-| D4 | Restart after creating a restore snapshot, then reopen settings and undo. | Snapshot remains available across restart; restored content is correct. |
-| D5 | Exercise cancelled print and a controlled failed print using only a virtual/test printer, not actual labels. | No phantom print success; dialog/window closes and temporary print file is cleaned up. If a failure cannot be induced, mark failed-print physical acceptance NOT RUN, do not claim PASS. |
-| D6 | Repeat case D2 while no print dialog is active; change synthetic item and restart. | No duplicate writer and no lost save. |
+| ID  | Steps                                                                                                        | Pass criterion                                                                                                                                                                           |
+| --- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Add synthetic item and queue; restart app.                                                                   | Both survive restart.                                                                                                                                                                    |
+| D2  | Minimize first instance; launch same candidate again in same test user session.                              | First window restores/focuses; only one editing instance remains.                                                                                                                        |
+| D3  | Create synthetic backup A; edit item and queue to B; restore A using replace; use undo restore.              | A appears after restore; B returns on undo, including queue and settings.                                                                                                                |
+| D4  | Restart after creating a restore snapshot, then reopen settings and undo.                                    | Snapshot remains available across restart; restored content is correct.                                                                                                                  |
+| D5  | Exercise cancelled print and a controlled failed print using only a virtual/test printer, not actual labels. | No phantom print success; dialog/window closes and temporary print file is cleaned up. If a failure cannot be induced, mark failed-print physical acceptance NOT RUN, do not claim PASS. |
+| D6  | Repeat case D2 while no print dialog is active; change synthetic item and restart.                           | No duplicate writer and no lost save.                                                                                                                                                    |
 
 Browser/IPC failure cases and duplicate queue merge are covered by `tests/persistenceSafety.test.js`; a passing stub test does not prove packaged Electron behavior.
 

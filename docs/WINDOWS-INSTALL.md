@@ -2,7 +2,7 @@
 
 ## Build
 
-- **From GitHub:** run the *Build Windows App* workflow from the Actions tab. It builds on `windows-latest` and uploads the installer and `SHA256SUMS.txt`.
+- **From GitHub:** run the _Build Windows App_ workflow from the Actions tab. It builds on `windows-latest` and uploads the installer and `SHA256SUMS.txt`.
 - **On a Windows PC:** run `npm ci`, then `npm run desktop:win`. The installer is written to `release/`.
 - Target: NSIS installer, 64-bit (x64). The install is per user, so no administrator rights are needed, and the install folder can be changed.
 
