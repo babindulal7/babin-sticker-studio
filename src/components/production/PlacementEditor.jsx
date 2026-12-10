@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from "react";
 import {C,STORE_KEYS} from "../../config/tokens.js";
 import {storeLoadChecked,storeSave} from "../../utils/storage.js";
 import {AVOID_ZONES,placementAdvice} from "../../utils/placementGuide.js";
+import { PlacementSizeReference } from "./PlacementSizeReference.jsx";
 import {placementApplicationDrafts} from "../../utils/placementApplication.js";
 import {placementKey,readPlacementStore,putPlacementRecord,MAX_PHOTO_CHARS,PLACEMENT_CHANGED} from "../../utils/placementRecords.js";
 const control={display:"block",width:"100%",minHeight:44,boxSizing:"border-box",marginTop:4};
@@ -88,6 +89,7 @@ export function PlacementEditor({items=[],history}){
  {selected&&unique&&loaded&&expected&&<div style={{borderTop:"1px solid "+C.border,marginTop:16,paddingTop:12}}><h3>Confirm application using saved guide</h3><p>Save any edits first. This explicit action requires a verified sticker, successful current scan and a measured clear surface. Existing manual history controls are unchanged.</p><label>Verified sticker<select aria-label="Verified sticker" style={control} disabled={busy} value={copy} onChange={ev=>{Copy(ev.target.value);Confirm(false);}}><option value="">Choose printed copy</option>{eligible.map(l=><option key={l.key} value={l.key}>{l.key}</option>)}</select></label><label><input type="checkbox" checked={confirmed} disabled={!chosen||busy} onChange={ev=>Confirm(ev.target.checked)}/> I physically applied the verified sticker in the saved clear area after checking clearance, adhesion and scan.</label><button type="button" style={{minHeight:44}} disabled={!chosen||!confirmed||busy||expected.choice!=="candidate"} onClick={apply}>Record physical application</button></div>}
  {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
  </div><div className="studio-tool-result" data-testid="placement-preview"><h3>Placement preview</h3><p role="status">{advice.message}</p>{advice.sizeMm&&<p>Suggested size: {advice.sizeMm.join(" × ")} mm</p>}{advice.alternative&&<p>{advice.alternative}</p>}
+ {selected&&unique&&<PlacementSizeReference name={selected.name} widthMm={num(form.widthMm)} heightMm={num(form.heightMm)} placementOk={advice.ok}/>}
  {form.photo&&<><p>Click the photo or enter percentages to mark the intended position.</p>
  <button type="button" disabled={busy} aria-label="Mark sticker position on photo" onClick={e=>{const rect=e.currentTarget.getBoundingClientRect();if(e.detail===0)marker(50,50);else marker((e.clientX-rect.left)/rect.width*100,(e.clientY-rect.top)/rect.height*100)}} style={{display:"block",position:"relative",padding:0,border:0,maxWidth:"100%",width:"fit-content",lineHeight:0,cursor:"crosshair"}}>
  <img alt="Equipment placement reference" src={form.photo} style={{display:"block",maxWidth:"100%",height:"auto"}}/>
