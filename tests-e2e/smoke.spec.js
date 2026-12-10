@@ -2,7 +2,7 @@
 // Each test starts with empty browser storage, so the app shows its three sample items.
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { pdfPageBoxes, sha256Hex } from "../src/utils/jobBundle.js";
+import { PDF_MM_TOLERANCE, pdfPageBoxes, sha256Hex } from "../src/utils/jobBundle.js";
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
@@ -526,10 +526,13 @@ test("A3 print-ready PDF uses actual Chromium artwork and does not confirm physi
  await page.getByRole("button",{name:"Add 1 to Print Queue",exact:true}).click();await nav(page,/Print Queue/).click();
  await page.getByLabel("Paper Format",{exact:true}).selectOption("A3");
  const button=page.getByRole("button",{name:"Save print-ready PDF",exact:true});await expect(button).toBeEnabled();
- const pending=page.waitForEvent("download");await button.click();const download=await pending;
+ const pending=page.waitForEvent("download",{timeout:15000}).catch(error=>({error}));await button.click();
+ const result=await pending;
+ if(result.error)throw new Error("PDF download not produced: "+(await page.getByTestId("print-controls").innerText()).slice(-1000)+"; "+result.error.message);
+ const download=result;
  expect(download.suggestedFilename()).toMatch(/^babin-artwork-.*\.pdf$/);
  const bytes=await readFile(await download.path()),boxes=pdfPageBoxes(bytes);
- expect(boxes).toHaveLength(1);expect(Math.abs(boxes[0].widthMm-297)).toBeLessThanOrEqual(.2);expect(Math.abs(boxes[0].heightMm-420)).toBeLessThanOrEqual(.2);
+ expect(boxes).toHaveLength(1);expect(Math.abs(boxes[0].widthMm-297)).toBeLessThanOrEqual(PDF_MM_TOLERANCE);expect(Math.abs(boxes[0].heightMm-420)).toBeLessThanOrEqual(PDF_MM_TOLERANCE);
  await expect(page.getByText("PDF saved: "+download.suggestedFilename(),{exact:true})).toBeVisible();
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("babin_job_history")));
  expect(saved.events.some(x=>x.type==="note"&&x.note.includes(sha256Hex(bytes)))).toBe(true);

@@ -181,6 +181,13 @@ describe("reading the artwork PDF", () => {
     expect(() => pdfPageBoxes(enc.encode("hello"))).toThrow(/not a PDF/);
   });
 
+  it("accepts measured Chromium A3 rounding but rejects larger size drift", () => {
+    const a3 = [{widthMm:297,heightMm:420}];
+    expect(checkArtworkPages([{widthMm:297.011,heightMm:420.201}],a3).ok).toBe(true);
+    expect(checkArtworkPages([{widthMm:297,heightMm:420.26}],a3).ok).toBe(false);
+    expect(checkArtworkPages([{widthMm:210,heightMm:297}],a3).ok).toBe(false);
+  });
+
   it("compares page sizes and counts with a tolerance", () => {
     const planned = [{ widthMm: 210, heightMm: 297 }];
     expect(checkArtworkPages([{ widthMm: 210 + PDF_MM_TOLERANCE / 2, heightMm: 297 }], planned).ok).toBe(true);
