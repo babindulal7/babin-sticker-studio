@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { customTemplateId } from "../../utils/customTemplate.js";
 import { planJob } from "../../utils/jobPlanner.js";
 import { cutterSpacing } from "../../utils/cutterUtils.js";
@@ -7,16 +7,7 @@ import { rollPageName } from "../../utils/printUtils.js";
 import { PlacedSticker } from "../print/PlacedSticker.jsx";
 import { CutterMarks } from "../print/CutterMarks.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
-export function CustomGeometryProof({ size, paper, mixed: mixedProp, cut: cutProp }) {
-  // The production tool panel passes mixed/cut when it owns those options (left-controls layout).
-  // Without them this proof keeps its own labelled controls, so it works standalone and never shows duplicates.
-  const [ownMixed, setOwnMixed] = useState(true),
-    [ownCut, setOwnCut] = useState(false);
-  const ownControls = mixedProp === undefined && cutProp === undefined;
-  const mixed = mixedProp ?? ownMixed,
-    cut = cutProp ?? ownCut;
-  // The parent rebuilds the size object on every render, so keep the memo keyed on the
-  // primitive geometry values instead of the object identity.
+export function CustomGeometryProof({ size, paper, mixed = true, cut = false }) {
   const { shape, w, h, radius } = size;
   const result = useMemo(() => {
     try {
@@ -41,18 +32,7 @@ export function CustomGeometryProof({ size, paper, mixed: mixedProp, cut: cutPro
     <section style={{ borderTop: "1px solid var(--border)", marginTop: 14, paddingTop: 12 }}>
       <h3>Shared geometry proof</h3>
       <p>Illustrative synthetic labels only. No print, cutter download, PDF export or queue action.</p>
-      {ownControls && paper !== "Roll" && (
-        <div>
-          <label>
-            <input type="checkbox" checked={ownMixed} onChange={(e) => setOwnMixed(e.target.checked)} /> Mix with
-            standard 51 × 25 mm label
-          </label>
-          <label style={{ display: "block" }}>
-            <input type="checkbox" checked={ownCut} onChange={(e) => setOwnCut(e.target.checked)} /> Reserve vinyl
-            cutter marks
-          </label>
-        </div>
-      )}
+
       {result.error ? (
         <p role="status">{result.error}</p>
       ) : (

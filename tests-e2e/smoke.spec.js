@@ -720,10 +720,15 @@ test("library, import and settings have consistent left controls on desktop and 
   await openApp(page);
   const left = page.getByTestId("library-controls"),
     right = page.getByTestId("library-content");
+  // Wait for the layout to settle (fonts and responsive layout can finish after the first measurement).
   const assertLeft = async (x, y) => {
-    const a = await x.boundingBox(),
-      b = await y.boundingBox();
-    expect(a.x + a.width).toBeLessThanOrEqual(b.x + 1);
+    await expect
+      .poll(async () => {
+        const a = await x.boundingBox(),
+          b = await y.boundingBox();
+        return a && b ? a.x + a.width - b.x : Number.POSITIVE_INFINITY;
+      })
+      .toBeLessThanOrEqual(1);
   };
   await assertLeft(left, right);
   await expect(left.getByPlaceholder("Search equipment by SKU or name...")).toBeVisible();

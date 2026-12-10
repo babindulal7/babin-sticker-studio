@@ -177,6 +177,12 @@ export function ImportView({
               role="button"
               tabIndex={0}
               aria-label="Drop CSV or Excel spreadsheet here, or press Enter to browse"
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  fileRef.current?.click();
+                }
+              }}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDragging(true);
@@ -184,12 +190,6 @@ export function ImportView({
               onDragLeave={() => setDragging(false)}
               onDrop={handleDrop}
               onClick={() => fileRef.current?.click()}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  fileRef.current?.click();
-                }
-              }}
               style={{
                 border: `2px dashed ${dragging ? C.red : C.border}`,
                 borderRadius: 12,
@@ -203,14 +203,7 @@ export function ImportView({
               <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}>
                 <UploadCloud size={48} color={dragging ? C.red : C.muted} />
               </div>
-              <div
-                style={{
-                  fontSize: 15,
-                  fontWeight: 700,
-                  color: dragging ? C.red : C.white,
-                  marginBottom: 8,
-                }}
-              >
+              <div style={{ fontSize: 15, fontWeight: 700, color: dragging ? C.red : C.white, marginBottom: 8 }}>
                 Drop CSV or Excel spreadsheet here
               </div>
               <div style={{ fontSize: 12, color: C.muted }}>or click to browse your computer (.csv, .xlsx, .xls)</div>
