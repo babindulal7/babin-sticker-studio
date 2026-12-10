@@ -462,8 +462,8 @@ test("library, import and settings have consistent left controls on desktop and 
 
 test("production tools separate inputs from preview and stack safely on narrow screens",async({page})=>{
  await openApp(page);await nav(page,/Production/).click();const tools=page.getByTestId("production-controls");
- const left=async(a,b)=>{const x=await a.boundingBox(),y=await b.boundingBox();expect(x.x+x.width).toBeLessThanOrEqual(y.x+1);};
- const above=async(a,b)=>{const x=await a.boundingBox(),y=await b.boundingBox();expect(x.y+x.height).toBeLessThanOrEqual(y.y+1);};
+ const left=async(a,b)=>{await expect.poll(async()=>{const x=await a.boundingBox(),y=await b.boundingBox();return x&&y?x.x+x.width-y.x:Number.POSITIVE_INFINITY;}).toBeLessThanOrEqual(1);};
+ const above=async(a,b)=>{await expect.poll(async()=>{const x=await a.boundingBox(),y=await b.boundingBox();return x&&y?x.y+x.height-y.y:Number.POSITIVE_INFINITY;}).toBeLessThanOrEqual(1);};
  await tools.getByRole("button",{name:"Dimensions",exact:true}).click();await left(page.getByTestId("dimensions-controls"),page.getByTestId("dimensions-preview"));await page.getByLabel("Paper",{exact:true}).selectOption("A3");await expect(page.getByTestId("dimensions-preview")).toContainText("297 × 420 mm");
  await tools.getByRole("button",{name:"Costs",exact:true}).click();await left(page.getByTestId("cost-controls"),page.getByTestId("cost-preview"));
  await tools.getByRole("button",{name:"Placement",exact:true}).click();await left(page.getByTestId("placement-controls"),page.getByTestId("placement-preview"));

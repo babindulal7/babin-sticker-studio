@@ -1,5 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect } from "react";
 import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
+import { sortQueueEntries } from "../../utils/queueSort.js";
 import {
   Trash2,
   Scissors,
@@ -135,7 +136,7 @@ export function PrintView({
   const previewViewport=useRef(null);
   const [exporting,setExporting]=useState(false);
   const [queueSort,setQueueSort]=useState("original");
-  const sortedQueue=useMemo(()=>{const rows=queue.map((entry,idx)=>({entry,idx}));if(queueSort==="original")return rows;const [key,dir]=queueSort.split(":");const val=e=>key==="name"?e.item?.name||"":key==="sku"?e.item?.sku||"":key==="qty"?Number(e.qty)||1:(TEMPLATES[resolveTemplateId(e.templateId)]?.w||0)*1000+(TEMPLATES[resolveTemplateId(e.templateId)]?.h||0);return rows.sort((a,b)=>{const x=val(a.entry),y=val(b.entry);const c=typeof x==="number"?x-y:String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:"base"});return (dir==="desc"?-c:c)||a.idx-b.idx;});},[queue,queueSort]);
+  const sortedQueue=useMemo(()=>{const [key,dir]=queueSort==="original"?["queue","asc"]:queueSort.split(":");return sortQueueEntries(queue,{key,dir});},[queue,queueSort]);
   // Vinyl cutter sheets: registration marks, bleed and cut files
   const [cutterMode, setCutterModeState] = useState(() => readPref("babin_cutter_mode", "off") === "on");
   const [cutterCorner, setCutterCornerState] = useState(() => {
@@ -870,7 +871,7 @@ export function PrintView({
         {/* Queued Items List */}
         <div style={{ padding: 8 }}>
           {!reprint&&queue.length>0&&<label style={{fontSize:12,display:"block",marginBottom:6}}><input type="checkbox" checked={showThumbnails} onChange={e=>setShowThumbnails(e.target.checked)}/> Show label thumbnails</label>}
-          {!reprint&&queue.length>0&&<label style={{display:"block",fontSize:12,marginBottom:8}}>Sort queue <select aria-label="Sort queue" value={queueSort} onChange={e=>setQueueSort(e.target.value)} style={{width:"100%",marginTop:4,padding:6,background:"var(--control)",color:C.white,border:`1px solid ${C.border}`,borderRadius:6}}><option value="original">Original order</option>{[["name","Equipment name"],["sku","SKU"],["size","Sticker size"],["qty","Quantity"]].flatMap(([key,label])=>[<option key={key+":asc"} value={key+":asc"}>{label} ↑</option>,<option key={key+":desc"} value={key+":desc"}>{label} ↓</option>])}</select></label>}
+          {!reprint&&queue.length>0&&<label style={{display:"block",fontSize:12,marginBottom:8}}>Sort queue <select aria-label="Sort queue" value={queueSort} onChange={e=>setQueueSort(e.target.value)} style={{width:"100%",marginTop:4,padding:6,background:"var(--control)",color:C.white,border:`1px solid ${C.border}`,borderRadius:6}}><option value="original">Original order</option>{[["name","Equipment name"],["sku","SKU"],["template","Template name"],["size","Sticker size"],["qty","Quantity"]].flatMap(([key,label])=>[<option key={key+":asc"} value={key+":asc"}>{label} ↑</option>,<option key={key+":desc"} value={key+":desc"}>{label} ↓</option>])}</select></label>}
           {reprint ? (
             <ReprintNotice reprint={reprint} onCancel={cancelReprint} />
           ) : queue.length === 0 ? (

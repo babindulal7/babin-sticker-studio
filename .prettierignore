@@ -1,0 +1,10 @@
+dist/
+release/
+node_modules/
+coverage/
+.husky/
+*.d.ts
+*.min.js
+public/
+*.log
+*.local
