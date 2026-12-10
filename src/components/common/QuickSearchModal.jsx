@@ -53,6 +53,9 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
         return;
       }
 
+      // A focused button handles its own Enter. Taking it here would stop the click.
+      if (e.key === "Enter" && e.target?.closest?.("button")) return;
+
       if (!matchedItems.length) return;
 
       if (e.key === "ArrowDown") {
@@ -236,6 +239,8 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                     onClose();
                   }}
                   onKeyDown={(e) => {
+                    // Keys pressed on the row's own buttons bubble up here; leave those to the button.
+                    if (e.target !== e.currentTarget) return;
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
                       onAddToQueue(item, suggested, 1);
