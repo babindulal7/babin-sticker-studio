@@ -58,34 +58,31 @@ export function labelKeyOf(sku, copy) {
   return `${String(sku ?? "").trim()}#${Number(copy)}`;
 }
 
-/** The SKU and copy number a label key stands for. */
+/** The SKU and copy number a label key stands for. A repeat suffix (".2", ".3") is ignored. */
 export function parseLabelKey(key) {
   const i = String(key).lastIndexOf("#");
-  return { sku: key.slice(0, i), copy: Number(key.slice(i + 1)) };
+  return { sku: key.slice(0, i), copy: Number(key.slice(i + 1).split(".")[0]) };
 }
 
 /**
- * The labels of a planned job as keys, in plan order. A job in which two labels share a key cannot be
- * recorded, because the history could not tell them apart; the message says how to fix it.
+ * The labels of a planned job as keys, in plan order. When the same SKU and copy number appear more than
+ * once (for example two queue lines with one SKU), each repeat gets a ".n" suffix so every printed label
+ * keeps its own key. Repeats are reported as warnings only; the job is never refused.
  */
 export function labelKeysOfPlan(plan) {
   const keys = [];
-  const seen = new Set();
-  const errors = new Set();
+  const seen = new Map();
+  const warnings = new Set();
   for (const page of plan?.manifest?.pages ?? []) {
     for (const p of page.placements) {
-      const key = labelKeyOf(p.sku, p.copy);
-      if (seen.has(key)) {
-        errors.add(
-          `Two labels in this job are ${p.sku}, copy ${p.copy}. Remove the queue line that makes the second one.`
-        );
-        continue;
-      }
-      seen.add(key);
-      keys.push(key);
+      const base = labelKeyOf(p.sku, p.copy);
+      const n = (seen.get(base) ?? 0) + 1;
+      seen.set(base, n);
+      if (n > 1) warnings.add(`${p.sku} copy ${p.copy} appears more than once in this job.`);
+      keys.push(n > 1 ? `${base}.${n}` : base);
     }
   }
-  return { ok: errors.size === 0, keys, errors: [...errors] };
+  return { ok: true, keys, errors: [], warnings: [...warnings] };
 }
 
 // A queue entry as the revision keeps it. Strings longer than 2000 characters (photos, for example)

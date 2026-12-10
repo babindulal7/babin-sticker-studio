@@ -114,11 +114,15 @@ describe("job history: label keys", () => {
     expect(found.keys.map((k) => parseLabelKey(k).copy).sort()).toEqual([1, 2, 3]);
   });
 
-  it("two labels with the same SKU and copy are refused, naming the queue line to remove", () => {
+  it("two labels with the same SKU and copy are not refused; each keeps its own key", () => {
     const queue = [line(fx3, TEMPLATE, 1), line(fx3, TEMPLATE, 1)];
     const found = labelKeysOfPlan(planA4(queue, { cutter: null }));
-    expect(found.ok).toBe(false);
-    expect(found.errors[0]).toMatch(/Remove the queue line/);
+    expect(found.ok).toBe(true);
+    expect(found.keys).toHaveLength(2);
+    expect(new Set(found.keys).size).toBe(2);
+    expect(found.keys[0]).toBe(labelKeyOf(fx3.sku, 1));
+    expect(parseLabelKey(found.keys[1])).toEqual({ sku: fx3.sku, copy: 1 });
+    expect(found.warnings.length).toBeGreaterThan(0);
   });
 });
 
@@ -415,11 +419,11 @@ describe("job history: revisions", () => {
     expect(draft.data.queue[0].templateId).toBe(TEMPLATE);
   });
 
-  it("a plan with two labels under one key cannot become a revision", () => {
+  it("a plan with two labels under one SKU and copy still becomes a revision, with a key for each label", () => {
     const queue = [line(fx3, TEMPLATE, 1), line(fx3, TEMPLATE, 1)];
     const r = revisionDraft({ plan: planA4(queue, { cutter: null }), geometryHash: H1, queue });
-    expect(r.ok).toBe(false);
-    expect(r.draft).toBeNull();
+    expect(r.ok).toBe(true);
+    expect(new Set(r.draft.labels).size).toBe(2);
   });
 
   it("a later revision that leaves out an unprinted label does not count that label", () => {
