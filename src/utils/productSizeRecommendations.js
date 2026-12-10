@@ -52,3 +52,14 @@ export function productSizeRecommendation(name, index = catalog) {
   const result = index.get(normalizeProductName(name));
   return result ? { ...result } : null;
 }
+
+/** Advisory fit only. The existing placement checks remain authoritative. */
+export function assessReferenceFit(recommendation, { widthMm, heightMm, placementOk } = {}) {
+  if (!recommendation) return null;
+  if (recommendation.status !== "advisory") return "review";
+  if (!recommendation.templateId) return "no-preset";
+  if (!Number.isFinite(widthMm) || !Number.isFinite(heightMm) || widthMm <= 0 || heightMm <= 0) return "measure";
+  if (placementOk !== true) return "blocked";
+  if (recommendation.widthMm > widthMm || recommendation.heightMm > heightMm) return "not-fit";
+  return "candidate";
+}
