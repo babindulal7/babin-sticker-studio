@@ -29,6 +29,7 @@ import { Modal } from "./Modal.jsx";
 import { Button } from "./Button.jsx";
 import { Input } from "./Input.jsx";
 import { Select } from "./Input.jsx";
+import { CONCEPT_ICONS, Icon } from "./Icon.jsx";
 
 const SETTINGS_TABS = [
   { id: "brand", label: "Brand", icon: <User size={14} /> },
@@ -177,12 +178,12 @@ export function SettingsModal({
   const handleRollbackSnapshot = async () => {
     const snapshot = await getPreRestoreSnapshot();
     if (!snapshot) {
-      alert("No pre-restore snapshot found.");
+      showToast?.("No pre-restore snapshot found.", "error");
       return;
     }
     if (window.confirm(`Roll back to snapshot from ${new Date(snapshot.snapshotTimestamp).toLocaleString()}?`)) {
       onRestoreBackup(snapshot, "replace");
-      alert("Rolled back to previous snapshot successfully.");
+      showToast?.("Rolled back to previous snapshot successfully.", "success");
     }
   };
 
@@ -253,7 +254,7 @@ export function SettingsModal({
               <Button
                 variant="secondary"
                 onClick={() => handleChange("customLogo", null)}
-                leftIcon={<RotateCcw size={14} />}
+                leftIcon={<Icon as={CONCEPT_ICONS.remove} size="sm" />}
               >
                 Remove
               </Button>
@@ -428,7 +429,7 @@ export function SettingsModal({
       <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
         <legend style={{ fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 12 }}>Toggles</legend>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", minHeight: 32 }}>
             <input
               type="checkbox"
               checked={currentSettings.showPhone}
@@ -437,7 +438,7 @@ export function SettingsModal({
             />
             <span style={{ fontSize: 13, color: C.white }}>Show phone number on stickers</span>
           </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", minHeight: 32 }}>
             <input
               type="checkbox"
               checked={currentSettings.showCategoryBadge}
@@ -446,7 +447,7 @@ export function SettingsModal({
             />
             <span style={{ fontSize: 13, color: C.white }}>Show category badge</span>
           </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", minHeight: 32 }}>
             <input
               type="checkbox"
               checked={currentSettings.showCutMarks}
@@ -455,7 +456,7 @@ export function SettingsModal({
             />
             <span style={{ fontSize: 13, color: C.white }}>Show cut marks</span>
           </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", minHeight: 32 }}>
             <input
               type="checkbox"
               checked={currentSettings.showIfFound}
@@ -464,7 +465,7 @@ export function SettingsModal({
             />
             <span style={{ fontSize: 13, color: C.white }}>Show "If found" on flight case labels</span>
           </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", minHeight: 32 }}>
             <input
               type="checkbox"
               checked={currentSettings.codeOnSmallLabels}
@@ -506,7 +507,7 @@ export function SettingsModal({
         <legend style={{ fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 12 }}>Import Backup</legend>
         <p style={{ color: C.muted, fontSize: 13, lineHeight: 1.6, marginBottom: 16 }}>
           Restore from a previously exported backup file.
-          <strong style={{ color: C.red }}>Replace mode overwrites all local data.</strong>
+          <strong style={{ color: "var(--error-text)" }}>Replace mode overwrites all local data.</strong>
           Merge mode adds missing items.
         </p>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -527,7 +528,7 @@ export function SettingsModal({
             </Button>
           </div>
 
-          {restoreCandidate?.errors?.length && (
+          {!!restoreCandidate?.errors?.length && (
             <div
               role="alert"
               style={{
@@ -550,6 +551,7 @@ export function SettingsModal({
 
           {restoreCandidate?.summary && !restoreCandidate.errors?.length && (
             <div
+              role="status"
               style={{
                 padding: 12,
                 background: "var(--tint-green)",
@@ -600,10 +602,10 @@ export function SettingsModal({
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.white }}>
-                  <ShieldAlert size={16} color="var(--orange)" />
+                  <Icon as={ShieldAlert} size="md" style={{ color: "var(--orange)" }} />
                   <span>Emergency safety snapshot saved at {new Date(snapshotTimestamp).toLocaleString()}</span>
                 </div>
-                <Button variant="secondary" onClick={handleRollbackSnapshot} leftIcon={<Undo2 size={14} />}>
+                <Button variant="danger" onClick={handleRollbackSnapshot} leftIcon={<Undo2 size={14} />}>
                   Roll Back
                 </Button>
               </div>
@@ -645,14 +647,11 @@ export function SettingsModal({
         </Button>
       }
     >
-      <div
-        role="tablist"
-        aria-label="Settings categories"
-        style={{ display: "flex", flexDirection: "column", gap: 20 }}
-      >
+      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         {/* Tab navigation */}
         <div
           role="tablist"
+          aria-label="Settings categories"
           style={{
             display: "flex",
             gap: 4,

@@ -33,6 +33,10 @@ const blank = () => ({
   marker: null,
 });
 const num = (v) => (String(v).trim() === "" ? NaN : Number(v));
+// Places where an error is shown next to the control that caused it. Any other error shows at the bottom.
+const INLINE_ERRORS = ["photo", "save", "apply"];
+const ALTERNATIVE_NOTE =
+  "Saved decision is a safer alternative. Only a candidate clear surface can be recorded as applied.";
 async function resizePhoto(file) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024)
     throw Error("Choose a JPEG, PNG or WebP photo under 8 MB.");
@@ -67,8 +71,19 @@ export function PlacementEditor({ items = [], history }) {
     [loaded, L] = useState(false),
     [expected, E] = useState(null),
     [busy, B] = useState(false),
+    [working, Working] = useState(""),
     [message, M] = useState(""),
-    [error, Err] = useState("");
+    [error, Err] = useState(""),
+    [errorAt, ErrAt] = useState("");
+  // Sets the error message and the control it belongs to ("photo", "save", "apply" or "" for the page).
+  const fail = (msg, at = "") => {
+    ErrAt(at);
+    Err(msg);
+  };
+  const clearErr = () => {
+    ErrAt("");
+    Err("");
+  };
   const gen = useRef(0);
   // Bump the generation counter. Kept outside the effects so cleanups can invalidate every
   // in-flight request without reading the ref's current value at cleanup time.
@@ -100,7 +115,7 @@ export function PlacementEditor({ items = [], history }) {
     const request = ++gen.current;
     L(false);
     E(null);
-    Err("");
+    clearErr();
     M("");
     F(blank());
     try {
@@ -113,7 +128,7 @@ export function PlacementEditor({ items = [], history }) {
       F(old ? { ...old, widthMm: String(old.widthMm), heightMm: String(old.heightMm) } : blank());
       L(true);
     } catch (e) {
-      if (request === gen.current) Err(e.message);
+      if (request === gen.current) fail(e.message);
     }
   }
   useEffect(() => {
@@ -123,19 +138,21 @@ export function PlacementEditor({ items = [], history }) {
       F(blank());
       L(false);
       E(null);
-      Err("");
+      clearErr();
       M("");
     }
     return () => {
       bumpGen();
     };
+    // load is re-created each render; the effect must run only when the selected equipment changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asset]);
   useEffect(() => {
     const refresh = () => {
       if (asset) {
         bumpGen();
         L(false);
-        Err("Backup changed the guides. Reopen before saving.");
+        fail("Backup changed the guides. Reopen before saving.");
       }
     };
     window.addEventListener(PLACEMENT_CHANGED, refresh);
@@ -147,20 +164,23 @@ export function PlacementEditor({ items = [], history }) {
     if (!file || !selected || !unique || !loaded) return;
     const request = gen.current;
     B(true);
-    Err("");
+    Working("photo");
+    clearErr();
     try {
       const photo = await resizePhoto(file);
       if (request === gen.current) F((old) => ({ ...old, photo, marker: null }));
     } catch (e) {
-      if (request === gen.current) Err(e.message);
+      if (request === gen.current) fail(e.message, "photo");
     } finally {
       B(false);
+      Working("");
     }
   };
   const save = async () => {
     if (!selected || !unique || !loaded || busy) return;
     B(true);
-    Err("");
+    Working("save");
+    clearErr();
     M("");
     try {
       const disk = await storeLoadChecked(STORE_KEYS.placementGuides);
@@ -179,11 +199,19 @@ export function PlacementEditor({ items = [], history }) {
       E(next.records.find((r) => placementKey({ id: r.itemId, sku: r.sku }) === asset));
       M("Placement guide saved locally.");
     } catch (e) {
-      Err(e.message);
+      fail(e.message, "save");
     } finally {
       B(false);
+      Working("");
     }
   };
+  const saveBlocked = form.choice === "candidate" ? !advice.ok : !advice.alternative || !form.note.trim();
+  const saveReason =
+    form.choice === "alternative" && !form.note.trim()
+      ? "Add placement instructions to save a safer alternative."
+      : form.choice === "alternative"
+        ? "Save a safer alternative only after the measurements above suggest a clear surface."
+        : "Resolve the placement advice above before saving a candidate clear surface.";
   const eligible =
     expected && history?.status === "ready"
       ? [...history.view.labels.values()].filter((l) => l.sku === expected.sku && l.status === "verified")
@@ -196,7 +224,8 @@ export function PlacementEditor({ items = [], history }) {
   const apply = async () => {
     if (!unique || !loaded || busy || !expected || !chosen || !confirmed) return;
     B(true);
-    Err("");
+    Working("apply");
+    clearErr();
     M("");
     try {
       const disk = await storeLoadChecked(STORE_KEYS.placementGuides);
@@ -219,9 +248,10 @@ export function PlacementEditor({ items = [], history }) {
       Copy("");
       Confirm(false);
     } catch (e) {
-      Err(e.message);
+      fail(e.message, "apply");
     } finally {
       B(false);
+      Working("");
     }
   };
   const marker = (x, y) => set("marker", { x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) });
@@ -231,6 +261,7 @@ export function PlacementEditor({ items = [], history }) {
       <input style={control} type="number" value={form[k]} disabled={busy} onChange={(e) => set(k, e.target.value)} />
     </label>
   );
+  const inlineError = (at) => error && errorAt === at && <p role="alert">{error}</p>;
   return (
     <section
       style={{
@@ -264,7 +295,7 @@ export function PlacementEditor({ items = [], history }) {
         <p role="alert">Equipment identity is ambiguous. Resolve duplicate records before saving.</p>
       )}
       {selected && !loaded && (
-        <button disabled={busy} onClick={() => load(asset)}>
+        <button style={{ minHeight: 44 }} disabled={busy} onClick={() => load(asset)}>
           Reopen guide
         </button>
       )}
@@ -308,9 +339,11 @@ export function PlacementEditor({ items = [], history }) {
           </label>
           <label>
             Placement instructions
+            {form.choice === "alternative" && <span> (required for a safer alternative)</span>}
             <textarea
               style={control}
               maxLength={500}
+              required={form.choice === "alternative"}
               value={form.note}
               disabled={busy}
               onChange={(e) => set("note", e.target.value)}
@@ -326,18 +359,21 @@ export function PlacementEditor({ items = [], history }) {
               onChange={upload}
             />
           </label>
+          {busy && working === "photo" && <p>Processing photo…</p>}
+          {inlineError("photo")}
           {form.photo && (
             <>
               <p>Click the photo or enter percentages to mark the intended position.</p>
               <button
                 type="button"
                 disabled={busy}
-                aria-label="Mark sticker position on photo"
+                aria-label="Mark sticker position on equipment placement reference photo"
                 onClick={(e) => {
+                  // Keyboard activation has no pointer position, so the marker is left unchanged.
+                  // Keyboard users set it with the labelled Marker X and Marker Y inputs.
+                  if (e.detail === 0) return;
                   const rect = e.currentTarget.getBoundingClientRect();
-                  if (e.detail === 0) marker(50, 50);
-                  else
-                    marker(((e.clientX - rect.left) / rect.width) * 100, ((e.clientY - rect.top) / rect.height) * 100);
+                  marker(((e.clientX - rect.left) / rect.width) * 100, ((e.clientY - rect.top) / rect.height) * 100);
                 }}
                 style={{
                   display: "block",
@@ -393,7 +429,11 @@ export function PlacementEditor({ items = [], history }) {
                   </label>
                 ))}
               </div>
-              <button disabled={busy} onClick={() => F((old) => ({ ...old, photo: null, marker: null }))}>
+              <button
+                style={{ minHeight: 44 }}
+                disabled={busy}
+                onClick={() => F((old) => ({ ...old, photo: null, marker: null }))}
+              >
                 Remove photo
               </button>
             </>
@@ -402,14 +442,18 @@ export function PlacementEditor({ items = [], history }) {
             Photos are resized and saved on this device and included in backup. Avoid people and customer details in
             photos.
           </p>
+          {saveBlocked && !busy && <p id="placement-save-reason">{saveReason}</p>}
+          {busy && working === "save" && <p>Saving placement guide…</p>}
           <button
             type="button"
             style={{ minHeight: 44, padding: "8px 12px" }}
-            disabled={busy || (form.choice === "candidate" ? !advice.ok : !advice.alternative || !form.note.trim())}
+            disabled={busy || saveBlocked}
+            aria-describedby={saveBlocked && !busy ? "placement-save-reason" : undefined}
             onClick={save}
           >
-            Save placement guide
+            {busy && working === "save" ? "Saving…" : "Save placement guide"}
           </button>
+          {inlineError("save")}
         </>
       )}
       {selected && unique && loaded && expected && (
@@ -439,6 +483,15 @@ export function PlacementEditor({ items = [], history }) {
               ))}
             </select>
           </label>
+          {history?.status !== "ready" && (
+            <p>Print history is not loaded yet. Open print history to load the verified printed copies for this SKU.</p>
+          )}
+          {history?.status === "ready" && eligible.length === 0 && (
+            <p>
+              No verified printed copy of {expected.sku} is in print history. Verify a printed copy in print history,
+              then return here.
+            </p>
+          )}
           <label>
             <input
               type="checkbox"
@@ -449,17 +502,21 @@ export function PlacementEditor({ items = [], history }) {
             I physically applied the verified sticker in the saved clear area after checking clearance, adhesion and
             scan.
           </label>
+          {expected.choice === "alternative" && <p id="placement-record-reason">{ALTERNATIVE_NOTE}</p>}
+          {busy && working === "apply" && <p>Recording application…</p>}
           <button
             type="button"
             style={{ minHeight: 44 }}
             disabled={!chosen || !confirmed || busy || expected.choice !== "candidate"}
+            aria-describedby={expected.choice === "alternative" ? "placement-record-reason" : undefined}
             onClick={apply}
           >
-            Record physical application
+            {busy && working === "apply" ? "Recording…" : "Record physical application"}
           </button>
+          {inlineError("apply")}
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && !INLINE_ERRORS.includes(errorAt) && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
     </section>
   );

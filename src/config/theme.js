@@ -20,7 +20,8 @@ const LIGHT = {
   red: "#C8141B",
   "red-dim": "#8B0F13",
   accent: "#C81E30",
-  orange: "#B45F06",
+  orange: "#9A4F00",
+  "error-text": "#C8141B",
   yellow: "#8A6100",
   gray: "#5C636E",
   green: "#137A41",
@@ -52,6 +53,7 @@ const DARK = {
   "red-dim": "#8B0F13",
   accent: "#E23142",
   orange: "#F28C28",
+  "error-text": "#F26B70",
   yellow: "#F5C542",
   gray: "#8A8F98",
   green: "#32D074",
@@ -96,6 +98,7 @@ button:not(:disabled):active{transform:translateY(1px) scale(.985)}
 .ui-btn-ghost:not(:disabled):hover{background:var(--wash)!important;filter:none}
 .ui-btn-secondary:not(:disabled):hover{background:var(--control)!important;border-color:var(--border-hover)!important;filter:none}
 .studio-header nav button:not(:disabled):not([aria-current=page]):hover{background:var(--wash)!important;color:var(--text)!important;filter:none}
+.studio-global-tools button{min-height:32px}
 .studio-global-tools button:not(:disabled):hover{background:var(--wash)!important;border-color:var(--border-hover)!important;filter:none}
 .studio-header>button:not(:disabled):hover{filter:none}
 .ui-modal-overlay{animation:overlayIn .15s ease}
@@ -106,9 +109,9 @@ button:not(:disabled):active{transform:translateY(1px) scale(.985)}
 .app-toast-error{background:var(--red);border-color:var(--red-dim);color:#FFFFFF}
 .app-toast-icon{flex-shrink:0;margin-top:1px}
 .app-toast-text{flex:1;min-width:0;overflow-wrap:anywhere}
-.app-toast-close{flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:2px;border:none;border-radius:4px;background:transparent;color:inherit;opacity:.75}
+.app-toast-close{flex-shrink:0;display:flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;padding:2px;border:none;border-radius:4px;background:transparent;color:inherit;opacity:.75}
 .app-toast-close:hover{opacity:1;background:rgba(0,0,0,.12)!important}
-@media(max-width:640px){.app-toast-region{left:12px;right:12px;bottom:12px;max-width:none}.app-toast{min-width:0;max-width:none}}
+@media(max-width:640px){.studio-global-tools button{min-height:36px}.app-toast-close{min-width:36px;min-height:36px}.app-toast-region{left:12px;right:12px;bottom:12px;max-width:none}.app-toast{min-width:0;max-width:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 .studio-workspace{flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,360px);grid-template-areas:"preview controls";overflow:hidden;background:var(--bg)}
 .studio-controls{grid-area:controls;min-width:0;min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--surface);overflow:hidden}

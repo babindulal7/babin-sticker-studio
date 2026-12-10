@@ -37,34 +37,36 @@ export function CustomGeometryProof({ size, paper }) {
       <h3>Shared geometry proof</h3>
       <p>Illustrative synthetic labels only. No print, cutter download, PDF export or queue action.</p>
       {paper !== "Roll" && (
-        <div>
-          <label>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 32 }}>
             <input type="checkbox" checked={mixed} onChange={(e) => Mixed(e.target.checked)} /> Mix with standard 51 ×
             25 mm label
           </label>
-          <label style={{ display: "block" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 32 }}>
             <input type="checkbox" checked={cut} onChange={(e) => Cut(e.target.checked)} /> Reserve vinyl cutter marks
           </label>
         </div>
       )}
       {result.error ? (
-        <p role="status">{result.error}</p>
+        <p role="alert">{result.error}</p>
       ) : (
         <>
-          <p data-testid="custom-geometry-status">
-            {result.plan.ok ? "Geometry checks passed" : "Geometry checks blocked"} · {result.plan.counts.placed}/
-            {result.plan.counts.requested} labels placed
-          </p>
-          {result.plan.errors.map((e) => (
-            <p key={e} role="status">
-              {e}
+          <div role="status" aria-live="polite">
+            <p data-testid="custom-geometry-status">
+              {result.plan.ok ? "Geometry checks passed" : "Geometry checks blocked"} · {result.plan.counts.placed}/
+              {result.plan.counts.requested} labels placed
             </p>
-          ))}
-          {result.plan.unplaced.map((e, i) => (
-            <p key={i}>
-              {e.sku}: {e.reason}
-            </p>
-          ))}
+            {result.plan.errors.map((e) => (
+              <p key={e} role="alert">
+                {e}
+              </p>
+            ))}
+            {result.plan.unplaced.map((e, i) => (
+              <p key={i}>
+                {e.sku}: {e.reason}
+              </p>
+            ))}
+          </div>
           <div style={{ maxWidth: "100%", overflowX: "auto", margin: "12px 0" }}>
             <StickerRender
               templateId={result.id}

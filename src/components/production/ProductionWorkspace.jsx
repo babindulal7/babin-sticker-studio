@@ -32,22 +32,51 @@ const fields = {
   gap: 12,
 };
 const numeric = (v) => (String(v).trim() === "" ? NaN : Number(v));
-function NumberField({ label, value, onChange, step = "1" }) {
+// A labelled field whose error or hint text is linked to the input (aria-describedby, aria-invalid).
+// It keeps the local control style; the shared Input primitive would replace that style entirely.
+function Entry({ label, value, onChange, error, hint, type = "text", ...rest }) {
+  const id = React.useId();
+  const messageId = error || hint ? id + "-message" : undefined;
   return (
-    <label>
-      {label}
-      <input style={control} type="number" step={step} value={value} onChange={(e) => onChange(e.target.value)} />
-    </label>
+    <div>
+      <label htmlFor={id} style={{ display: "block" }}>
+        {label}
+      </label>
+      <input
+        id={id}
+        style={control}
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? "true" : "false"}
+        aria-describedby={messageId}
+        {...rest}
+      />
+      {messageId && (
+        <p id={messageId} style={{ margin: "4px 0 0", fontSize: 11, color: error ? C.red : C.muted }}>
+          {error || hint}
+        </p>
+      )}
+    </div>
   );
 }
+function NumberField({ label, value, onChange, step = "1", error }) {
+  return <Entry label={label} type="number" step={step} value={value} onChange={onChange} error={error} />;
+}
+// Summary of validation messages. The wrapper is always present so the live region exists before messages
+// appear. The list keeps role="alert" (tests/e2e rely on it for dimension errors).
 function Problems({ messages }) {
-  return messages?.length > 0 ? (
-    <ul role="alert">
-      {messages.map((m, i) => (
-        <li key={i}>{m}</li>
-      ))}
-    </ul>
-  ) : null;
+  return (
+    <div role="status">
+      {messages?.length > 0 && (
+        <ul role="alert">
+          {messages.map((m, i) => (
+            <li key={i}>{m}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 function Dimensions() {
   const [w, W] = useState("70"),
@@ -64,8 +93,20 @@ function Dimensions() {
       <h2>Custom size check</h2>
       <p>Draft preflight and geometry proof. Custom printing/export remains disabled.</p>
       <div style={fields}>
-        <NumberField label="Width (mm)" value={w} onChange={W} step=".5" />
-        <NumberField label="Height (mm)" value={h} onChange={H} step=".5" />
+        <NumberField
+          label="Width (mm)"
+          value={w}
+          onChange={W}
+          step=".5"
+          error={Number.isFinite(numeric(w)) ? undefined : "Enter a width in mm."}
+        />
+        <NumberField
+          label="Height (mm)"
+          value={h}
+          onChange={H}
+          step=".5"
+          error={Number.isFinite(numeric(h)) ? undefined : "Enter a height in mm."}
+        />
         <label>
           Shape
           <select aria-label="Shape" style={control} value={shape} onChange={(e) => Shape(e.target.value)}>
@@ -74,7 +115,15 @@ function Dimensions() {
             <option value="cable">Cable flag</option>
           </select>
         </label>
-        {shape === "rounded" && <NumberField label="Radius (mm)" value={radius} onChange={R} step=".5" />}
+        {shape === "rounded" && (
+          <NumberField
+            label="Radius (mm)"
+            value={radius}
+            onChange={R}
+            step=".5"
+            error={Number.isFinite(numeric(radius)) ? undefined : "Enter a radius in mm."}
+          />
+        )}
         <label>
           Paper
           <select aria-label="Paper" style={control} value={paper} onChange={(e) => Paper(e.target.value)}>
@@ -82,10 +131,7 @@ function Dimensions() {
             <option>Roll</option>
           </select>
         </label>
-        <label>
-          Actual asset tag
-          <input style={control} value={code} onChange={(e) => Code(e.target.value)} maxLength={118} />
-        </label>
+        <Entry label="Actual asset tag" value={code} onChange={Code} maxLength={118} />
       </div>
       <Problems messages={size.errors} />
       {safe && (
@@ -181,15 +227,18 @@ function Costs() {
 function LayoutEditor() {
   const [state, Set] = useState({ past: [], present: DEFAULT_LAYOUT_DRAFT, future: [] });
   const [selected, Select] = useState("logo"),
-    [message, M] = useState("");
+    [message, M] = useState(""),
+    [refused, Refused] = useState(false);
   const canvas = useRef(null),
     drag = useRef(null);
   const current = state.present.find((e) => e.id === selected);
   const change = (result) => {
     if (!result.ok) {
+      Refused(true);
       M("Move refused: keep elements inside safe area, apart from each other and clear of the locked code zone.");
       return;
     }
+    Refused(false);
     Set((s) => ({ past: [...s.past, s.present].slice(-50), present: result.elements, future: [] }));
     M("Draft updated.");
   };
@@ -234,9 +283,11 @@ function LayoutEditor() {
             <button
               style={button}
               onClick={() => {
-                Set({ past: [], present: DEFAULT_LAYOUT_DRAFT, future: [] });
+                // Recorded as an undoable change, so one Undo restores the draft that was reset.
+                Set((s) => ({ past: [...s.past, s.present].slice(-50), present: DEFAULT_LAYOUT_DRAFT, future: [] }));
                 Select("logo");
-                M("Reset draft.");
+                Refused(false);
+                M("Reset draft. Use Undo to restore the previous draft.");
               }}
             >
               Reset draft
@@ -256,7 +307,8 @@ function LayoutEditor() {
               onChange={(v) => move(selected, current.x, numeric(v))}
             />
           </div>
-          <p role="status">{message}</p>
+          <p role="status">{refused ? "" : message}</p>
+          {refused && <p role="alert">{message}</p>}
           <LayoutLibrary
             elements={state.present}
             onLoad={(elements) => {
@@ -347,7 +399,8 @@ function LayoutEditor() {
                   background: e.id === "code" ? "#eee" : "white",
                   color: "#111",
                   padding: 1,
-                  fontSize: "clamp(7px,1.5vw,12px)",
+                  minHeight: 32,
+                  fontSize: "clamp(9px,1.5vw,12px)",
                   overflow: "hidden",
                   touchAction: "none",
                   cursor: e.locked ? "default" : "move",
@@ -404,26 +457,22 @@ function ScanObservation({ label, history }) {
     <div style={{ borderTop: "1px solid " + C.border, paddingTop: 8 }}>
       <p>{label.recordedScanCount} saved scan observations for this sticker</p>
       {label.lastGoodScanAt && <p>Last successful scan: {label.lastGoodScanAt}</p>}
-      <label>
-        Observed scanner value
-        <input
-          style={control}
-          value={observed}
-          maxLength={118}
-          onChange={(e) => Observe(e.target.value)}
-          disabled={locked}
-        />
-      </label>
-      <label>
-        Failed scan reason
-        <input
-          style={control}
-          value={reason}
-          maxLength={200}
-          onChange={(e) => Reason(e.target.value)}
-          disabled={locked}
-        />
-      </label>
+      <Entry
+        label="Observed scanner value"
+        value={observed}
+        onChange={Observe}
+        maxLength={118}
+        disabled={locked}
+        hint="Type the SKU exactly as scanned to record success."
+      />
+      <Entry
+        label="Failed scan reason"
+        value={reason}
+        onChange={Reason}
+        maxLength={200}
+        disabled={locked}
+        hint="Enter a reason to enable Record failed scan."
+      />
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
         <button style={button} disabled={locked || observed !== label.sku} onClick={() => save(true)}>
           Record successful scan
@@ -536,10 +585,7 @@ export function ProductionWorkspace({ items = [], onOpenPrint }) {
                     Look(scan.trim());
                   }}
                 >
-                  <label>
-                    Asset tag
-                    <input style={control} value={scan} maxLength={118} onChange={(e) => Scan(e.target.value)} />
-                  </label>
+                  <Entry label="Asset tag" value={scan} onChange={Scan} maxLength={118} />
                   <button style={button} type="submit" disabled={!scan.trim()}>
                     Find label
                   </button>

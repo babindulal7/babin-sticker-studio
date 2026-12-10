@@ -1,11 +1,19 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Search, Plus, Palette } from "lucide-react";
 import { C, suggestTemplate, TEMPLATES } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "./Icons.jsx";
+import { Icon, CONCEPT_ICONS } from "./Icon.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { useFocusTrap } from "./Modal.jsx";
 
-export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, onOpenInDesigner, settings }) {
+export function QuickSearchModal({
+  isOpen,
+  onClose,
+  items = [],
+  onAddToQueue,
+  onOpenInDesigner,
+  settings,
+  isPhone = false,
+}) {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const inputRef = useRef(null);
@@ -73,6 +81,9 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
         } else if (exactSkuMatch) {
           onAddToQueue(exactSkuMatch, suggestTemplate(exactSkuMatch.category, exactSkuMatch.name), 1);
           onClose();
+        } else {
+          // Nothing is highlighted yet: highlight the first result so the next Enter adds it.
+          setSelectedIndex(0);
         }
       }
     }
@@ -85,6 +96,12 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
 
   const activeOptionId =
     selectedIndex >= 0 && matchedItems[selectedIndex] ? `quick-search-option-${selectedIndex}` : undefined;
+
+  // With no inventory, or no typed query, a spelling hint would blame the user for an empty list.
+  const emptyMessage =
+    items.length === 0 || !trimmed
+      ? "No items in inventory yet. Import a list to start."
+      : `No inventory matching "${query}". Check spelling or import the item.`;
 
   return (
     <div
@@ -146,7 +163,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
             background: "var(--surface)",
           }}
         >
-          <Search size={18} color={C.muted} aria-hidden="true" />
+          <Icon as={CONCEPT_ICONS.search} size="md" color={C.muted} aria-hidden="true" />
           <h2 id="quick-search-heading" className="sr-only">
             Quick search
           </h2>
@@ -162,14 +179,17 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
             aria-controls="quick-search-results"
             aria-autocomplete="list"
             aria-activedescendant={activeOptionId}
-            aria-describedby="search-hint"
+            aria-describedby={isPhone ? undefined : "search-hint"}
             onChange={(e) => {
               setQuery(e.target.value);
               setSelectedIndex(-1);
             }}
-            placeholder="Scan barcode or type SKU / Name (e.g. CAM-01, FX3)..."
+            placeholder={
+              isPhone ? "Scan or type SKU / Name..." : "Scan barcode or type SKU / Name (e.g. CAM-01, FX3)..."
+            }
             style={{
               flex: 1,
+              minWidth: 0,
               background: "transparent",
               border: "none",
               outline: "none",
@@ -181,18 +201,21 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
               if (e.key === "Escape") onClose();
             }}
           />
-          <span
-            id="search-hint"
-            style={{
-              fontSize: 11,
-              padding: "2px 6px",
-              background: "var(--control2)",
-              borderRadius: 4,
-              color: C.muted,
-            }}
-          >
-            ESC to close, ↑↓ to navigate
-          </span>
+          {!isPhone && (
+            <span
+              id="search-hint"
+              style={{
+                fontSize: 11,
+                padding: "2px 6px",
+                background: "var(--control2)",
+                borderRadius: 4,
+                color: C.muted,
+                flexShrink: 0,
+              }}
+            >
+              ESC to close, ↑↓ to navigate, Enter to add
+            </span>
+          )}
         </div>
 
         {/* Live region for search results count */}
@@ -217,7 +240,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
               aria-disabled="true"
               style={{ padding: "30px 20px", textAlign: "center", color: C.muted, fontSize: 13 }}
             >
-              No inventory matching "{query}". Check spelling or import the item.
+              {emptyMessage}
             </div>
           ) : (
             matchedItems.map((item, index) => {
@@ -227,27 +250,10 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
               const isSelected = index === selectedIndex;
 
               return (
+                // The row is a plain container so the Design and Add buttons stay separate
+                // controls; only the item itself is the listbox option.
                 <div
                   key={item.id || item.sku}
-                  id={`quick-search-option-${index}`}
-                  role="option"
-                  aria-selected={isSelected}
-                  aria-label={`${item.sku} - ${item.name} - ${item.category}`}
-                  tabIndex={-1}
-                  onClick={() => {
-                    onAddToQueue(item, suggested, 1);
-                    onClose();
-                  }}
-                  onKeyDown={(e) => {
-                    // Keys pressed on the row's own buttons bubble up here; leave those to the button.
-                    if (e.target !== e.currentTarget) return;
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onAddToQueue(item, suggested, 1);
-                      onClose();
-                    }
-                  }}
-                  onMouseEnter={() => setSelectedIndex(index)}
                   style={{
                     padding: 10,
                     borderRadius: 8,
@@ -259,72 +265,113 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                         : "var(--surface)",
                     border: `1px solid ${isSelected ? C.blue : isExact ? C.red : C.border}`,
                     display: "flex",
+                    flexWrap: "wrap",
                     alignItems: "center",
                     justifyContent: "space-between",
                     gap: 12,
-                    cursor: "pointer",
                     transition: "all .15s",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-                    {/* Mini Sticker Preview */}
-                    <div
-                      style={{
-                        transform: "scale(0.55)",
-                        transformOrigin: "left center",
-                        width: (tpl?.w || 70) * 3.78 * 0.55,
-                        height: (tpl?.h || 30) * 3.78 * 0.55,
-                      }}
-                    >
-                      <StickerRender
-                        templateId={suggested}
-                        item={item}
-                        scale={3.78 * 0.55}
-                        theme={settings?.defaultTheme || "light"}
-                        codeType={settings?.defaultCodeType || "qr"}
-                        logoPlacement={settings?.logoPlacement || "left"}
-                        fontScale={settings?.fontScale || "standard"}
-                        showCutMarks={false}
-                        outline
-                        settings={settings}
-                      />
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  <div
+                    id={`quick-search-option-${index}`}
+                    role="option"
+                    aria-selected={isSelected}
+                    aria-label={`${item.sku} - ${item.name} - ${item.category}`}
+                    tabIndex={-1}
+                    onClick={() => {
+                      onAddToQueue(item, suggested, 1);
+                      onClose();
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onAddToQueue(item, suggested, 1);
+                        onClose();
+                      }
+                    }}
+                    onMouseEnter={() => setSelectedIndex(index)}
+                    style={{
+                      flex: "1 1 200px",
+                      minWidth: 0,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                      {/* Mini Sticker Preview */}
                       <div
                         style={{
-                          fontWeight: 700,
-                          fontSize: 13,
-                          color: C.white,
-                          whiteSpace: "nowrap",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
+                          flexShrink: 0,
+                          transform: "scale(0.55)",
+                          transformOrigin: "left center",
+                          width: (tpl?.w || 70) * 3.78 * 0.55,
+                          height: (tpl?.h || 30) * 3.78 * 0.55,
                         }}
                       >
-                        {item.name}
+                        <StickerRender
+                          templateId={suggested}
+                          item={item}
+                          scale={3.78 * 0.55}
+                          theme={settings?.defaultTheme || "light"}
+                          codeType={settings?.defaultCodeType || "qr"}
+                          logoPlacement={settings?.logoPlacement || "left"}
+                          fontScale={settings?.fontScale || "standard"}
+                          showCutMarks={false}
+                          outline
+                          settings={settings}
+                        />
                       </div>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 6,
-                          fontSize: 11,
-                          color: C.muted,
-                        }}
-                      >
-                        <CategoryTypeBadge type={item.category} size={10} />
-                        <span>{item.sku}</span>
-                        {isExact && <span style={{ color: C.red, fontWeight: 700 }}>Exact match</span>}
+                      <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                        <div
+                          style={{
+                            fontWeight: 700,
+                            fontSize: 13,
+                            color: C.white,
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {item.name}
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            alignItems: "center",
+                            gap: 6,
+                            fontSize: 11,
+                            color: C.muted,
+                            minWidth: 0,
+                          }}
+                        >
+                          <CategoryTypeBadge category={item.category} name={item.name} compact />
+                          <span style={{ overflowWrap: "anywhere" }}>{item.sku}</span>
+                          {isExact && <span style={{ color: C.red, fontWeight: 700 }}>Exact match</span>}
+                        </div>
                       </div>
                     </div>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      flexShrink: 0,
+                      width: isPhone ? "100%" : undefined,
+                      justifyContent: isPhone ? "flex-end" : undefined,
+                    }}
+                  >
                     <button
-                      onClick={(e) => {
-                        e.stopPropagation();
+                      type="button"
+                      onClick={() => {
                         onOpenInDesigner(item, suggested);
                         onClose();
                       }}
                       aria-label={`Open ${item.name} in Designer`}
+                      title={`Open ${item.name} in Designer`}
                       style={{
                         padding: "6px 10px",
                         background: "var(--control2)",
@@ -339,16 +386,17 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                         gap: 4,
                       }}
                     >
-                      <Palette size={13} />
+                      <Icon as={CONCEPT_ICONS.design} size="xs" aria-hidden="true" />
                       <span>Design</span>
                     </button>
                     <button
-                      onClick={(e) => {
-                        e.stopPropagation();
+                      type="button"
+                      onClick={() => {
                         onAddToQueue(item, suggested, 1);
                         onClose();
                       }}
                       aria-label={`Add ${item.name} to print queue`}
+                      title={`Add ${item.name} to print queue`}
                       style={{
                         padding: "6px 10px",
                         background: C.red,
@@ -363,7 +411,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                         gap: 4,
                       }}
                     >
-                      <Plus size={13} />
+                      <Icon as={CONCEPT_ICONS.queue} size="xs" aria-hidden="true" />
                       <span>Add</span>
                     </button>
                   </div>

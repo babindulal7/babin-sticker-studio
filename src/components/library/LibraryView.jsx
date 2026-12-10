@@ -1,21 +1,16 @@
 import React, { useState } from "react";
-import {
-  Search,
-  FileSpreadsheet,
-  Download,
-  Plus,
-  Palette,
-  Edit3,
-  CheckCircle2,
-  Clock,
-  Trash2,
-  X,
-  AlertTriangle,
-} from "lucide-react";
 import { C, CATEGORIES, suggestTemplate, TEMPLATES, uid, labelCountFor } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
+import { CONCEPT_ICONS, Icon } from "../common/Icon.jsx";
+import { Modal } from "../common/Modal.jsx";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import { batchFromSelection } from "../../utils/designerBatch.js";
+
+// A quantity typed into the item form: whole number, never below 1.
+const parseQuantity = (text) => {
+  const n = parseInt(text, 10);
+  return Number.isFinite(n) && n >= 1 ? n : 1;
+};
 
 export function LibraryView({
   items,
@@ -52,13 +47,19 @@ export function LibraryView({
     return matchCat && matchStatus && matchSearch;
   });
 
+  // Only rows the user can see count as selected. A selection made before a search or filter
+  // change stays hidden and is left out of the banner count and every bulk action.
+  const visibleKeys = new Set(filtered.map((i) => i.id || i.sku));
+  const visibleSelectedIds = new Set([...selectedIds].filter((id) => visibleKeys.has(id)));
+  const selectedCount = visibleSelectedIds.size;
+
   const allSelected = filtered.length > 0 && filtered.every((i) => selectedIds.has(i.id || i.sku));
 
   const toggleSelectAll = () => {
     if (allSelected) {
-      setSelectedIds(new Set());
+      setSelectedIds(new Set([...selectedIds].filter((id) => !visibleKeys.has(id))));
     } else {
-      setSelectedIds(new Set(filtered.map((i) => i.id || i.sku)));
+      setSelectedIds(new Set([...selectedIds, ...visibleKeys]));
     }
   };
 
@@ -84,14 +85,14 @@ export function LibraryView({
 
   // Opens every selected item in the Designer together. The selection is cleared, as the queue actions do.
   const handleBulkDesign = () => {
-    const batch = batchFromSelection(items, selectedIds);
+    const batch = batchFromSelection(items, visibleSelectedIds);
     if (batch.length === 0) return;
     setSelectedIds(new Set());
     onOpenDesignerBatch(batch, suggestTemplate(batch[0].category, batch[0].name));
   };
 
   const handleBulkQueue = (openPrint) => {
-    const toQueue = items.filter((i) => selectedIds.has(i.id || i.sku));
+    const toQueue = items.filter((i) => visibleSelectedIds.has(i.id || i.sku));
     if (toQueue.length === 0) return;
     const labels = toQueue.reduce((sum, item) => sum + queueItem(item), 0);
     showToast(labels ? `Added ${labels} label(s) to print queue` : "Those labels are already in the print queue");
@@ -114,10 +115,12 @@ export function LibraryView({
   const handleBulkMarkPrinted = (printed) => {
     setItems((prev) =>
       prev.map((i) =>
-        selectedIds.has(i.id || i.sku) ? { ...i, isPrinted: printed, ...(printed ? { needsReprint: false } : {}) } : i
+        visibleSelectedIds.has(i.id || i.sku)
+          ? { ...i, isPrinted: printed, ...(printed ? { needsReprint: false } : {}) }
+          : i
       )
     );
-    showToast(`Marked ${selectedIds.size} items as ${printed ? "printed" : "unprinted"}`);
+    showToast(`Marked ${selectedCount} items as ${printed ? "printed" : "unprinted"}`);
     setSelectedIds(new Set());
   };
 
@@ -172,21 +175,28 @@ export function LibraryView({
         <div style={{ display: "flex", gap: 8 }}>
           <button
             data-testid="queue-item"
+            aria-label={`Add ${item.name} to print queue`}
             onClick={() => handleQueueOne(item)}
             style={{
               ...cardButton,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
               background: C.red,
               border: "none",
               color: "#FFFFFF",
               fontWeight: 700,
             }}
           >
-            + Queue
+            <Icon as={CONCEPT_ICONS.queue} />
+            Queue
           </button>
-          <button onClick={() => onOpenDesigner(item, suggested)} style={cardButton}>
+          <button aria-label={`Design ${item.name}`} onClick={() => onOpenDesigner(item, suggested)} style={cardButton}>
             Design
           </button>
           <button
+            aria-label={`Edit ${item.name}`}
             onClick={() => {
               setEditingItem(item);
               setShowAddModal(true);
@@ -201,9 +211,9 @@ export function LibraryView({
   };
 
   const handleBulkDelete = () => {
-    if (!window.confirm(`Delete ${selectedIds.size} selected items from inventory?`)) return;
-    setItems((prev) => prev.filter((i) => !selectedIds.has(i.id || i.sku)));
-    showToast(`Deleted ${selectedIds.size} items`);
+    if (!window.confirm(`Delete ${selectedCount} selected items from inventory?`)) return;
+    setItems((prev) => prev.filter((i) => !visibleSelectedIds.has(i.id || i.sku)));
+    showToast(`Deleted ${selectedCount} items`);
     setSelectedIds(new Set());
   };
 
@@ -250,11 +260,12 @@ export function LibraryView({
                 alignItems: "center",
               }}
             >
-              <Search size={14} />
+              <Icon as={CONCEPT_ICONS.search} />
             </span>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search equipment"
               placeholder="Search equipment by SKU or name..."
               style={{
                 width: "100%",
@@ -264,7 +275,6 @@ export function LibraryView({
                 borderRadius: 6,
                 color: C.white,
                 fontSize: 13,
-                outline: "none",
                 boxSizing: "border-box",
               }}
             />
@@ -289,7 +299,7 @@ export function LibraryView({
               }}
               title="Export filtered equipment to Excel spreadsheet"
             >
-              <FileSpreadsheet size={14} />
+              <Icon as={CONCEPT_ICONS.exportExcel} />
               Export Excel
             </button>
             <button
@@ -308,7 +318,7 @@ export function LibraryView({
               }}
               title="Export filtered equipment to CSV"
             >
-              <Download size={14} />
+              <Icon as={CONCEPT_ICONS.exportCsv} />
               Export CSV
             </button>
             <button
@@ -331,19 +341,20 @@ export function LibraryView({
                 gap: 6,
               }}
             >
-              <Plus size={15} />
+              <Icon as={CONCEPT_ICONS.add} />
               Add Item
             </button>
           </div>
         </div>
 
-        {/* Categories Bar */}
+        {/* Categories Bar. On phones the chips and the status controls wrap, so the status controls stay in view. */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
             gap: 6,
-            overflowX: "auto",
+            flexWrap: isPhone ? "wrap" : "nowrap",
+            overflowX: isPhone ? "visible" : "auto",
             paddingBottom: 2,
           }}
         >
@@ -373,9 +384,10 @@ export function LibraryView({
 
           <div
             style={{
-              marginLeft: "auto",
+              marginLeft: isPhone ? 0 : "auto",
               display: "flex",
               alignItems: "center",
+              flexWrap: "wrap",
               gap: 4,
               flexShrink: 0,
             }}
@@ -383,6 +395,7 @@ export function LibraryView({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter by print state"
               style={{
                 padding: "4px 8px",
                 background: "var(--control)",
@@ -390,7 +403,6 @@ export function LibraryView({
                 borderRadius: 6,
                 color: C.white,
                 fontSize: 11,
-                outline: "none",
               }}
             >
               <option value="all">All Print States</option>
@@ -421,21 +433,24 @@ export function LibraryView({
       </div>
 
       {/* Selected Action Floating Banner */}
-      {selectedIds.size > 0 && (
+      {selectedCount > 0 && (
         <div
           style={{
             background: "var(--tint-blue)",
             borderBottom: `1px solid color-mix(in srgb, ${C.blue} 27%, transparent)`,
             padding: "8px 16px",
             display: "flex",
-            alignItems: "center",
+            flexDirection: isPhone ? "column" : "row",
+            flexWrap: "wrap",
+            alignItems: isPhone ? "stretch" : "center",
             justifyContent: "space-between",
+            gap: 8,
           }}
         >
           <div style={{ fontSize: 13, color: C.white, fontWeight: 600 }}>
-            {selectedIds.size} item{selectedIds.size > 1 ? "s" : ""} selected
+            {selectedCount} item{selectedCount > 1 ? "s" : ""} selected
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <button
               onClick={handleBulkDesign}
               style={{
@@ -449,7 +464,7 @@ export function LibraryView({
                 cursor: "pointer",
               }}
             >
-              Design {selectedIds.size} selected
+              Design {selectedCount} selected
             </button>
             <button
               onClick={() => handleBulkQueue(false)}
@@ -467,7 +482,7 @@ export function LibraryView({
                 gap: 5,
               }}
             >
-              <Plus size={13} />
+              <Icon as={CONCEPT_ICONS.queue} size="xs" />
               Add to Print Queue
             </button>
             <button
@@ -500,7 +515,7 @@ export function LibraryView({
                 gap: 4,
               }}
             >
-              <CheckCircle2 size={12} />
+              <Icon as={CONCEPT_ICONS.printed} size="xs" />
               Mark Printed
             </button>
             <button
@@ -518,7 +533,7 @@ export function LibraryView({
                 gap: 4,
               }}
             >
-              <Clock size={12} />
+              <Icon as={CONCEPT_ICONS.notPrinted} size="xs" />
               Mark Unprinted
             </button>
             <button
@@ -536,7 +551,7 @@ export function LibraryView({
                 gap: 4,
               }}
             >
-              <Trash2 size={12} />
+              <Icon as={CONCEPT_ICONS.remove} size="xs" />
               Delete
             </button>
           </div>
@@ -574,7 +589,12 @@ export function LibraryView({
                 }}
               >
                 <th style={{ padding: "12px 14px", width: 36, textAlign: "center" }}>
-                  <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} />
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={toggleSelectAll}
+                    aria-label="Select all visible items"
+                  />
                 </th>
                 {["SKU", "Equipment Name", "Category", "Recommended Size", "Status", "Actions"].map((h) => (
                   <th
@@ -617,7 +637,12 @@ export function LibraryView({
                       }}
                     >
                       <td style={{ padding: "10px 14px", textAlign: "center" }}>
-                        <input type="checkbox" checked={isChecked} onChange={() => toggleSelect(idKey)} />
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleSelect(idKey)}
+                          aria-label={`Select ${item.name}`}
+                        />
                       </td>
                       <td
                         style={{
@@ -660,7 +685,7 @@ export function LibraryView({
                               gap: 4,
                             }}
                           >
-                            <AlertTriangle size={11} /> Reprint needed
+                            <Icon as={CONCEPT_ICONS.warning} size="xs" /> Reprint needed
                           </span>
                         ) : item.isPrinted ? (
                           <span
@@ -675,7 +700,7 @@ export function LibraryView({
                               gap: 4,
                             }}
                           >
-                            <CheckCircle2 size={11} /> Printed
+                            <Icon as={CONCEPT_ICONS.printed} size="xs" /> Printed
                           </span>
                         ) : (
                           <span
@@ -690,7 +715,7 @@ export function LibraryView({
                               gap: 4,
                             }}
                           >
-                            <Clock size={11} /> Not Printed
+                            <Icon as={CONCEPT_ICONS.notPrinted} size="xs" /> Not Printed
                           </span>
                         )}
                       </td>
@@ -698,6 +723,7 @@ export function LibraryView({
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                           <button
                             data-testid="queue-item"
+                            aria-label={`Add ${item.name} to print queue`}
                             onClick={() => handleQueueOne(item)}
                             style={{
                               padding: "4px 10px",
@@ -713,9 +739,10 @@ export function LibraryView({
                               gap: 4,
                             }}
                           >
-                            <Plus size={11} /> Queue
+                            <Icon as={CONCEPT_ICONS.queue} size="xs" /> Queue
                           </button>
                           <button
+                            aria-label={`Design ${item.name}`}
                             onClick={() => onOpenDesigner(item, suggested)}
                             style={{
                               padding: "4px 8px",
@@ -730,9 +757,10 @@ export function LibraryView({
                               gap: 4,
                             }}
                           >
-                            <Palette size={11} /> Design
+                            <Icon as={CONCEPT_ICONS.design} size="xs" /> Design
                           </button>
                           <button
+                            aria-label={`Edit ${item.name}`}
                             onClick={() => {
                               setEditingItem(item);
                               setShowAddModal(true);
@@ -750,7 +778,7 @@ export function LibraryView({
                               gap: 4,
                             }}
                           >
-                            <Edit3 size={11} /> Edit
+                            <Icon as={CONCEPT_ICONS.edit} size="xs" /> Edit
                           </button>
                         </div>
                       </td>
@@ -804,8 +832,42 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
       isPrinted: false,
     };
   });
+  // The quantity is kept as typed, so Backspace can clear the field; it is parsed on blur and on save.
+  const [quantityText, setQuantityText] = useState(() => String(formData.quantity ?? 1));
+  const [baseline] = useState(() => JSON.stringify(formData));
 
   if (!isOpen) return null;
+
+  const isDirty = JSON.stringify(formData) !== baseline || quantityText !== String(formData.quantity ?? 1);
+
+  // Backdrop, Escape, the header close and Cancel all come here. Unsaved typing is confirmed first.
+  const requestClose = () => {
+    if (isDirty && !window.confirm("Discard the unsaved changes to this item?")) return;
+    onClose();
+  };
+
+  const handleSave = () => {
+    const name = String(formData.name ?? "").trim();
+    const sku = String(formData.sku ?? "").trim();
+    if (!name || !sku) {
+      alert("Please provide both name and SKU.");
+      return;
+    }
+    // Every label's code is its SKU, so two items with one SKU would scan as the same item.
+    const selfKey = item ? item.id || item.sku : null;
+    const clash = existingItems.find(
+      (other) =>
+        (other.id || other.sku) !== selfKey &&
+        String(other.sku ?? "")
+          .trim()
+          .toUpperCase() === sku.toUpperCase()
+    );
+    if (clash) {
+      alert(`SKU ${sku} is already used by "${clash.name}". Give this item its own SKU.`);
+      return;
+    }
+    onSave({ ...formData, name, sku, quantity: parseQuantity(quantityText) });
+  };
 
   const suggestedSize = suggestTemplate(formData.category, formData.name);
 
@@ -817,7 +879,6 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
     borderRadius: 6,
     color: C.white,
     fontSize: 13,
-    outline: "none",
     boxSizing: "border-box",
   };
 
@@ -831,76 +892,46 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundColor: "rgba(0,0,0,0.75)",
-        backdropFilter: "blur(4px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 9999,
-        padding: 16,
-      }}
-    >
-      <button
-        type="button"
-        aria-label="Close item dialog"
-        onClick={onClose}
-        style={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          padding: 0,
-          border: "none",
-          background: "transparent",
-          cursor: "default",
-        }}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="item-modal-title"
-        style={{
-          position: "relative",
-          zIndex: 1,
-          width: "100%",
-          maxWidth: 520,
-          maxHeight: "92vh",
-          overflowY: "auto",
-          backgroundColor: "var(--surface)",
-          border: `1px solid ${C.border}`,
-          borderRadius: 12,
-          padding: 24,
-          boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 16,
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div id="item-modal-title" style={{ fontSize: 16, fontWeight: 700, color: C.white }}>
-            {item ? "Edit Equipment Item" : "Create New Equipment Item"}
-          </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={requestClose}
+      title={item ? "Edit Equipment Item" : "Create New Equipment Item"}
+      size="md"
+      footer={
+        <>
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Close item dialog"
+            onClick={requestClose}
             style={{
+              padding: "8px 16px",
               background: "none",
-              border: "none",
-              color: C.muted,
+              border: `1px solid ${C.border}`,
+              borderRadius: 6,
+              color: C.white,
               cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
             }}
           >
-            <X size={18} />
+            Cancel
           </button>
-        </div>
-
+          <button
+            type="button"
+            onClick={handleSave}
+            style={{
+              padding: "8px 20px",
+              background: C.red,
+              border: "none",
+              borderRadius: 6,
+              color: "#FFFFFF",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            Save Item
+          </button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div>
           <label style={labelStyle} htmlFor="itemNameInput">
             Equipment Name *
@@ -977,8 +1008,9 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
               type="number"
               min="1"
               style={inputStyle}
-              value={formData.quantity}
-              onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value, 10) || 1 })}
+              value={quantityText}
+              onChange={(e) => setQuantityText(e.target.value)}
+              onBlur={() => setQuantityText(String(parseQuantity(quantityText)))}
             />
             <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
               Each unit gets its own numbered label (e.g. CAM-FX3-01, -02) when queued.
@@ -1057,59 +1089,8 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
           />
           Label is worn or damaged, needs reprint
         </label>
-
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
-          <button
-            onClick={onClose}
-            style={{
-              padding: "8px 16px",
-              background: "none",
-              border: `1px solid ${C.border}`,
-              borderRadius: 6,
-              color: C.white,
-              cursor: "pointer",
-            }}
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => {
-              const name = String(formData.name ?? "").trim();
-              const sku = String(formData.sku ?? "").trim();
-              if (!name || !sku) {
-                alert("Please provide both name and SKU.");
-                return;
-              }
-              // Every label's code is its SKU, so two items with one SKU would scan as the same item.
-              const selfKey = item ? item.id || item.sku : null;
-              const clash = existingItems.find(
-                (other) =>
-                  (other.id || other.sku) !== selfKey &&
-                  String(other.sku ?? "")
-                    .trim()
-                    .toUpperCase() === sku.toUpperCase()
-              );
-              if (clash) {
-                alert(`SKU ${sku} is already used by "${clash.name}". Give this item its own SKU.`);
-                return;
-              }
-              onSave({ ...formData, name, sku });
-            }}
-            style={{
-              padding: "8px 20px",
-              background: C.red,
-              border: "none",
-              borderRadius: 6,
-              color: "#FFFFFF",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-          >
-            Save Item
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 

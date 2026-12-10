@@ -1,10 +1,8 @@
 import React, { useState, useRef, useMemo, useEffect } from "react";
 import {
-  Trash2,
   Scissors,
   Minus,
   Plus,
-  X,
   Printer,
   ChevronLeft,
   ChevronRight,
@@ -16,6 +14,7 @@ import {
   Download,
   FlaskConical,
 } from "lucide-react";
+import { Icon, CONCEPT_ICONS } from "../common/Icon.jsx";
 import { C, TEMPLATES, resolveTemplateId, blackOnThermal } from "../../config/tokens.js";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { PlacedSticker } from "./PlacedSticker.jsx";
@@ -126,6 +125,15 @@ const cutterButton = {
   gap: 5,
 };
 
+// Icon-only controls keep a 32px hit area (36px on phones); the icon itself stays at the standard size.
+const hitArea = (isPhone) => ({
+  minWidth: isPhone ? 36 : 32,
+  minHeight: isPhone ? 36 : 32,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+});
+
 export function PrintView({ queue, setQueue, showToast, isPhone, settings, items = [] }) {
   const [paperSize, setPaperSize] = useState(() => settings?.paperSize || "A4"); // "A4" | "Letter" | "Roll"
   const [themeOverride, setThemeOverride] = useState("auto"); // "auto" | "dark" | "light" | "warning"
@@ -216,6 +224,33 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
   );
   const stickerList = plan.labels;
   const previewPages = plan.pages;
+
+  // A failed print attempt describes the inputs it was made with. Once those change, the message is stale.
+  useEffect(() => {
+    setDispatchError("");
+  }, [queue, paperSize, media, reuse, batch, reprint]);
+
+  // Removing a queue line can be undone for a few seconds. Undo only restores the queue if it has not changed since.
+  const [undoRemoval, setUndoRemoval] = useState(null); // { before, after, label } | null
+  useEffect(() => {
+    if (!undoRemoval) return undefined;
+    const timer = setTimeout(() => setUndoRemoval(null), 6000);
+    return () => clearTimeout(timer);
+  }, [undoRemoval]);
+  const removeQueueLine = (idx) => {
+    const entry = queue[idx];
+    const after = queue.filter((_, i) => i !== idx);
+    setQueue(after);
+    setUndoRemoval({
+      before: queue,
+      after,
+      label: entry?.item?.name || entry?.item?.sku || "item",
+    });
+  };
+  const undoQueueRemoval = () => {
+    if (undoRemoval && queue === undoRemoval.after) setQueue(undoRemoval.before);
+    setUndoRemoval(null);
+  };
 
   // The queue list, sorted for review. The queue itself is never reordered, so the sheet packs in
   // the order the operator built and the +/- controls keep pointing at the right entry.
@@ -605,15 +640,20 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 8,
             }}
           >
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, color: C.white }}>
-                {reprint ? "Reprint" : "Print Queue"} ({stickerList.length} Labels)
+                {reprint ? "Reprint" : "Print Queue"} ({stickerList.length}{" "}
+                {stickerList.length === 1 ? "Label" : "Labels"})
               </div>
-              <div style={{ fontSize: 11, color: C.muted }}>{queue.length} equipment entries queued</div>
+              <div style={{ fontSize: 11, color: C.muted }}>
+                {queue.length} equipment {queue.length === 1 ? "entry" : "entries"} queued
+              </div>
             </div>
-            <div style={{ display: "flex", gap: 6 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               <button
                 onClick={addTestLabels}
                 title="Add one label of each size to check printing, scanning and cutting"
@@ -628,9 +668,10 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                   display: "flex",
                   alignItems: "center",
                   gap: 4,
+                  whiteSpace: "nowrap",
                 }}
               >
-                <FlaskConical size={12} />
+                <Icon as={FlaskConical} size="xs" />
                 Test labels
               </button>
               {queue.length > 0 && (
@@ -652,9 +693,10 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                     display: "flex",
                     alignItems: "center",
                     gap: 4,
+                    whiteSpace: "nowrap",
                   }}
                 >
-                  <Trash2 size={12} />
+                  <Icon as={CONCEPT_ICONS.remove} size="xs" />
                   Clear All
                 </button>
               )}
@@ -675,7 +717,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ fontSize: 12, color: C.muted }}>
+              <span role="status" style={{ fontSize: 12, color: C.muted }}>
                 {paperSize === "Roll"
                   ? `Label ${activePageIdx + 1} of ${totalPages}`
                   : `Page ${activePageIdx + 1} of ${totalPages}`}
@@ -685,6 +727,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                   onClick={() => setPreviewPage((p) => Math.max(0, p - 1))}
                   disabled={activePageIdx === 0}
                   style={{
+                    ...hitArea(isPhone),
                     padding: "4px 8px",
                     background: "var(--control)",
                     border: `1px solid ${C.border}`,
@@ -692,18 +735,17 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                     borderRadius: 4,
                     fontSize: 11,
                     cursor: activePageIdx === 0 ? "not-allowed" : "pointer",
-                    display: "flex",
-                    alignItems: "center",
                   }}
                   title="Previous page"
                   aria-label="Previous page"
                 >
-                  <ChevronLeft size={13} />
+                  <Icon as={ChevronLeft} />
                 </button>
                 <button
                   onClick={() => setPreviewPage((p) => Math.min(totalPages - 1, p + 1))}
                   disabled={activePageIdx >= totalPages - 1}
                   style={{
+                    ...hitArea(isPhone),
                     padding: "4px 8px",
                     background: "var(--control)",
                     border: `1px solid ${C.border}`,
@@ -711,13 +753,11 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                     borderRadius: 4,
                     fontSize: 11,
                     cursor: activePageIdx >= totalPages - 1 ? "not-allowed" : "pointer",
-                    display: "flex",
-                    alignItems: "center",
                   }}
                   title="Next page"
                   aria-label="Next page"
                 >
-                  <ChevronRight size={13} />
+                  <Icon as={ChevronRight} />
                 </button>
               </div>
             </div>
@@ -726,54 +766,51 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
               <button
                 onClick={() => setPreviewZoom((z) => Math.max(0.6, z - 0.15))}
                 style={{
+                  ...hitArea(isPhone),
                   padding: "4px 8px",
                   background: "var(--control)",
                   border: `1px solid ${C.border}`,
                   color: C.white,
                   borderRadius: 4,
                   cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
                 }}
                 title="Zoom out"
                 aria-label="Zoom out"
               >
-                <ZoomOut size={13} />
+                <Icon as={ZoomOut} />
               </button>
               <span style={{ fontSize: 11, color: C.muted }}>{Math.round(previewZoom * 100)}%</span>
               <button
                 onClick={() => setPreviewZoom((z) => Math.min(2.0, z + 0.15))}
                 style={{
+                  ...hitArea(isPhone),
                   padding: "4px 8px",
                   background: "var(--control)",
                   border: `1px solid ${C.border}`,
                   color: C.white,
                   borderRadius: 4,
                   cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
                 }}
                 title="Zoom in"
                 aria-label="Zoom in"
               >
-                <ZoomIn size={13} />
+                <Icon as={ZoomIn} />
               </button>
               <button
                 onClick={resetPreview}
                 style={{
+                  ...hitArea(isPhone),
                   padding: "4px 8px",
                   background: "var(--control)",
                   border: `1px solid ${C.border}`,
                   color: C.white,
                   borderRadius: 4,
                   cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
                 }}
                 title="Reset zoom and centre the sheet"
                 aria-label="Reset zoom and centre the sheet"
               >
-                <RotateCcw size={13} />
+                <Icon as={RotateCcw} />
               </button>
             </div>
           </div>
@@ -890,6 +927,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
               <>
                 <div>
                   <label
+                    htmlFor="sheetGapSlider"
                     style={{
                       display: "block",
                       fontSize: 10,
@@ -902,11 +940,13 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                     Sticker Gap: {sheetGap} mm
                   </label>
                   <input
+                    id="sheetGapSlider"
                     type="range"
                     min="0"
                     max="5"
                     step="0.5"
                     value={sheetGap}
+                    aria-valuetext={`${sheetGap} mm`}
                     onChange={(e) => setSheetGap(parseFloat(e.target.value))}
                     style={{ width: "100%" }}
                   />
@@ -1125,17 +1165,44 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                   aria-label={queueSort.dir === "asc" ? "Sort ascending" : "Sort descending"}
                   title={queueSort.dir === "asc" ? "Ascending" : "Descending"}
                   style={{
+                    ...hitArea(isPhone),
                     padding: "4px 8px",
                     background: "var(--control)",
                     border: `1px solid ${C.border}`,
                     color: queueSort.key === "queue" ? C.muted : C.white,
                     borderRadius: 4,
                     cursor: queueSort.key === "queue" ? "not-allowed" : "pointer",
-                    display: "flex",
-                    alignItems: "center",
                   }}
                 >
-                  {queueSort.dir === "asc" ? <ArrowUp size={13} /> : <ArrowDown size={13} />}
+                  <Icon as={queueSort.dir === "asc" ? ArrowUp : ArrowDown} />
+                </button>
+              </div>
+            )}
+            {undoRemoval && !reprint && queue === undoRemoval.after && (
+              <div
+                role="status"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 8,
+                  padding: "6px 8px",
+                  marginBottom: 6,
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 6,
+                  background: "var(--surface2)",
+                  fontSize: 11,
+                  color: C.white,
+                }}
+              >
+                <span>Removed {undoRemoval.label} from the queue.</span>
+                <button
+                  type="button"
+                  onClick={undoQueueRemoval}
+                  style={{ ...cutterButton, minHeight: 32, padding: "4px 10px", whiteSpace: "nowrap" }}
+                >
+                  Undo
                 </button>
               </div>
             )}
@@ -1151,6 +1218,10 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
             ) : (
               sortedQueue.map(({ entry, idx }) => {
                 const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
+                // Named in each control's label, so a screen reader says which line it changes.
+                const itemName = entry.item?.name ?? entry.item?.sku ?? "item";
+                const qtyNow = parseInt(entry.qty, 10) || 1;
+                const osReason = "OS asset: use job history for a deliberate reprint";
                 return (
                   <div
                     key={idx}
@@ -1193,6 +1264,11 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                           • {t.name} ({t.size})
                         </span>
                       </div>
+                      {entry.item?.osUnitId && (
+                        <div style={{ fontSize: 10, lineHeight: 1.35, color: C.muted, marginTop: 3 }}>
+                          Asset: {qtyNow} {qtyNow === 1 ? "unit" : "units"}, reprint from job history
+                        </div>
+                      )}
                     </div>
 
                     <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
@@ -1200,28 +1276,29 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                       <div style={{ display: "flex", alignItems: "center" }}>
                         <button
                           onClick={() => {
-                            const qty = parseInt(entry.qty, 10) || 1;
-                            if (qty > 1) {
-                              setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty - 1 } : q)));
+                            if (qtyNow > 1) {
+                              setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qtyNow - 1 } : q)));
                             } else {
-                              setQueue(queue.filter((_, i) => i !== idx));
+                              removeQueueLine(idx);
                             }
                           }}
                           style={{
+                            ...hitArea(isPhone),
                             padding: "3px 6px",
                             background: "var(--control2)",
                             border: `1px solid ${C.border}`,
                             color: C.white,
                             borderRadius: "4px 0 0 4px",
                             cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
                           }}
                           title="Decrease quantity"
+                          aria-label={`Decrease quantity of ${itemName}`}
                         >
-                          <Minus size={11} />
+                          <Icon as={Minus} />
                         </button>
                         <span
+                          role="img"
+                          aria-label={`Quantity ${qtyNow}`}
                           style={{
                             padding: "2px 8px",
                             background: "var(--control)",
@@ -1230,52 +1307,50 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                             fontSize: 11,
                             color: C.white,
                             fontWeight: 700,
+                            display: "flex",
+                            alignItems: "center",
                           }}
                         >
-                          {parseInt(entry.qty, 10) || 1}
+                          {qtyNow}
                         </span>
                         <button
                           onClick={() => {
-                            const qty = parseInt(entry.qty, 10) || 1;
+                            const qty = qtyNow;
                             // Raising the count of an un-numbered line asks for copies of the same label.
                             const copies = entry.copies || !entry.sequenceConfig?.enabled;
                             setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: qty + 1, copies } : q)));
                           }}
                           style={{
+                            ...hitArea(isPhone),
                             padding: "3px 6px",
                             background: "var(--control2)",
                             border: `1px solid ${C.border}`,
                             color: C.white,
                             borderRadius: "0 4px 4px 0",
                             cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
                           }}
                           disabled={Boolean(entry.item?.osUnitId)}
-                          title={
-                            entry.item?.osUnitId
-                              ? "OS asset: use job history for a deliberate reprint"
-                              : "Increase quantity"
-                          }
+                          title={entry.item?.osUnitId ? osReason : "Increase quantity"}
+                          aria-label={entry.item?.osUnitId ? osReason : `Increase quantity of ${itemName}`}
                         >
-                          <Plus size={11} />
+                          <Icon as={Plus} />
                         </button>
                       </div>
 
                       <button
-                        onClick={() => setQueue(queue.filter((_, i) => i !== idx))}
+                        onClick={() => removeQueueLine(idx)}
                         style={{
+                          ...hitArea(isPhone),
                           background: "none",
                           border: "none",
                           color: C.muted,
                           cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
                           padding: 3,
                         }}
                         title="Remove from queue"
+                        aria-label={`Remove ${itemName} from queue`}
                       >
-                        <X size={14} />
+                        <Icon as={CONCEPT_ICONS.remove} />
                       </button>
                     </div>
                   </div>
@@ -1444,10 +1519,10 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
               gap: 8,
             }}
           >
-            <Printer size={16} />{" "}
+            <Icon as={Printer} size="md" />{" "}
             {printing
               ? "Preparing print…"
-              : `Print ${stickerList.length} Stickers (${totalPages} ${paperSize === "Roll" ? "Labels" : "Pages"})`}
+              : `Print ${stickerList.length} Stickers (${totalPages} ${paperSize === "Roll" ? "Label" : "Page"}${totalPages === 1 ? "" : "s"})`}
           </button>
         </div>
       </aside>

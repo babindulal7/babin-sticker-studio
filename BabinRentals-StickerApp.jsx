@@ -1,24 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import {
-  Boxes,
-  Palette,
-  Printer,
-  UploadCloud,
-  ScanLine,
-  Sun,
-  Moon,
-  Settings as SettingsIcon,
-  CheckCircle2,
-  LayoutDashboard,
-  AlertTriangle,
-  X,
-} from "lucide-react";
 import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { addToQueue } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
+import { CONCEPT_ICONS, Icon } from "./src/components/common/Icon.jsx";
 
 import { ImportView } from "./src/components/import/ImportView.jsx";
 import { ProductionWorkspace } from "./src/components/production/ProductionWorkspace.jsx";
@@ -86,20 +73,28 @@ export default function App() {
   const isPrintingRef = useRef(false);
 
   // Toast Helper
-  // Errors stay a little longer so they can be read; each message gets its own id so it animates in again.
+  // Error toasts stay until dismissed, and a success message never replaces one still in view, so a failed
+  // save cannot be wiped out by an unrelated confirmation. Each message gets its own id so it animates in again.
+  const toastTypeRef = useRef(null);
   const showToast = useCallback((message, type = "success") => {
+    if (toastTypeRef.current === "error" && type !== "error") return;
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTypeRef.current = type;
     setToast({ id: Date.now() + Math.random(), message, type });
-    toastTimerRef.current = setTimeout(
-      () => {
-        setToast(null);
-      },
-      type === "error" ? 5000 : 3200
-    );
+    if (type === "error") {
+      toastTimerRef.current = null;
+      return;
+    }
+    toastTimerRef.current = setTimeout(() => {
+      toastTypeRef.current = null;
+      setToast(null);
+    }, 3200);
   }, []);
 
   const dismissToast = useCallback(() => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = null;
+    toastTypeRef.current = null;
     setToast(null);
   }, []);
 
@@ -236,14 +231,16 @@ export default function App() {
   // Global Keyboard Shortcuts (Pressing "/" opens Quick Search & Barcode Scanner)
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
-        e.preventDefault();
-        setIsSearchOpen(true);
-      }
+      // A bare character never triggers it, and it stays off while a dialog is open so Tab can still reach that dialog.
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key !== "/") return;
+      if (isSettingsOpen || isSearchOpen) return;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+      e.preventDefault();
+      setIsSearchOpen(true);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [isSettingsOpen, isSearchOpen]);
 
   // Add Item to Queue Handler
   const handleAddToQueue = useCallback(
@@ -501,7 +498,7 @@ export default function App() {
         {/* Brand logo */}
         <button
           type="button"
-          aria-label="Go to Library"
+          title="Go to Library"
           style={{
             display: "flex",
             alignItems: "center",
@@ -547,23 +544,35 @@ export default function App() {
         {/* Center Navigation Links */}
         <nav style={{ display: "flex", alignItems: "center", gap: 4 }}>
           {[
-            { id: "library", label: "Library", icon: <Boxes size={15} />, count: items.length },
-            { id: "designer", label: "Designer", icon: <Palette size={15} /> },
+            {
+              id: "library",
+              label: "Library",
+              icon: CONCEPT_ICONS.library,
+              count: items.length,
+              countNouns: ["item", "items"],
+            },
+            { id: "designer", label: "Designer", icon: CONCEPT_ICONS.designer },
             {
               id: "print",
               label: "Print Queue",
-              icon: <Printer size={15} />,
+              icon: CONCEPT_ICONS.printQueue,
               count: totalQueuedStickers,
+              countNouns: ["sticker", "stickers"],
               badgeColor: C.red,
             },
-            { id: "import", label: "Import", icon: <UploadCloud size={15} /> },
-            { id: "production", label: "Production", icon: <LayoutDashboard size={15} /> },
+            { id: "import", label: "Import", icon: CONCEPT_ICONS.import },
+            { id: "production", label: "Production", icon: CONCEPT_ICONS.production },
           ].map((tab) => {
             const active = page === tab.id;
+            const hasCount = tab.count != null && tab.count > 0;
+            // The count is part of the name, because aria-label replaces the badge text for assistive technology.
+            const accessibleName = hasCount
+              ? `${tab.label}, ${tab.count} ${tab.count === 1 ? tab.countNouns[0] : tab.countNouns[1]}`
+              : tab.label;
             return (
               <button
                 key={tab.id}
-                aria-label={tab.label}
+                aria-label={accessibleName}
                 title={tab.label}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setPage(tab.id)}
@@ -582,9 +591,9 @@ export default function App() {
                   transition: "all .15s",
                 }}
               >
-                <span>{tab.icon}</span>
+                <Icon as={tab.icon} size="md" />
                 {viewportWidth > 760 && <span style={{ whiteSpace: "nowrap" }}>{tab.label}</span>}
-                {tab.count != null && tab.count > 0 && (
+                {hasCount && (
                   <span
                     style={{
                       fontSize: 10,
@@ -620,9 +629,9 @@ export default function App() {
               alignItems: "center",
               gap: 6,
             }}
-            title="Scan barcode or press '/' to quickly find and print"
+            title="Scan barcode or press Ctrl+/ to quickly find and print"
           >
-            <ScanLine size={14} color={C.red} />
+            <Icon as={CONCEPT_ICONS.quickScan} size="md" color={C.red} />
             {viewportWidth > 1000 && <span style={{ whiteSpace: "nowrap" }}>Quick Scan</span>}
             {viewportWidth > 1000 && (
               <kbd
@@ -635,7 +644,7 @@ export default function App() {
                   fontFamily: "inherit",
                 }}
               >
-                /
+                Ctrl /
               </kbd>
             )}
           </button>
@@ -655,7 +664,7 @@ export default function App() {
             title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           >
-            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+            <Icon as={theme === "dark" ? CONCEPT_ICONS.switchToLight : CONCEPT_ICONS.switchToDark} size="md" />
           </button>
 
           {/* Settings Trigger */}
@@ -675,7 +684,7 @@ export default function App() {
             }}
             title="App Settings & Branding"
           >
-            <SettingsIcon size={16} />
+            <Icon as={CONCEPT_ICONS.settings} size="md" />
           </button>
         </div>
       </header>
@@ -762,6 +771,7 @@ export default function App() {
         onAddToQueue={handleAddToQueue}
         onOpenInDesigner={handleOpenDesigner}
         settings={settings}
+        isPhone={isPhone}
       />
 
       {/* App & Brand Settings Modal */}
@@ -822,14 +832,21 @@ export default function App() {
             key={toast.id}
             className={`app-toast ${toast.type === "error" ? "app-toast-error" : "app-toast-success"}`}
           >
-            {toast.type === "error" ? (
-              <AlertTriangle size={16} className="app-toast-icon" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 size={16} className="app-toast-icon" aria-hidden="true" />
-            )}
+            <Icon
+              as={toast.type === "error" ? CONCEPT_ICONS.error : CONCEPT_ICONS.success}
+              size="md"
+              className="app-toast-icon"
+              aria-hidden="true"
+            />
             <span className="app-toast-text">{toast.message}</span>
-            <button type="button" className="app-toast-close" aria-label="Dismiss notification" onClick={dismissToast}>
-              <X size={14} aria-hidden="true" />
+            <button
+              type="button"
+              className="app-toast-close"
+              aria-label="Dismiss notification"
+              title="Dismiss notification"
+              onClick={dismissToast}
+            >
+              <Icon as={CONCEPT_ICONS.close} />
             </button>
           </div>
         )}

@@ -1,11 +1,43 @@
-import React, { useState, useRef } from "react";
-import { UploadCloud, ArrowRight, ArrowLeft, Check, AlertTriangle } from "lucide-react";
+import React, { useState, useRef, useEffect } from "react";
+import { ArrowRight } from "lucide-react";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import { C } from "../../config/tokens.js";
+import { Icon, CONCEPT_ICONS } from "../common/Icon.jsx";
 import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
 import { APP_FIELDS, autoMapHeaders, analyzeImport, mergeImportedItems } from "../../utils/importUtils.js";
+
+function SectionTitle({ n, t, headingRef }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+      <span
+        style={{
+          background: C.red,
+          color: "#fff",
+          width: 26,
+          height: 26,
+          borderRadius: 5,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: 11,
+          fontWeight: 800,
+          flexShrink: 0,
+        }}
+      >
+        {n}
+      </span>
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".04em", color: C.white, outline: "none" }}
+      >
+        {t}
+      </h2>
+    </div>
+  );
+}
 
 export function ImportView({
   queue,
@@ -27,15 +59,27 @@ export function ImportView({
   const [preview, setPreview] = useState([]);
   const [acknowledgedDuplicates, setAcknowledgedDuplicates] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [reading, setReading] = useState(false);
   const fileRef = useRef(null);
+  const headingRef = useRef(null);
+  const prevStepRef = useRef(step);
+
+  // Move focus to the new step's heading so keyboard and screen reader users land on each change.
+  useEffect(() => {
+    if (prevStepRef.current === step) return;
+    prevStepRef.current = step;
+    headingRef.current?.focus();
+  }, [step]);
 
   const parseFile = (file) => {
     const ext = file.name.split(".").pop().toLowerCase();
     if (ext === "csv") {
+      setReading(true);
       Papa.parse(file, {
         header: true,
         skipEmptyLines: true,
         complete: (r) => {
+          setReading(false);
           if (!r.data || r.data.length === 0) {
             showToast("CSV file contains no data rows.", "error");
             return;
@@ -51,12 +95,15 @@ export function ImportView({
           setStep("map");
         },
         error: (err) => {
+          setReading(false);
           showToast("Failed to parse CSV file: " + err.message, "error");
         },
       });
     } else if (ext === "xlsx" || ext === "xls") {
+      setReading(true);
       const reader = new FileReader();
       reader.onload = (e) => {
+        setReading(false);
         try {
           const wb = XLSX.read(e.target.result, { type: "array" });
           if (!wb.SheetNames || wb.SheetNames.length === 0) {
@@ -81,6 +128,10 @@ export function ImportView({
         } catch (err) {
           showToast("Failed to parse Excel file: " + err.message, "error");
         }
+      };
+      reader.onerror = () => {
+        setReading(false);
+        showToast("Failed to read Excel file.", "error");
       };
       reader.readAsArrayBuffer(file);
     } else {
@@ -119,34 +170,16 @@ export function ImportView({
     if (f) parseFile(f);
   };
 
-  const SectionTitle = ({ n, t }) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-      <span
-        style={{
-          background: C.red,
-          color: "#fff",
-          width: 26,
-          height: 26,
-          borderRadius: 5,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: 11,
-          fontWeight: 800,
-          flexShrink: 0,
-        }}
-      >
-        {n}
-      </span>
-      <h2 style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".04em", color: C.white }}>{t}</h2>
-    </div>
-  );
+  const selectedValidCount = preview.filter((r) => r._selected && r._changeType !== "invalid").length;
+  const allRowsSelected = preview.every((r) => r._selected);
+  const duplicatesPending = analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates;
+  const confirmDisabled = selectedValidCount === 0 || duplicatesPending;
 
   return (
     <div style={{ flex: 1, overflowY: "auto", padding: isPhone ? 12 : isMobile ? 16 : 32 }}>
       {step === "upload" && (
         <div style={{ maxWidth: 720, margin: "0 auto" }}>
-          <SectionTitle n="1" t="Import Equipment Data" />
+          <SectionTitle n="1" t="Import Equipment Data" headingRef={headingRef} />
           <p style={{ color: C.muted, fontSize: 13, marginBottom: 24, lineHeight: 1.6 }}>
             Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects existing
             items: unique IDs, print history, and custom notes are strictly preserved.
@@ -187,7 +220,7 @@ export function ImportView({
             }}
           >
             <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}>
-              <UploadCloud size={48} color={dragging ? C.red : C.muted} />
+              <Icon as={CONCEPT_ICONS.import} size="xl" color={dragging ? C.red : C.muted} />
             </div>
             <div
               style={{
@@ -199,7 +232,34 @@ export function ImportView({
             >
               Drop CSV or Excel spreadsheet here
             </div>
-            <div style={{ fontSize: 12, color: C.muted }}>or click to browse from your Mac (.csv, .xlsx, .xls)</div>
+            {reading ? (
+              <div
+                role="status"
+                style={{
+                  fontSize: 12,
+                  color: C.white,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 14,
+                    height: 14,
+                    border: `2px solid ${C.border}`,
+                    borderTopColor: C.red,
+                    borderRadius: "50%",
+                    animation: "spin 0.8s linear infinite",
+                    flexShrink: 0,
+                  }}
+                />
+                <span>Reading file...</span>
+              </div>
+            ) : (
+              <div style={{ fontSize: 12, color: C.muted }}>or click to browse from your Mac (.csv, .xlsx, .xls)</div>
+            )}
             <input
               data-testid="inventory-file-input"
               ref={fileRef}
@@ -250,7 +310,7 @@ export function ImportView({
                 }}
               >
                 <span>View Library</span>
-                <ArrowRight size={14} />
+                <Icon as={ArrowRight} />
               </button>
             </div>
           )}
@@ -259,7 +319,7 @@ export function ImportView({
 
       {step === "map" && (
         <div style={{ maxWidth: 820, margin: "0 auto" }}>
-          <SectionTitle n="2" t="Map Columns" />
+          <SectionTitle n="2" t="Map Columns" headingRef={headingRef} />
           <p style={{ color: C.muted, fontSize: 12, marginBottom: 20 }}>
             Match your spreadsheet columns to sticker fields. Detected from {headers.length} spreadsheet columns.
           </p>
@@ -302,6 +362,7 @@ export function ImportView({
                     </td>
                     <td style={{ padding: "10px 16px" }}>
                       <select
+                        aria-label={`Spreadsheet column for ${f.label}`}
                         value={mapping[f.key] || ""}
                         onChange={(e) => setMapping({ ...mapping, [f.key]: e.target.value })}
                         style={{
@@ -335,7 +396,7 @@ export function ImportView({
                               gap: 3,
                             }}
                           >
-                            <Check size={12} strokeWidth={3} /> Mapped
+                            <Icon as={CONCEPT_ICONS.success} size="xs" /> Mapped
                           </span>
                         ) : (
                           <span style={{ color: C.red, fontWeight: 700 }}>Required</span>
@@ -366,7 +427,7 @@ export function ImportView({
                 gap: 6,
               }}
             >
-              <ArrowLeft size={13} />
+              <Icon as={CONCEPT_ICONS.back} />
               <span>Back</span>
             </button>
             <button
@@ -387,7 +448,7 @@ export function ImportView({
               }}
             >
               <span>Analyze & Preview ({rawData?.length || 0} rows)</span>
-              <ArrowRight size={14} />
+              <Icon as={ArrowRight} />
             </button>
           </div>
         </div>
@@ -395,7 +456,7 @@ export function ImportView({
 
       {step === "preview" && (
         <div style={{ maxWidth: 1040, margin: "0 auto" }}>
-          <SectionTitle n="3" t="Import Validation & Diff Preview" />
+          <SectionTitle n="3" t="Import Validation & Diff Preview" headingRef={headingRef} />
 
           {/* Pre-import summary dashboard */}
           {analysis && (
@@ -545,7 +606,7 @@ export function ImportView({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700 }}>
-                <AlertTriangle size={16} />
+                <Icon as={CONCEPT_ICONS.warning} size="md" />
                 <span>Duplicate SKUs Detected ({analysis.summary.duplicateInFileCount} duplicate rows)</span>
               </div>
               <div style={{ marginTop: 6, color: C.white, lineHeight: 1.5, fontSize: 11 }}>
@@ -574,6 +635,9 @@ export function ImportView({
             </div>
           )}
 
+          {isMobile && (
+            <div style={{ fontSize: 11, color: C.muted, marginBottom: 6 }}>Scroll sideways to see all columns.</div>
+          )}
           <div
             style={{
               background: C.card,
@@ -584,13 +648,14 @@ export function ImportView({
               marginBottom: 20,
             }}
           >
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: isMobile ? 640 : 0 }}>
               <thead>
                 <tr style={{ borderBottom: `1px solid ${C.border}` }}>
                   <th style={{ padding: "10px 14px", width: 40, textAlign: "center" }}>
                     <input
                       type="checkbox"
-                      checked={preview.every((r) => r._selected)}
+                      aria-label={allRowsSelected ? "Deselect all rows" : "Select all rows"}
+                      checked={allRowsSelected}
                       onChange={(e) => setPreview(preview.map((r) => ({ ...r, _selected: e.target.checked })))}
                     />
                   </th>
@@ -630,6 +695,7 @@ export function ImportView({
                       <td style={{ padding: "8px 14px", textAlign: "center" }}>
                         <input
                           type="checkbox"
+                          aria-label={`Select row ${r.sku}`}
                           disabled={isInvalid}
                           checked={r._selected}
                           onChange={(e) => {
@@ -742,10 +808,19 @@ export function ImportView({
                               gap: 3,
                             }}
                           >
-                            <Check size={11} /> Printed
+                            <Icon as={CONCEPT_ICONS.printed} size="xs" /> Printed
                           </span>
                         ) : (
-                          <span style={{ color: C.muted }}>Unprinted</span>
+                          <span
+                            style={{
+                              color: C.muted,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 3,
+                            }}
+                          >
+                            <Icon as={CONCEPT_ICONS.notPrinted} size="xs" /> Unprinted
+                          </span>
                         )}
                       </td>
 
@@ -776,7 +851,15 @@ export function ImportView({
             </table>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 12,
+              flexDirection: isPhone ? "column-reverse" : "row",
+            }}
+          >
             <button
               onClick={() => setStep("map")}
               style={{
@@ -789,45 +872,52 @@ export function ImportView({
                 fontSize: 12,
                 display: "flex",
                 alignItems: "center",
+                justifyContent: "center",
                 gap: 6,
+                width: isPhone ? "100%" : undefined,
               }}
             >
-              <ArrowLeft size={13} />
+              <Icon as={CONCEPT_ICONS.back} />
               <span>Back to Mapping</span>
             </button>
-            <button
-              onClick={confirmImport}
-              disabled={
-                preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
-              }
+            <div
               style={{
-                background:
-                  preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                  (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
-                    ? "var(--control2)"
-                    : C.red,
-                color: C.white,
-                border: "none",
-                padding: "8px 24px",
-                borderRadius: 6,
-                cursor:
-                  preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                  (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
-                    ? "not-allowed"
-                    : "pointer",
-                fontSize: 12,
-                fontWeight: 700,
                 display: "flex",
                 alignItems: "center",
-                gap: 6,
+                gap: 12,
+                flexDirection: isPhone ? "column-reverse" : "row",
+                width: isPhone ? "100%" : undefined,
               }}
             >
-              <Check size={14} strokeWidth={2.5} />
-              <span>
-                Confirm Safe Merge ({preview.filter((r) => r._selected && r._changeType !== "invalid").length} items)
-              </span>
-            </button>
+              {duplicatesPending && (
+                <span id="import-confirm-hint" style={{ color: C.muted, fontSize: 11 }}>
+                  Acknowledge duplicate SKUs above to continue.
+                </span>
+              )}
+              <button
+                onClick={confirmImport}
+                disabled={confirmDisabled}
+                aria-describedby={duplicatesPending ? "import-confirm-hint" : undefined}
+                style={{
+                  background: confirmDisabled ? "var(--control2)" : C.red,
+                  color: C.white,
+                  border: "none",
+                  padding: "8px 24px",
+                  borderRadius: 6,
+                  cursor: confirmDisabled ? "not-allowed" : "pointer",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 6,
+                  width: isPhone ? "100%" : undefined,
+                }}
+              >
+                <Icon as={CONCEPT_ICONS.success} />
+                <span>Confirm Safe Merge ({selectedValidCount} items)</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

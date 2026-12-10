@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Download, RotateCcw, Save } from "lucide-react";
+import { Download, RotateCcw, Save } from "lucide-react";
 import { C } from "../../config/tokens.js";
 import {
   DEFAULT_CUTTER_PROFILE,
@@ -14,11 +14,14 @@ import {
 } from "../../utils/cutterUtils.js";
 import { loadCutterProfile, saveCutterProfile } from "../../utils/calibration.js";
 import { announceCalibrationChange } from "./useCalibrationProfiles.js";
+import { Icon, CONCEPT_ICONS } from "../common/Icon.jsx";
+import { Button } from "../common/Button.jsx";
 
 // Vinyl cutter calibration wizard (ST-05). The app only makes files: the operator sends them to the
 // cutter. Blade depth, force and speed are set on the cutter itself and are shown here as notes.
 
 const STEPS = ["Cutter profile", "Test files", "Measurements", "Save or reset"];
+// No outline override here: the global focus-visible outline must reach every control.
 const box = {
   background: "var(--control)",
   border: `1px solid ${C.border}`,
@@ -26,7 +29,6 @@ const box = {
   color: C.white,
   fontSize: 12,
   padding: "6px 8px",
-  outline: "none",
 };
 const label = {
   fontSize: 10,
@@ -45,7 +47,7 @@ const button = {
 };
 const note = { fontSize: 11, lineHeight: 1.5, color: C.muted };
 
-function Field({ id, title, hint, value, onChange, width = 110 }) {
+function Field({ id, title, hint, value, onChange, width = 110, touch = {} }) {
   return (
     <label htmlFor={id} style={{ display: "grid", gap: 4 }}>
       <span style={label}>{title}</span>
@@ -54,27 +56,36 @@ function Field({ id, title, hint, value, onChange, width = 110 }) {
         inputMode="decimal"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        style={{ ...box, width }}
+        style={{ ...box, width, ...touch }}
       />
       {hint && <span style={{ ...note, fontSize: 10 }}>{hint}</span>}
     </label>
   );
 }
 
-function Messages({ errors = [], warnings = [] }) {
+// Errors are announced assertively only after a save attempt; warnings and live typing stay polite.
+function Messages({ errors = [], warnings = [], assertive = false }) {
   if (!errors.length && !warnings.length) return null;
   return (
-    <div role="alert" style={{ display: "grid", gap: 4 }}>
-      {errors.map((e) => (
-        <div key={e} style={{ ...note, color: C.red, display: "flex", gap: 6 }}>
-          <AlertTriangle size={13} style={{ flexShrink: 0, marginTop: 2 }} /> {e}
+    <div style={{ display: "grid", gap: 4 }}>
+      {errors.length > 0 && (
+        <div role={assertive ? "alert" : "status"} style={{ display: "grid", gap: 4 }}>
+          {errors.map((e) => (
+            <div key={e} style={{ ...note, color: C.red, display: "flex", gap: 6 }}>
+              <Icon as={CONCEPT_ICONS.error} size="xs" style={{ marginTop: 2 }} /> {e}
+            </div>
+          ))}
         </div>
-      ))}
-      {warnings.map((w) => (
-        <div key={w} style={{ ...note, color: C.orange, display: "flex", gap: 6 }}>
-          <AlertTriangle size={13} style={{ flexShrink: 0, marginTop: 2 }} /> {w}
+      )}
+      {warnings.length > 0 && (
+        <div role="status" style={{ display: "grid", gap: 4 }}>
+          {warnings.map((w) => (
+            <div key={w} style={{ ...note, color: C.orange, display: "flex", gap: 6 }}>
+              <Icon as={CONCEPT_ICONS.warning} size="xs" style={{ marginTop: 2 }} /> {w}
+            </div>
+          ))}
         </div>
-      ))}
+      )}
     </div>
   );
 }
@@ -84,11 +95,17 @@ const num = (v) => {
   return String(v).trim() === "" || !Number.isFinite(n) ? NaN : n;
 };
 
-export function CutterCalibration({ showToast = () => {}, onProfileChange = () => {} }) {
+export function CutterCalibration({
+  showToast = () => {},
+  onProfileChange = () => {},
+  isPhone = false,
+  isMobile = false,
+}) {
   const [step, setStep] = useState(0);
   const [saved, setSaved] = useState(null); // null = nothing saved, the default is in use
   const [draft, setDraft] = useState({ ...DEFAULT_CUTTER_PROFILE });
   const [form, setForm] = useState({ unitsPerMm: "40", overcutMm: "1" });
+  const [attempted, setAttempted] = useState(false);
   const [m, setM] = useState({
     lineX: "",
     lineY: "",
@@ -96,6 +113,9 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
     originErrorX: "",
     originErrorY: "",
   });
+
+  // Touch-size floor (44px) on phones and small screens.
+  const touch = isPhone || isMobile ? { minHeight: 44 } : {};
 
   useEffect(() => {
     let live = true;
@@ -117,6 +137,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
     [draft, form]
   );
   const profileErrors = validateCutterProfile(editing);
+  const profileInvalid = profileErrors.length > 0;
   const anyMeasured = Object.values(m).some((v) => String(v).trim() !== "");
   const result = useMemo(() => {
     if (profileErrors.length) return { ok: false, errors: [], warnings: [], profile: null };
@@ -146,6 +167,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
   };
 
   const save = () => {
+    setAttempted(true);
     if (profileErrors.length || !result.ok) {
       showToast("Fix the profile or measurements first.", "error");
       return;
@@ -182,6 +204,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
               aria-current={step === i ? "step" : undefined}
               style={{
                 ...button,
+                ...touch,
                 background: step === i ? "var(--tint-blue)" : "var(--control)",
                 borderColor: step === i ? C.cyan : C.border,
                 color: step === i ? C.cyan : C.white,
@@ -197,7 +220,11 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
         <div style={{ display: "grid", gap: 10 }}>
           <label style={{ display: "grid", gap: 4 }}>
             <span style={label}>Profile name</span>
-            <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} style={box} />
+            <input
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              style={{ ...box, ...touch }}
+            />
           </label>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             <Field
@@ -207,6 +234,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
               value={form.unitsPerMm}
               onChange={(v) => setForm({ ...form, unitsPerMm: v })}
               width={80}
+              touch={touch}
             />
             <Field
               id="cut-over"
@@ -215,10 +243,15 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
               value={form.overcutMm}
               onChange={(v) => setForm({ ...form, overcutMm: v })}
               width={80}
+              touch={touch}
             />
             <label style={{ display: "grid", gap: 4 }}>
               <span style={label}>Origin mark</span>
-              <select value={draft.corner} onChange={(e) => setDraft({ ...draft, corner: e.target.value })} style={box}>
+              <select
+                value={draft.corner}
+                onChange={(e) => setDraft({ ...draft, corner: e.target.value })}
+                style={{ ...box, ...touch }}
+              >
                 {Object.entries(ORIGIN_CORNERS).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
@@ -233,7 +266,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
               value={draft.notes || ""}
               onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
               rows={2}
-              style={{ ...box, resize: "vertical" }}
+              style={{ ...box, resize: "vertical", ...touch }}
             />
           </label>
           <div style={note}>
@@ -275,18 +308,34 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
               <strong>Then one real A4 sheet</strong> from Print, once the numbers are saved.
             </li>
           </ol>
+          {profileInvalid && <div style={{ ...note, color: C.red }}>Fix the cutter profile on step 1 first.</div>}
+          <Messages errors={profileErrors} />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button
               onClick={() => download("babin-cutter-measure-test.plt", (p) => buildMeasureTestHpgl(p))}
-              style={button}
+              disabled={profileInvalid}
+              aria-disabled={profileInvalid ? "true" : undefined}
+              style={{
+                ...button,
+                ...touch,
+                opacity: profileInvalid ? 0.5 : 1,
+                cursor: profileInvalid ? "not-allowed" : "pointer",
+              }}
             >
-              <Download size={13} /> Measure test (.plt)
+              <Icon as={Download} /> Measure test (.plt)
             </button>
             <button
               onClick={() => download("babin-cutter-alignment-test.plt", (p) => buildAlignmentTestHpgl(p))}
-              style={button}
+              disabled={profileInvalid}
+              aria-disabled={profileInvalid ? "true" : undefined}
+              style={{
+                ...button,
+                ...touch,
+                opacity: profileInvalid ? 0.5 : 1,
+                cursor: profileInvalid ? "not-allowed" : "pointer",
+              }}
             >
-              <Download size={13} /> Alignment test (.plt)
+              <Icon as={Download} /> Alignment test (.plt)
             </button>
           </div>
           <div style={note}>
@@ -305,6 +354,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
               hint="should be 100"
               value={m.lineX}
               onChange={(v) => setM({ ...m, lineX: v })}
+              touch={touch}
             />
             <Field
               id="cut-ly"
@@ -312,6 +362,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
               hint="should be 100"
               value={m.lineY}
               onChange={(v) => setM({ ...m, lineY: v })}
+              touch={touch}
             />
             <Field
               id="cut-diag"
@@ -319,6 +370,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
               hint="optional, square check: about 141.4"
               value={m.diagonal}
               onChange={(v) => setM({ ...m, diagonal: v })}
+              touch={touch}
             />
           </div>
           <div style={note}>
@@ -332,18 +384,26 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
               title="Origin error along X (mm)"
               value={m.originErrorX}
               onChange={(v) => setM({ ...m, originErrorX: v })}
+              touch={touch}
             />
             <Field
               id="cut-oy"
               title="Origin error along Y (mm)"
               value={m.originErrorY}
               onChange={(v) => setM({ ...m, originErrorY: v })}
+              touch={touch}
             />
           </div>
           <div style={note}>
             Skew is only checked, never corrected: if the lines are not square, reload the sheet straight.
           </div>
-          <Messages errors={anyMeasured ? result.errors : []} warnings={result.warnings} />
+          {profileInvalid && (
+            <div style={{ ...note, color: C.red }}>
+              The test files stay off until the cutter profile is valid. Fix the cutter profile on step 1 first.
+            </div>
+          )}
+          <Messages errors={profileErrors} />
+          <Messages errors={anyMeasured ? result.errors : []} warnings={result.warnings} assertive={attempted} />
         </div>
       )}
 
@@ -357,6 +417,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
             </div>
           ) : (
             <Messages
+              assertive={attempted}
               errors={
                 result.errors.length
                   ? result.errors
@@ -367,17 +428,24 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
             />
           )}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button onClick={save} disabled={!result.ok} style={{ ...button, opacity: result.ok ? 1 : 0.5 }}>
-              <Save size={13} /> Save cutter profile
-            </button>
-            <button onClick={reset} style={button}>
-              <RotateCcw size={13} /> Reset to no correction
-            </button>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={save}
+              disabled={!result.ok}
+              leftIcon={<Icon as={Save} />}
+              style={touch}
+            >
+              Save cutter profile
+            </Button>
+            <Button variant="secondary" size="md" onClick={reset} leftIcon={<Icon as={RotateCcw} />} style={touch}>
+              Reset to no correction
+            </Button>
           </div>
           {saved && (
             <div style={{ ...note, display: "flex", gap: 6 }}>
-              <CheckCircle2 size={13} style={{ marginTop: 2 }} /> Cut files from Print use {saved.name}, version{" "}
-              {saved.version}.
+              <Icon as={CONCEPT_ICONS.success} size="xs" style={{ marginTop: 2 }} /> Cut files from Print use{" "}
+              {saved.name}, version {saved.version}.
             </div>
           )}
         </div>
