@@ -16,7 +16,7 @@ export function normalizeProductName(value) {
 export function buildSizeRecommendationIndex(markdown) {
   const index = new Map();
   const lines = String(markdown ?? "").split(/\r?\n/);
-  const start = lines.findIndex((line) => line.trim() === "name Category Recommended Sticker Size");
+  const start = lines.findIndex((line) => /^name\s+Category\s+Recommended Sticker Size$/.test(line.trim()));
   const end = lines.findIndex((line, i) => i > start && line.trim().startsWith("Thermal roll sizes"));
   if (start < 0 || end < 0) return index;
   for (const raw of lines.slice(start + 1, end)) {
