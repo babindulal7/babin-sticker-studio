@@ -9,6 +9,20 @@ export function preferredSizes(item) {
     : [];
   return ids.length ? ids : [suggestTemplate(item?.category, item?.name)];
 }
+// Turns one size on or off in an item's saved sizes. The last size cannot be turned off, so a row
+// always has something to queue. Rental OS units keep their authoritative sizes.
+export function togglePreferredSize(item, templateId) {
+  if (isOsUnit(item)) throw Error("Rental OS unit sizes must be changed in the authoritative source.");
+  if (!Object.hasOwn(TEMPLATES, templateId)) throw Error("Unknown sticker size.");
+  const current = preferredSizes(item);
+  if (!current.includes(templateId)) return [...current, templateId];
+  return current.length > 1 ? current.filter((id) => id !== templateId) : current;
+}
+// What a row's "+ Queue" sends: every saved size, one label per unit owned in each size.
+export function rowQueueRequest(item) {
+  const sizes = preferredSizes(item);
+  return { item, sizes, mode: sizes.length === 1 ? "inventory" : "inventory-copies" };
+}
 export function libraryCategories(items = []) {
   const known = CATEGORIES.filter((c) => c !== "All"),
     seen = new Set(known.map((c) => c.toLowerCase()));

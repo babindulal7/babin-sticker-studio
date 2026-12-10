@@ -12,7 +12,16 @@ import {
   X,
   AlertTriangle,
 } from "lucide-react";
-import { C, STORE_KEYS, suggestTemplate, TEMPLATES, TEMPLATE_IDS, uid, labelCountFor } from "../../config/tokens.js";
+import {
+  C,
+  STORE_KEYS,
+  suggestTemplate,
+  TEMPLATES,
+  TEMPLATE_IDS,
+  SIZE_GROUPS,
+  uid,
+  labelCountFor,
+} from "../../config/tokens.js";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import {
@@ -20,7 +29,10 @@ import {
   libraryCategories,
   normalizeBatchPreference,
   quickEditMetadata,
+  togglePreferredSize,
+  rowQueueRequest,
 } from "../../utils/libraryBatch.js";
+import { InlineField } from "./InlineField.jsx";
 import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
@@ -224,22 +236,41 @@ export function LibraryView({
   };
 
   // One numbered label per unit owned: a quantity of 3 queues CAM-FX3-01, -02 and -03.
+  // A row with one saved size queues in that size; with several, in each of them.
   const queueItem = (item) => {
     const count = labelCountFor(item);
     const sequence = count > 1 ? { enabled: true } : null;
-    return onAddToQueue(item, suggestTemplate(item.category, item.name), count, sequence, null, { wholeSet: true });
+    return onAddToQueue(item, preferredSizes(item)[0], count, sequence, null, { wholeSet: true });
+  };
+
+  // Returns how many labels were added, or null if the batch was refused (the app has said why).
+  // The multi-size batch goes first: it replaces the queue, and the single-size adds build on it.
+  const queueRows = (rows) => {
+    const multi = rows.filter((i) => preferredSizes(i).length > 1);
+    let added = 0;
+    if (multi.length) {
+      const result = onAddLibraryBatch?.(multi.map(rowQueueRequest), { quiet: true });
+      if (!result) return null;
+      added += result.added;
+    }
+    for (const item of rows) if (preferredSizes(item).length === 1) added += queueItem(item);
+    return added;
   };
 
   const handleQueueOne = (item) => {
-    const added = queueItem(item);
+    const added = queueRows([item]);
+    if (added === null) return;
+    const sizes = preferredSizes(item).length;
     if (!added) showToast(`${item.name} is already in the print queue`);
+    else if (sizes > 1) showToast(`Added ${added} labels of ${item.name} in ${sizes} sizes`);
     else showToast(added > 1 ? `Added ${added} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
   };
 
   const handleBulkQueue = (openPrint) => {
     const toQueue = items.filter((i) => selectedIds.has(i.id || i.sku));
     if (toQueue.length === 0) return;
-    const labels = toQueue.reduce((sum, item) => sum + queueItem(item), 0);
+    const labels = queueRows(toQueue);
+    if (labels === null) return;
     showToast(labels ? `Added ${labels} label(s) to print queue` : "Those labels are already in the print queue");
     setSelectedIds(new Set());
     if (openPrint === true && onOpenPrintQueue) onOpenPrintQueue();
@@ -249,11 +280,80 @@ export function LibraryView({
   const toPrintItems = items.filter((i) => i.needsReprint || !i.isPrinted);
   const handleQueueToPrint = () => {
     if (toPrintItems.length === 0) return;
-    const labels = toPrintItems.reduce((sum, item) => sum + queueItem(item), 0);
+    const labels = queueRows(toPrintItems);
+    if (labels === null) return;
     showToast(
       labels
         ? `Added ${labels} label(s) for unprinted or worn items to print queue`
         : "Those labels are already in the print queue"
+    );
+  };
+
+  // A size chip on a row turns that size on or off for the item, and is remembered with it.
+  const setRowSize = (item, templateId) => {
+    try {
+      const before = preferredSizes(item);
+      const sizes = togglePreferredSize(item, templateId);
+      if (sizes.length === before.length && sizes.every((id, n) => id === before[n])) {
+        showToast("Keep at least one size. Choose another size first.", "error");
+        return;
+      }
+      const key = item.id || item.sku;
+      setItems((prev) => prev.map((i) => ((i.id || i.sku) === key ? { ...i, preferredStickerSizes: sizes } : i)));
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  };
+
+  // Saves one edited field from the table. Only that field changes on the item.
+  const commitField = (item, patch) => {
+    try {
+      const changed = quickEditMetadata(item, {
+        name: item.name,
+        category: item.category || "Other",
+        quantity: labelCountFor(item),
+        ...patch,
+      });
+      const fields = Object.fromEntries(Object.keys(patch).map((k) => [k, changed[k]]));
+      setItems((prev) => prev.map((i) => (i.id === item.id && i.sku === item.sku ? { ...i, ...fields } : i)));
+      return true;
+    } catch (error) {
+      showToast(error.message, "error");
+      return false;
+    }
+  };
+
+  const renderSizeChips = (item) => {
+    const chosen = preferredSizes(item);
+    const suggested = suggestTemplate(item.category, item.name);
+    const groupIds = SIZE_GROUPS.map((g) => g.templateId);
+    const ids = [...groupIds, ...chosen.filter((id) => !groupIds.includes(id))];
+    const locked = isOsUnit(item);
+    return (
+      <div
+        role="group"
+        aria-label={`Sticker sizes for ${item.sku}`}
+        style={{ display: "flex", flexWrap: "wrap", gap: 4, maxWidth: 230 }}
+      >
+        {ids.map((id) => {
+          const t = TEMPLATES[id];
+          return (
+            <button
+              key={id}
+              type="button"
+              className="library-size-chip"
+              aria-pressed={chosen.includes(id)}
+              aria-label={`${t.name} for ${item.sku}`}
+              title={`${t.name} (${t.size})${id === suggested ? " · suggested" : ""}${locked ? " · set by Rental OS" : ""}`}
+              disabled={locked}
+              onClick={() => setRowSize(item, id)}
+            >
+              {t.w}×{t.h}
+              {id === suggested ? " ★" : ""}
+            </button>
+          );
+        })}
+      </div>
     );
   };
 
@@ -332,7 +432,6 @@ export function LibraryView({
     const idKey = item.id || item.sku;
     const checked = selectedIds.has(idKey);
     const suggested = suggestTemplate(item.category, item.name);
-    const tpl = TEMPLATES[suggested];
     const status = item.needsReprint ? "Reprint needed" : item.isPrinted ? "Printed" : "Not printed";
     return (
       <div
@@ -363,8 +462,9 @@ export function LibraryView({
           </div>
           <CategoryTypeBadge category={item.category} name={item.name} compact />
         </div>
+        {renderSizeChips(item)}
         <div style={{ fontSize: 12, color: C.muted }}>
-          {tpl?.name} ({tpl?.size}) · {status}
+          {status}
           {labelCountFor(item) > 1 ? ` · ${labelCountFor(item)} units` : ""}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -935,7 +1035,7 @@ export function LibraryView({
                     <th style={{ padding: "12px 14px", width: 36, textAlign: "center" }}>
                       <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} />
                     </th>
-                    {["SKU", "Equipment Name", "Category", "Recommended Size", "Status", "Actions"].map((h) => (
+                    {["SKU", "Equipment Name", "Category", "Qty", "Sizes", "Status", "Actions"].map((h) => (
                       <th
                         key={h}
                         style={{
@@ -956,7 +1056,7 @@ export function LibraryView({
                 <tbody>
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={7} style={{ padding: 60, textAlign: "center", color: C.muted, fontSize: 13 }}>
+                      <td colSpan={8} style={{ padding: 60, textAlign: "center", color: C.muted, fontSize: 13 }}>
                         No equipment found matching criteria. Click "+ Add Item" or import a spreadsheet.
                       </td>
                     </tr>
@@ -965,7 +1065,6 @@ export function LibraryView({
                       const idKey = item.id || item.sku;
                       const isChecked = selectedIds.has(idKey);
                       const suggested = suggestTemplate(item.category, item.name);
-                      const tpl = TEMPLATES[suggested];
 
                       return (
                         <tr
@@ -1000,42 +1099,49 @@ export function LibraryView({
                               fontSize: 13,
                               fontWeight: 600,
                               color: C.white,
+                              minWidth: 220,
                             }}
                           >
-                            {renderQuickFields(item) || (
-                              <div>
-                                {item.name}
-                                {!isOsUnit(item) && (
-                                  <button
-                                    type="button"
-                                    onClick={() => beginQuickEdit(item)}
-                                    aria-label={"Quick edit " + item.sku}
-                                    title="Edit name, category and quantity without changing the SKU"
-                                    style={{
-                                      border: 0,
-                                      background: "transparent",
-                                      color: C.muted,
-                                      cursor: "pointer",
-                                      marginLeft: 4,
-                                    }}
-                                  >
-                                    <Edit3 size={12} />
-                                  </button>
-                                )}
+                            {isOsUnit(item) ? (
+                              item.name
+                            ) : (
+                              <InlineField
+                                value={item.name}
+                                ariaLabel={`Name of ${item.sku}`}
+                                onCommit={(name) => commitField(item, { name })}
+                              />
+                            )}
+                          </td>
+                          <td style={{ padding: "10px 14px", minWidth: 140 }}>
+                            {isOsUnit(item) ? (
+                              <CategoryTypeBadge category={item.category} name={item.name} />
+                            ) : (
+                              <div style={{ display: "grid", gap: 4 }}>
+                                <InlineField
+                                  value={item.category || "Other"}
+                                  ariaLabel={`Category of ${item.sku}`}
+                                  list="library-category-options"
+                                  onCommit={(category) => commitField(item, { category })}
+                                  style={{ fontSize: 12 }}
+                                />
+                                <CategoryTypeBadge category={item.category} name={item.name} compact />
                               </div>
                             )}
                           </td>
-                          <td style={{ padding: "10px 14px" }}>
-                            <CategoryTypeBadge category={item.category} name={item.name} />
-                          </td>
-                          <td style={{ padding: "10px 14px", fontSize: 12, color: C.muted }}>
-                            <span style={{ color: C.white, fontWeight: 500 }}>{tpl?.name}</span> ({tpl?.size})
-                            {Array.isArray(item.preferredStickerSizes) && (
-                              <div style={{ fontSize: 11, color: C.blue }}>
-                                {preferredSizes(item).length} preferred size(s)
-                              </div>
+                          <td style={{ padding: "10px 14px", fontSize: 13 }}>
+                            {isOsUnit(item) ? (
+                              labelCountFor(item)
+                            ) : (
+                              <InlineField
+                                type="number"
+                                width={64}
+                                value={labelCountFor(item)}
+                                ariaLabel={`Units owned of ${item.sku}`}
+                                onCommit={(quantity) => commitField(item, { quantity })}
+                              />
                             )}
                           </td>
+                          <td style={{ padding: "10px 14px" }}>{renderSizeChips(item)}</td>
                           <td style={{ padding: "10px 14px" }}>
                             {item.needsReprint ? (
                               <span

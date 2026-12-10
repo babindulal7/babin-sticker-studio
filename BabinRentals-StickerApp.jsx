@@ -310,7 +310,8 @@ export default function App() {
   );
 
   const handleLibraryBatch = useCallback(
-    (requests) => {
+    // Returns { added } on success and false on error. quiet leaves the success message to the caller.
+    (requests, { quiet = false } = {}) => {
       try {
         const result = appendLibraryBatch(
           queue,
@@ -319,10 +320,12 @@ export default function App() {
           items
         );
         setQueue(result.queue);
-        showToast(
-          result.added ? `Added ${result.added} stickers to print queue` : "Selected stickers are already queued."
-        );
-        return true;
+        if (!quiet) {
+          showToast(
+            result.added ? `Added ${result.added} stickers to print queue` : "Selected stickers are already queued."
+          );
+        }
+        return { added: result.added };
       } catch (error) {
         showToast(error.message, "error");
         return false;

@@ -568,10 +568,10 @@ test("fit preview controls stay left and do not alter physical print count", asy
 test("Library remembers bulk defaults, supports custom categories and safe quick editing", async ({ page }) => {
   await openApp(page);
   const row = page.locator("tr", { hasText: "CAM-FX3-01" });
-  await row.getByRole("button", { name: "Quick edit CAM-FX3-01", exact: true }).click();
-  await row.getByLabel("Quick edit category").fill("Cinema Accessories");
-  await row.getByLabel("Quick edit quantity").fill("3");
-  await row.getByRole("button", { name: "Save details", exact: true }).click();
+  await row.getByLabel("Category of CAM-FX3-01", { exact: true }).fill("Cinema Accessories");
+  await row.getByLabel("Category of CAM-FX3-01", { exact: true }).press("Enter");
+  await row.getByLabel("Units owned of CAM-FX3-01", { exact: true }).fill("3");
+  await row.getByLabel("Units owned of CAM-FX3-01", { exact: true }).press("Enter");
   await expect(page.getByRole("button", { name: "Cinema Accessories", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Cinema Accessories", exact: true }).click();
   await expect(row).toBeVisible();
@@ -595,6 +595,27 @@ test("Library remembers bulk defaults, supports custom categories and safe quick
   await expect(panel.getByLabel("Quantity mode")).toHaveValue("inventory-copies");
   await expect(panel.getByLabel("Select size Studio Flagship", { exact: true })).toBeChecked();
   await expect(panel.getByLabel("Select size Equipment Tag", { exact: true })).toBeChecked();
+});
+
+test("Library rows edit in place and queue every chosen size in one click", async ({ page }) => {
+  await openApp(page);
+  const row = page.locator("tr", { hasText: "LNS-SIG-2470" });
+  const name = row.getByLabel("Name of LNS-SIG-2470", { exact: true });
+  await name.fill("Sigma 24-70 Art");
+  await name.press("Enter");
+  await expect(name).toHaveValue("Sigma 24-70 Art");
+  await name.fill("thrown away");
+  await name.press("Escape");
+  await expect(name).toHaveValue("Sigma 24-70 Art");
+  const chip = row.getByRole("button", { name: "Studio Flagship for LNS-SIG-2470", exact: true });
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await row.getByTestId("queue-item").click();
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByTestId("print-queue-row")).toHaveCount(2);
+  await expect(page.getByTestId("primary-print-button")).toContainText("Print 2 Stickers");
 });
 
 test("print queue thumbnails, editable quantities and selective row/label jobs", async ({ page }) => {

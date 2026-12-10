@@ -86,6 +86,11 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .skip-link:focus{top:16px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .theme-choice:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.library-inline-field:hover{border-color:var(--border)!important}
+.library-inline-field:focus{border-color:var(--blue)!important;background:var(--control)!important;outline:none}
+.library-size-chip{padding:2px 6px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:10px;font-weight:600;line-height:1.4;white-space:nowrap}
+.library-size-chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#FFFFFF}
+.library-size-chip:disabled{cursor:default}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}

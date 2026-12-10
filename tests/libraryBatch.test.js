@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { appendLibraryBatch, preferredSizes } from "../src/utils/libraryBatch.js";
+import { appendLibraryBatch, preferredSizes, togglePreferredSize, rowQueueRequest } from "../src/utils/libraryBatch.js";
 import { planJob } from "../src/utils/jobPlanner.js";
 import { labelKeysOfPlan } from "../src/utils/jobHistory.js";
 const a = { id: "a", sku: "CAM-01", name: "Camera", category: "Camera", quantity: 3 },
@@ -30,5 +30,26 @@ describe("library size batch", () => {
   it("keeps OS units out of local bulk, validates saved choices", () => {
     expect(() => appendLibraryBatch([], [request({ ...a, osUnitId: "os" })])).toThrow();
     expect(preferredSizes({ ...a, preferredStickerSizes: ["t3", "t3", "bogus", "t2x"] })).toEqual(["t3", "t2x"]);
+  });
+});
+
+describe("row size chips", () => {
+  it("adds and removes sizes, starting from the suggested size", () => {
+    const suggested = preferredSizes(b)[0];
+    const two = togglePreferredSize(b, "t3");
+    expect(two).toEqual([suggested, "t3"]);
+    expect(togglePreferredSize({ ...b, preferredStickerSizes: two }, suggested)).toEqual(["t3"]);
+  });
+  it("never removes the last size, and refuses unknown sizes and OS units", () => {
+    expect(togglePreferredSize({ ...a, preferredStickerSizes: ["t3"] }, "t3")).toEqual(["t3"]);
+    expect(() => togglePreferredSize(a, "bogus")).toThrow();
+    expect(() => togglePreferredSize({ ...a, osUnitId: "os" }, "t3")).toThrow();
+  });
+  it("queues one label per unit in every saved size, once", () => {
+    const item = { ...a, preferredStickerSizes: ["t3", "t2x"] };
+    expect(rowQueueRequest(item)).toMatchObject({ sizes: ["t3", "t2x"], mode: "inventory-copies" });
+    const q = appendLibraryBatch([], [rowQueueRequest(item)], {}, [item]);
+    expect(q.added).toBe(6);
+    expect(appendLibraryBatch(q.queue, [rowQueueRequest(item)], {}, [item]).added).toBe(0);
   });
 });
