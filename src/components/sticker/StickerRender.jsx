@@ -428,13 +428,41 @@ export function StickerRender({
   while (sideLogoH > 0 && sideWidthFor(sideLogoH) > sideLogoMaxW) sideLogoH -= 0.1;
   const sideLogoW = sideLogo ? sideWidthFor(sideLogoH) : 0;
   const textW = t.w - pad * 2 - (qrMm ? qrMm + 1.2 : 0) - (sideLogo ? sideLogoW + 1.2 : 0);
-  const footMm = Math.max(1.8, t.h * 0.065);
   const badgeMm = t.h >= 45 ? 5 : Math.min(t.h * 0.22, 4.4);
-  const nameMm = Math.max(1.9, t.h * 0.09) * mult;
   // A serial number takes a footer line, so below Flight Case size the name keeps to one line.
   const nameLines = t.h >= 25 && code !== "barcode" && !(showSerial && (t.h < 45 || hasContents)) ? 2 : 1;
   // A 19 mm label has no height for the name as well as a barcode; the SKU and barcode identify the item.
   const showName = !(code === "barcode" && t.h <= 19);
+  const baseFootMm = Math.max(1.8, t.h * 0.065);
+  const baseNameMm = Math.max(1.9, t.h * 0.09) * mult;
+  const logoMm = t.h * (code === "barcode" ? 0.21 : hasContents ? 0.21 : t.h >= 45 ? 0.27 : 0.32);
+  // A label 29 mm or taller, or a smaller one with a barcode, can carry more than its height holds, which
+  // would push the phone number off the label. Logo, name, SKU, barcode and footer then shrink together.
+  const columnBarcode = code === "barcode" && !topBarcode;
+  const barcodeMm = columnBarcode ? t.h * (t.h >= 45 ? 0.11 : 0.16) : 0;
+  let fitH = 1;
+  if (t.h >= 29 || (columnBarcode && t.h >= 25)) {
+    const footLines =
+      (hasContents ? contentLines.length * 0.9 : t.h >= 45 ? 1 : 0) +
+      (showSerial ? 0.9 : 0) +
+      (showIfFound && phone ? 1 : 0) +
+      1;
+    const topMm = Math.max(sideLogo || placement === "hidden" ? 0 : logoMm, badgeMm);
+    const scalable =
+      topMm +
+      (showName ? nameLines * baseNameMm * 1.12 : 0) +
+      t.h * 0.17 * mult * 1.05 +
+      barcodeMm +
+      footLines * baseFootMm * 1.12;
+    // Not scaled: the gaps between the column's rows, the footer's rule and padding, and the barcode's margin.
+    const gaps = (columnBarcode ? 4 : 3) * Math.min(1.5, t.h * 0.028);
+    const rule = t.h >= 45 ? 1.2 : t.h >= 29 ? 0.8 : 0;
+    // A little slack, so font rounding or a fallback font cannot push the footer's last line off the label.
+    const slack = t.h >= 45 ? 1 : 0.4;
+    fitH = Math.min(1, (inner - gaps - rule - slack - (columnBarcode ? 0.6 : 0)) / scalable);
+  }
+  const footMm = baseFootMm * fitH;
+  const nameMm = baseNameMm * fitH;
   // Phone and website share the footer line, shrinking to fit the text column. Below 1.1 mm the
   // website would be too small to read, so the footer keeps the phone alone.
   const footerFull = [phone, website].filter(Boolean).join(" · ");
@@ -459,10 +487,10 @@ export function StickerRender({
           {labelName(item, nameMm, textW, nameLines)}
         </div>
       )}
-      {skuLine(textW, Math.max(3.4, t.h * 0.17))}
+      {skuLine(textW, Math.max(3.4, t.h * 0.17) * fitH)}
       {code === "barcode" && !topBarcode && (
         <div style={{ alignSelf: "flex-start", maxWidth: "100%" }}>
-          <BarcodeSvg value={sku} height={px(t.h * (t.h >= 45 ? 0.11 : 0.16))} width={1.2} {...barBox} />
+          <BarcodeSvg value={sku} height={px(barcodeMm * fitH)} width={1.2} {...barBox} />
         </div>
       )}
       <div
@@ -560,7 +588,7 @@ export function StickerRender({
               gap: px(1),
             }}
           >
-            {logo(t.h * (code === "barcode" ? 0.21 : hasContents ? 0.21 : t.h >= 45 ? 0.27 : 0.32), textW)}
+            {logo(logoMm * fitH, textW)}
             {topBarcode ? (
               <div style={{ maxWidth: px(textW * 0.6), overflow: "hidden" }}>
                 <BarcodeSvg value={sku} height={px(t.h * 0.12)} width={1} {...barBox} />
