@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { buildSizeRecommendationIndex, productSizeRecommendation } from "../src/utils/productSizeRecommendations.js";
+
+const fixture = (rows) => ["name Category Recommended Sticker Size", ...rows, "Thermal roll sizes (ER-L41 printer)", "Ignore large 2.0\" x 1.0\" (approx 51mm x 25mm)"].join("\n");
+const small = 'small 1.5" x 0.75" (approx 38mm x 19mm)';
+const large = 'large 2.0" x 1.0" (approx 51mm x 25mm)';
+const medium = 'medium 2.0" x 0.75" (approx 51mm x 19mm)';
+
+describe("product size advisory", () => {
+  it("deduplicates exact matches and never fuzzy matches", () => {
+    const index = buildSizeRecommendationIndex(fixture([`Camera Kit ${small}`, ` CAMERA   KIT ${small}`]));
+    expect(productSizeRecommendation("camera kit", index)).toEqual({ status: "advisory", category: "small", widthMm: 38, heightMm: 19, templateId: "t2" });
+    expect(productSizeRecommendation("camera", index)).toBeNull();
+    expect(productSizeRecommendation("Ignore", index)).toBeNull();
+  });
+  it("holds contradictory, malformed and incomplete rows", () => {
+    const index = buildSizeRecommendationIndex(fixture([`A ${small}`, `A ${large}`, "B medium", "C", `C ${large}`, "D large large 2.0\" x 1.0\" (approx 51mm x 25mm)"]));
+    for (const name of ["A", "B", "C", "D"]) expect(productSizeRecommendation(name, index)).toEqual({ status: "review" });
+  });
+  it("does not substitute an approximate template", () => {
+    const index = buildSizeRecommendationIndex(fixture([`Lens ${medium}`, 'Cable micro 5mm x 20mm (approx 0.2" x 0.8")']));
+    expect(productSizeRecommendation("Lens", index)).toMatchObject({ widthMm: 51, heightMm: 19, templateId: null });
+    expect(productSizeRecommendation("Cable", index)).toMatchObject({ widthMm: 20, heightMm: 5, templateId: null });
+  });
+  it("reads the real reference and returns independent results", () => {
+    expect(productSizeRecommendation("Sony FX3A Camera Kit")).toMatchObject({ templateId: "t2x" });
+    const result = productSizeRecommendation("Sony NP-FZ100 (Sony A7series/ Fx series Battery)");
+    expect(result).toMatchObject({ templateId: "t2" });
+    result.templateId = "t4";
+    expect(productSizeRecommendation("Sony NP-FZ100 (Sony A7series/ Fx series Battery)").templateId).toBe("t2");
+  });
+  it("fails closed if reference boundaries are missing", () => {
+    expect(buildSizeRecommendationIndex("unstructured text").size).toBe(0);
+  });
+});
