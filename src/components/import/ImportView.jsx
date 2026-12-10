@@ -1,7 +1,6 @@
 import React, { useState, useRef } from "react";
 import { UploadCloud, ArrowRight, ArrowLeft, Check, AlertTriangle } from "lucide-react";
 import Papa from "papaparse";
-import * as XLSX from "xlsx";
 import { C } from "../../config/tokens.js";
 import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
@@ -29,14 +28,17 @@ export function ImportView({
   const [acknowledgedDuplicates, setAcknowledgedDuplicates] = useState(false);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef(null);
+  const parseRequest = useRef(0);
 
   const parseFile = (file) => {
+    const request = ++parseRequest.current;
     const ext = file.name.split(".").pop().toLowerCase();
     if (ext === "csv") {
       Papa.parse(file, {
         header: true,
         skipEmptyLines: true,
         complete: (r) => {
+          if (request !== parseRequest.current) return;
           if (!r.data || r.data.length === 0) {
             showToast("CSV file contains no data rows.", "error");
             return;
@@ -52,14 +54,18 @@ export function ImportView({
           setStep("map");
         },
         error: (err) => {
+          if (request !== parseRequest.current) return;
           showToast("Failed to parse CSV file: " + err.message, "error");
         },
       });
     } else if (ext === "xlsx" || ext === "xls") {
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
+        const bytes = e.target.result;
         try {
-          const wb = XLSX.read(e.target.result, { type: "array" });
+          const XLSX = await import("xlsx");
+          if (request !== parseRequest.current) return;
+          const wb = XLSX.read(bytes, { type: "array" });
           if (!wb.SheetNames || wb.SheetNames.length === 0) {
             showToast("Excel workbook has no sheets.", "error");
             return;
@@ -80,8 +86,12 @@ export function ImportView({
           setMapping(autoMapHeaders(hdrs));
           setStep("map");
         } catch (err) {
+          if (request !== parseRequest.current) return;
           showToast("Failed to parse Excel file: " + err.message, "error");
         }
+      };
+      reader.onerror = () => {
+        if (request === parseRequest.current) showToast("Failed to read Excel file.", "error");
       };
       reader.readAsArrayBuffer(file);
     } else {

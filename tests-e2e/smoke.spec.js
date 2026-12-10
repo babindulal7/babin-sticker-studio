@@ -2,6 +2,7 @@
 // Each test starts with empty browser storage, so the app shows its three sample items.
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import * as XLSX from "xlsx";
 import { PDF_MM_TOLERANCE, pdfPageBoxes, sha256Hex } from "../src/utils/jobBundle.js";
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
@@ -21,6 +22,22 @@ test("app loads and shows the Library", async ({ page }) => {
   await expect(nav(page, /Print Queue/)).toBeVisible();
   await expect(nav(page, /Import/)).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("import an Excel workbook with the locally bundled spreadsheet parser", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Import/).click();
+  const workbook = XLSX.utils.book_new();
+  const sheet = XLSX.utils.json_to_sheet([{ "Item Name": "E2E Excel Light", SKU: "E2E-XLS-01", Category: "Lighting" }]);
+  XLSX.utils.book_append_sheet(workbook, sheet, "Equipment");
+  await page.getByTestId("inventory-file-input").setInputFiles({
+    name: "e2e-import.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: XLSX.write(workbook, { bookType: "xlsx", type: "buffer" }),
+  });
+  await page.getByRole("button", { name: /Analyze & Preview/ }).click();
+  await page.getByRole("button", { name: /Confirm Safe Merge \(1 items\)/ }).click();
+  await expect(page.getByText("E2E-XLS-01").first()).toBeVisible();
 });
 
 test("import a CSV, design the item, queue it and see it on the Print page", async ({ page }) => {
