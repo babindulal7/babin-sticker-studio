@@ -13,7 +13,7 @@ import {
   labelPadMm,
   QR_FRAME_MM,
 } from "../../config/tokens.js";
-import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
+import { STICKER_FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
 import { BarcodeSvg } from "./BarcodeSvg.jsx";
@@ -200,7 +200,7 @@ export function StickerRender({
         // leaves it off, since the blade cuts the edge.
         border: outline ? `1px solid ${colors.border}` : "none",
         borderRadius: t.custom ? px(t.radius) : id === "tc" ? 0 : px(Math.min(2, t.h * 0.12)),
-        fontFamily: FONT_FAMILY,
+        fontFamily: STICKER_FONT_FAMILY,
         WebkitPrintColorAdjust: "exact",
         printColorAdjust: "exact",
       }}
