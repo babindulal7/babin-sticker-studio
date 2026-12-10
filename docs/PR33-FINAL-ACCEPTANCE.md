@@ -79,3 +79,7 @@ Prior head 02f010dcfda7d13f9651182c10b2e4fa039b5f11 passed CI 48482909834, inclu
 ## Repeat sticker history candidate
 
 Reconciles main commit 7d4df3a. Ordinary same-asset/same-preset copies are given stable queue-order occurrence keys; printed SKU unchanged. Selected and saved reprints retain occurrence, and numbered/OS/foreign identity collisions remain blocked. History protects suffix-related ownership, with no rewrite of existing events. New tests cover copies, selection and batch boundaries. Exact-head CI and independent review pending. No merge or release.
+
+## Legacy repeat compatibility hold
+
+New revisions explicitly identify queue-order repeat semantics. For unversioned historical revisions with occurrence suffixes, new label-specific print, reprint, confirmation or verification actions are held for the affected base keys instead of guessing the old packed-page mapping. Existing events are not rewritten; unrelated sticker jobs remain available. Cancellation/failure can still clear a pending print. Synthetic regression tests verify preserved history and the scoped hold. Real ambiguous historical jobs require owner review of original output; do not claim automatic migration. No deployment or merge.

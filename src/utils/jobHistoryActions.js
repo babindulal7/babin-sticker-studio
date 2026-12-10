@@ -11,6 +11,7 @@ import {
   deriveHistory,
   historyVersionProblem,
   labelsForStep,
+  legacyRepeatProblem,
   newHistoryId,
   nextReprintJobId,
   nextRevision,
@@ -216,6 +217,8 @@ export function printDrafts(view, ctx) {
 /** Read-only print readiness: simulate the same append-only events without persisting anything. */
 export function printReadiness(events, view, ctx) {
   if (!ctx) return { ok: false, error: "This job cannot be recorded yet." };
+  const problem = legacyRepeatProblem(view.legacyRepeatBases, ctx.keys);
+  if (problem) return { ok: false, error: problem };
   try {
     const draft = printDrafts(view, ctx);
     if (draft.errors) return { ok: false, error: draft.errors[0] };
@@ -251,6 +254,8 @@ export function bundleDrafts(jobId, revisionId, { name, sha256, bytes }) {
  * printed on, so each keeps its SKU and copy number. Returns { ok, entries, errors }.
  */
 export function snapshotEntriesFor(view, keys) {
+  const problem = legacyRepeatProblem(view.legacyRepeatBases, keys);
+  if (problem) return { ok: false, entries: [], errors: [problem] };
   const entries = [];
   const errors = [];
   for (const { revisionId, labels } of groupBy(keys, (k) => view.labels.get(k)?.printedIn ?? null)) {

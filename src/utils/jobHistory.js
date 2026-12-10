@@ -64,6 +64,30 @@ export function parseLabelKey(key) {
   return { sku: key.slice(0, i), copy: Number(key.slice(i + 1).split(".")[0]) };
 }
 
+export const LEGACY_REPEAT_REVIEW =
+  "This sticker has older repeat history with uncertain placement identity. Keep the history and review the original print before using it again.";
+
+const baseHistoryKey = (key) => {
+  const { sku, copy } = parseLabelKey(key);
+  return labelKeyOf(sku, copy);
+};
+
+/** Earlier builds assigned repeat suffixes in packed-page order, not queue order. Never guess that mapping. */
+export function legacyRepeatBases(events = []) {
+  const bases = new Set();
+  for (const event of events) {
+    if (event?.type !== "revision_ready" || event.data?.repeatIdentityVersion === 1) continue;
+    for (const key of Array.isArray(event.labels) ? event.labels : []) {
+      if (typeof key === "string" && /#[0-9]+\.[0-9]+$/.test(key)) bases.add(baseHistoryKey(key));
+    }
+  }
+  return bases;
+}
+
+export function legacyRepeatProblem(bases, keys = []) {
+  return keys.some((key) => bases?.has(baseHistoryKey(key))) ? LEGACY_REPEAT_REVIEW : null;
+}
+
 export function historyKeyOfLabel(label) {
   const base = labelKeyOf(label.sku, label.copyIndex + 1);
   return label.historyOccurrence > 1 ? `${base}.${label.historyOccurrence}` : base;
@@ -749,7 +773,7 @@ function viewOf(state) {
 
 /** The state of every job and label, folded from the events. Counts come only from here. */
 export function deriveHistory(events = []) {
-  return viewOf(deriveState(events));
+  return { ...viewOf(deriveState(events)), legacyRepeatBases: legacyRepeatBases(events) };
 }
 
 /** Receipt handoff uses only events the existing ledger actually accepts.
@@ -815,6 +839,11 @@ export function appendHistoryEvent(
   const at = draft.at || new Date(Math.max(now.getTime(), last + 1)).toISOString();
   const cleaned = cleanEvent({ ...draft, id: draft.id || makeId(), at }, limits);
   if (cleaned.error) return fail([cleaned.error]);
+  // Keep existing events readable. Prevent only new actions that would guess an old occurrence mapping.
+  if (!["print_cancelled", "print_failed"].includes(cleaned.event.type)) {
+    const problem = legacyRepeatProblem(legacyRepeatBases(current), cleaned.event.labels);
+    if (problem) return fail([problem]);
+  }
   // Refused unless the history, with this event added in order, accepts it.
   const refused = deriveState([...stored, cleaned.event]).rejected.find((r) => r.id === cleaned.event.id);
   if (refused) return fail([refused.problem]);
@@ -892,6 +921,7 @@ export function revisionDraft({
       data: {
         geometryHash,
         ...(extra ?? {}),
+        repeatIdentityVersion: 1,
         paperSize: plan.paperSize,
         pages: plan.pages.length,
         labelCount: keys.keys.length,
