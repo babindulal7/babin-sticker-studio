@@ -104,6 +104,63 @@ export function batchCount(queue = [], maxLabels = MAX_LABELS_PER_JOB) {
   return Math.max(1, Math.ceil(queueLabelCount(queue) / maxLabels));
 }
 
+/** Stable history occurrence numbers, independent of packing, pagination and selected rows.
+ * Only ordinary copies of the same identified local asset and template may share a base key.
+ */
+export function repeatIdentityMap(queue = []) {
+  const groups = new Map();
+  const occurrences = new Map();
+  const errors = new Set();
+  queue.forEach((entry, entryIndex) => {
+    const count = entryCount(entry);
+    const seq = entry.sequenceConfig || { enabled: false };
+    const offset = Number.isInteger(entry.copyOffset) && entry.copyOffset > 0 ? entry.copyOffset : 0;
+    const ordinary =
+      Boolean(entry.item?.id) && !isOsUnit(entry.item) && !entry.sizeVariant && !seq.enabled &&
+      entry.numberedOverride !== true;
+    const fixed = entry.historyOccurrence;
+    if (fixed != null && (!ordinary || count !== 1 || !Number.isInteger(fixed) || fixed < 2 || fixed > 10000)) {
+      errors.add("Invalid repeat history occurrence. Reopen the original job.");
+    }
+    for (let copy = 0; copy < count; copy++) {
+      const sku = makeSequencedSku(entry.item?.sku, seq, copy + offset);
+      const key = `${String(sku ?? "").trim()}#${copy + offset + 1}`;
+      const group = groups.get(key) || [];
+      group.push({
+        position: `${entryIndex}:${copy}`,
+        owner: entry.item?.id,
+        template: resolveLayoutTemplateId(entry.templateId),
+        ordinary,
+        fixed,
+      });
+      groups.set(key, group);
+    }
+  });
+  for (const [key, group] of groups) {
+    const first = group[0];
+    if (group.length > 1 && group.some((g) => !g.ordinary || g.owner !== first.owner || g.template !== first.template)) {
+      errors.add(`Conflicting label identity for ${key}. Use the correct asset or multi-size workflow.`);
+      continue;
+    }
+    const used = new Set();
+    for (const g of group) {
+      if (g.fixed == null) continue;
+      if (used.has(g.fixed)) errors.add(`Duplicate reserved history occurrence for ${key}.`);
+      used.add(g.fixed);
+    }
+    let next = 1;
+    for (const g of group) {
+      while (used.has(next)) next++;
+      const number = g.fixed ?? next++;
+      if (number > 1) {
+        if (number > 10000 || `${key}.${number}`.length > 120) errors.add("Repeat history key is too long.");
+        occurrences.set(g.position, number);
+      }
+    }
+  }
+  return { occurrences, errors: [...errors] };
+}
+
 /**
  * The labels of one batch of the queue, in queue order. Only the labels in the batch are built.
  * Each label keeps its queue line's fields (templateId, options) so it can be drawn as before.
@@ -112,6 +169,7 @@ export function expandQueue(queue = [], { batch = 0, maxLabels = MAX_LABELS_PER_
   const from = batch * maxLabels;
   const to = from + maxLabels;
   const labels = [];
+  const { occurrences } = repeatIdentityMap(queue);
   let index = 0;
   queue.forEach((entry, entryIndex) => {
     const count = entryCount(entry);
@@ -138,6 +196,7 @@ export function expandQueue(queue = [], { batch = 0, maxLabels = MAX_LABELS_PER_
         copyIndex: copy + offset,
         numbered,
         _uniqueId: `${entryIndex}-${copy}-${sku}`,
+        ...(occurrences.has(`${entryIndex}:${copy}`) ? { historyOccurrence: occurrences.get(`${entryIndex}:${copy}`) } : {}),
       });
     }
   });
@@ -159,7 +218,7 @@ const pad2 = (n) => String(n).padStart(2, "0");
 /** Job id from the date and the job's contents: the same job keeps the same id. */
 export function makeJobId(labels, paperSize, now = new Date()) {
   const day = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
-  const content = `${paperSize}|${labels.map((l) => `${l.sku}@${l.templateId}`).join(",")}`;
+  const content = `${paperSize}|${labels.map((l) => `${l.sku}@${l.templateId}${l.historyOccurrence ? `.${l.historyOccurrence}` : ""}`).join(",")}`;
   return `J-${day}-${hash6(content)}`;
 }
 
@@ -225,6 +284,7 @@ export function planJob(queue = [], opts = {}) {
   try {
     validateOsQueue(queue);
     validateSizeVariants(queue);
+    errors.push(...repeatIdentityMap(queue).errors);
     const osTags = new Set(
       queue.filter((entry) => isOsUnit(entry.item)).map((entry) => String(entry.item.sku).trim().toUpperCase())
     );

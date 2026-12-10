@@ -1733,6 +1733,11 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
               Printing selected labels only · original queue retained.
             </div>
           )}
+          {canPrint && keysInfo.warnings?.length > 0 && (
+            <div role="status" data-testid="repeat-copies-warning" style={{ fontSize: 11, color: C.yellow, marginBottom: 6 }}>
+              Extra copies of the same local asset will print. Each copy has its own history entry; the scanned SKU is unchanged.
+            </div>
+          )}
           {canPrint && readiness?.warnings?.length > 0 && (
             <div
               role="status"

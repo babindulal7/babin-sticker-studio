@@ -1,7 +1,7 @@
 import { makeSequencedSku, parseSkuSeed } from "../config/tokens.js";
-import { expandQueue, queueLabelCount } from "./jobPlanner.js";
+import { expandQueue, queueLabelCount, repeatIdentityMap } from "./jobPlanner.js";
 import { checkJobIdentities } from "./assetIdentity.js";
-import { labelKeyOf, reprintEntriesFor } from "./jobHistory.js";
+import { historyKeyOfLabel, labelKeyOf, parseLabelKey, reprintEntriesFor } from "./jobHistory.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { validateSizeVariants, sizeCopyInfo } from "./multiSizeQueue.js";
 
@@ -10,10 +10,12 @@ export function labelsOfQueue(queue) {
   if (count > 10000) throw Error("Use smaller jobs to edit or select individual labels.");
   return expandQueue(queue, { maxLabels: Math.max(1, count) });
 }
-export const keyOfLabel = (label) => labelKeyOf(label.sku, label.copyIndex + 1);
+export const keyOfLabel = historyKeyOfLabel;
 export function validateQueueIdentity(queue, items = []) {
   validateSizeVariants(queue);
   validateOsQueue(queue);
+  const repeats = repeatIdentityMap(queue);
+  if (repeats.errors.length) throw Error(repeats.errors[0]);
   const labels = labelsOfQueue(queue);
   validateOsQueue(queue, labels);
   const identity = checkJobIdentities(labels, items);
@@ -36,10 +38,10 @@ export function queueForSelectedKeys(queue, keys, items = []) {
   return selected.entries;
 }
 export function editableNumbering(entry) {
-  return !isOsUnit(entry?.item) && !entry?.sizeVariant && !entry?.copyOffset && entry?.numberedOverride == null;
+  return !isOsUnit(entry?.item) && !entry?.sizeVariant && !entry?.copyOffset && !entry?.historyOccurrence && entry?.numberedOverride == null;
 }
 export function maxQueueQuantity(entry) {
-  if (isOsUnit(entry.item)) return 1;
+  if (isOsUnit(entry.item) || entry.historyOccurrence) return 1;
   if (entry.sizeVariant) {
     const slot = sizeCopyInfo(Number(entry.copyOffset) + 1);
     return slot ? 501 - slot.ordinal : 0;
@@ -56,8 +58,15 @@ export function editQueueNumbering(queue, index, input, items = [], historyView)
   const entry = queue[index];
   if (!entry || !editableNumbering(entry)) throw Error("Only ordinary local queue entries can change numbering.");
   if (!historyView?.labels) throw Error("Wait for print history to load.");
+  const hasHistory = (label) => {
+    const key = labelKeyOf(label.sku, label.copyIndex + 1);
+    return [...historyView.labels.keys()].some((saved) => {
+      const { sku, copy } = parseLabelKey(saved);
+      return labelKeyOf(sku, copy) === key;
+    });
+  };
   const old = labelsOfQueue([entry]);
-  if (old.some((l) => historyView.labels.has(keyOfLabel(l))))
+  if (old.some(hasHistory))
     throw Error("This line has recorded print history. Remove it and create a new numbered job instead.");
   const seed = parseSkuSeed(entry.item?.sku);
   const prefix = seed?.prefix ?? (entry.item?.sku ? entry.item.sku + "-" : "SKU-");
@@ -75,7 +84,7 @@ export function editQueueNumbering(queue, index, input, items = [], historyView)
   };
   const candidate = queue.map((q, i) => (i === index ? next : q));
   const changed = labelsOfQueue([next]);
-  if (changed.some((l) => l.sku.length > 114 || historyView.labels.has(keyOfLabel(l))))
+  if (changed.some((l) => l.sku.length > 114 || hasHistory(l)))
     throw Error("Generated code is too long or already has recorded history.");
   validateQueueIdentity(candidate, items);
   return candidate;

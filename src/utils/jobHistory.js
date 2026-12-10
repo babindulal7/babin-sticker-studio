@@ -6,7 +6,7 @@
 // reprint: the old sticker is spoiled with a reason and the new print is recorded against the same
 // label. A print never counts by itself: the operator confirms which labels came out of the printer.
 
-import { expandQueue, queueLabelCount } from "./jobPlanner.js";
+import { expandQueue, queueLabelCount, repeatIdentityMap } from "./jobPlanner.js";
 import { sizeCopyInfo } from "./multiSizeQueue.js";
 import { isOsUnit } from "./osUnitImport.js";
 
@@ -58,34 +58,35 @@ export function labelKeyOf(sku, copy) {
   return `${String(sku ?? "").trim()}#${Number(copy)}`;
 }
 
-/** The SKU and copy number a label key stands for. */
+/** The displayed asset code and copy number do not include the history-only repeat suffix. */
 export function parseLabelKey(key) {
   const i = String(key).lastIndexOf("#");
-  return { sku: key.slice(0, i), copy: Number(key.slice(i + 1)) };
+  return { sku: key.slice(0, i), copy: Number(key.slice(i + 1).split(".")[0]) };
 }
 
-/**
- * The labels of a planned job as keys, in plan order. A job in which two labels share a key cannot be
- * recorded, because the history could not tell them apart; the message says how to fix it.
- */
+export function historyKeyOfLabel(label) {
+  const base = labelKeyOf(label.sku, label.copyIndex + 1);
+  return label.historyOccurrence > 1 ? `${base}.${label.historyOccurrence}` : base;
+}
+
+/** Keep the actual queue occurrence, never derive a suffix from the packing order. */
 export function labelKeysOfPlan(plan) {
   const keys = [];
   const seen = new Set();
   const errors = new Set();
-  for (const page of plan?.manifest?.pages ?? []) {
-    for (const p of page.placements) {
-      const key = labelKeyOf(p.sku, p.copy);
-      if (seen.has(key)) {
-        errors.add(
-          `Two labels in this job are ${p.sku}, copy ${p.copy}. Remove the queue line that makes the second one.`
-        );
-        continue;
-      }
+  const warnings = new Set();
+  const pages = plan?.pages ?? [];
+  for (const page of pages) {
+    for (const { entry } of page.items) {
+      const key = historyKeyOfLabel(entry);
+      if (seen.has(key)) errors.add(`Conflicting label identity for ${key}.`);
+      if (entry.historyOccurrence > 1) warnings.add(`${entry.sku} has an additional local sticker copy.`);
       seen.add(key);
       keys.push(key);
     }
   }
-  return { ok: errors.size === 0, keys, errors: [...errors] };
+  if (plan?.manifest?.pages?.length && !pages.length) errors.add("The job has no physical queue placements.");
+  return { ok: errors.size === 0, keys, errors: [...errors], warnings: [...warnings] };
 }
 
 // A queue entry as the revision keeps it. Strings longer than 2000 characters (photos, for example)
@@ -285,6 +286,39 @@ function localRepeatAllowed(state, queue, key, oldKey = key) {
     a && b && !isOsUnit(a) && !isOsUnit(b) && a.sku === b.sku && (a.id == null || b.id == null || a.id === b.id)
   );
 }
+// A suffix must not let an ordinary local label inherit or bypass an authoritative asset's history.
+function repeatOwnerProblem(state, queue, keys) {
+  const active = [...state.labels.values()].filter((label) => GOOD.has(label.status) || label.status === "spoiled" || label.submitted);
+  const base = (key) => {
+    const { sku, copy } = parseLabelKey(key);
+    return labelKeyOf(sku, copy);
+  };
+  const related = new Map();
+  for (const old of active) {
+    const k = base(old.key);
+    const list = related.get(k) || [];
+    list.push(old);
+    related.set(k, list);
+  }
+  for (const key of keys) {
+    const k = base(key);
+    const others = (related.get(k) || []).filter((old) => old.key !== key && (old.key !== k || key !== k));
+    if (!others.length) continue;
+    const current = reprintEntriesFor(queue, [key]).entries[0];
+    for (const old of others) {
+      const revision = state.revisions.get(old.submitted?.revisionId ?? old.printedIn);
+      const previous = reprintEntriesFor(revision?.queue ?? [], [old.key]).entries[0];
+      if (
+        !current?.item?.id || current.item.id !== previous?.item?.id || current.item.sku !== previous.item.sku ||
+        isOsUnit(current.item) || isOsUnit(previous.item) || current.templateId !== previous.templateId
+      ) {
+        return `${k} has conflicting saved sticker identities. Reconcile the asset before printing.`;
+      }
+    }
+  }
+  return null;
+}
+
 function sizeAliasProblem(state, queue, keys, allowRepeat = false, warnings = null) {
   const hasNew = keys.some((k) => sizeCopyInfo(parseLabelKey(k).copy));
   const active = [...state.labels.values()].filter((l) => GOOD.has(l.status) || l.status === "spoiled" || l.submitted);
@@ -304,7 +338,7 @@ function sizeAliasProblem(state, queue, keys, allowRepeat = false, warnings = nu
         q,
         new Map(
           expandQueue(q, { maxLabels: Math.max(1, queueLabelCount(q)) }).map((l) => [
-            labelKeyOf(l.sku, l.copyIndex + 1),
+            historyKeyOfLabel(l),
             l.templateId,
           ])
         )
@@ -350,6 +384,10 @@ function readyRevision(state, ev) {
   if (state.revisions.has(ev.id)) return "This revision is already recorded.";
   if (typeof d.geometryHash !== "string" || !SHA256.test(d.geometryHash)) return "The revision has no geometry hash.";
   if (!Array.isArray(d.queue) || d.queue.length === 0) return "The revision has no queue to print again from.";
+  if (ev.labels.some((key) => /#[0-9]+\.[0-9]+$/.test(key))) {
+    const matched = reprintEntriesFor(d.queue, ev.labels);
+    if (!matched.ok) return matched.errors[0];
+  }
   if (ev.labels.length === 0) return "The revision has no labels.";
   if (d.parentJobId != null && (typeof d.parentJobId !== "string" || !state.jobs.has(d.parentJobId))) {
     return "The job this reprint came from is not in the history.";
@@ -366,6 +404,8 @@ function readyRevision(state, ev) {
     if (label && GOOD.has(label.status) && !(d.allowLocalRepeat === true && localRepeatAllowed(state, d.queue, key)))
       return `${key} is already confirmed printed. Reprint it with a reason instead.`;
   }
+  const repeatOwner = repeatOwnerProblem(state, d.queue, ev.labels);
+  if (repeatOwner) return repeatOwner;
   const alias = sizeAliasProblem(state, d.queue, ev.labels, d.allowLocalRepeat === true);
   if (alias) return alias;
   const target = jobFor(state, ev.jobId);
@@ -464,6 +504,8 @@ function submitLabels(state, ev) {
     if (label?.submitted && label.submitted.revisionId !== rev.id)
       return `${key} is waiting for the result of another print.`;
   }
+  const repeatOwner = repeatOwnerProblem(state, rev.queue, ev.labels);
+  if (repeatOwner) return repeatOwner;
   const alias = sizeAliasProblem(state, rev.queue, ev.labels, ev.data.allowLocalRepeat === true);
   if (alias) return alias;
   for (const key of ev.labels) {
@@ -864,8 +906,10 @@ export function revisionDraft({
  * do not change. Returns { ok, entries, errors }.
  */
 export function reprintEntriesFor(queue = [], keys = []) {
+  const validation = repeatIdentityMap(queue);
+  if (validation.errors.length) return { ok: false, entries: [], errors: validation.errors };
   const all = expandQueue(queue, { maxLabels: Math.max(1, queueLabelCount(queue)) });
-  const byKey = new Map(all.map((label) => [labelKeyOf(label.sku, label.copyIndex + 1), label]));
+  const byKey = new Map(all.map((label) => [historyKeyOfLabel(label), label]));
   const entries = [];
   const missing = [];
   for (const key of keys) {
@@ -879,6 +923,7 @@ export function reprintEntriesFor(queue = [], keys = []) {
       qty: 1,
       copyOffset: label.copyIndex,
       numberedOverride: label.numbered,
+      ...(label.historyOccurrence > 1 ? { historyOccurrence: label.historyOccurrence } : {}),
     });
   }
   if (missing.length)

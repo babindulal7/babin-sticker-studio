@@ -75,3 +75,7 @@ Run 48481604970: 724 unit and 30 Chromium tests passed; native Electron failed b
 ## Final security review preparation
 
 Prior head 02f010dcfda7d13f9651182c10b2e4fa039b5f11 passed CI 48482909834, including real Electron and A4/A3 PDF IPC. Current lockfile review: residual audit-affected packaging chains marked development-only; no proof of safe build artifacts or authorization to waive the remaining high finding. Enabled main renderer sandbox (preload only requires Electron IPC), added static regression and actual preference assertion. Exact-head tests required again. Mac/Windows workflows remain manual; existing Mac installer requires reviewed clean main and preserves prior app. No build dispatched, independent review not yet submitted, no merge to main.
+
+## Repeat sticker history candidate
+
+Reconciles main commit 7d4df3a. Ordinary same-asset/same-preset copies are given stable queue-order occurrence keys; printed SKU unchanged. Selected and saved reprints retain occurrence, and numbered/OS/foreign identity collisions remain blocked. History protects suffix-related ownership, with no rewrite of existing events. New tests cover copies, selection and batch boundaries. Exact-head CI and independent review pending. No merge or release.

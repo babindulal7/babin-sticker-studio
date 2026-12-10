@@ -5,6 +5,7 @@ import {
   keyOfLabel,
   queueQuantity,
   editQueueNumbering,
+  editableNumbering,
   maxQueueQuantity,
 } from "../src/utils/queueEditing.js";
 import { appendMultiSizeQueue } from "../src/utils/multiSizeQueue.js";
@@ -27,6 +28,17 @@ describe("selective print and queue editing", () => {
     const selected = queueForSelectedKeys(queue, keys, [item]);
     expect(validateQueueIdentity(selected, [item]).map(keyOfLabel)).toEqual(keys);
     expect(maxQueueQuantity({ ...queue[0], copyOffset: 8499 })).toBe(1);
+  });
+  it("selects an ordinary duplicate by its own occurrence without changing its asset code", () => {
+    const local = { ...line, qty: 1, sequenceConfig: { enabled: false } };
+    const queue = [local, { ...local, options: { theme: "dark" } }];
+    const keys = validateQueueIdentity(queue, [item]).map(keyOfLabel);
+    expect(keys).toEqual(["CAM-01#1", "CAM-01#1.2"]);
+    const chosen = queueForSelectedKeys(queue, [keys[1]], [item]);
+    expect(chosen[0].options.theme).toBe("dark");
+    expect(validateQueueIdentity(chosen, [item]).map(keyOfLabel)).toEqual([keys[1]]);
+    expect(maxQueueQuantity(chosen[0])).toBe(1);
+    expect(editableNumbering(chosen[0])).toBe(false);
   });
   it("rejects duplicate or unknown keys and invalid quantities", () => {
     expect(() => queueForSelectedKeys([line], ["bad"])).toThrow();
