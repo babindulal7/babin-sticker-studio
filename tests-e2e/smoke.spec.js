@@ -1,6 +1,8 @@
 // Browser smoke test of the main workflow: import -> design -> queue -> print preview.
 // Each test starts with empty browser storage, so the app shows its three sample items.
 import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { pdfPageBoxes, sha256Hex } from "../src/utils/jobBundle.js";
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
@@ -509,4 +511,29 @@ test("selective dispatch confirms only selected labels and retains the original 
  await expect(rows).toHaveCount(2);
  await expect(page.getByTestId("already-printed-warning")).toContainText("2 selected sticker(s) were already printed");
  await expect(print).toBeEnabled();
+});
+
+test("A3 print-ready PDF uses actual Chromium artwork and does not confirm physical printing",async({page,context})=>{
+ await page.exposeFunction("renderAcceptancePdf",async({html})=>{
+  const pdfPage=await context.newPage();
+  try{await pdfPage.setContent(html,{waitUntil:"load"});await pdfPage.evaluate(()=>document.fonts.ready.then(()=>true));const pdf=await pdfPage.pdf({printBackground:true,preferCSSPageSize:true});return {ok:true,bytes:Array.from(pdf)};}finally{await pdfPage.close();}
+ });
+ await page.addInitScript(()=>{
+  window.__physicalPrintCalls=0;
+  window.desktopPrint={isElectron:true,printPdf:payload=>window.renderAcceptancePdf(payload),printHtml:async()=>{window.__physicalPrintCalls++;return {ok:true};}};
+ });
+ await openApp(page);await page.locator("tr",{hasText:"CAM-FX3-01"}).getByRole("button",{name:/Design/}).click();
+ await page.getByRole("button",{name:"Add 1 to Print Queue",exact:true}).click();await nav(page,/Print Queue/).click();
+ await page.getByLabel("Paper Format",{exact:true}).selectOption("A3");
+ const button=page.getByRole("button",{name:"Save print-ready PDF",exact:true});await expect(button).toBeEnabled();
+ const pending=page.waitForEvent("download");await button.click();const download=await pending;
+ expect(download.suggestedFilename()).toMatch(/^babin-artwork-.*\.pdf$/);
+ const bytes=await readFile(await download.path()),boxes=pdfPageBoxes(bytes);
+ expect(boxes).toHaveLength(1);expect(Math.abs(boxes[0].widthMm-297)).toBeLessThanOrEqual(.2);expect(Math.abs(boxes[0].heightMm-420)).toBeLessThanOrEqual(.2);
+ await expect(page.getByText("PDF saved: "+download.suggestedFilename(),{exact:true})).toBeVisible();
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("babin_job_history")));
+ expect(saved.events.some(x=>x.type==="note"&&x.note.includes(sha256Hex(bytes)))).toBe(true);
+ expect(saved.events.some(x=>["printed","print_submitted","cut_confirmed","verified","applied"].includes(x.type))).toBe(false);
+ expect(await page.evaluate(()=>window.__physicalPrintCalls)).toBe(0);
+ await expect(page.getByTestId("primary-print-button")).toBeEnabled();
 });

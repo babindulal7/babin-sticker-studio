@@ -45,3 +45,9 @@ No merge, deployment, paid runner dispatch, real migration or physical device ac
 ## Combined candidate
 
 Functional head 637a319cbbaac07ff507340724c8f64d1db28b05 passed 717 unit and 29 browser tests (run 48412576843). Dependency head 96de59af2519a29210944f78b56f38f564650a0c passed 690 unit and 18 browser tests (run 48413879655). Audit reduced from 31 to 12 findings (zero critical, one high, eleven moderate). Exact dependency blobs now included for combined CI. Remaining builder-tool advisories require compatible upstream releases or separately tested mitigation. See https://github.com/electron-userland/electron-builder/issues/10683. No forced incompatible overrides or scanner suppression. Native packaging and physical acceptance remain pending. Neither PR is release-approved.
+
+## Follow-up native readiness
+
+Combined CI at 3a2c86ff7d7818ff8250227f65a1a511f637644c, run [48414372664](https://github.com/babindulal7/babin-sticker-studio/actions/runs/48414372664): 717 unit and 29 browser tests, build/security/hygiene passed. Dependency audit remains 12 (1 high, 11 moderate). As of December 10, 2026, upstream https://github.com/electron-userland/electron-builder/issues/10683 identifies unresolved tar 8 and minimatch 11 compatibility. Stable 26.18.0 remains the resolved candidate. No forced incompatible overrides or audit suppression.
+
+Electron main window minimum reduced to 640 × 480, default 1440 × 900 and light-grey startup background. A3 direct PDF regression renders real Chromium PDF via test bridge, validates dimensions and download checksum, verifies no print or confirmation events. This is still not native Electron IPC or physical printer acceptance. New exact-head CI required. Native installers not built, no installed app modified.

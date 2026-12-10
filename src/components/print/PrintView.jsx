@@ -39,7 +39,7 @@ import {
 import { labelKeysOfPlan } from "../../utils/jobHistory.js";
 import { editableNumbering, editQueueNumbering, keyOfLabel, maxQueueQuantity, queueQuantity, queueForSelectedKeys, sequenceRange, validateQueueIdentity } from "../../utils/queueEditing.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
-import { bundleDrafts, exportDrafts, printDrafts, printEndDrafts, printReadiness } from "../../utils/jobHistoryActions.js";
+import { bundleDrafts, exportDrafts, noteDrafts, printDrafts, printEndDrafts, printReadiness } from "../../utils/jobHistoryActions.js";
 import { useJobHistory } from "./useJobHistory.js";
 import { AwaitingPrints, JobHistoryPanel, ReprintNotice } from "./JobHistoryPanel.jsx";
 import { identityReportCsv } from "../../utils/assetIdentity.js";
@@ -482,7 +482,7 @@ export function PrintView({
     if(format==="pdf"){
       const filename=`babin-artwork-${plan.jobId}-r${number}.pdf`;
       downloadBytesFile(filename,pdf.bytes,"application/pdf");
-      const saved=await history.recordAll(()=>({drafts:[{type:"note",jobId:plan.jobId,note:`Validated PDF exported: ${filename}; SHA-256 ${sha256Hex(pdf.bytes)}`}]}));
+      const saved=await history.recordAll(view=>noteDrafts(view,plan.jobId,`Validated PDF exported: ${filename}; SHA-256 ${sha256Hex(pdf.bytes)}`));
       showToast(saved.ok?`PDF saved: ${filename}`:`PDF saved, but export note failed: ${saved.errors[0]}`,saved.ok?undefined:"error");return;
     }
     downloadBytesFile(built.zipName, built.zip, "application/zip");
