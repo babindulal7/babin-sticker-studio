@@ -243,8 +243,8 @@ export function reservePrintWindow() {
         win.document.title = "Preparing stickers for printing...";
         win.document.body.innerHTML =
           '<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui,-apple-system,sans-serif;color:#555;font-size:14px;background:#FAFAFA;">' +
-          '<span>Preparing stickers for printing...</span>' +
-          '</div>';
+          "<span>Preparing stickers for printing...</span>" +
+          "</div>";
       } catch (_) {}
     }
     return win;
@@ -308,7 +308,10 @@ export async function executePrintHtml(html, title = "Print Stickers", reservedW
  */
 export async function renderPrintPdf(html, title = "Babin job") {
   if (typeof window === "undefined" || typeof window.desktopPrint?.printPdf !== "function") {
-    return { ok: false, error: "The print-ready PDF is made by the Babin desktop app. Open the app to export a job bundle." };
+    return {
+      ok: false,
+      error: "The print-ready PDF is made by the Babin desktop app. Open the app to export a job bundle.",
+    };
   }
   try {
     const res = await window.desktopPrint.printPdf({ html, title });

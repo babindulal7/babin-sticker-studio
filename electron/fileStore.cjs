@@ -109,7 +109,9 @@ function createFileStore({ getDir, fileName = DEFAULT_FILE_NAME, log = console.w
         log(`Save file could not be read (${parseErr.message}); kept it as ${corruptPath}`);
       } catch (renameErr) {
         // Could not move it aside: do not carry on, or the next save would overwrite it.
-        throw new Error(`Save file is damaged and could not be moved aside: ${renameErr.message}`);
+        throw new Error(`Save file is damaged and could not be moved aside: ${renameErr.message}`, {
+          cause: renameErr,
+        });
       }
       const fromBackup = await readBackup(p.bak);
       if (fromBackup) {

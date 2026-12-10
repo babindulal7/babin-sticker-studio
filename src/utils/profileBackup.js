@@ -49,7 +49,9 @@ export async function collectJobHistoryBackup(loadChecked = storeLoadChecked) {
   if (!saved.ok) throw new Error(saved.error);
   const problem = historyVersionProblem(saved.value);
   if (problem) throw new Error(problem);
-  return { jobHistory: { version: JOB_HISTORY_VERSION, events: storedEvents(saved.value?.events) } };
+  return {
+    jobHistory: { version: JOB_HISTORY_VERSION, events: storedEvents(saved.value?.events) },
+  };
 }
 
 export async function collectPlacementBackup(loadChecked = storeLoadChecked) {
@@ -61,11 +63,16 @@ export async function collectPlacementBackup(loadChecked = storeLoadChecked) {
 export function profileBackupErrors(data = {}) {
   const errors = [];
   if (data.placementGuides != null) {
-    try { readPlacementStore(data.placementGuides); } catch (error) { errors.push("Invalid placementGuides: " + error.message); }
+    try {
+      readPlacementStore(data.placementGuides);
+    } catch (error) {
+      errors.push("Invalid placementGuides: " + error.message);
+    }
   }
   const listShape = (v) => v == null || (isPlainObject(v) && (v.profiles == null || Array.isArray(v.profiles)));
   if (!listShape(data.mediaProfiles)) errors.push("Invalid 'mediaProfiles' field: Expected the saved stock profiles.");
-  if (!listShape(data.printerCalibration)) errors.push("Invalid 'printerCalibration' field: Expected the saved printer profiles.");
+  if (!listShape(data.printerCalibration))
+    errors.push("Invalid 'printerCalibration' field: Expected the saved printer profiles.");
   if (data.cutterCalibration != null && !isPlainObject(data.cutterCalibration)) {
     errors.push("Invalid 'cutterCalibration' field: Expected the saved cutter profile.");
   }
@@ -83,7 +90,9 @@ export function profileBackupErrors(data = {}) {
 export function profileBackupSummary(data = {}) {
   return {
     stockProfilesCount: Array.isArray(data.mediaProfiles?.profiles) ? data.mediaProfiles.profiles.length : 0,
-    printerProfilesCount: Array.isArray(data.printerCalibration?.profiles) ? data.printerCalibration.profiles.length : 0,
+    printerProfilesCount: Array.isArray(data.printerCalibration?.profiles)
+      ? data.printerCalibration.profiles.length
+      : 0,
     hasCutterProfile: Boolean(data.cutterCalibration?.profile),
     jobEventsCount: Array.isArray(data.jobHistory?.events) ? data.jobHistory.events.length : 0,
   };
@@ -98,7 +107,10 @@ function mergeStores(local, incoming, normalize) {
     const current = byId.get(p.id);
     if (!current || (p.version || 0) > (current.version || 0)) byId.set(p.id, p);
   }
-  return normalize({ profiles: [...byId.values()], active: { ...incoming.active, ...local.active } });
+  return normalize({
+    profiles: [...byId.values()],
+    active: { ...incoming.active, ...local.active },
+  });
 }
 
 /**
@@ -149,7 +161,10 @@ export async function applyProfileBackup(
       skipped.push("job history");
     } else {
       const merged = mergeHistories(local.value, backup.jobHistory);
-      const saved = await save(STORE_KEYS.jobHistory, { version: JOB_HISTORY_VERSION, events: merged.events });
+      const saved = await save(STORE_KEYS.jobHistory, {
+        version: JOB_HISTORY_VERSION,
+        events: merged.events,
+      });
       if (saved?.ok === false) skipped.push("job history");
       else written.push("job history");
     }
@@ -162,7 +177,9 @@ export async function applyProfileBackup(
       const saved = await save(STORE_KEYS.placementGuides, mergePlacementStores(local.value, backup.placementGuides));
       if (!saved?.ok) throw Error(saved?.error || "Placement guides could not be saved.");
       written.push("placement guides");
-    } catch { skipped.push("placement guides"); }
+    } catch {
+      skipped.push("placement guides");
+    }
   }
   return { written, skipped };
 }

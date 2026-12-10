@@ -6,7 +6,16 @@ import { markCentres, originArms, MARK_RADIUS_MM, labelCutPath, labelRadiusMm } 
 // width and height are CSS lengths for the whole page (mm for printing, px for the preview).
 // cutLines (preview only): the placed labels, drawn as the blade's path so white labels
 // show their edge on screen. They are never printed.
-export function CutterMarks({ pageW, pageH, corner = "bottom-right", width, height, sheetNo = 1, sheetCount = 1, cutLines = null }) {
+export function CutterMarks({
+  pageW,
+  pageH,
+  corner = "bottom-right",
+  width,
+  height,
+  sheetNo = 1,
+  sheetCount = 1,
+  cutLines = null,
+}) {
   const marks = markCentres(pageW, pageH);
   const arms = originArms(pageW, pageH, corner, 5);
   const o = arms.origin;
@@ -14,7 +23,10 @@ export function CutterMarks({ pageW, pageH, corner = "bottom-right", width, heig
   const rulerY = pageH - 9;
   const ink = "#000000";
   // labels for the arms sit just past their ends
-  const xLabel = { x: arms.xEnd.x + (corner.endsWith("right") ? 1.2 : -2.6), y: arms.xEnd.y + (corner.startsWith("bottom") ? 1 : 2.2) };
+  const xLabel = {
+    x: arms.xEnd.x + (corner.endsWith("right") ? 1.2 : -2.6),
+    y: arms.xEnd.y + (corner.startsWith("bottom") ? 1 : 2.2),
+  };
   const yLabel = { x: arms.yEnd.x + (corner.endsWith("right") ? -2.2 : 0.8), y: arms.yEnd.y - 1 };
   const originText = {
     x: corner.endsWith("right") ? o.x - 4.5 : o.x + 4.5,
@@ -25,7 +37,15 @@ export function CutterMarks({ pageW, pageH, corner = "bottom-right", width, heig
   return (
     <svg
       viewBox={`0 0 ${pageW} ${pageH}`}
-      style={{ position: "absolute", left: 0, top: 0, width, height, pointerEvents: "none", overflow: "visible" }}
+      style={{
+        position: "absolute",
+        left: 0,
+        top: 0,
+        width,
+        height,
+        pointerEvents: "none",
+        overflow: "visible",
+      }}
       aria-hidden="true"
     >
       {Object.entries(marks).map(([key, m]) => (
@@ -36,10 +56,26 @@ export function CutterMarks({ pageW, pageH, corner = "bottom-right", width, heig
         </g>
       ))}
       {/* the X and Y arms show where the alignment test should cut */}
-      <path d={`M${o.x},${o.y}L${arms.xEnd.x},${arms.xEnd.y}M${o.x},${o.y}L${arms.yEnd.x},${arms.yEnd.y}`} stroke={ink} strokeWidth={0.6} />
-      <text x={xLabel.x} y={xLabel.y} fontSize={2.2} fontWeight={800} fill={ink} fontFamily="Arial, sans-serif">X</text>
-      <text x={yLabel.x} y={yLabel.y} fontSize={2.2} fontWeight={800} fill={ink} fontFamily="Arial, sans-serif">Y</text>
-      <text x={originText.x} y={originText.y} textAnchor={originText.anchor} fontSize={2.4} fontWeight={800} fill={ink} fontFamily="Arial, sans-serif">
+      <path
+        d={`M${o.x},${o.y}L${arms.xEnd.x},${arms.xEnd.y}M${o.x},${o.y}L${arms.yEnd.x},${arms.yEnd.y}`}
+        stroke={ink}
+        strokeWidth={0.6}
+      />
+      <text x={xLabel.x} y={xLabel.y} fontSize={2.2} fontWeight={800} fill={ink} fontFamily="Arial, sans-serif">
+        X
+      </text>
+      <text x={yLabel.x} y={yLabel.y} fontSize={2.2} fontWeight={800} fill={ink} fontFamily="Arial, sans-serif">
+        Y
+      </text>
+      <text
+        x={originText.x}
+        y={originText.y}
+        textAnchor={originText.anchor}
+        fontSize={2.4}
+        fontWeight={800}
+        fill={ink}
+        fontFamily="Arial, sans-serif"
+      >
         ORIGIN
       </text>
 
@@ -65,8 +101,12 @@ export function CutterMarks({ pageW, pageH, corner = "bottom-right", width, heig
           <line key={i} x1={rulerX + i * 10} y1={rulerY - (i % 5 === 0 ? 2 : 1.2)} x2={rulerX + i * 10} y2={rulerY} />
         ))}
       </g>
-      <text x={rulerX} y={rulerY + 3} fontSize={2} fill={ink} fontFamily="Arial, sans-serif">0</text>
-      <text x={rulerX + 100} y={rulerY + 3} fontSize={2} textAnchor="end" fill={ink} fontFamily="Arial, sans-serif">100 mm</text>
+      <text x={rulerX} y={rulerY + 3} fontSize={2} fill={ink} fontFamily="Arial, sans-serif">
+        0
+      </text>
+      <text x={rulerX + 100} y={rulerY + 3} fontSize={2} textAnchor="end" fill={ink} fontFamily="Arial, sans-serif">
+        100 mm
+      </text>
       <text x={pageW / 2} y={rulerY + 3} fontSize={1.9} textAnchor="middle" fill={ink} fontFamily="Arial, sans-serif">
         Print at 100% · this line must measure 100 mm · sheet {sheetNo} of {sheetCount}
       </text>

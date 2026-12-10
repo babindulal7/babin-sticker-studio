@@ -6,7 +6,6 @@ export function BarcodeSvg({
   width = 1.2,
   height = 24,
   lineColor = "#000000",
-  background = "transparent",
   boxBg = null,
   boxPadding = 3,
   borderRadius = 3,
@@ -18,7 +17,9 @@ export function BarcodeSvg({
     if (!svgRef.current || !value) return;
     try {
       // Clean string for CODE128
-      const cleaned = String(value).trim().replace(/[^\x20-\x7E]/g, "");
+      const cleaned = String(value)
+        .trim()
+        .replace(/[^\x20-\x7E]/g, "");
       JsBarcode(svgRef.current, cleaned, {
         format: "CODE128",
         width,

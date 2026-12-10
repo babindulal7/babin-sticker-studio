@@ -47,9 +47,7 @@ export function QrCodeSvg({
       }}
       aria-label={title}
     >
-      {bgColor !== "transparent" && (
-        <rect width={qrData.total} height={qrData.total} fill={bgColor} />
-      )}
+      {bgColor !== "transparent" && <rect width={qrData.total} height={qrData.total} fill={bgColor} />}
       <path d={qrData.pathString} fill={fgColor} />
     </svg>
   );

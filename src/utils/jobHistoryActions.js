@@ -105,10 +105,17 @@ export function resultDrafts(view, outcome, keys = null) {
       .filter((g) => g.labels.length > 0);
   }
   if (groups.length === 0) {
-    return { errors: [keys && keys.length === 0 ? "Choose the labels first." : "No print is waiting for a result."] };
+    return {
+      errors: [keys && keys.length === 0 ? "Choose the labels first." : "No print is waiting for a result."],
+    };
   }
   return {
-    drafts: groups.map((g) => ({ type: outcome, jobId: g.jobId, revisionId: g.revisionId, labels: g.labels })),
+    drafts: groups.map((g) => ({
+      type: outcome,
+      jobId: g.jobId,
+      revisionId: g.revisionId,
+      labels: g.labels,
+    })),
   };
 }
 
@@ -135,8 +142,21 @@ function printKeyOf({ geometryHash, settingsHash, profiles, queue }) {
  * revision is used. Returns { drafts, revisionId, number } or { errors }.
  */
 export function revisionDrafts(view, ctx) {
-  const { plan, geometryHash, settingsHash = null, queue = [], cutter = false, parentJobId = null, profiles = null } = ctx;
-  if (!plan?.ok || plan.previewOnly || !geometryHash) return { errors: ["The job has problems to fix before it can be recorded. Preview-only geometry cannot create a production revision."] };
+  const {
+    plan,
+    geometryHash,
+    settingsHash = null,
+    queue = [],
+    cutter = false,
+    parentJobId = null,
+    profiles = null,
+  } = ctx;
+  if (!plan?.ok || plan.previewOnly || !geometryHash)
+    return {
+      errors: [
+        "The job has problems to fix before it can be recorded. Preview-only geometry cannot create a production revision.",
+      ],
+    };
   const printKey = printKeyOf({ geometryHash, settingsHash, profiles, queue });
   const next = nextRevision(view, plan.jobId, printKey);
   if (next.repeat) return { drafts: [], revisionId: next.revisionId, number: next.number };
@@ -149,7 +169,10 @@ export function revisionDrafts(view, ctx) {
     settingsHash,
     parentJobId,
     profiles,
-    extra: { bundleGeometryHash: geometryHash, ...(ctx.allowLocalRepeat===true?{allowLocalRepeat:true}:{}) },
+    extra: {
+      bundleGeometryHash: geometryHash,
+      ...(ctx.allowLocalRepeat === true ? { allowLocalRepeat: true } : {}),
+    },
     id: revisionId,
   });
   if (!made.ok) return { errors: made.errors };
@@ -166,25 +189,44 @@ export function printDrafts(view, ctx) {
   if (rev.errors) return rev;
   const keys = ctx.keys ?? [];
   if (keys.length === 0) return { errors: ["There are no labels to print."] };
-  if(keys.some(k=>view.labels.get(k)?.submitted))return {errors:["One or more labels are waiting for the printer result. Confirm printed or Did not print before retrying."]};
+  if (keys.some((k) => view.labels.get(k)?.submitted))
+    return {
+      errors: [
+        "One or more labels are waiting for the printer result. Confirm printed or Did not print before retrying.",
+      ],
+    };
   return {
     drafts: [
       ...rev.drafts,
-      { type: "print_submitted", jobId: ctx.plan.jobId, revisionId: rev.revisionId, labels: keys, ...(ctx.allowLocalRepeat===true?{data:{allowLocalRepeat:true}}:{}) },
+      {
+        type: "print_submitted",
+        jobId: ctx.plan.jobId,
+        revisionId: rev.revisionId,
+        labels: keys,
+        ...(ctx.allowLocalRepeat === true ? { data: { allowLocalRepeat: true } } : {}),
+      },
     ],
     result: { revisionId: rev.revisionId, number: rev.number },
   };
 }
 
 /** Read-only print readiness: simulate the same append-only events without persisting anything. */
-export function printReadiness(events,view,ctx){
-  if(!ctx)return {ok:false,error:"This job cannot be recorded yet."};
+export function printReadiness(events, view, ctx) {
+  if (!ctx) return { ok: false, error: "This job cannot be recorded yet." };
   try {
-    const draft=printDrafts(view,ctx);
-    if(draft.errors)return {ok:false,error:draft.errors[0]};
-    const checked=appendHistoryEvents(events,draft.drafts);
-    return checked.ok?{ok:true,error:null,warnings:ctx.allowLocalRepeat===true?repeatPrintWarnings(view,ctx.queue,ctx.keys):[]}:{ok:false,error:checked.errors[0]};
-  }catch(error){return {ok:false,error:error?.message||"The print history could not be checked."};}
+    const draft = printDrafts(view, ctx);
+    if (draft.errors) return { ok: false, error: draft.errors[0] };
+    const checked = appendHistoryEvents(events, draft.drafts);
+    return checked.ok
+      ? {
+          ok: true,
+          error: null,
+          warnings: ctx.allowLocalRepeat === true ? repeatPrintWarnings(view, ctx.queue, ctx.keys) : [],
+        }
+      : { ok: false, error: checked.errors[0] };
+  } catch (error) {
+    return { ok: false, error: error?.message || "The print history could not be checked." };
+  }
 }
 
 /** The revision for a job bundle export. The export itself is recorded once its zip has been saved (bundleDrafts). */
@@ -196,7 +238,9 @@ export function exportDrafts(view, ctx) {
 
 /** The record of a saved job bundle: its file name, its SHA-256 and its size in bytes. */
 export function bundleDrafts(jobId, revisionId, { name, sha256, bytes }) {
-  return { drafts: [{ type: "bundle_exported", jobId, revisionId, data: { bundle: { name, sha256, bytes } } }] };
+  return {
+    drafts: [{ type: "bundle_exported", jobId, revisionId, data: { bundle: { name, sha256, bytes } } }],
+  };
 }
 
 /**
@@ -243,7 +287,9 @@ export function reprintRequest(view, events, jobId, keys, reason) {
   if (!Array.isArray(keys) || keys.length === 0) return { errors: ["Choose at least one printed label to reprint."] };
   const notPrinted = keys.filter((k) => !PRINTED.has(view.labels.get(k)?.status));
   if (notPrinted.length) {
-    return { errors: notPrinted.map((k) => `${labelText(k)} is not confirmed printed, so it cannot be reprinted.`) };
+    return {
+      errors: notPrinted.map((k) => `${labelText(k)} is not confirmed printed, so it cannot be reprinted.`),
+    };
   }
   const picked = snapshotEntriesFor(view, keys);
   if (!picked.ok) return { errors: picked.errors };

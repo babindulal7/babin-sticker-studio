@@ -2,23 +2,72 @@ import { FONT_FACE_CSS, FONT_FAMILY } from "./fonts.js";
 
 // Colours for the app screens. Printed stickers use their own fixed colours.
 const LIGHT = {
-  bg: "#E9EBED", "bg-subtle": "#F0F1F3", card: "#F5F6F7", surface: "#F1F2F4", surface2: "#ECEEF0",
-  control: "#E2E5E8", control2: "#D7DBDF", canvas: "#E6E8EB", dot: "#C9CDD2",
-  border: "#D0D4D9", "border-hover": "#AEB5BD", text: "#20262D", muted: "#59636E", disabled: "#939BA3",
-  wash: "rgba(0,0,0,0.05)", red: "#C8141B", "red-dim": "#8B0F13", accent: "#C81E30", orange: "#B45F06",
-  yellow: "#8A6100", gray: "#5C636E", green: "#137A41", cyan: "#0B7285", blue: "#1C62C4", purple: "#6D3FD1",
-  "tint-green": "#E6F4EB", "tint-blue": "#E7F0FC", "tint-red": "#FCEAEB", "tint-amber": "#FDF3DC",
+  bg: "#E9EBED",
+  "bg-subtle": "#F0F1F3",
+  card: "#F5F6F7",
+  surface: "#F1F2F4",
+  surface2: "#ECEEF0",
+  control: "#E2E5E8",
+  control2: "#D7DBDF",
+  canvas: "#E6E8EB",
+  dot: "#C9CDD2",
+  border: "#D0D4D9",
+  "border-hover": "#AEB5BD",
+  text: "#20262D",
+  muted: "#59636E",
+  disabled: "#939BA3",
+  wash: "rgba(0,0,0,0.05)",
+  red: "#C8141B",
+  "red-dim": "#8B0F13",
+  accent: "#C81E30",
+  orange: "#B45F06",
+  yellow: "#8A6100",
+  gray: "#5C636E",
+  green: "#137A41",
+  cyan: "#0B7285",
+  blue: "#1C62C4",
+  purple: "#6D3FD1",
+  "tint-green": "#E6F4EB",
+  "tint-blue": "#E7F0FC",
+  "tint-red": "#FCEAEB",
+  "tint-amber": "#FDF3DC",
 };
 const DARK = {
-  bg: "#0F0F0F", "bg-subtle": "#141414", card: "#111111", surface: "#141414", surface2: "#181818",
-  control: "#202020", control2: "#2A2A2A", canvas: "#080808", dot: "#1E1E1E",
-  border: "#262626", "border-hover": "#383838", text: "#F4F4F2", muted: "#9A9AA1", disabled: "#555555",
-  wash: "rgba(255,255,255,0.07)", red: "#D71920", "red-dim": "#8B0F13", accent: "#E23142", orange: "#F28C28",
-  yellow: "#F5C542", gray: "#8A8F98", green: "#32D074", cyan: "#24C7DB", blue: "#4C94F5", purple: "#9D75F8",
-  "tint-green": "#16261B", "tint-blue": "#17222F", "tint-red": "#2B1618", "tint-amber": "#2A1D0B",
+  bg: "#0F0F0F",
+  "bg-subtle": "#141414",
+  card: "#111111",
+  surface: "#141414",
+  surface2: "#181818",
+  control: "#202020",
+  control2: "#2A2A2A",
+  canvas: "#080808",
+  dot: "#1E1E1E",
+  border: "#262626",
+  "border-hover": "#383838",
+  text: "#F4F4F2",
+  muted: "#9A9AA1",
+  disabled: "#555555",
+  wash: "rgba(255,255,255,0.07)",
+  red: "#D71920",
+  "red-dim": "#8B0F13",
+  accent: "#E23142",
+  orange: "#F28C28",
+  yellow: "#F5C542",
+  gray: "#8A8F98",
+  green: "#32D074",
+  cyan: "#24C7DB",
+  blue: "#4C94F5",
+  purple: "#9D75F8",
+  "tint-green": "#16261B",
+  "tint-blue": "#17222F",
+  "tint-red": "#2B1618",
+  "tint-amber": "#2A1D0B",
 };
 
-const vars = (set) => Object.entries(set).map(([k, v]) => `--${k}:${v};`).join("");
+const vars = (set) =>
+  Object.entries(set)
+    .map(([k, v]) => `--${k}:${v};`)
+    .join("");
 
 export const APP_CSS = `${FONT_FACE_CSS}
 :root{color-scheme:light;${vars(LIGHT)}}
@@ -28,6 +77,13 @@ body{background:var(--bg);color:var(--text);font-family:${FONT_FAMILY};-webkit-f
 button,input,select,textarea,kbd{font-family:inherit}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 button:disabled{opacity:.55;cursor:not-allowed}
+:focus:not(:focus-visible){outline:none}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.skip-link{position:absolute;top:-100%;left:16px;padding:12px 16px;background:var(--red);color:#FFFFFF;font-weight:700;border-radius:6px;z-index:10000;text-decoration:none;transition:top .2s}
+.skip-link:focus{top:16px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.theme-choice:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 .studio-workspace{flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,360px);grid-template-areas:"preview controls";overflow:hidden;background:var(--bg)}
 .studio-controls{grid-area:controls;min-width:0;min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--surface);overflow:hidden}
 .studio-controls-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}

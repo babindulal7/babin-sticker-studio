@@ -12,14 +12,7 @@ import {
   X,
   AlertTriangle,
 } from "lucide-react";
-import {
-  C,
-  CATEGORIES,
-  suggestTemplate,
-  TEMPLATES,
-  uid,
-  labelCountFor,
-} from "../../config/tokens.js";
+import { C, CATEGORIES, suggestTemplate, TEMPLATES, uid, labelCountFor } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 
@@ -29,7 +22,6 @@ export function LibraryView({
   onOpenDesigner,
   onAddToQueue,
   showToast,
-  isMobile,
   isPhone,
   settings,
   onOpenPrintQueue,
@@ -102,9 +94,7 @@ export function LibraryView({
   const handleBulkMarkPrinted = (printed) => {
     setItems((prev) =>
       prev.map((i) =>
-        selectedIds.has(i.id || i.sku)
-          ? { ...i, isPrinted: printed, ...(printed ? { needsReprint: false } : {}) }
-          : i
+        selectedIds.has(i.id || i.sku) ? { ...i, isPrinted: printed, ...(printed ? { needsReprint: false } : {}) } : i
       )
     );
     showToast(`Marked ${selectedIds.size} items as ${printed ? "printed" : "unprinted"}`);
@@ -164,9 +154,17 @@ export function LibraryView({
             data-testid="queue-item"
             onClick={() => {
               const count = queueItem(item);
-              showToast(count > 1 ? `Added ${count} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
+              showToast(
+                count > 1 ? `Added ${count} numbered labels of ${item.name}` : `Added ${item.name} to print queue`
+              );
             }}
-            style={{ ...cardButton, background: C.red, border: "none", color: "#FFFFFF", fontWeight: 700 }}
+            style={{
+              ...cardButton,
+              background: C.red,
+              border: "none",
+              color: "#FFFFFF",
+              fontWeight: 700,
+            }}
           >
             + Queue
           </button>
@@ -195,7 +193,15 @@ export function LibraryView({
   };
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: C.bg }}>
+    <div
+      style={{
+        flex: 1,
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+        background: C.bg,
+      }}
+    >
       {/* Top Filter and Search Bar */}
       <div
         style={{
@@ -207,10 +213,28 @@ export function LibraryView({
           gap: 12,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            flexWrap: "wrap",
+          }}
+        >
           {/* Search box */}
           <div style={{ position: "relative", flex: 1, minWidth: 220, maxWidth: 400 }}>
-            <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: C.muted, display: "flex", alignItems: "center" }}>
+            <span
+              style={{
+                position: "absolute",
+                left: 10,
+                top: "50%",
+                transform: "translateY(-50%)",
+                color: C.muted,
+                display: "flex",
+                alignItems: "center",
+              }}
+            >
               <Search size={14} />
             </span>
             <input
@@ -299,7 +323,15 @@ export function LibraryView({
         </div>
 
         {/* Categories Bar */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", paddingBottom: 2 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            overflowX: "auto",
+            paddingBottom: 2,
+          }}
+        >
           {CATEGORIES.map((cat) => {
             const active = catFilter === cat;
             return (
@@ -324,7 +356,15 @@ export function LibraryView({
             );
           })}
 
-          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+          <div
+            style={{
+              marginLeft: "auto",
+              display: "flex",
+              alignItems: "center",
+              gap: 4,
+              flexShrink: 0,
+            }}
+          >
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -475,160 +515,229 @@ export function LibraryView({
 
       {/* Phones get cards; desktop keeps the table */}
       {isPhone ? (
-        <div style={{ flex: 1, overflowY: "auto", padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div
+          style={{
+            flex: 1,
+            overflowY: "auto",
+            padding: 10,
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+          }}
+        >
           {filtered.length === 0 && (
             <div style={{ padding: 40, textAlign: "center", color: C.muted, fontSize: 13 }}>No equipment found.</div>
           )}
           {filtered.map(renderCard)}
         </div>
       ) : (
-      <div style={{ flex: 1, overflowY: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr style={{ borderBottom: `1px solid ${C.border}`, background: "var(--surface)", position: "sticky", top: 0, zIndex: 5 }}>
-              <th style={{ padding: "12px 14px", width: 36, textAlign: "center" }}>
-                <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} />
-              </th>
-              {["SKU", "Equipment Name", "Category", "Recommended Size", "Status", "Actions"].map((h) => (
-                <th
-                  key={h}
-                  style={{
-                    padding: "12px 14px",
-                    textAlign: "left",
-                    fontSize: 11,
-                    fontWeight: 700,
-                    color: C.muted,
-                    textTransform: "uppercase",
-                    letterSpacing: ".06em",
-                  }}
-                >
-                  {h}
+        <div style={{ flex: 1, overflowY: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr
+                style={{
+                  borderBottom: `1px solid ${C.border}`,
+                  background: "var(--surface)",
+                  position: "sticky",
+                  top: 0,
+                  zIndex: 5,
+                }}
+              >
+                <th style={{ padding: "12px 14px", width: 36, textAlign: "center" }}>
+                  <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} />
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={7} style={{ padding: 60, textAlign: "center", color: C.muted, fontSize: 13 }}>
-                  No equipment found matching criteria. Click "+ Add Item" or import a spreadsheet.
-                </td>
-              </tr>
-            ) : (
-              filtered.map((item) => {
-                const idKey = item.id || item.sku;
-                const isChecked = selectedIds.has(idKey);
-                const suggested = suggestTemplate(item.category, item.name);
-                const tpl = TEMPLATES[suggested];
-
-                return (
-                  <tr
-                    key={idKey}
+                {["SKU", "Equipment Name", "Category", "Recommended Size", "Status", "Actions"].map((h) => (
+                  <th
+                    key={h}
                     style={{
-                      borderBottom: `1px solid ${C.border}`,
-                      background: isChecked ? "var(--wash)" : "transparent",
+                      padding: "12px 14px",
+                      textAlign: "left",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: C.muted,
+                      textTransform: "uppercase",
+                      letterSpacing: ".06em",
                     }}
                   >
-                    <td style={{ padding: "10px 14px", textAlign: "center" }}>
-                      <input type="checkbox" checked={isChecked} onChange={() => toggleSelect(idKey)} />
-                    </td>
-                    <td style={{ padding: "10px 14px", fontSize: 12, fontFamily: "'BR Inter', sans-serif", color: C.yellow, fontWeight: 600 }}>
-                      {item.sku}
-                    </td>
-                    <td style={{ padding: "10px 14px", fontSize: 13, fontWeight: 600, color: C.white }}>
-                      {item.name}
-                    </td>
-                    <td style={{ padding: "10px 14px" }}>
-                      <CategoryTypeBadge category={item.category} name={item.name} />
-                    </td>
-                    <td style={{ padding: "10px 14px", fontSize: 12, color: C.muted }}>
-                      <span style={{ color: C.white, fontWeight: 500 }}>{tpl?.name}</span> ({tpl?.size})
-                    </td>
-                    <td style={{ padding: "10px 14px" }}>
-                      {item.needsReprint ? (
-                        <span style={{ fontSize: 11, color: C.yellow, background: "var(--tint-amber)", padding: "2px 8px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          <AlertTriangle size={11} /> Reprint needed
-                        </span>
-                      ) : item.isPrinted ? (
-                        <span style={{ fontSize: 11, color: C.green, background: "rgba(50,208,116,0.1)", padding: "2px 8px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          <CheckCircle2 size={11} /> Printed
-                        </span>
-                      ) : (
-                        <span style={{ fontSize: 11, color: C.muted, background: "var(--wash)", padding: "2px 8px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          <Clock size={11} /> Not Printed
-                        </span>
-                      )}
-                    </td>
-                    <td style={{ padding: "10px 14px" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        <button
-                          data-testid="queue-item"
-                          onClick={() => {
-                            const count = queueItem(item);
-                            showToast(count > 1 ? `Added ${count} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
-                          }}
-                          style={{
-                            padding: "4px 10px",
-                            background: C.red,
-                            color: "#FFFFFF",
-                            border: "none",
-                            borderRadius: 4,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 4,
-                          }}
-                        >
-                          <Plus size={11} /> Queue
-                        </button>
-                        <button
-                          onClick={() => onOpenDesigner(item, suggested)}
-                          style={{
-                            padding: "4px 8px",
-                            background: "var(--control)",
-                            color: C.white,
-                            border: `1px solid ${C.border}`,
-                            borderRadius: 4,
-                            fontSize: 11,
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 4,
-                          }}
-                        >
-                          <Palette size={11} /> Design
-                        </button>
-                        <button
-                          onClick={() => {
-                            setEditingItem(item);
-                            setShowAddModal(true);
-                          }}
-                          style={{
-                            padding: "4px 8px",
-                            background: "none",
-                            color: C.muted,
-                            border: `1px solid ${C.border}`,
-                            borderRadius: 4,
-                            fontSize: 11,
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 4,
-                          }}
-                        >
-                          <Edit3 size={11} /> Edit
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ padding: 60, textAlign: "center", color: C.muted, fontSize: 13 }}>
+                    No equipment found matching criteria. Click "+ Add Item" or import a spreadsheet.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((item) => {
+                  const idKey = item.id || item.sku;
+                  const isChecked = selectedIds.has(idKey);
+                  const suggested = suggestTemplate(item.category, item.name);
+                  const tpl = TEMPLATES[suggested];
+
+                  return (
+                    <tr
+                      key={idKey}
+                      style={{
+                        borderBottom: `1px solid ${C.border}`,
+                        background: isChecked ? "var(--wash)" : "transparent",
+                      }}
+                    >
+                      <td style={{ padding: "10px 14px", textAlign: "center" }}>
+                        <input type="checkbox" checked={isChecked} onChange={() => toggleSelect(idKey)} />
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          fontSize: 12,
+                          fontFamily: "'BR Inter', sans-serif",
+                          color: C.yellow,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {item.sku}
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          fontSize: 13,
+                          fontWeight: 600,
+                          color: C.white,
+                        }}
+                      >
+                        {item.name}
+                      </td>
+                      <td style={{ padding: "10px 14px" }}>
+                        <CategoryTypeBadge category={item.category} name={item.name} />
+                      </td>
+                      <td style={{ padding: "10px 14px", fontSize: 12, color: C.muted }}>
+                        <span style={{ color: C.white, fontWeight: 500 }}>{tpl?.name}</span> ({tpl?.size})
+                      </td>
+                      <td style={{ padding: "10px 14px" }}>
+                        {item.needsReprint ? (
+                          <span
+                            style={{
+                              fontSize: 11,
+                              color: C.yellow,
+                              background: "var(--tint-amber)",
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 4,
+                            }}
+                          >
+                            <AlertTriangle size={11} /> Reprint needed
+                          </span>
+                        ) : item.isPrinted ? (
+                          <span
+                            style={{
+                              fontSize: 11,
+                              color: C.green,
+                              background: "rgba(50,208,116,0.1)",
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 4,
+                            }}
+                          >
+                            <CheckCircle2 size={11} /> Printed
+                          </span>
+                        ) : (
+                          <span
+                            style={{
+                              fontSize: 11,
+                              color: C.muted,
+                              background: "var(--wash)",
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 4,
+                            }}
+                          >
+                            <Clock size={11} /> Not Printed
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ padding: "10px 14px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <button
+                            data-testid="queue-item"
+                            onClick={() => {
+                              const count = queueItem(item);
+                              showToast(
+                                count > 1
+                                  ? `Added ${count} numbered labels of ${item.name}`
+                                  : `Added ${item.name} to print queue`
+                              );
+                            }}
+                            style={{
+                              padding: "4px 10px",
+                              background: C.red,
+                              color: "#FFFFFF",
+                              border: "none",
+                              borderRadius: 4,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 4,
+                            }}
+                          >
+                            <Plus size={11} /> Queue
+                          </button>
+                          <button
+                            onClick={() => onOpenDesigner(item, suggested)}
+                            style={{
+                              padding: "4px 8px",
+                              background: "var(--control)",
+                              color: C.white,
+                              border: `1px solid ${C.border}`,
+                              borderRadius: 4,
+                              fontSize: 11,
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 4,
+                            }}
+                          >
+                            <Palette size={11} /> Design
+                          </button>
+                          <button
+                            onClick={() => {
+                              setEditingItem(item);
+                              setShowAddModal(true);
+                            }}
+                            style={{
+                              padding: "4px 8px",
+                              background: "none",
+                              color: C.muted,
+                              border: `1px solid ${C.border}`,
+                              borderRadius: 4,
+                              fontSize: 11,
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 4,
+                            }}
+                          >
+                            <Edit3 size={11} /> Edit
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {/* Add / Edit Modal */}
@@ -640,7 +749,9 @@ export function LibraryView({
           existingItems={items}
           onSave={(savedItem) => {
             if (editingItem) {
-              setItems((prev) => prev.map((i) => ((i.id || i.sku) === (editingItem.id || editingItem.sku) ? savedItem : i)));
+              setItems((prev) =>
+                prev.map((i) => ((i.id || i.sku) === (editingItem.id || editingItem.sku) ? savedItem : i))
+              );
               showToast("Item updated successfully");
             } else {
               setItems((prev) => [savedItem, ...prev]);
@@ -655,7 +766,7 @@ export function LibraryView({
   );
 }
 
-function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings }) {
+function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
   const [formData, setFormData] = useState(() => {
     if (item) return { ...item };
     return {
@@ -709,10 +820,29 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
         zIndex: 9999,
         padding: 16,
       }}
-      onClick={onClose}
     >
-      <div
+      <button
+        type="button"
+        aria-label="Close item dialog"
+        onClick={onClose}
         style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          padding: 0,
+          border: "none",
+          background: "transparent",
+          cursor: "default",
+        }}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="item-modal-title"
+        style={{
+          position: "relative",
+          zIndex: 1,
           width: "100%",
           maxWidth: 520,
           maxHeight: "92vh",
@@ -726,32 +856,50 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
           flexDirection: "column",
           gap: 16,
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: C.white }}>
+          <div id="item-modal-title" style={{ fontSize: 16, fontWeight: 700, color: C.white }}>
             {item ? "Edit Equipment Item" : "Create New Equipment Item"}
           </div>
-          <button onClick={onClose} style={{ background: "none", border: "none", color: C.muted, cursor: "pointer", display: "flex", alignItems: "center" }}>
+          <button
+            onClick={onClose}
+            style={{
+              background: "none",
+              border: "none",
+              color: C.muted,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+            }}
+          >
             <X size={18} />
           </button>
         </div>
 
         <div>
-          <label style={labelStyle}>Equipment Name *</label>
+          <label style={labelStyle} htmlFor="itemNameInput">
+            Equipment Name *
+          </label>
           <input
+            id="itemNameInput"
             style={inputStyle}
             value={formData.name}
             data-testid="item-name-input"
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             placeholder="e.g. Sony FX3 Cinema Line Camera Kit"
+            // The item form is a modal data-entry surface: focusing the name field
+            // on open lets keyboard users start typing straight away.
+            // eslint-disable-next-line jsx-a11y/no-autofocus
             autoFocus
           />
         </div>
 
         <div>
-          <label style={labelStyle}>Short Name (optional)</label>
+          <label style={labelStyle} htmlFor="itemShortNameInput">
+            Short Name (optional)
+          </label>
           <input
+            id="itemShortNameInput"
             style={inputStyle}
             value={formData.shortName || ""}
             onChange={(e) => setFormData({ ...formData, shortName: e.target.value })}
@@ -764,8 +912,11 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <div>
-            <label style={labelStyle}>SKU Code *</label>
+            <label style={labelStyle} htmlFor="itemSkuInput">
+              SKU Code *
+            </label>
             <input
+              id="itemSkuInput"
               style={{ ...inputStyle, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}
               value={formData.sku}
               data-testid="item-sku-input"
@@ -773,8 +924,11 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
             />
           </div>
           <div>
-            <label style={labelStyle}>Category</label>
+            <label style={labelStyle} htmlFor="itemCategoryInput">
+              Category
+            </label>
             <select
+              id="itemCategoryInput"
               style={inputStyle}
               value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
@@ -790,8 +944,11 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <div>
-            <label style={labelStyle}>Quantity</label>
+            <label style={labelStyle} htmlFor="itemQuantityInput">
+              Quantity
+            </label>
             <input
+              id="itemQuantityInput"
               type="number"
               min="1"
               style={inputStyle}
@@ -803,7 +960,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
             </div>
           </div>
           <div>
-            <label style={labelStyle}>Suggested Sticker Size</label>
+            <span style={labelStyle}>Suggested Sticker Size</span>
             <div
               style={{
                 ...inputStyle,
@@ -821,7 +978,9 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <div>
-            <label style={labelStyle} htmlFor="itemSerialInput">Serial Number (optional)</label>
+            <label style={labelStyle} htmlFor="itemSerialInput">
+              Serial Number (optional)
+            </label>
             <input
               id="itemSerialInput"
               style={inputStyle}
@@ -834,7 +993,9 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
             </div>
           </div>
           <div>
-            <label style={labelStyle} htmlFor="itemCableLengthInput">Cable Length (optional)</label>
+            <label style={labelStyle} htmlFor="itemCableLengthInput">
+              Cable Length (optional)
+            </label>
             <input
               id="itemCableLengthInput"
               style={inputStyle}
@@ -842,22 +1003,24 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
               onChange={(e) => setFormData({ ...formData, cableLength: e.target.value })}
               placeholder="e.g. 10 m"
             />
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
-              Printed large on cable flags.
-            </div>
+            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Printed large on cable flags.</div>
           </div>
         </div>
 
         <div>
-          <label style={labelStyle}>Case contents (optional, one line each)</label>
+          <label style={labelStyle} htmlFor="itemContentsInput">
+            Case contents (optional, one line each)
+          </label>
           <textarea
+            id="itemContentsInput"
             style={{ ...inputStyle, minHeight: 64, resize: "vertical", fontFamily: "inherit" }}
             value={formData.contents || ""}
             onChange={(e) => setFormData({ ...formData, contents: e.target.value })}
             placeholder={"2 x V-Mount battery\n1 x charger\n1 x cable kit"}
           />
           <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
-            Printed on Flight Case labels (100 x 45 mm) in place of the property line, with the total item count ("2 x" counts as 2).
+            Printed on Flight Case labels (100 x 45 mm) in place of the property line, with the total item count ("2 x"
+            counts as 2).
           </div>
         </div>
 
@@ -873,7 +1036,14 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
           <button
             onClick={onClose}
-            style={{ padding: "8px 16px", background: "none", border: `1px solid ${C.border}`, borderRadius: 6, color: C.white, cursor: "pointer" }}
+            style={{
+              padding: "8px 16px",
+              background: "none",
+              border: `1px solid ${C.border}`,
+              borderRadius: 6,
+              color: C.white,
+              cursor: "pointer",
+            }}
           >
             Cancel
           </button>
@@ -890,7 +1060,9 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
               const clash = existingItems.find(
                 (other) =>
                   (other.id || other.sku) !== selfKey &&
-                  String(other.sku ?? "").trim().toUpperCase() === sku.toUpperCase()
+                  String(other.sku ?? "")
+                    .trim()
+                    .toUpperCase() === sku.toUpperCase()
               );
               if (clash) {
                 alert(`SKU ${sku} is already used by "${clash.name}". Give this item its own SKU.`);
@@ -898,7 +1070,15 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave, settings
               }
               onSave({ ...formData, name, sku });
             }}
-            style={{ padding: "8px 20px", background: C.red, border: "none", borderRadius: 6, color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}
+            style={{
+              padding: "8px 20px",
+              background: C.red,
+              border: "none",
+              borderRadius: 6,
+              color: "#FFFFFF",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
           >
             Save Item
           </button>

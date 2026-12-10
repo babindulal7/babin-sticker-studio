@@ -12,14 +12,7 @@ import {
   LayoutDashboard,
   AlertTriangle,
 } from "lucide-react";
-import {
-  C,
-  PAGES,
-  STORE_KEYS,
-  DEFAULT_SETTINGS,
-  resolveTemplateId,
-  suggestTemplate,
-} from "./src/config/tokens.js";
+import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
 import { storeLoad, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
@@ -33,12 +26,7 @@ import { PrintView } from "./src/components/print/PrintView.jsx";
 import { SettingsModal } from "./src/components/common/SettingsModal.jsx";
 import { QuickSearchModal } from "./src/components/common/QuickSearchModal.jsx";
 import { StickerRender } from "./src/components/sticker/StickerRender.jsx";
-import {
-  buildPrintDocumentHtml,
-  executePrintHtml,
-  getPaperDimensions,
-  rollPageName,
-} from "./src/utils/printUtils.js";
+import { buildPrintDocumentHtml, executePrintHtml, getPaperDimensions, rollPageName } from "./src/utils/printUtils.js";
 import { planJob, planBlockReason } from "./src/utils/jobPlanner.js";
 import { PlacedSticker } from "./src/components/print/PlacedSticker.jsx";
 import { mergeBackupData } from "./src/utils/backupUtils.js";
@@ -248,7 +236,8 @@ export default function App() {
         const existingIdx = prev.findIndex(
           (q) =>
             (q.item?.sku === item.sku || (item.id != null && q.item?.id === item.id)) &&
-            q.sizeVariant !== true && q.templateId === resolved &&
+            q.sizeVariant !== true &&
+            q.templateId === resolved &&
             JSON.stringify(q.options) === JSON.stringify(opts) &&
             JSON.stringify(q.sequenceConfig || { enabled: false }) === JSON.stringify(seq)
         );
@@ -257,24 +246,50 @@ export default function App() {
         if (existingIdx >= 0) {
           // A new entry object, never a change to the old one: React may run this updater twice.
           return prev.map((q, i) =>
-            i === existingIdx ? { ...q, qty: (parseInt(q.qty, 10) || 1) + count, copies: Boolean(q.copies || copies) } : q
+            i === existingIdx
+              ? {
+                  ...q,
+                  qty: (parseInt(q.qty, 10) || 1) + count,
+                  copies: Boolean(q.copies || copies),
+                }
+              : q
           );
         }
-        return [...prev, { item, templateId: resolved, qty: count, sequenceConfig: seq, options: opts, ...(copies ? { copies } : {}) }];
+        return [
+          ...prev,
+          {
+            item,
+            templateId: resolved,
+            qty: count,
+            sequenceConfig: seq,
+            options: opts,
+            ...(copies ? { copies } : {}),
+          },
+        ];
       });
       showToast(`Added ${qty} sticker(s) of "${item.name}" to print queue`);
     },
     [settings, showToast]
   );
 
-  const handleAddSizesToQueue = useCallback((item,templateIds,qty,options) => {
-    try {
-      const result=appendMultiSizeQueue(queue,{item,templateIds,qty,options});
-      setQueue(result.queue);
-      showToast(result.added ? `Added ${result.added} stickers across ${result.sizesAdded} sizes` : "Those sticker sizes are already queued.");
-      return true;
-    } catch(error) { showToast(error.message,"error"); return false; }
-  },[queue,showToast]);
+  const handleAddSizesToQueue = useCallback(
+    (item, templateIds, qty, options) => {
+      try {
+        const result = appendMultiSizeQueue(queue, { item, templateIds, qty, options });
+        setQueue(result.queue);
+        showToast(
+          result.added
+            ? `Added ${result.added} stickers across ${result.sizesAdded} sizes`
+            : "Those sticker sizes are already queued."
+        );
+        return true;
+      } catch (error) {
+        showToast(error.message, "error");
+        return false;
+      }
+    },
+    [queue, showToast]
+  );
 
   // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
   const { store: mediaStore } = useMediaStore();
@@ -299,7 +314,16 @@ export default function App() {
       // ST-09: the stock loaded for this paper sets the margin and gap, and decides which labels may go on it.
       const media = mediaStore ? activeMediaFor(mediaStore, slotFor(paperSize, false)) : null;
       const plan = planJob(
-        [{ item, templateId, qty: count, sequenceConfig: seq, options, copies: !seq.enabled && count > 1 }],
+        [
+          {
+            item,
+            templateId,
+            qty: count,
+            sequenceConfig: seq,
+            options,
+            copies: !seq.enabled && count > 1,
+          },
+        ],
         {
           paperSize,
           sheetMargin: media?.marginMm ?? DIRECT_SHEET_MARGIN_MM,
@@ -343,7 +367,10 @@ export default function App() {
       if (now - lastStorageErrorAtRef.current < 8000) return;
       lastStorageErrorAtRef.current = now;
       const reason = event?.detail?.error ? ` (${event.detail.error})` : "";
-      showToast(`Could not save your changes${reason}. The last saved copy is still in place. Try the change again.`, "error");
+      showToast(
+        `Could not save your changes${reason}. The last saved copy is still in place. Try the change again.`,
+        "error"
+      );
     };
     window.addEventListener(STORAGE_ERROR_EVENT, onStorageError);
     return () => window.removeEventListener(STORAGE_ERROR_EVENT, onStorageError);
@@ -411,12 +438,35 @@ export default function App() {
   const totalQueuedStickers = queue.reduce((acc, q) => acc + (q.qty || 1), 0);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: C.bg, color: C.white, overflow: "hidden" }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        height: "100dvh",
+        background: C.bg,
+        color: C.white,
+        overflow: "hidden",
+      }}
+    >
       <style>{APP_CSS}</style>
       {/* Top Application Header */}
       <header className="studio-header">
         {/* Brand logo */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0, cursor: "pointer" }} onClick={() => setPage("library")}>
+        <button
+          type="button"
+          aria-label="Go to Library"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            flexShrink: 0,
+            cursor: "pointer",
+            background: "transparent",
+            border: "none",
+            padding: 0,
+          }}
+          onClick={() => setPage("library")}
+        >
           <img
             src={settings?.customLogo || STICKER_LOGO}
             alt={settings?.brand || "Babin Rentals"}
@@ -432,18 +482,33 @@ export default function App() {
             }}
           />
           {viewportWidth > 1100 && (
-            <span style={{ borderLeft: `1px solid ${C.border}`, paddingLeft: 10, fontSize: 13, fontWeight: 700, color: C.muted, whiteSpace: "nowrap" }}>
+            <span
+              style={{
+                borderLeft: `1px solid ${C.border}`,
+                paddingLeft: 10,
+                fontSize: 13,
+                fontWeight: 700,
+                color: C.muted,
+                whiteSpace: "nowrap",
+              }}
+            >
               Sticker Studio
             </span>
           )}
-        </div>
+        </button>
 
         {/* Center Navigation Links */}
         <nav style={{ display: "flex", alignItems: "center", gap: 4 }}>
           {[
             { id: "library", label: "Library", icon: <Boxes size={15} />, count: items.length },
             { id: "designer", label: "Designer", icon: <Palette size={15} /> },
-            { id: "print", label: "Print Queue", icon: <Printer size={15} />, count: totalQueuedStickers, badgeColor: C.red },
+            {
+              id: "print",
+              label: "Print Queue",
+              icon: <Printer size={15} />,
+              count: totalQueuedStickers,
+              badgeColor: C.red,
+            },
             { id: "import", label: "Import", icon: <UploadCloud size={15} /> },
             { id: "production", label: "Production", icon: <LayoutDashboard size={15} /> },
           ].map((tab) => {
@@ -529,7 +594,16 @@ export default function App() {
 
           <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            style={{ padding: "6px 10px", background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, color: C.white, cursor: "pointer", display: "flex", alignItems: "center" }}
+            style={{
+              padding: "6px 10px",
+              background: "transparent",
+              border: `1px solid ${C.border}`,
+              borderRadius: 6,
+              color: C.white,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+            }}
             title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           >
@@ -559,7 +633,16 @@ export default function App() {
       </header>
 
       {/* Main View Area */}
-      <main style={{ flex: 1,minHeight:0,minWidth:0, display: "flex", overflow: "hidden", position: "relative" }}>
+      <main
+        style={{
+          flex: 1,
+          minHeight: 0,
+          minWidth: 0,
+          display: "flex",
+          overflow: "hidden",
+          position: "relative",
+        }}
+      >
         {page === "library" && (
           <LibraryView
             items={items}
@@ -603,9 +686,7 @@ export default function App() {
           />
         )}
 
-        {page === "production" && (
-          <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} />
-        )}
+        {page === "production" && <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} />}
 
         {page === "import" && (
           <ImportView
@@ -653,9 +734,13 @@ export default function App() {
               // The job history is merged, never replaced: a restore adds the events the backup has.
               if (written.includes("job history")) announceJobHistoryChange();
               if (written.includes("placement guides")) window.dispatchEvent(new Event(PLACEMENT_CHANGED));
-              if (skipped.includes("placement guides")) showToast("Placement guides were not restored; local guides are unchanged.", "error");
+              if (skipped.includes("placement guides"))
+                showToast("Placement guides were not restored; local guides are unchanged.", "error");
               if (skipped.includes("job history")) {
-                showToast("The backup's job history was not restored. The job history on this computer is unchanged.", "error");
+                showToast(
+                  "The backup's job history was not restored. The job history on this computer is unchanged.",
+                  "error"
+                );
               }
             })
             .catch(() => showToast("The backup's stock profiles or calibration could not be saved.", "error"));

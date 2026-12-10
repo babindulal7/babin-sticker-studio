@@ -95,7 +95,8 @@ export function formatNpr(amountNpr) {
  * passed yet, so nothing is ever divided by zero.
  */
 export function costPerVerifiedLabel(totalNpr, verifiedLabels) {
-  if (!isAmount(totalNpr, 0, COST_LIMITS.totalNpr) || !isWhole(verifiedLabels, 1, COST_LIMITS.verifiedLabels)) return null;
+  if (!isAmount(totalNpr, 0, COST_LIMITS.totalNpr) || !isWhole(verifiedLabels, 1, COST_LIMITS.verifiedLabels))
+    return null;
   return fromPaisa(Math.round(toPaisa(totalNpr) / verifiedLabels));
 }
 
@@ -188,7 +189,10 @@ function checkInk(ink, errors) {
     errors.push("The ink cost must say whether it is entered or estimated.");
     return null;
   }
-  if (!isAmount(ink.mlPerUnit, 0, COST_LIMITS.inkMlPerUnit) || !isAmount(ink.pricePerMlNpr, 0, COST_LIMITS.inkPricePerMlNpr)) {
+  if (
+    !isAmount(ink.mlPerUnit, 0, COST_LIMITS.inkMlPerUnit) ||
+    !isAmount(ink.pricePerMlNpr, 0, COST_LIMITS.inkPricePerMlNpr)
+  ) {
     errors.push("Ink needs millilitres per sheet or roll, and a price per millilitre in NPR, zero or more.");
     return null;
   }
@@ -212,8 +216,12 @@ function checkAdjustments(list, errors) {
   }
   const out = [];
   list.forEach((a, i) => {
-    if (!isPlain(a) || !isText(a.label, COST_LIMITS.textChars) || !isText(a.reason, COST_LIMITS.textChars)
-      || !isAmount(a.amountNpr, -COST_LIMITS.adjustmentNpr, COST_LIMITS.adjustmentNpr)) {
+    if (
+      !isPlain(a) ||
+      !isText(a.label, COST_LIMITS.textChars) ||
+      !isText(a.reason, COST_LIMITS.textChars) ||
+      !isAmount(a.amountNpr, -COST_LIMITS.adjustmentNpr, COST_LIMITS.adjustmentNpr)
+    ) {
       errors.push(`Adjustment ${i + 1} needs a label, an amount in NPR and a reason.`);
       return;
     }
@@ -239,7 +247,8 @@ export function estimateCost(input = {}) {
   const ink = checkInk(src.ink, errors);
   const lamination = checkLamination(src.lamination, errors);
   const adjustments = checkAdjustments(src.adjustments, errors);
-  if (counts?.basis === "planned" && verified != null) errors.push("Verified labels only apply to labels already printed.");
+  if (counts?.basis === "planned" && verified != null)
+    errors.push("Verified labels only apply to labels already printed.");
   if (counts?.basis === "actual" && verified != null && verified > counts.printed) {
     errors.push("More labels are marked verified than were printed.");
   }
@@ -312,27 +321,62 @@ export function estimateCost(input = {}) {
 
   let perVerified = null;
   if (counts.basis === "planned") {
-    perVerified = { npr: costPerVerifiedLabel(totalNpr, counts.requested), basis: "planned", denominator: counts.requested };
+    perVerified = {
+      npr: costPerVerifiedLabel(totalNpr, counts.requested),
+      basis: "planned",
+      denominator: counts.requested,
+    };
   } else if (verified != null && verified > 0) {
-    perVerified = { npr: costPerVerifiedLabel(totalNpr, verified), basis: "verified", denominator: verified };
+    perVerified = {
+      npr: costPerVerifiedLabel(totalNpr, verified),
+      basis: "verified",
+      denominator: verified,
+    };
   }
 
   const assumptions = [
     { key: "labelsPerUnit", label: `Labels per ${media.kind}`, value: perUnit, basis: "entered" },
-    { key: "packPriceNpr", label: "Price of one pack (NPR)", value: media.packPriceNpr, basis: "entered" },
-    { key: "unitsPerPack", label: `${media.kind === "sheet" ? "Sheets" : "Rolls"} per pack`, value: media.unitsPerPack, basis: "entered" },
-    { key: "failureAllowance", label: "Failed-label allowance", value: allowance.value, basis: allowance.basis },
+    {
+      key: "packPriceNpr",
+      label: "Price of one pack (NPR)",
+      value: media.packPriceNpr,
+      basis: "entered",
+    },
+    {
+      key: "unitsPerPack",
+      label: `${media.kind === "sheet" ? "Sheets" : "Rolls"} per pack`,
+      value: media.unitsPerPack,
+      basis: "entered",
+    },
+    {
+      key: "failureAllowance",
+      label: "Failed-label allowance",
+      value: allowance.value,
+      basis: allowance.basis,
+    },
   ];
   if (ink) {
-    assumptions.push({ key: "ink", label: `Ink per ${media.kind} (NPR)`, value: round2(ink.mlPerUnit * ink.pricePerMlNpr), basis: ink.basis });
+    assumptions.push({
+      key: "ink",
+      label: `Ink per ${media.kind} (NPR)`,
+      value: round2(ink.mlPerUnit * ink.pricePerMlNpr),
+      basis: ink.basis,
+    });
   }
   if (lamination) {
-    assumptions.push({ key: "lamination", label: `Lamination per ${media.kind} (NPR)`, value: lamination.pricePerUnitNpr, basis: "entered" });
+    assumptions.push({
+      key: "lamination",
+      label: `Lamination per ${media.kind} (NPR)`,
+      value: lamination.pricePerUnitNpr,
+      basis: "entered",
+    });
   }
 
   const warnings = [];
   if (allowance.basis === "estimated") {
-    warnings.push(`No failed-label allowance was entered, so ${Math.round(DEFAULT_FAILURE_ALLOWANCE * 100)} % is used as an estimate.`);
+    warnings.push(
+      `No failed-label allowance was entered, so ${Math.round(DEFAULT_FAILURE_ALLOWANCE * 100)} % is used as an estimate.`
+    );
   }
   if (ink?.basis === "estimated") warnings.push("The ink cost is an estimate, not an entered figure.");
   if (counts.basis === "actual" && verified == null) {
@@ -373,7 +417,13 @@ export function estimateCost(input = {}) {
 export function lowStockWarnings(inventory = []) {
   const items = Array.isArray(inventory) ? inventory : [];
   return items
-    .filter((i) => isPlain(i) && Number.isInteger(i.onHandUnits) && Number.isInteger(i.reorderLevelUnits) && i.onHandUnits <= i.reorderLevelUnits)
+    .filter(
+      (i) =>
+        isPlain(i) &&
+        Number.isInteger(i.onHandUnits) &&
+        Number.isInteger(i.reorderLevelUnits) &&
+        i.onHandUnits <= i.reorderLevelUnits
+    )
     .map((i) => ({
       id: i.id,
       name: i.name,
@@ -389,21 +439,34 @@ export function lowStockWarnings(inventory = []) {
  * nothing, unless the operator confirms waste, which is then taken. Stock never goes below zero: a shortfall is
  * reported instead. The stock list passed in is not changed; the new one comes back as inventoryAfter.
  */
-export function stockDeductionPlan({ inventory = [], stockUse = null, outcome = "completed", confirmedWasteUnits = 0 } = {}) {
+export function stockDeductionPlan({
+  inventory = [],
+  stockUse = null,
+  outcome = "completed",
+  confirmedWasteUnits = 0,
+} = {}) {
   const errors = [];
   if (!Array.isArray(inventory)) errors.push("The stock list must be a list.");
   const items = Array.isArray(inventory) ? inventory : [];
   const seen = new Set();
   for (const item of items) {
-    if (!isPlain(item) || !isText(item.id, COST_LIMITS.textChars) || !isText(item.name, COST_LIMITS.textChars)
-      || !KINDS.includes(item.kind) || !isWhole(item.onHandUnits, 0, COST_LIMITS.stockUnits)) {
+    if (
+      !isPlain(item) ||
+      !isText(item.id, COST_LIMITS.textChars) ||
+      !isText(item.name, COST_LIMITS.textChars) ||
+      !KINDS.includes(item.kind) ||
+      !isWhole(item.onHandUnits, 0, COST_LIMITS.stockUnits)
+    ) {
       errors.push("Each stock item needs an id, a name, a kind (sheet or roll) and a whole number on hand.");
       continue;
     }
     if (seen.has(item.id)) errors.push(`The stock item ${item.id} is listed twice.`);
     seen.add(item.id);
   }
-  const useGiven = isPlain(stockUse) && isText(stockUse.itemId, COST_LIMITS.textChars) && isWhole(stockUse.units, 0, COST_LIMITS.stockUnits);
+  const useGiven =
+    isPlain(stockUse) &&
+    isText(stockUse.itemId, COST_LIMITS.textChars) &&
+    isWhole(stockUse.units, 0, COST_LIMITS.stockUnits);
   if (!useGiven) errors.push("Say which stock item the job uses, and how many sheets or rolls.");
   if (!OUTCOMES.includes(outcome)) errors.push("The outcome must be completed, cancelled or failed.");
   if (!isWhole(confirmedWasteUnits, 0, COST_LIMITS.wasteUnits)) {

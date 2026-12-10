@@ -253,8 +253,10 @@ export function buildSheetCutSvg(page, { pageW, pageH, jobId, pageId, profile } 
     ? `
   <title>${xmlText(pageId || jobId || "Babin cut sheet")}</title>
   <desc>Babin Sticker Studio cut sheet. Job: ${xmlText(jobId || "none")}. Page: ${xmlText(pageId || "none")}.${
-        profile ? ` Cutter profile: ${xmlText(profile.name || "unnamed")} version ${xmlText(profile.version ?? 1)} (applied to the .plt only).` : ""
-      }</desc>`
+    profile
+      ? ` Cutter profile: ${xmlText(profile.name || "unnamed")} version ${xmlText(profile.version ?? 1)} (applied to the .plt only).`
+      : ""
+  }</desc>`
     : "";
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${pageW}mm" height="${pageH}mm" viewBox="0 0 ${pageW} ${pageH}"${idAttrs}>${meta}
@@ -319,11 +321,17 @@ export function validateCutterProfile(p) {
   if (!p || typeof p !== "object") return ["The cutter profile is missing."];
   if (!isNum(p.unitsPerMm) || p.unitsPerMm < 20 || p.unitsPerMm > 100)
     errors.push("Units per mm must be a number from 20 to 100 (most HP-GL cutters use 40).");
-  for (const [key, label] of [["scaleX", "X"], ["scaleY", "Y"]]) {
+  for (const [key, label] of [
+    ["scaleX", "X"],
+    ["scaleY", "Y"],
+  ]) {
     if (!isNum(p[key]) || p[key] < CUTTER_SCALE_MIN || p[key] > CUTTER_SCALE_MAX)
       errors.push(`Cutter ${label} scale must be a number from ${CUTTER_SCALE_MIN} to ${CUTTER_SCALE_MAX}.`);
   }
-  for (const [key, label] of [["offsetX", "X"], ["offsetY", "Y"]]) {
+  for (const [key, label] of [
+    ["offsetX", "X"],
+    ["offsetY", "Y"],
+  ]) {
     if (!isNum(p[key]) || Math.abs(p[key]) > CUTTER_OFFSET_LIMIT_MM)
       errors.push(`Cutter ${label} origin shift must be a number within ±${CUTTER_OFFSET_LIMIT_MM} mm.`);
   }
@@ -381,7 +389,8 @@ export function checkSquareness(lineX, lineY, diagonal) {
   const a = readNum(lineX);
   const b = readNum(lineY);
   const d = readNum(diagonal);
-  if (![a, b, d].every((v) => v > 0)) return { error: "Type both line lengths and the distance between their ends, in mm." };
+  if (![a, b, d].every((v) => v > 0))
+    return { error: "Type both line lengths and the distance between their ends, in mm." };
   const cos = (a * a + b * b - d * d) / (2 * a * b);
   if (cos < -1 || cos > 1) return { error: "Those three lengths cannot form a triangle. Measure again." };
   const deviation = round(100 * cos, 2); // mm off square over 100 mm
@@ -427,12 +436,16 @@ export function computeCutterCorrection(m = {}, current = null, now = new Date()
     if (blank(raw)) return old;
     const v = readNum(raw);
     if (Number.isNaN(v)) {
-      errors.push(`The ${label} origin error must be a number of mm (use a minus sign if the cut stopped short of the mark), or left blank.`);
+      errors.push(
+        `The ${label} origin error must be a number of mm (use a minus sign if the cut stopped short of the mark), or left blank.`
+      );
       return NaN;
     }
     const o = old - v;
     if (Math.abs(o) > CUTTER_OFFSET_LIMIT_MM)
-      errors.push(`The ${label} origin error gives a shift of ${round(o, 2)} mm, more than ±${CUTTER_OFFSET_LIMIT_MM} mm. Set the origin on the mark centre again and repeat the alignment test.`);
+      errors.push(
+        `The ${label} origin error gives a shift of ${round(o, 2)} mm, more than ±${CUTTER_OFFSET_LIMIT_MM} mm. Set the origin on the mark centre again and repeat the alignment test.`
+      );
     return o;
   };
   const scaleX = scaleFrom(m.lineX, cur.scaleX, "X");
@@ -472,7 +485,8 @@ export function checkCutBounds(page, { pageW, pageH, corner, profile } = {}) {
   const where = (pt) => `(${round(pt.x, 1)}, ${round(pt.y, 1)}) mm`;
   const problem = (pt) => {
     if (pt.x < 0 || pt.y < 0 || pt.x > pageW || pt.y > pageH) return "off the page";
-    if (marks.some((m) => Math.abs(pt.x - m.x) < MARK_ZONE_MM && Math.abs(pt.y - m.y) < MARK_ZONE_MM)) return "on a registration mark";
+    if (marks.some((m) => Math.abs(pt.x - m.x) < MARK_ZONE_MM && Math.abs(pt.y - m.y) < MARK_ZONE_MM))
+      return "on a registration mark";
     return null;
   };
   (page.items || []).forEach((item, i) => {
@@ -486,12 +500,16 @@ export function checkCutBounds(page, { pageW, pageH, corner, profile } = {}) {
       const mm = pageToCutterMm(pt, origin, c);
       const cmd = { X: mm.X * p.scaleX + p.offsetX, Y: mm.Y * p.scaleY + p.offsetY };
       if (Math.round(cmd.X * p.unitsPerMm) < 0 || Math.round(cmd.Y * p.unitsPerMm) < 0) {
-        errors.push(`Label ${i + 1}: with the cutter correction the cut near ${where(pt)} would go behind the origin. Check the origin corner setting.`);
+        errors.push(
+          `Label ${i + 1}: with the cutter correction the cut near ${where(pt)} would go behind the origin. Check the origin corner setting.`
+        );
         return;
       }
       const corrected = problem(cutterMmToPage(cmd, origin, c));
       if (corrected) {
-        errors.push(`Label ${i + 1}: with the cutter correction the cut near ${where(pt)} would land ${corrected}. Check the cutter profile.`);
+        errors.push(
+          `Label ${i + 1}: with the cutter correction the cut near ${where(pt)} would land ${corrected}. Check the cutter profile.`
+        );
         return;
       }
     }
@@ -507,7 +525,10 @@ const two = (v) => String(v).padStart(2, "0");
 export function makeCutJobId(date = new Date(), rand = Math.random) {
   const d = `${date.getFullYear()}${two(date.getMonth() + 1)}${two(date.getDate())}`;
   const t = `${two(date.getHours())}${two(date.getMinutes())}${two(date.getSeconds())}`;
-  const r = Math.floor(rand() * 36 ** 4).toString(36).padStart(4, "0").slice(-4);
+  const r = Math.floor(rand() * 36 ** 4)
+    .toString(36)
+    .padStart(4, "0")
+    .slice(-4);
   return `J-${d}-${t}-${r}`;
 }
 
@@ -516,7 +537,11 @@ export function pageIdFor(jobId, n) {
   return `${jobId}-p${n}`;
 }
 
-const safeName = (v) => String(v ?? "").trim().replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+const safeName = (v) =>
+  String(v ?? "")
+    .trim()
+    .replace(/[^A-Za-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
 /**
  * File name for one sheet's cut file, the same for its .plt and .svg apart from the extension.

@@ -61,14 +61,14 @@ export function crc32(bytes) {
 }
 
 const K256 = Uint32Array.from([
-  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98,
+  0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
+  0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8,
+  0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+  0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819,
+  0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
+  0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
+  0xc67178f2,
 ]);
 
 const rotr = (x, n) => (x >>> n) | (x << (32 - n));
@@ -87,7 +87,9 @@ export function sha256Hex(data) {
   const bitLength = bytes.length * 8;
   view.setUint32(total - 8, Math.floor(bitLength / 0x100000000));
   view.setUint32(total - 4, bitLength >>> 0);
-  const H = Uint32Array.from([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+  const H = Uint32Array.from([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ]);
   const W = new Uint32Array(64);
   for (let off = 0; off < total; off += 64) {
     for (let t = 0; t < 16; t++) W[t] = view.getUint32(off + t * 4);
@@ -221,7 +223,8 @@ export function readZip(bytes) {
   let pos = view.getUint32(end + 16, true);
   const entries = [];
   for (let n = 0; n < count; n++) {
-    if (pos + 46 > bytes.length || view.getUint32(pos, true) !== 0x02014b50) throw new Error("The zip file is damaged (its directory).");
+    if (pos + 46 > bytes.length || view.getUint32(pos, true) !== 0x02014b50)
+      throw new Error("The zip file is damaged (its directory).");
     const method = view.getUint16(pos + 10, true);
     const crc = view.getUint32(pos + 16, true);
     const size = view.getUint32(pos + 24, true);
@@ -231,7 +234,8 @@ export function readZip(bytes) {
     const at = view.getUint32(pos + 42, true);
     const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLength));
     if (method !== 0) throw new Error(`${name} is compressed, which this reader does not support.`);
-    if (at + 30 > bytes.length || view.getUint32(at, true) !== 0x04034b50) throw new Error(`The zip file is damaged (${name}).`);
+    if (at + 30 > bytes.length || view.getUint32(at, true) !== 0x04034b50)
+      throw new Error(`The zip file is damaged (${name}).`);
     const start = at + 30 + view.getUint16(at + 26, true) + view.getUint16(at + 28, true);
     const data = bytes.subarray(start, start + size);
     if (data.length !== size) throw new Error(`The zip file is cut short (${name}).`);
@@ -339,7 +343,14 @@ export function cutBase(jobId, revision) {
 }
 
 const cutPageOf = (page) => ({
-  items: page.items.map((pl) => ({ x: pl.x, y: pl.y, w: pl.w, h: pl.h, templateId: pl.t.id, labelH: pl.t.h })),
+  items: page.items.map((pl) => ({
+    x: pl.x,
+    y: pl.y,
+    w: pl.w,
+    h: pl.h,
+    templateId: pl.t.id,
+    labelH: pl.t.h,
+  })),
 });
 
 /** The cut files for every sheet of a job, from the planned coordinates. bounds says whether each sheet is safe to cut. */
@@ -355,7 +366,13 @@ export function cutFilesFor(plan, { corner = null, profile = null, revision = 1 
       plt: { name: `${base}-p${index}.plt`, text: buildSheetHpgl(cutPage, opts) },
       svg: {
         name: `${base}-p${index}.svg`,
-        text: buildSheetCutSvg(cutPage, { pageW: widthMm, pageH: heightMm, jobId: plan.jobId, pageId, profile }),
+        text: buildSheetCutSvg(cutPage, {
+          pageW: widthMm,
+          pageH: heightMm,
+          jobId: plan.jobId,
+          pageId,
+          profile,
+        }),
       },
     };
   });
@@ -367,7 +384,12 @@ export function geometryManifestOf(plan, cutter = null) {
     jobId: plan.jobId,
     paperSize: plan.paperSize,
     profiles: { media: plan.manifest.media ?? null, cutter },
-    pages: planSheets(plan).map((s) => ({ pageId: s.pageId, widthMm: s.widthMm, heightMm: s.heightMm, placements: s.placements })),
+    pages: planSheets(plan).map((s) => ({
+      pageId: s.pageId,
+      widthMm: s.widthMm,
+      heightMm: s.heightMm,
+      placements: s.placements,
+    })),
   };
 }
 
@@ -387,7 +409,12 @@ function geometryBody(m) {
     jobId: m.jobId,
     paperSize: m.paperSize,
     profiles: { media: m.profiles?.media ?? null, cutter: m.profiles?.cutter ?? null },
-    pages: m.pages.map((p) => ({ pageId: p.pageId, widthMm: p.widthMm, heightMm: p.heightMm, placements: p.placements })),
+    pages: m.pages.map((p) => ({
+      pageId: p.pageId,
+      widthMm: p.widthMm,
+      heightMm: p.heightMm,
+      placements: p.placements,
+    })),
   };
 }
 
@@ -415,7 +442,8 @@ export function parsePltPaths(text) {
       if (args.trim()) throw new Error(`The cut file has a ${cmd} command with arguments.`);
       continue;
     }
-    if (cmd !== "PU" && cmd !== "PD") throw new Error(`The cut file has the command ${cmd}, which a cut file may not hold.`);
+    if (cmd !== "PU" && cmd !== "PD")
+      throw new Error(`The cut file has the command ${cmd}, which a cut file may not hold.`);
     const nums = args.trim()
       ? args.split(",").map((v) => {
           if (!/^-?\d+$/.test(v.trim())) throw new Error(`A cut file coordinate is not a whole number: ${v}`);
@@ -503,7 +531,10 @@ function readmeText({ jobId, revision, artworkName, cut }) {
   } else {
     lines.push("No cut files: this job was made without cutter marks.");
   }
-  lines.push("*-manifest.json: job ID, revision, sheet sizes, every label placement, SKU counts, profile versions and file checksums.", "");
+  lines.push(
+    "*-manifest.json: job ID, revision, sheet sizes, every label placement, SKU counts, profile versions and file checksums.",
+    ""
+  );
   return lines.join("\n");
 }
 
@@ -525,8 +556,10 @@ export function buildJobBundle({
 } = {}) {
   const fail = (errors) => ({ ok: false, errors, zip: null, zipName: null, manifest: null });
   if (!plan?.ok) return fail(["The job has problems to fix before it can be exported."]);
-  if (!/^[A-Za-z0-9-]{1,64}$/.test(String(plan.jobId || ""))) return fail(["The job has no valid ID, so its files cannot be named."]);
-  if (cutterOn && plan.paperSize === "Roll") return fail(["Cutter marks cannot go on the thermal roll. Export the roll job without the cutter."]);
+  if (!/^[A-Za-z0-9-]{1,64}$/.test(String(plan.jobId || "")))
+    return fail(["The job has no valid ID, so its files cannot be named."]);
+  if (cutterOn && plan.paperSize === "Roll")
+    return fail(["Cutter marks cannot go on the thermal roll. Export the roll job without the cutter."]);
   if (!(pdfBytes instanceof Uint8Array) || pdfBytes.length === 0) return fail(["The print-ready PDF is missing."]);
 
   const sheets = planSheets(plan);
@@ -539,7 +572,8 @@ export function buildJobBundle({
   const artwork = checkArtworkPages(pdfPages, sheets);
   if (!artwork.ok) return fail(artwork.errors);
   // The labels the artwork is printed from must be the planned labels, in place and in number.
-  if (!Array.isArray(artworkPages)) return fail(["The labels on the artwork were not read, so they cannot be checked against the plan."]);
+  if (!Array.isArray(artworkPages))
+    return fail(["The labels on the artwork were not read, so they cannot be checked against the plan."]);
   const labels = compareArtworkPages(artworkPages, sheets);
   if (!labels.ok) return fail(labels.errors.slice(0, 3));
 
@@ -564,7 +598,11 @@ export function buildJobBundle({
     files.push({ name: c.svg.name, role: "cut-svg", data: enc.encode(c.svg.text) });
   }
   const readmeName = `${base}-README.txt`;
-  files.push({ name: readmeName, role: "readme", data: enc.encode(readmeText({ jobId: plan.jobId, revision, artworkName, cut: cuts.length > 0 })) });
+  files.push({
+    name: readmeName,
+    role: "readme",
+    data: enc.encode(readmeText({ jobId: plan.jobId, revision, artworkName, cut: cuts.length > 0 })),
+  });
 
   const cutByPage = new Map(cuts.map((c) => [c.pageId, c]));
   const manifest = {
@@ -604,17 +642,31 @@ export function buildJobBundle({
         cut: cut ? { plt: cut.plt.name, svg: cut.svg.name } : null,
       };
     }),
-    files: files.map((f) => ({ name: f.name, role: f.role, bytes: f.data.length, sha256: sha256Hex(f.data) })),
+    files: files.map((f) => ({
+      name: f.name,
+      role: f.role,
+      bytes: f.data.length,
+      sha256: sha256Hex(f.data),
+    })),
   };
 
   const manifestName = `${base}-manifest.json`;
   const zip = buildZip(
-    [...files.map((f) => ({ name: f.name, data: f.data })), { name: manifestName, data: enc.encode(`${JSON.stringify(manifest, null, 2)}\n`) }],
+    [
+      ...files.map((f) => ({ name: f.name, data: f.data })),
+      { name: manifestName, data: enc.encode(`${JSON.stringify(manifest, null, 2)}\n`) },
+    ],
     { modified: new Date(createdAt) }
   );
   const check = verifyBundle(zip);
   if (!check.ok) return fail(check.errors);
-  return { ok: true, errors: [], zip, zipName: `babin-bundle-${plan.jobId}-r${revision}.zip`, manifest };
+  return {
+    ok: true,
+    errors: [],
+    zip,
+    zipName: `babin-bundle-${plan.jobId}-r${revision}.zip`,
+    manifest,
+  };
 }
 
 /**
@@ -632,7 +684,8 @@ export function verifyBundle(zipBytes) {
   }
   const byName = new Map(entries.map((e) => [e.name, e.data]));
   const manifestNames = entries.map((e) => e.name).filter((n) => n.endsWith("-manifest.json"));
-  if (manifestNames.length !== 1) return { ok: false, errors: ["The bundle must hold exactly one manifest."], manifest: null };
+  if (manifestNames.length !== 1)
+    return { ok: false, errors: ["The bundle must hold exactly one manifest."], manifest: null };
   let manifest;
   try {
     manifest = JSON.parse(dec.decode(byName.get(manifestNames[0])));
@@ -641,12 +694,17 @@ export function verifyBundle(zipBytes) {
   }
   const errors = [];
   if (manifest?.schema !== BUNDLE_SCHEMA || manifest?.kind !== BUNDLE_KIND) {
-    return { ok: false, errors: ["The manifest is not from this version of Babin job bundles."], manifest };
+    return {
+      ok: false,
+      errors: ["The manifest is not from this version of Babin job bundles."],
+      manifest,
+    };
   }
   const files = Array.isArray(manifest.files) ? manifest.files : [];
   const listed = new Set(files.map((f) => f.name));
   for (const e of entries) {
-    if (e.name !== manifestNames[0] && !listed.has(e.name)) errors.push(`${e.name} is in the bundle but not listed in its manifest.`);
+    if (e.name !== manifestNames[0] && !listed.has(e.name))
+      errors.push(`${e.name} is in the bundle but not listed in its manifest.`);
   }
   for (const f of files) {
     const data = byName.get(f.name);
@@ -657,7 +715,9 @@ export function verifyBundle(zipBytes) {
 
   try {
     if (geometryHashOf(manifest) !== manifest.geometryHash) {
-      errors.push("The geometry does not match the geometry hash in the manifest: the bundle was changed after export.");
+      errors.push(
+        "The geometry does not match the geometry hash in the manifest: the bundle was changed after export."
+      );
     }
   } catch (err) {
     errors.push(`The manifest geometry could not be read: ${err.message}`);
@@ -669,7 +729,12 @@ export function verifyBundle(zipBytes) {
     errors.push("The artwork PDF is missing from the bundle.");
   } else {
     try {
-      errors.push(...checkArtworkPages(pdfPageBoxes(artworkData), pages.map((p) => ({ widthMm: p.widthMm, heightMm: p.heightMm }))).errors);
+      errors.push(
+        ...checkArtworkPages(
+          pdfPageBoxes(artworkData),
+          pages.map((p) => ({ widthMm: p.widthMm, heightMm: p.heightMm }))
+        ).errors
+      );
     } catch (err) {
       errors.push(err.message);
     }
@@ -717,7 +782,8 @@ export function verifyBundle(zipBytes) {
     }
     try {
       const paths = pltCutPaths(dec.decode(pltData), page, cutter);
-      if (paths.length !== placements.length) errors.push(`${page.pageId}: ${paths.length} PLT cut paths for ${placements.length} labels.`);
+      if (paths.length !== placements.length)
+        errors.push(`${page.pageId}: ${paths.length} PLT cut paths for ${placements.length} labels.`);
       const used = new Array(paths.length).fill(false);
       for (const p of placements) {
         const expected = expectedCutPath(p, cutter.overcutMm);
@@ -774,7 +840,17 @@ const pxValue = (v) => {
 export function readArtworkPages(sheetEls, { k = ARTWORK_PX_PER_MM, bleedMm = 0 } = {}) {
   return Array.from(sheetEls || [], (sheet) => {
     const sku = sheet.getAttribute("data-sku");
-    if (sku != null) return [{ sku, templateId: sheet.getAttribute("data-template-id"), x: null, y: null, w: null, h: null }];
+    if (sku != null)
+      return [
+        {
+          sku,
+          templateId: sheet.getAttribute("data-template-id"),
+          x: null,
+          y: null,
+          w: null,
+          h: null,
+        },
+      ];
     return Array.from(sheet.querySelectorAll("[data-sku]"), (el) => ({
       sku: el.getAttribute("data-sku"),
       templateId: el.getAttribute("data-template-id"),

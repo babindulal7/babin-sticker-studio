@@ -116,7 +116,8 @@ function shapeMedia(raw = {}) {
     p.geometry = null;
     p.rollWidthMm = null;
     p.labelLengthMm = null;
-    if (p.family === "vinyl") p.marginMm = null; // a cutter sheet's margin follows its marks and bleed
+    if (p.family === "vinyl")
+      p.marginMm = null; // a cutter sheet's margin follows its marks and bleed
     else p.bleedMm = null;
   }
   return p;
@@ -142,7 +143,8 @@ export function slotFor(paperSize, cutterOn = false) {
 export function describeMedia(p) {
   if (!p) return "";
   if (p.family === "thermal") {
-    if (p.geometry === "die_cut") return `Thermal roll, die-cut ${p.rollWidthMm} x ${p.labelLengthMm} mm labels. Other sizes are held.`;
+    if (p.geometry === "die_cut")
+      return `Thermal roll, die-cut ${p.rollWidthMm} x ${p.labelLengthMm} mm labels. Other sizes are held.`;
     return p.rollWidthMm != null
       ? `Thermal roll, continuous, ${p.rollWidthMm} mm wide. Wider labels are held.`
       : "Thermal roll, continuous. Any label width.";
@@ -162,10 +164,14 @@ export function validateMediaProfile(raw) {
   const errors = [];
   if (!p.name) errors.push("Give the stock profile a name.");
   if (p.name.length > NAME_LIMIT) errors.push(`The stock profile name is longer than ${NAME_LIMIT} characters.`);
-  if (!MEDIA_FAMILIES.includes(p.family)) errors.push("Choose inkjet sheet, vinyl print-and-cut or thermal roll for this stock.");
-  else if (p.family !== "thermal" && !SHEET_PAPERS.includes(p.paper)) errors.push("Choose A4 or US Letter for a sheet stock.");
+  if (!MEDIA_FAMILIES.includes(p.family))
+    errors.push("Choose inkjet sheet, vinyl print-and-cut or thermal roll for this stock.");
+  else if (p.family !== "thermal" && !SHEET_PAPERS.includes(p.paper))
+    errors.push("Choose A4 or US Letter for a sheet stock.");
   if (p.marginMm != null && !inRange(p.marginMm, MARGIN_LIMIT_MM)) {
-    errors.push(`Margin must be from ${MARGIN_LIMIT_MM[0]} to ${MARGIN_LIMIT_MM[1]} mm, or blank for ${SHEET_DEFAULT_MARGIN_MM} mm.`);
+    errors.push(
+      `Margin must be from ${MARGIN_LIMIT_MM[0]} to ${MARGIN_LIMIT_MM[1]} mm, or blank for ${SHEET_DEFAULT_MARGIN_MM} mm.`
+    );
   }
   if (p.gapMm != null && !inRange(p.gapMm, GAP_LIMIT_MM)) {
     errors.push(`Gap between labels must be from ${GAP_LIMIT_MM[0]} to ${GAP_LIMIT_MM[1]} mm, or blank.`);
@@ -176,8 +182,10 @@ export function validateMediaProfile(raw) {
   if (p.family === "thermal") {
     if (!ROLL_GEOMETRIES.includes(p.geometry)) errors.push("Choose continuous or die-cut labels for the roll.");
     if (p.geometry === "die_cut") {
-      if (!inRange(p.rollWidthMm, ROLL_WIDTH_LIMIT_MM)) errors.push("A die-cut roll needs its label width in mm, from 20 to 120.");
-      if (!inRange(p.labelLengthMm, LABEL_LENGTH_LIMIT_MM)) errors.push("A die-cut roll needs its label length in mm, from 5 to 300.");
+      if (!inRange(p.rollWidthMm, ROLL_WIDTH_LIMIT_MM))
+        errors.push("A die-cut roll needs its label width in mm, from 20 to 120.");
+      if (!inRange(p.labelLengthMm, LABEL_LENGTH_LIMIT_MM))
+        errors.push("A die-cut roll needs its label length in mm, from 5 to 300.");
     } else if (p.rollWidthMm != null && !inRange(p.rollWidthMm, ROLL_WIDTH_LIMIT_MM)) {
       errors.push("Roll width must be from 20 to 120 mm, or blank to accept any label width.");
     }
@@ -266,7 +274,13 @@ export function newVersionOf(profile, now = new Date()) {
 
 /** A copy of a profile under a new name and a new id, starting again at version 1. */
 export function duplicateMediaProfile(profile, name, now = new Date()) {
-  return { ...shapeMedia(profile), id: newMediaProfileId(), name, version: 1, updatedAt: now.toISOString() };
+  return {
+    ...shapeMedia(profile),
+    id: newMediaProfileId(),
+    name,
+    version: 1,
+    updatedAt: now.toISOString(),
+  };
 }
 
 /**
@@ -289,7 +303,9 @@ export function stockProblemFor(template, media) {
     const fits =
       Math.abs(template.w - media.rollWidthMm) <= STOCK_TOLERANCE_MM &&
       Math.abs(template.h - media.labelLengthMm) <= STOCK_TOLERANCE_MM;
-    return fits ? null : `does not match the loaded die-cut stock, which is ${media.rollWidthMm} x ${media.labelLengthMm} mm`;
+    return fits
+      ? null
+      : `does not match the loaded die-cut stock, which is ${media.rollWidthMm} x ${media.labelLengthMm} mm`;
   }
   if (media.rollWidthMm != null && template.w > media.rollWidthMm + STOCK_TOLERANCE_MM) {
     return `is wider than the loaded ${media.rollWidthMm} mm roll`;
@@ -309,7 +325,14 @@ export function checkLabelsForStock(labels = [], media = null) {
     const problem = stockProblemFor(t, media);
     if (!problem) continue;
     const key = `${t.w}x${t.h}`;
-    const group = byKey.get(key) || { size: `${t.w} x ${t.h} mm`, w: t.w, h: t.h, count: 0, skus: [], problem };
+    const group = byKey.get(key) || {
+      size: `${t.w} x ${t.h} mm`,
+      w: t.w,
+      h: t.h,
+      count: 0,
+      skus: [],
+      problem,
+    };
     group.count += 1;
     if (group.skus.length < 3 && !group.skus.includes(label.sku)) group.skus.push(label.sku);
     byKey.set(key, group);

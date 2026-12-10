@@ -12,7 +12,9 @@ export function validateBackupPayload(data, fileSizeBytes = 0) {
   const errors = [];
 
   if (fileSizeBytes > MAX_BACKUP_SIZE_BYTES) {
-    errors.push(`Backup file exceeds maximum allowed size of 25 MB (was ${(fileSizeBytes / (1024 * 1024)).toFixed(1)} MB).`);
+    errors.push(
+      `Backup file exceeds maximum allowed size of 25 MB (was ${(fileSizeBytes / (1024 * 1024)).toFixed(1)} MB).`
+    );
     return { isValid: false, errors, summary: null };
   }
 
@@ -43,7 +45,7 @@ export function validateBackupPayload(data, fileSizeBytes = 0) {
           errors.push(`Item at index ${idx} is missing a valid 'name'.`);
         }
         if (!item.sku || typeof item.sku !== "string" || !item.sku.trim()) {
-          errors.push(`Item at index ${idx} ("${item.name || 'Unnamed'}") is missing a valid 'sku'.`);
+          errors.push(`Item at index ${idx} ("${item.name || "Unnamed"}") is missing a valid 'sku'.`);
         } else {
           const norm = normalizeSku(item.sku);
           if (seenSkus.has(norm)) {
@@ -133,7 +135,12 @@ export async function createPreRestoreSnapshot({ items = [], queue = [], setting
     });
   } catch (err) {
     console.warn("Failed to prepare the pre-restore snapshot:", err);
-    return { ok: false, browserOk: null, desktopOk: null, error: `Could not prepare the safety snapshot: ${errorText(err)}` };
+    return {
+      ok: false,
+      browserOk: null,
+      desktopOk: null,
+      error: `Could not prepare the safety snapshot: ${errorText(err)}`,
+    };
   }
 
   const hasWindow = typeof window !== "undefined";
@@ -166,7 +173,12 @@ export async function createPreRestoreSnapshot({ items = [], queue = [], setting
 
   if (browserOk !== true && desktopOk !== true) {
     const reason = failures.length ? failures.join("; ") : "no storage is available";
-    return { ok: false, browserOk, desktopOk, error: `Safety snapshot could not be saved (${reason}).` };
+    return {
+      ok: false,
+      browserOk,
+      desktopOk,
+      error: `Safety snapshot could not be saved (${reason}).`,
+    };
   }
 
   // In the desktop app the desktop file is the real copy, so a full browser store is not a warning (see
@@ -245,12 +257,7 @@ export async function getPreRestoreSnapshot() {
  * Merges backup data into existing inventory and queue safely without
  * erasing non-colliding items or local fields.
  */
-export function mergeBackupData({
-  currentItems = [],
-  currentQueue = [],
-  currentSettings = {},
-  backupData = {},
-}) {
+export function mergeBackupData({ currentItems = [], currentQueue = [], currentSettings = {}, backupData = {} }) {
   const incomingItems = Array.isArray(backupData.items) ? backupData.items : [];
   const incomingQueue = Array.isArray(backupData.queue) ? backupData.queue : [];
   const incomingSettings = backupData.settings && typeof backupData.settings === "object" ? backupData.settings : {};

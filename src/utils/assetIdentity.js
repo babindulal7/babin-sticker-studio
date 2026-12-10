@@ -37,7 +37,13 @@ export function sequencePreview(labels = []) {
   const byEntry = new Map();
   labels.forEach((label) => {
     if (!label.numbered) return;
-    const row = byEntry.get(label.entryIndex) || { entryIndex: label.entryIndex, name: label.item?.name || "", first: label.sku, last: label.sku, count: 0 };
+    const row = byEntry.get(label.entryIndex) || {
+      entryIndex: label.entryIndex,
+      name: label.item?.name || "",
+      first: label.sku,
+      last: label.sku,
+      count: 0,
+    };
     row.last = label.sku;
     row.count += 1;
     byEntry.set(label.entryIndex, row);
@@ -71,10 +77,15 @@ export function checkJobIdentities(labels = [], items = []) {
     if (!label.numbered) return;
     const owners = index.get(normalizeSku(label.sku)) || [];
     // The item being numbered owns its own codes; any other owner is a clash.
-    const isBase = (o) => (label.baseId != null && o.id === label.baseId) || normalizeSku(o.sku) === normalizeSku(label.baseSku);
+    const isBase = (o) =>
+      (label.baseId != null && o.id === label.baseId) || normalizeSku(o.sku) === normalizeSku(label.baseSku);
     const foreign = owners.filter((o) => !isBase(o));
     if (foreign.length) {
-      collisions.push({ sku: label.sku, item: label.item?.name || "", owner: foreign[0].name || "" });
+      collisions.push({
+        sku: label.sku,
+        item: label.item?.name || "",
+        owner: foreign[0].name || "",
+      });
     } else if (!owners.length) {
       newCodes.push(label.sku);
     }
@@ -104,7 +115,13 @@ export function checkJobIdentities(labels = [], items = []) {
     const deliberate = list.every((l) => l.copies === true);
     if (deliberate) return;
     const t = layoutTemplate(list[0].templateId);
-    duplicates.push({ sku: list[0].sku, templateId: t.id, size: `${t.w} x ${t.h} mm`, count: list.length, entryIndexes: [...new Set(list.map((l) => l.entryIndex))] });
+    duplicates.push({
+      sku: list[0].sku,
+      templateId: t.id,
+      size: `${t.w} x ${t.h} mm`,
+      count: list.length,
+      entryIndexes: [...new Set(list.map((l) => l.entryIndex))],
+    });
   });
   duplicates.forEach((d) => {
     errors.push(
@@ -112,7 +129,15 @@ export function checkJobIdentities(labels = [], items = []) {
     );
   });
 
-  return { errors, warnings, duplicates, collisions, newCodes, clashes, sequences: sequencePreview(labels) };
+  return {
+    errors,
+    warnings,
+    duplicates,
+    collisions,
+    newCodes,
+    clashes,
+    sequences: sequencePreview(labels),
+  };
 }
 
 /** Duplicate report as CSV text: one row per problem. */

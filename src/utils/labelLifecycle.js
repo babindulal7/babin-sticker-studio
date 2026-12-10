@@ -23,12 +23,33 @@ const PRINTED = new Set(["printed", "cut", "verified", "applied"]);
 export function scanRecordDrafts(view, { key, printedAt, ok, observed, reason } = {}) {
   const label = view?.labels?.get(key);
   const revision = label && view.revisions.get(label.printedIn);
-  if (!label || !revision || !PRINTED.has(label.status) || label.printedAt !== printedAt) return { errors: ["The selected physical sticker is no longer current. Find it again."] };
+  if (!label || !revision || !PRINTED.has(label.status) || label.printedAt !== printedAt)
+    return { errors: ["The selected physical sticker is no longer current. Find it again."] };
   if (typeof ok !== "boolean") return { errors: ["Choose a scan result."] };
   const why = typeof reason === "string" ? reason.trim() : "";
   if (why.length > 200 || (!ok && !why)) return { errors: ["Enter a failed-scan reason of up to 200 characters."] };
   if (ok && observed !== label.sku) return { errors: ["Scanned code must exactly match the selected asset tag."] };
-  return { drafts: [{ type: "note", jobId: revision.jobId, revisionId: revision.id, labels: [key], note: (ok ? "Scan passed: " : "Scan failed: ") + key + (why ? " — " + why : ""), data: { scan: { version: 1, key, printedAt, ok, observed: ok ? observed : null, reason: why || null } } }] };
+  return {
+    drafts: [
+      {
+        type: "note",
+        jobId: revision.jobId,
+        revisionId: revision.id,
+        labels: [key],
+        note: (ok ? "Scan passed: " : "Scan failed: ") + key + (why ? " — " + why : ""),
+        data: {
+          scan: {
+            version: 1,
+            key,
+            printedAt,
+            ok,
+            observed: ok ? observed : null,
+            reason: why || null,
+          },
+        },
+      },
+    ],
+  };
 }
 
 const MESSAGES = {
@@ -98,8 +119,12 @@ export function labelLifecycles(events = [], scans = []) {
     const replacements = replacementsOf(view, label.key);
     const printedMs = label.printedAt ? ms(label.printedAt) : null;
     // Only a scan made after this sticker was printed says anything about it.
-    const scanned = [...clean.filter((s) => s.sku === sku && printedMs !== null && s.ms >= printedMs),
-      ...recorded.filter(s => s.key === label.key && s.printedAt === label.printedAt && s.revisionId === label.printedIn).map(s => ({...s, ms: ms(s.at)}))];
+    const scanned = [
+      ...clean.filter((s) => s.sku === sku && printedMs !== null && s.ms >= printedMs),
+      ...recorded
+        .filter((s) => s.key === label.key && s.printedAt === label.printedAt && s.revisionId === label.printedIn)
+        .map((s) => ({ ...s, ms: ms(s.at) })),
+    ];
     const failures = scanned.filter((s) => !s.ok);
     const goods = scanned.filter((s) => s.ok);
     const lastFailure = latest(failures);
@@ -121,7 +146,9 @@ export function labelLifecycles(events = [], scans = []) {
       steps: { cut: sticker.cut, verified: sticker.verified, applied: sticker.applied },
       spoiledReason: label.spoiledReason,
       replacements,
-      recordedScanCount: recorded.filter(s => s.key === label.key && s.printedAt === label.printedAt && s.revisionId === label.printedIn).length,
+      recordedScanCount: recorded.filter(
+        (s) => s.key === label.key && s.printedAt === label.printedAt && s.revisionId === label.printedIn
+      ).length,
       scanFailures: failures.map((s) => ({ at: s.at, reason: s.reason })),
       lastGoodScanAt: lastGood === null ? null : new Date(lastGood).toISOString(),
       discrepancies: codes.map((code) => ({ code, message: MESSAGES[code] })),

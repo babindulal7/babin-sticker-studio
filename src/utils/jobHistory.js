@@ -47,7 +47,9 @@ const byTimeThenId = (a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id
 
 /** A new event or revision id. Ids are random, so two devices never write the same one. */
 export function newHistoryId() {
-  const uuid = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+  const uuid = globalThis.crypto?.randomUUID
+    ? globalThis.crypto.randomUUID()
+    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
   return `ev-${uuid}`;
 }
 
@@ -74,7 +76,9 @@ export function labelKeysOfPlan(plan) {
     for (const p of page.placements) {
       const key = labelKeyOf(p.sku, p.copy);
       if (seen.has(key)) {
-        errors.add(`Two labels in this job are ${p.sku}, copy ${p.copy}. Remove the queue line that makes the second one.`);
+        errors.add(
+          `Two labels in this job are ${p.sku}, copy ${p.copy}. Remove the queue line that makes the second one.`
+        );
         continue;
       }
       seen.add(key);
@@ -103,14 +107,16 @@ function cleanEvent(raw, limits) {
   if (Number.isNaN(time)) return { error: "An event has no valid time." };
   const labels = raw.labels == null ? [] : raw.labels;
   if (!Array.isArray(labels)) return { error: "The labels of an event must be a list." };
-  if (labels.length > limits.labelsPerEvent) return { error: `An event can hold at most ${limits.labelsPerEvent} labels.` };
+  if (labels.length > limits.labelsPerEvent)
+    return { error: `An event can hold at most ${limits.labelsPerEvent} labels.` };
   if (!labels.every((k) => typeof k === "string" && k.includes("#") && k.length <= 120)) {
     return { error: "An event has a label that is not valid." };
   }
   const note = raw.note == null || raw.note === "" ? null : String(raw.note);
   if (note && note.length > limits.noteChars) return { error: `Notes are limited to ${limits.noteChars} characters.` };
   const reason = raw.reason == null || raw.reason === "" ? null : String(raw.reason).trim();
-  if (reason && reason.length > limits.reasonChars) return { error: `Reasons are limited to ${limits.reasonChars} characters.` };
+  if (reason && reason.length > limits.reasonChars)
+    return { error: `Reasons are limited to ${limits.reasonChars} characters.` };
   if (raw.revisionId != null && (typeof raw.revisionId !== "string" || !EVENT_ID.test(raw.revisionId))) {
     return { error: "An event has no valid revision." };
   }
@@ -183,7 +189,8 @@ export function historyVersionProblem(raw) {
   const v = raw?.version;
   if (v == null) return null;
   if (!Number.isInteger(v) || v < 1) return "The saved job history has an unknown format.";
-  if (v > JOB_HISTORY_VERSION) return "The saved job history was made by a newer version of Babin. Update Babin before recording more jobs.";
+  if (v > JOB_HISTORY_VERSION)
+    return "The saved job history was made by a newer version of Babin. Update Babin before recording more jobs.";
   return null;
 }
 
@@ -206,7 +213,15 @@ export function mergeHistories(local, incoming) {
 function newState() {
   // reserved: reprint job id -> the job whose reprint requested it, from the moment it is requested
   // failures: label key -> { at, revisionId } of the last print that failed for it, until it is sent again
-  return { revisions: new Map(), jobs: new Map(), labels: new Map(), reserved: new Map(), failures: new Map(), scans: [], rejected: [] };
+  return {
+    revisions: new Map(),
+    jobs: new Map(),
+    labels: new Map(),
+    reserved: new Map(),
+    failures: new Map(),
+    scans: [],
+    rejected: [],
+  };
 }
 
 function jobFor(state, jobId) {
@@ -222,7 +237,16 @@ function labelFor(state, key) {
   let label = state.labels.get(key);
   if (!label) {
     const { sku, copy } = parseLabelKey(key);
-    label = { key, sku, copy, status: null, submitted: null, printedIn: null, printedAt: null, spoiledReason: null };
+    label = {
+      key,
+      sku,
+      copy,
+      status: null,
+      submitted: null,
+      printedIn: null,
+      printedAt: null,
+      spoiledReason: null,
+    };
     state.labels.set(key, label);
   }
   return label;
@@ -245,59 +269,80 @@ function revisionOf(state, ev) {
 // an error message when the event cannot be applied, or null when it has been applied.
 
 // A legacy label and a new size-slot label must not silently represent the same physical sticker.
- // Historical events retain their existing keys; compare the actual saved template for a legacy copy.
+// Historical events retain their existing keys; compare the actual saved template for a legacy copy.
 // Repeat permission is local only. The OS receipt contract retains its original reprint workflow.
 // Compare the exact saved identity; a different item must never inherit another item's history.
-function localRepeatAllowed(state,queue,key,oldKey=key) {
- const old=state.labels.get(oldKey),prior=state.revisions.get(old?.printedIn);
- if(!prior||old?.submitted)return false;
- const current=reprintEntriesFor(queue,[key]),before=reprintEntriesFor(prior.queue,[oldKey]);
- if(!current.ok||!before.ok)return false;
- const a=current.entries[0]?.item,b=before.entries[0]?.item;
- return Boolean(a&&b&&!isOsUnit(a)&&!isOsUnit(b)&&a.sku===b.sku&&(a.id==null||b.id==null||a.id===b.id));
+function localRepeatAllowed(state, queue, key, oldKey = key) {
+  const old = state.labels.get(oldKey),
+    prior = state.revisions.get(old?.printedIn);
+  if (!prior || old?.submitted) return false;
+  const current = reprintEntriesFor(queue, [key]),
+    before = reprintEntriesFor(prior.queue, [oldKey]);
+  if (!current.ok || !before.ok) return false;
+  const a = current.entries[0]?.item,
+    b = before.entries[0]?.item;
+  return Boolean(
+    a && b && !isOsUnit(a) && !isOsUnit(b) && a.sku === b.sku && (a.id == null || b.id == null || a.id === b.id)
+  );
 }
-function sizeAliasProblem(state,queue,keys,allowRepeat=false,warnings=null) {
- const hasNew=keys.some(k=>sizeCopyInfo(parseLabelKey(k).copy));
- const active=[...state.labels.values()].filter(l=>GOOD.has(l.status)||l.status==="spoiled"||l.submitted);
- if(!hasNew&&!active.some(l=>sizeCopyInfo(l.copy)))return null;
- const pendingBySku=new Map();
- for(const l of active){const sku=l.sku.toUpperCase();const rows=pendingBySku.get(sku)||[];rows.push(l);pendingBySku.set(sku,rows);}
- const cache=new Map();
- const templateOf=(q,k)=>{
-  if(!q)return null;
-  if(!cache.has(q))cache.set(q,new Map(expandQueue(q,{maxLabels:Math.max(1,queueLabelCount(q))}).map(l=>[labelKeyOf(l.sku,l.copyIndex+1),l.templateId])));
-  return cache.get(q).get(k)??null;
- };
- for(const key of keys){
-  const parsed=parseLabelKey(key),newSize=sizeCopyInfo(parsed.copy);
-  for(const old of pendingBySku.get(parsed.sku.toUpperCase())||[]){
-   if(old.key===key)continue;
-   const oldSize=sizeCopyInfo(old.copy);
-   if(!newSize&&!oldSize)continue;
-   if((newSize?.ordinal??parsed.copy)!==(oldSize?.ordinal??old.copy))continue;
-   const revision=state.revisions.get(old.submitted?.revisionId??old.printedIn);
-   const prior=oldSize?.templateId??templateOf(revision?.queue,old.key);
-   const current=newSize?.templateId??templateOf(queue,key);
-   if(!prior||!current||prior===current){
-    if(prior&&current&&allowRepeat&&GOOD.has(old.status)&&localRepeatAllowed(state,queue,key,old.key)){
-     warnings?.add(key);continue;
-    }
-    return `${parsed.sku} already has this sticker size in print history. ${old.submitted?"Confirm the pending printer result first.":"Use the existing history/reprint action."}`;
-   }
+function sizeAliasProblem(state, queue, keys, allowRepeat = false, warnings = null) {
+  const hasNew = keys.some((k) => sizeCopyInfo(parseLabelKey(k).copy));
+  const active = [...state.labels.values()].filter((l) => GOOD.has(l.status) || l.status === "spoiled" || l.submitted);
+  if (!hasNew && !active.some((l) => sizeCopyInfo(l.copy))) return null;
+  const pendingBySku = new Map();
+  for (const l of active) {
+    const sku = l.sku.toUpperCase();
+    const rows = pendingBySku.get(sku) || [];
+    rows.push(l);
+    pendingBySku.set(sku, rows);
   }
- }
- return null;
+  const cache = new Map();
+  const templateOf = (q, k) => {
+    if (!q) return null;
+    if (!cache.has(q))
+      cache.set(
+        q,
+        new Map(
+          expandQueue(q, { maxLabels: Math.max(1, queueLabelCount(q)) }).map((l) => [
+            labelKeyOf(l.sku, l.copyIndex + 1),
+            l.templateId,
+          ])
+        )
+      );
+    return cache.get(q).get(k) ?? null;
+  };
+  for (const key of keys) {
+    const parsed = parseLabelKey(key),
+      newSize = sizeCopyInfo(parsed.copy);
+    for (const old of pendingBySku.get(parsed.sku.toUpperCase()) || []) {
+      if (old.key === key) continue;
+      const oldSize = sizeCopyInfo(old.copy);
+      if (!newSize && !oldSize) continue;
+      if ((newSize?.ordinal ?? parsed.copy) !== (oldSize?.ordinal ?? old.copy)) continue;
+      const revision = state.revisions.get(old.submitted?.revisionId ?? old.printedIn);
+      const prior = oldSize?.templateId ?? templateOf(revision?.queue, old.key);
+      const current = newSize?.templateId ?? templateOf(queue, key);
+      if (!prior || !current || prior === current) {
+        if (prior && current && allowRepeat && GOOD.has(old.status) && localRepeatAllowed(state, queue, key, old.key)) {
+          warnings?.add(key);
+          continue;
+        }
+        return `${parsed.sku} already has this sticker size in print history. ${old.submitted ? "Confirm the pending printer result first." : "Use the existing history/reprint action."}`;
+      }
+    }
+  }
+  return null;
 }
 
 /** Informational warning for previously confirmed local stickers. Never changes storage. */
-export function repeatPrintWarnings(view,queue,keys){
- const warnings=new Set();
- if(!view)return [];
- for(const key of keys){
-  if(GOOD.has(view.labels.get(key)?.status)&&localRepeatAllowed(view,queue,key))warnings.add(key);
- }
- sizeAliasProblem(view,queue,keys,true,warnings);
- return [...warnings];
+export function repeatPrintWarnings(view, queue, keys) {
+  const warnings = new Set();
+  if (!view) return [];
+  for (const key of keys) {
+    if (GOOD.has(view.labels.get(key)?.status) && localRepeatAllowed(view, queue, key)) warnings.add(key);
+  }
+  sizeAliasProblem(view, queue, keys, true, warnings);
+  return [...warnings];
 }
 
 function readyRevision(state, ev) {
@@ -318,10 +363,11 @@ function readyRevision(state, ev) {
   if (last && last.geometryHash === d.geometryHash) return "This geometry is already the latest revision of the job.";
   for (const key of ev.labels) {
     const label = state.labels.get(key);
-    if (label && GOOD.has(label.status) && !(d.allowLocalRepeat===true&&localRepeatAllowed(state,d.queue,key))) return `${key} is already confirmed printed. Reprint it with a reason instead.`;
+    if (label && GOOD.has(label.status) && !(d.allowLocalRepeat === true && localRepeatAllowed(state, d.queue, key)))
+      return `${key} is already confirmed printed. Reprint it with a reason instead.`;
   }
-  const alias = sizeAliasProblem(state,d.queue,ev.labels,d.allowLocalRepeat===true);
-  if(alias)return alias;
+  const alias = sizeAliasProblem(state, d.queue, ev.labels, d.allowLocalRepeat === true);
+  if (alias) return alias;
   const target = jobFor(state, ev.jobId);
   const parentJobId = d.parentJobId ?? null;
   if (parentJobId && !target.parentJobId) target.parentJobId = parentJobId;
@@ -351,15 +397,37 @@ function noteOn(state, ev) {
   // The selected copy and print instance must still be current when the event is accepted.
   const scan = ev.data.scan;
   if (scan !== undefined) {
-    if (!isPlain(scan) || scan.version !== 1 || typeof scan.ok !== "boolean" ||
-        typeof scan.key !== "string" || ev.labels.length !== 1 || ev.labels[0] !== scan.key ||
-        (scan.reason != null && (typeof scan.reason !== "string" || scan.reason.length > HISTORY_LIMITS.reasonChars))) return "Invalid scan record.";
+    if (
+      !isPlain(scan) ||
+      scan.version !== 1 ||
+      typeof scan.ok !== "boolean" ||
+      typeof scan.key !== "string" ||
+      ev.labels.length !== 1 ||
+      ev.labels[0] !== scan.key ||
+      (scan.reason != null && (typeof scan.reason !== "string" || scan.reason.length > HISTORY_LIMITS.reasonChars))
+    )
+      return "Invalid scan record.";
     const label = state.labels.get(scan.key);
-    if (!label || !GOOD.has(label.status) || label.printedIn !== ev.revisionId ||
-        label.printedAt !== scan.printedAt || state.revisions.get(label.printedIn)?.jobId !== ev.jobId) return "The selected physical sticker is no longer current.";
+    if (
+      !label ||
+      !GOOD.has(label.status) ||
+      label.printedIn !== ev.revisionId ||
+      label.printedAt !== scan.printedAt ||
+      state.revisions.get(label.printedIn)?.jobId !== ev.jobId
+    )
+      return "The selected physical sticker is no longer current.";
     if (scan.ok && scan.observed !== label.sku) return "Scanned code must exactly match the selected asset tag.";
-    if (!scan.ok && (!scan.reason?.trim() || scan.observed != null)) return "A failed scan needs a reason and no claimed scan value.";
-    state.scans.push({ key: label.key, sku: label.sku, at: ev.at, ok: scan.ok, reason: scan.reason ?? null, printedAt: label.printedAt, revisionId: label.printedIn });
+    if (!scan.ok && (!scan.reason?.trim() || scan.observed != null))
+      return "A failed scan needs a reason and no claimed scan value.";
+    state.scans.push({
+      key: label.key,
+      sku: label.sku,
+      at: ev.at,
+      ok: scan.ok,
+      reason: scan.reason ?? null,
+      printedAt: label.printedAt,
+      revisionId: label.printedIn,
+    });
   }
   job.notes.push({ at: ev.at, text: ev.note });
   job.lastAt = ev.at;
@@ -370,7 +438,8 @@ function exportBundle(state, ev) {
   const found = revisionOf(state, ev);
   if (found.error) return found.error;
   const b = ev.data.bundle;
-  if (!isPlain(b) || typeof b.name !== "string" || !b.name || b.name.length > 200) return "The bundle record has no valid name.";
+  if (!isPlain(b) || typeof b.name !== "string" || !b.name || b.name.length > 200)
+    return "The bundle record has no valid name.";
   if (typeof b.sha256 !== "string" || !SHA256.test(b.sha256)) return "The bundle record has no valid checksum.";
   if (!Number.isInteger(b.bytes) || b.bytes < 0) return "The bundle record has no valid size.";
   found.rev.bundles.push({ name: b.name, sha256: b.sha256, bytes: b.bytes, at: ev.at });
@@ -386,14 +455,25 @@ function submitLabels(state, ev) {
   for (const key of ev.labels) {
     if (!rev.labels.has(key)) return `${key} is not one of the labels of this revision.`;
     const label = state.labels.get(key);
-    if (label && GOOD.has(label.status) && !(ev.data.allowLocalRepeat===true&&localRepeatAllowed(state,rev.queue,key))) return `${key} is already confirmed printed.`;
-    if (label?.submitted && label.submitted.revisionId !== rev.id) return `${key} is waiting for the result of another print.`;
+    if (
+      label &&
+      GOOD.has(label.status) &&
+      !(ev.data.allowLocalRepeat === true && localRepeatAllowed(state, rev.queue, key))
+    )
+      return `${key} is already confirmed printed.`;
+    if (label?.submitted && label.submitted.revisionId !== rev.id)
+      return `${key} is waiting for the result of another print.`;
   }
-  const alias = sizeAliasProblem(state,rev.queue,ev.labels,ev.data.allowLocalRepeat===true);
-  if(alias)return alias;
+  const alias = sizeAliasProblem(state, rev.queue, ev.labels, ev.data.allowLocalRepeat === true);
+  if (alias) return alias;
   for (const key of ev.labels) {
-    const label=labelFor(state,key);
-    label.submitted = { jobId: ev.jobId, revisionId: rev.id, at: ev.at, ...(ev.data.allowLocalRepeat===true&&GOOD.has(label.status)?{localRepeat:true}:{}) };
+    const label = labelFor(state, key);
+    label.submitted = {
+      jobId: ev.jobId,
+      revisionId: rev.id,
+      at: ev.at,
+      ...(ev.data.allowLocalRepeat === true && GOOD.has(label.status) ? { localRepeat: true } : {}),
+    };
     state.failures.delete(key);
   }
   jobFor(state, ev.jobId).lastAt = ev.at;
@@ -412,7 +492,8 @@ function clearSubmitted(state, ev) {
   if (keys.length === 0) return "Nothing was waiting for a print result.";
   for (const key of keys) {
     const label = state.labels.get(key);
-    if (!label?.submitted || label.submitted.revisionId !== rev.id) return `${key} was not sent to the printer for this revision.`;
+    if (!label?.submitted || label.submitted.revisionId !== rev.id)
+      return `${key} was not sent to the printer for this revision.`;
   }
   for (const key of keys) {
     state.labels.get(key).submitted = null;
@@ -433,10 +514,17 @@ function confirmPrinted(state, ev) {
     if (!label?.submitted || label.submitted.revisionId !== rev.id) {
       return `${key} was not in the last print sent for this revision, so it cannot be confirmed as printed.`;
     }
-    if (GOOD.has(label.status) && label.submitted.localRepeat!==true) return `${key} is already confirmed printed. Reprint it with a reason instead.`;
+    if (GOOD.has(label.status) && label.submitted.localRepeat !== true)
+      return `${key} is already confirmed printed. Reprint it with a reason instead.`;
   }
   for (const key of ev.labels) {
-    Object.assign(labelFor(state, key), { status: "printed", submitted: null, printedIn: rev.id, printedAt: ev.at, spoiledReason: null });
+    Object.assign(labelFor(state, key), {
+      status: "printed",
+      submitted: null,
+      printedIn: rev.id,
+      printedAt: ev.at,
+      spoiledReason: null,
+    });
   }
   jobFor(state, ev.jobId).lastAt = ev.at;
   return null;
@@ -451,7 +539,8 @@ function advance(state, ev, { from, to, needCutter = false }) {
   for (const key of ev.labels) {
     if (!rev.labels.has(key)) return `${key} is not one of the labels of this revision.`;
     const label = state.labels.get(key);
-    if (!label || !from.includes(label.status)) return `${key} is not ready for this step (${label?.status ?? "not printed"}).`;
+    if (!label || !from.includes(label.status))
+      return `${key} is not ready for this step (${label?.status ?? "not printed"}).`;
     if (label.printedIn !== rev.id) return `${key} was printed on another revision.`;
   }
   for (const key of ev.labels) state.labels.get(key).status = to;
@@ -474,7 +563,11 @@ function requestReprint(state, ev) {
     if (!label || !GOOD.has(label.status)) return `${key} is not confirmed printed, so it cannot be reprinted.`;
   }
   for (const key of ev.labels) {
-    Object.assign(labelFor(state, key), { status: "spoiled", submitted: null, spoiledReason: ev.reason });
+    Object.assign(labelFor(state, key), {
+      status: "spoiled",
+      submitted: null,
+      spoiledReason: ev.reason,
+    });
   }
   state.reserved.set(reprintJobId, ev.jobId);
   job.reprints.push({ reprintJobId, labels: [...ev.labels], reason: ev.reason, at: ev.at });
@@ -531,7 +624,16 @@ function viewOf(state) {
       return GOOD.has(s) || s === "spoiled";
     });
     const keys = [...new Set([...(latest ? latest.labels : []), ...physical])].sort();
-    const counts = { labels: keys.length, good: 0, cut: 0, verified: 0, applied: 0, spoiled: 0, submitted: 0, pending: 0 };
+    const counts = {
+      labels: keys.length,
+      good: 0,
+      cut: 0,
+      verified: 0,
+      applied: 0,
+      spoiled: 0,
+      submitted: 0,
+      pending: 0,
+    };
     for (const key of keys) {
       const label = state.labels.get(key);
       const status = label?.status ?? null;
@@ -563,7 +665,15 @@ function viewOf(state) {
       labelKeys: keys,
       reprints: job.reprints.slice(),
       notes: job.notes.slice(),
-      revisions: revisions.map((r, i) => ({ id: r.id, number: i + 1, at: r.at, paperSize: r.paperSize, pages: r.pages, cutter: r.cutter, bundles: r.bundles.slice() })),
+      revisions: revisions.map((r, i) => ({
+        id: r.id,
+        number: i + 1,
+        at: r.at,
+        paperSize: r.paperSize,
+        pages: r.pages,
+        cutter: r.cutter,
+        bundles: r.bundles.slice(),
+      })),
       latestRevisionId: latest?.id ?? null,
       latestGeometryHash: latest?.geometryHash ?? null,
       latestPaperSize: latest?.paperSize ?? null,
@@ -604,9 +714,10 @@ export function acceptedHistoryEvents(events = []) {
   for (const ev of normalizeHistory({ events }).events) {
     // Legacy cancel/failure events may omit the labels: the reducer resolves them
     // from the pending revision. Preserve that accepted scope in the receipt projection.
-    const labels = (ev.type === "print_failed" || ev.type === "print_cancelled") && ev.labels.length === 0
-      ? [...state.labels.values()].filter(l => l.submitted?.revisionId === ev.revisionId).map(l => l.key)
-      : ev.labels;
+    const labels =
+      (ev.type === "print_failed" || ev.type === "print_cancelled") && ev.labels.length === 0
+        ? [...state.labels.values()].filter((l) => l.submitted?.revisionId === ev.revisionId).map((l) => l.key)
+        : ev.labels;
     if (!applyEvent(state, ev)) accepted.push({ ...ev, labels });
   }
   return accepted;
@@ -640,10 +751,16 @@ export function deriveLabelSteps(events = []) {
  * can be named before it is saved); an id already present makes the append a no-op with duplicate: true.
  * Returns { ok, duplicate, events, event, errors }.
  */
-export function appendHistoryEvent(events = [], draft = {}, { now = new Date(), makeId = newHistoryId, limits = HISTORY_LIMITS } = {}) {
+export function appendHistoryEvent(
+  events = [],
+  draft = {},
+  { now = new Date(), makeId = newHistoryId, limits = HISTORY_LIMITS } = {}
+) {
   const stored = storedEvents(events);
-  if (draft.id && stored.some((e) => e.id === draft.id)) return { ok: true, duplicate: true, events: stored, event: null, errors: [] };
-  if (stored.length >= limits.events) return fail(["The job history is full. Export a backup, then start a new history."]);
+  if (draft.id && stored.some((e) => e.id === draft.id))
+    return { ok: true, duplicate: true, events: stored, event: null, errors: [] };
+  if (stored.length >= limits.events)
+    return fail(["The job history is full. Export a backup, then start a new history."]);
   // The new event is stamped after every event already stored, so events written on this device keep their
   // order even if the clock has gone back.
   const current = normalizeHistory({ events: stored }, limits).events;
@@ -654,7 +771,13 @@ export function appendHistoryEvent(events = [], draft = {}, { now = new Date(), 
   // Refused unless the history, with this event added in order, accepts it.
   const refused = deriveState([...stored, cleaned.event]).rejected.find((r) => r.id === cleaned.event.id);
   if (refused) return fail([refused.problem]);
-  return { ok: true, duplicate: false, events: [...stored, cleaned.event], event: cleaned.event, errors: [] };
+  return {
+    ok: true,
+    duplicate: false,
+    events: [...stored, cleaned.event],
+    event: cleaned.event,
+    errors: [],
+  };
 }
 
 /**
@@ -702,7 +825,12 @@ export function revisionDraft({
   extra = null, // more fields for the revision's data, such as the job bundle's geometry hash
   id = newHistoryId(),
 }) {
-  if (plan?.previewOnly) return { ok: false, errors: ["Preview-only geometry cannot create a production revision."], draft: null };
+  if (plan?.previewOnly)
+    return {
+      ok: false,
+      errors: ["Preview-only geometry cannot create a production revision."],
+      draft: null,
+    };
   const keys = labelKeysOfPlan(plan);
   if (!keys.ok) return { ok: false, errors: keys.errors, draft: null };
   const list = Array.isArray(queue) ? queue : [];
@@ -746,9 +874,19 @@ export function reprintEntriesFor(queue = [], keys = []) {
       missing.push(key);
       continue;
     }
-    entries.push({ ...queue[label.entryIndex], qty: 1, copyOffset: label.copyIndex, numberedOverride: label.numbered });
+    entries.push({
+      ...queue[label.entryIndex],
+      qty: 1,
+      copyOffset: label.copyIndex,
+      numberedOverride: label.numbered,
+    });
   }
-  if (missing.length) return { ok: false, entries: [], errors: [`These labels are not in the saved queue: ${missing.join(", ")}.`] };
+  if (missing.length)
+    return {
+      ok: false,
+      entries: [],
+      errors: [`These labels are not in the saved queue: ${missing.join(", ")}.`],
+    };
   return { ok: true, entries, errors: [] };
 }
 
@@ -775,7 +913,11 @@ export function nextReprintJobId(events, parentJobId) {
  */
 export function labelsForStep(view, jobId, step) {
   const job = view.jobs.find((j) => j.jobId === jobId);
-  const eligible = { cut_confirmed: ["printed"], verified: ["printed", "cut"], applied: ["printed", "cut", "verified"] }[step];
+  const eligible = {
+    cut_confirmed: ["printed"],
+    verified: ["printed", "cut"],
+    applied: ["printed", "cut", "verified"],
+  }[step];
   if (!job || !eligible) return [];
   if (step === "cut_confirmed" && !job.latestCutter) return [];
   return job.labelKeys.filter((key) => {

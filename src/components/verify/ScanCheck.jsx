@@ -33,10 +33,25 @@ const STATUS_TEXT = {
   [SCAN_STATUS.unreadable]: "Would not scan",
 };
 
-const box = { background: "var(--control)", border: `1px solid ${C.border}`, borderRadius: 5, color: C.white, fontSize: 12, padding: "6px 8px", outline: "none" };
+const box = {
+  background: "var(--control)",
+  border: `1px solid ${C.border}`,
+  borderRadius: 5,
+  color: C.white,
+  fontSize: 12,
+  padding: "6px 8px",
+  outline: "none",
+};
 const button = { ...box, cursor: "pointer", fontWeight: 700, fontSize: 11, padding: "5px 8px" };
 const line = { fontSize: 11, lineHeight: 1.4, color: C.white, margin: "2px 0" };
-const cell = { fontSize: 11, padding: "3px 6px", borderBottom: `1px solid ${C.border}`, color: C.white, textAlign: "left", whiteSpace: "nowrap" };
+const cell = {
+  fontSize: 11,
+  padding: "3px 6px",
+  borderBottom: `1px solid ${C.border}`,
+  color: C.white,
+  textAlign: "left",
+  whiteSpace: "nowrap",
+};
 
 function statusColour(status) {
   if (status === "pass") return C.green;
@@ -139,7 +154,9 @@ export function ScanCheck({ manifest }) {
 
   return (
     <div style={{ display: "grid", gap: 8, fontSize: 11 }}>
-      <div style={{ fontSize: 11, fontWeight: 800, color: summary.allPass ? C.green : C.white }}>{sessionReportText(session)}</div>
+      <div style={{ fontSize: 11, fontWeight: 800, color: summary.allPass ? C.green : C.white }}>
+        {sessionReportText(session)}
+      </div>
 
       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
         <label htmlFor="scan-input" style={{ ...line, fontWeight: 700, whiteSpace: "nowrap" }}>
@@ -166,13 +183,28 @@ export function ScanCheck({ manifest }) {
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-        <button type="button" onClick={recordWontScan} style={button} title="Type the SKU first. The label is marked for reprint.">
+        <button
+          type="button"
+          onClick={recordWontScan}
+          style={button}
+          title="Type the SKU first. The label is marked for reprint."
+        >
           Would not scan
         </button>
-        <button type="button" onClick={markBad} style={button} title="Type the SKU first. Use for a label that scans but is smudged or misprinted.">
+        <button
+          type="button"
+          onClick={markBad}
+          style={button}
+          title="Type the SKU first. Use for a label that scans but is smudged or misprinted."
+        >
           Mark bad
         </button>
-        <button type="button" onClick={retest} style={button} title="Type the SKU first. Forgets its reads so the labels can be scanned again.">
+        <button
+          type="button"
+          onClick={retest}
+          style={button}
+          title="Type the SKU first. Forgets its reads so the labels can be scanned again."
+        >
           Retest SKU
         </button>
         <button type="button" onClick={undo} style={button} disabled={!session.scans.length}>
@@ -189,7 +221,15 @@ export function ScanCheck({ manifest }) {
         </div>
       )}
       {last && (
-        <div role="status" aria-live="polite" style={{ ...line, fontWeight: 700, color: last.status === SCAN_STATUS.pass ? C.green : C.red }}>
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            ...line,
+            fontWeight: 700,
+            color: last.status === SCAN_STATUS.pass ? C.green : C.red,
+          }}
+        >
           {STATUS_TEXT[last.status]}: {last.value || "(empty read)"}
           {last.warning ? ` (${last.warning})` : ""}
         </div>
@@ -218,7 +258,15 @@ export function ScanCheck({ manifest }) {
                   <td style={cell}>{r.unreadable}</td>
                   <td style={cell}>{r.failed}</td>
                   <td style={cell}>{r.missing}</td>
-                  <td style={{ ...cell, color: statusColour(r.status), fontWeight: 700 }}>{r.status === "pass" ? "Pass" : r.status === "missing" ? "Missing" : r.status === "failed" ? "Bad" : "Extra"}</td>
+                  <td style={{ ...cell, color: statusColour(r.status), fontWeight: 700 }}>
+                    {r.status === "pass"
+                      ? "Pass"
+                      : r.status === "missing"
+                        ? "Missing"
+                        : r.status === "failed"
+                          ? "Bad"
+                          : "Extra"}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -228,28 +276,45 @@ export function ScanCheck({ manifest }) {
 
       {session.scans.length > 0 && toReprint.length > 0 && (
         <details>
-          <summary style={{ ...line, cursor: "pointer", fontWeight: 700 }}>Labels to print again ({toReprint.length})</summary>
+          <summary style={{ ...line, cursor: "pointer", fontWeight: 700 }}>
+            Labels to print again ({toReprint.length})
+          </summary>
           {toReprint.slice(0, 30).map((p, i) => (
             <div key={`${p.sku}-${i}`} style={line}>
               {p.sku} · {sizeName(p.templateId)} · {p.reason}
             </div>
           ))}
-          {toReprint.length > 30 && <div style={{ ...line, color: C.muted }}>and {toReprint.length - 30} more (see the CSV)</div>}
+          {toReprint.length > 30 && (
+            <div style={{ ...line, color: C.muted }}>and {toReprint.length - 30} more (see the CSV)</div>
+          )}
         </details>
       )}
 
       {session.scans.length > 0 && (
         <details>
           <summary style={{ ...line, cursor: "pointer" }}>Recent reads ({session.scans.length})</summary>
-          {session.scans.slice(-10).reverse().map((s) => (
-            <div key={s.id} style={line}>
-              #{s.id} {s.value || "(empty)"}: {STATUS_TEXT[s.status]}
-            </div>
-          ))}
+          {session.scans
+            .slice(-10)
+            .reverse()
+            .map((s) => (
+              <div key={s.id} style={line}>
+                #{s.id} {s.value || "(empty)"}: {STATUS_TEXT[s.status]}
+              </div>
+            ))}
         </details>
       )}
 
-      <button type="button" onClick={saveReport} style={{ ...button, display: "flex", alignItems: "center", gap: 6, justifyContent: "center" }}>
+      <button
+        type="button"
+        onClick={saveReport}
+        style={{
+          ...button,
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          justifyContent: "center",
+        }}
+      >
         <Download size={12} /> Save scan report (.csv)
       </button>
     </div>

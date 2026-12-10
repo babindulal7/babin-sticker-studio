@@ -14,8 +14,9 @@ export const SCAN_STATUS = {
 
 /** Cleans one scanner read: drops CR, LF, tab and other control characters, then trims spaces. */
 export function normalizeScan(raw) {
-  // eslint-disable-next-line no-control-regex
-  return String(raw ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  return String(raw ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .trim();
 }
 
 /**
@@ -37,7 +38,8 @@ export function parseManifest(input) {
   if (Array.isArray(data.expected)) return { jobId: data.jobId ?? null, expected: cleanExpected(data.expected) };
   if (Array.isArray(data.pages)) {
     const rows = [];
-    for (const page of data.pages) for (const p of page?.placements || []) rows.push({ sku: p.sku, templateId: p.templateId, count: 1 });
+    for (const page of data.pages)
+      for (const p of page?.placements || []) rows.push({ sku: p.sku, templateId: p.templateId, count: 1 });
     return { jobId: data.jobId ?? null, expected: cleanExpected(rows) };
   }
   throw new Error("The manifest has no expected label list.");
@@ -119,7 +121,15 @@ export function matchSku(session, value) {
  */
 export function recordScan(session, raw, { at } = {}) {
   const value = normalizeScan(raw);
-  const scan = { id: session.nextId, raw: String(raw ?? ""), value, status: null, sku: null, warning: null, at: at ?? new Date().toISOString() };
+  const scan = {
+    id: session.nextId,
+    raw: String(raw ?? ""),
+    value,
+    status: null,
+    sku: null,
+    warning: null,
+    at: at ?? new Date().toISOString(),
+  };
   if (!value) {
     scan.status = SCAN_STATUS.unreadable;
     scan.warning = "Empty read: the scanner sent nothing.";
@@ -129,11 +139,16 @@ export function recordScan(session, raw, { at } = {}) {
       scan.status = SCAN_STATUS.wrong;
     } else {
       scan.sku = match.sku;
-      if (match.caseDiffers) scan.warning = `Letter case differs from the job: read "${value}", expected "${match.sku}".`;
-      scan.status = passCount(session, match.sku) < session.rows[match.sku].expected ? SCAN_STATUS.pass : SCAN_STATUS.duplicate;
+      if (match.caseDiffers)
+        scan.warning = `Letter case differs from the job: read "${value}", expected "${match.sku}".`;
+      scan.status =
+        passCount(session, match.sku) < session.rows[match.sku].expected ? SCAN_STATUS.pass : SCAN_STATUS.duplicate;
     }
   }
-  return { session: { ...session, scans: [...session.scans, scan], nextId: session.nextId + 1 }, scan };
+  return {
+    session: { ...session, scans: [...session.scans, scan], nextId: session.nextId + 1 },
+    scan,
+  };
 }
 
 /**
@@ -215,7 +230,18 @@ export function sessionRows(session) {
     const failed = session.failures.filter((f) => f.sku === sku).length;
     const missing = Math.max(0, row.expected - passed);
     const status = failed ? "failed" : missing ? "missing" : duplicates ? "extra" : "pass";
-    return { sku, sizes: row.sizes, expected: row.expected, passed, duplicates, unreadable, failed, caseWarnings, missing, status };
+    return {
+      sku,
+      sizes: row.sizes,
+      expected: row.expected,
+      passed,
+      duplicates,
+      unreadable,
+      failed,
+      caseWarnings,
+      missing,
+      status,
+    };
   });
 }
 
@@ -236,7 +262,9 @@ export function sessionSummary(session) {
     duplicate: count(SCAN_STATUS.duplicate),
     unreadable: count(SCAN_STATUS.unreadable),
     failed: session.failures.length,
-    caseWarnings: session.scans.filter((s) => s.warning && (s.status === SCAN_STATUS.pass || s.status === SCAN_STATUS.duplicate)).length,
+    caseWarnings: session.scans.filter(
+      (s) => s.warning && (s.status === SCAN_STATUS.pass || s.status === SCAN_STATUS.duplicate)
+    ).length,
   };
   summary.complete = expectedLabels > 0 && missing === 0;
   summary.allPass = summary.complete && !summary.wrong && !summary.duplicate && !summary.unreadable && !summary.failed;
@@ -249,7 +277,11 @@ export function sessionSummary(session) {
  * for a SKU in several sizes, passes fill sizes in job order and the rest count as missing.
  */
 export function reprintList(session, { includeMissing = true } = {}) {
-  const list = session.failures.map((f) => ({ sku: f.sku, templateId: f.templateId, reason: f.reason }));
+  const list = session.failures.map((f) => ({
+    sku: f.sku,
+    templateId: f.templateId,
+    reason: f.reason,
+  }));
   if (!includeMissing) return list;
   for (const r of sessionRows(session)) {
     // A label that would not scan is already listed as failed; don't list it again as missing.
@@ -260,7 +292,8 @@ export function reprintList(session, { includeMissing = true } = {}) {
       const covered = Math.min(size.count, passesLeft);
       passesLeft -= covered;
       const short = Math.min(size.count - covered, toAdd);
-      for (let i = 0; i < short; i++) list.push({ sku: r.sku, templateId: size.templateId, reason: "Missing: not scanned" });
+      for (let i = 0; i < short; i++)
+        list.push({ sku: r.sku, templateId: size.templateId, reason: "Missing: not scanned" });
       toAdd -= short;
     }
   }
@@ -301,7 +334,17 @@ export function sessionReportCsv(session, { sizeName = (id) => id ?? "", station
     "",
     csvLine(["SKU", "Size", "Expected", "Passed", "Duplicates", "Unreadable", "Failed", "Missing", "Status"]),
     ...sessionRows(session).map((r) =>
-      csvLine([r.sku, r.sizes.map((s) => `${sizeName(s.templateId)}${r.sizes.length > 1 ? ` x${s.count}` : ""}`).join("; "), r.expected, r.passed, r.duplicates, r.unreadable, r.failed, r.missing, STATUS_WORDS[r.status]])
+      csvLine([
+        r.sku,
+        r.sizes.map((s) => `${sizeName(s.templateId)}${r.sizes.length > 1 ? ` x${s.count}` : ""}`).join("; "),
+        r.expected,
+        r.passed,
+        r.duplicates,
+        r.unreadable,
+        r.failed,
+        r.missing,
+        STATUS_WORDS[r.status],
+      ])
     ),
     "",
     csvLine(["#", "Time", "Read", "Result", "SKU", "Note"]),
@@ -313,6 +356,10 @@ export function sessionReportCsv(session, { sizeName = (id) => id ?? "", station
 /** Short plain-text summary, for a toast or a note. */
 export function sessionReportText(session) {
   const s = sessionSummary(session);
-  const head = s.allPass ? "All labels passed" : s.complete ? "All labels scanned, with problems" : "Check not complete";
+  const head = s.allPass
+    ? "All labels passed"
+    : s.complete
+      ? "All labels scanned, with problems"
+      : "Check not complete";
   return `${head}: ${s.passed}/${s.expectedLabels} passed, ${s.missing} missing, ${s.wrong} wrong, ${s.duplicate} duplicate, ${s.unreadable} unreadable, ${s.failed} marked failed.`;
 }

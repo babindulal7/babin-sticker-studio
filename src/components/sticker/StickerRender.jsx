@@ -1,11 +1,23 @@
 import React, { useState } from "react";
-import { layoutTemplate, resolveLayoutTemplateId, resolveCodeType, getEquipmentType, parseContents, contentsCount, labelQrValue, labelName, codeQuietZoneMm, qrOuterMm, labelPadMm, QR_FRAME_MM } from "../../config/tokens.js";
+import {
+  layoutTemplate,
+  resolveLayoutTemplateId,
+  resolveCodeType,
+  getEquipmentType,
+  parseContents,
+  contentsCount,
+  labelQrValue,
+  labelName,
+  codeQuietZoneMm,
+  qrOuterMm,
+  labelPadMm,
+  QR_FRAME_MM,
+} from "../../config/tokens.js";
 import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
 import { BarcodeSvg } from "./BarcodeSvg.jsx";
 import { TypeBadge } from "./TypeBadge.jsx";
-
 
 export const STICKER_THEMES = {
   light: { bg: "#FFFFFF", fg: "#000000", border: "#BBBBBB", logoFilter: "none" },
@@ -39,7 +51,6 @@ export function StickerRender({
   const logoBlend = theme === "warning" ? "multiply" : theme === "dark" ? "screen" : "normal";
 
   const sku = item?.sku || "SKU-XXXX";
-  const name = item?.name || "Equipment Item";
   const serial = String(item?.serial_number ?? "").trim();
   const cableLength = String(item?.cableLength ?? "").trim();
   const website = (settings?.website || "babinrentals.com").replace(/^https?:\/\//, "");
@@ -48,9 +59,7 @@ export function StickerRender({
   const brand = settings?.brand || "Babin Rentals";
   const property = settings?.propertyText || `PROPERTY OF ${brand.toUpperCase()}`;
   const typeKey = getEquipmentType(item?.category, item?.name);
-  const category = (showCategoryBadge ?? settings?.showCategoryBadge ?? true)
-    ? typeKey.toUpperCase()
-    : "";
+  const category = (showCategoryBadge ?? settings?.showCategoryBadge ?? true) ? typeKey.toUpperCase() : "";
   const placement = logoPlacement !== "auto" ? logoPlacement : settings?.logoPlacement || "left";
   const sizeSetting = fontScale !== "auto" ? fontScale : settings?.fontScale || "standard";
   const mult = sizeSetting === "large" ? 1.1 : sizeSetting === "compact" ? 0.9 : 1;
@@ -94,12 +103,22 @@ export function StickerRender({
     const fit = () => Math.min(maxMm * mult, (widthMm - 0.7) / Math.max(...lines.map(emWidth)));
     const parts = sku.split("-");
     if (fit() < 2.2 && parts.length > 1) {
-      const splits = parts.slice(1).map((_, i) => [parts.slice(0, i + 1).join("-") + "-", parts.slice(i + 1).join("-")]);
+      const splits = parts
+        .slice(1)
+        .map((_, i) => [parts.slice(0, i + 1).join("-") + "-", parts.slice(i + 1).join("-")]);
       lines = splits.sort((x, y) => Math.max(x[0].length, x[1].length) - Math.max(y[0].length, y[1].length))[0];
     }
     const size = lines.length > 1 ? Math.min(fit(), 2.4) : fit();
     return (
-      <div style={text(size, { fontFeatureSettings: SKU_FEATURES, fontWeight: 800, whiteSpace: "pre", lineHeight: 1.05, textOverflow: "clip" })}>
+      <div
+        style={text(size, {
+          fontFeatureSettings: SKU_FEATURES,
+          fontWeight: 800,
+          whiteSpace: "pre",
+          lineHeight: 1.05,
+          textOverflow: "clip",
+        })}
+      >
         {lines.join("\n")}
       </div>
     );
@@ -147,7 +166,17 @@ export function StickerRender({
   };
 
   const column = (children) => (
-    <div style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: px(t.h <= 15 ? 0.3 : Math.min(1.5, t.h * 0.028)) }}>
+    <div
+      style={{
+        flex: 1,
+        minWidth: 0,
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        gap: px(t.h <= 15 ? 0.3 : Math.min(1.5, t.h * 0.028)),
+      }}
+    >
       {children}
     </div>
   );
@@ -177,12 +206,33 @@ export function StickerRender({
       }}
     >
       {showCutMarks && (
-        <div style={{ position: "absolute", inset: -1, border: "1px dashed rgba(128,128,128,0.5)", pointerEvents: "none" }} />
+        <div
+          style={{
+            position: "absolute",
+            inset: -1,
+            border: "1px dashed rgba(128,128,128,0.5)",
+            pointerEvents: "none",
+          }}
+        />
       )}
       {showDielines && (
         <>
-          <div style={{ position: "absolute", inset: px(-t.bleed), border: "1.5px dashed #E8A13A", pointerEvents: "none" }} />
-          <div style={{ position: "absolute", inset: px(t.safe), border: "1px dashed #39B6D8", pointerEvents: "none" }} />
+          <div
+            style={{
+              position: "absolute",
+              inset: px(-t.bleed),
+              border: "1.5px dashed #E8A13A",
+              pointerEvents: "none",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              inset: px(t.safe),
+              border: "1px dashed #39B6D8",
+              pointerEvents: "none",
+            }}
+          />
         </>
       )}
       {children}
@@ -214,7 +264,15 @@ export function StickerRender({
     const pad = 2;
     const width = t.w - pad * 2;
     const writeLine = (label) => (
-      <div style={{ display: "flex", alignItems: "flex-end", gap: px(1), height: px(3.4), flexShrink: 0 }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "flex-end",
+          gap: px(1),
+          height: px(3.4),
+          flexShrink: 0,
+        }}
+      >
         <div style={text(2, { fontWeight: 800 })}>{label}</div>
         <div style={{ flex: 1, height: px(2.8), borderBottom: `${px(0.25)}px solid ${colors.fg}` }} />
       </div>
@@ -224,7 +282,13 @@ export function StickerRender({
         <>
           <div style={{ display: "flex", alignItems: "center", gap: px(1.2) }}>
             {logo(6, 10)}
-            <div style={text(fitMm("PREP CHECKED", width - (placement === "hidden" ? 0 : 11.2), 3.2), { fontWeight: 800 })}>PREP CHECKED</div>
+            <div
+              style={text(fitMm("PREP CHECKED", width - (placement === "hidden" ? 0 : 11.2), 3.2), {
+                fontWeight: 800,
+              })}
+            >
+              PREP CHECKED
+            </div>
           </div>
           {skuLine(width, 2.8)}
           {writeLine("BY")}
@@ -246,8 +310,12 @@ export function StickerRender({
           <>
             {skuLine(width, 3.6)}
             {/* a SKU long enough to wrap takes the name's line */}
-            {!((width - 0.7) / emWidth(sku) < 2.2 && sku.includes("-")) && <div style={text(1.7, { fontWeight: 700 })}>{labelName(item, 1.7, width)}</div>}
-            <div style={text(1.6, { fontWeight: 800 })}>{codeMm ? phone : [brand.toUpperCase(), phone].filter(Boolean).join(" ")}</div>
+            {!((width - 0.7) / emWidth(sku) < 2.2 && sku.includes("-")) && (
+              <div style={text(1.7, { fontWeight: 700 })}>{labelName(item, 1.7, width)}</div>
+            )}
+            <div style={text(1.6, { fontWeight: 800 })}>
+              {codeMm ? phone : [brand.toUpperCase(), phone].filter(Boolean).join(" ")}
+            </div>
           </>
         )}
         {codeMm > 0 && <QrCodeSvg value={qrValue} size={px(codeMm)} {...qrBox} />}
@@ -260,7 +328,16 @@ export function StickerRender({
   if (id === "tc") {
     const panel = (t.w - 14 - 3) / 2;
     const half = (children) => (
-      <div style={{ width: px(panel), height: "100%", display: "flex", alignItems: "center", gap: px(1.2), overflow: "hidden" }}>
+      <div
+        style={{
+          width: px(panel),
+          height: "100%",
+          display: "flex",
+          alignItems: "center",
+          gap: px(1.2),
+          overflow: "hidden",
+        }}
+      >
         {children}
       </div>
     );
@@ -276,26 +353,43 @@ export function StickerRender({
                 {skuLine(textW, 3.4)}
                 <div style={text(1.9, { fontWeight: 700 })}>{labelName(item, 1.9, textW)}</div>
                 {/* Crews pick a cable by length, so it takes the website's line, in larger type */}
-                {cableLength && <div style={text(fitMm(cableLength, textW, 2.6), { fontWeight: 800 })}>{cableLength}</div>}
+                {cableLength && (
+                  <div style={text(fitMm(cableLength, textW, 2.6), { fontWeight: 800 })}>{cableLength}</div>
+                )}
                 <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
                 {!cableLength && <div style={text(1.9, { fontWeight: 800 })}>{website}</div>}
               </>
             )}
           </>
         )}
-        <div style={{ width: px(14 - 2.4), height: "100%", borderLeft: `1px dashed ${colors.border}`, borderRight: `1px dashed ${colors.border}` }} />
+        <div
+          style={{
+            width: px(14 - 2.4),
+            height: "100%",
+            borderLeft: `1px dashed ${colors.border}`,
+            borderRight: `1px dashed ${colors.border}`,
+          }}
+        />
         {half(
           code === "qr" ? (
             <>
               <QrCodeSvg value={qrValue} size={px(qrOuterMm(id))} {...qrBox} />
-              {column(<>{skuLine(panel - t.h + 1.8, 3.4)}<div style={text(1.9, { fontWeight: 800 })}>{phone}</div><div style={text(1.9, { fontWeight: 800 })}>{website}</div></>)}
+              {column(
+                <>
+                  {skuLine(panel - t.h + 1.8, 3.4)}
+                  <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
+                  <div style={text(1.9, { fontWeight: 800 })}>{website}</div>
+                </>
+              )}
             </>
           ) : (
             column(
               <>
                 {skuLine(panel, 4)}
                 {code === "barcode" && <BarcodeSvg value={sku} height={px(4)} width={1} {...barBox} />}
-                <div style={text(1.9, { fontWeight: 800 })}>{[brand.toUpperCase(), phone].filter(Boolean).join(" ")}</div>
+                <div style={text(1.9, { fontWeight: 800 })}>
+                  {[brand.toUpperCase(), phone].filter(Boolean).join(" ")}
+                </div>
                 {code !== "barcode" && <div style={text(1.9, { fontWeight: 800 })}>{website}</div>}
               </>
             )
@@ -353,7 +447,15 @@ export function StickerRender({
   const details = (
     <>
       {showName && (
-        <div style={{ ...text(nameMm, { fontWeight: 700, whiteSpace: "normal" }), display: "-webkit-box", flexShrink: 0, WebkitBoxOrient: "vertical", WebkitLineClamp: nameLines }}>
+        <div
+          style={{
+            ...text(nameMm, { fontWeight: 700, whiteSpace: "normal" }),
+            display: "-webkit-box",
+            flexShrink: 0,
+            WebkitBoxOrient: "vertical",
+            WebkitLineClamp: nameLines,
+          }}
+        >
           {labelName(item, nameMm, textW, nameLines)}
         </div>
       )}
@@ -363,14 +465,26 @@ export function StickerRender({
           <BarcodeSvg value={sku} height={px(t.h * (t.h >= 45 ? 0.11 : 0.16))} width={1.2} {...barBox} />
         </div>
       )}
-      <div style={{ flexShrink: 0, ...(t.h >= 29 ? { borderTop: `${px(0.2)}px solid ${colors.fg}`, paddingTop: px(t.h >= 45 ? 1 : 0.6) } : {}) }}>
+      <div
+        style={{
+          flexShrink: 0,
+          ...(t.h >= 29 ? { borderTop: `${px(0.2)}px solid ${colors.fg}`, paddingTop: px(t.h >= 45 ? 1 : 0.6) } : {}),
+        }}
+      >
         {t.h >= 45 && contentLines.length === 0 && <div style={text(footMm, { fontWeight: 800 })}>{property}</div>}
         {contentLines.map((line, i) => (
           <div key={i} style={text(footMm * 0.9, { fontWeight: 700 })}>
             {line}
           </div>
         ))}
-        {showSerial && <div style={text(fitMm(`S/N ${serial}`, textW, footMm * 0.9), { fontWeight: 700, fontFeatureSettings: SKU_FEATURES })}>{`S/N ${serial}`}</div>}
+        {showSerial && (
+          <div
+            style={text(fitMm(`S/N ${serial}`, textW, footMm * 0.9), {
+              fontWeight: 700,
+              fontFeatureSettings: SKU_FEATURES,
+            })}
+          >{`S/N ${serial}`}</div>
+        )}
         {showIfFound && phone && <div style={text(footMm, { fontWeight: 800 })}>IF FOUND, PLEASE CALL</div>}
         <div style={text(footerMm, { fontWeight: 800 })}>{footerText}</div>
       </div>
@@ -391,7 +505,9 @@ export function StickerRender({
             {code === "barcode" ? (
               <BarcodeSvg value={sku} height={px(4)} width={1} {...barBox} />
             ) : (
-              <div style={text(1.9, { fontWeight: 700 })}>{labelName(item, 1.9, textW - logoW - (logoW ? 1.2 : 0))}</div>
+              <div style={text(1.9, { fontWeight: 700 })}>
+                {labelName(item, 1.9, textW - logoW - (logoW ? 1.2 : 0))}
+              </div>
             )}
             <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
             <div style={text(webMm, { fontWeight: 800 })}>{website}</div>
@@ -410,8 +526,17 @@ export function StickerRender({
         {column(
           <>
             {categoryText && (
-              <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: px(0.9) }}>
-                {t.h >= 29 && <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  alignItems: "center",
+                  gap: px(0.9),
+                }}
+              >
+                {t.h >= 29 && (
+                  <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>
+                )}
                 <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />
               </div>
             )}
@@ -427,7 +552,14 @@ export function StickerRender({
     <>
       {column(
         <>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: px(1) }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              gap: px(1),
+            }}
+          >
             {logo(t.h * (code === "barcode" ? 0.21 : hasContents ? 0.21 : t.h >= 45 ? 0.27 : 0.32), textW)}
             {topBarcode ? (
               <div style={{ maxWidth: px(textW * 0.6), overflow: "hidden" }}>
@@ -437,7 +569,9 @@ export function StickerRender({
               categoryText && (
                 <div style={{ display: "flex", alignItems: "center", gap: px(0.9), flexShrink: 0 }}>
                   <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />
-                  {t.h >= 29 && <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>}
+                  {t.h >= 29 && (
+                    <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>
+                  )}
                 </div>
               )
             )}

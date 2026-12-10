@@ -21,7 +21,13 @@ export function announceJobHistoryChange() {
 // The state the screens show, folded from the saved events. A history that cannot be read stops recording.
 function stateFrom(saved) {
   if (!saved?.ok) {
-    return { status: "error", error: saved?.error || HISTORY_READ_FAILED, events: [], view: null, skipped: 0 };
+    return {
+      status: "error",
+      error: saved?.error || HISTORY_READ_FAILED,
+      events: [],
+      view: null,
+      skipped: 0,
+    };
   }
   const problem = savedHistoryProblem(saved.value);
   if (problem) return { status: "error", error: problem, events: [], view: null, skipped: 0 };
@@ -40,7 +46,13 @@ function stateFrom(saved) {
  * or { errors }. recordAll resolves to { ok, ids, errors, result, events }.
  */
 export function useJobHistory() {
-  const [state, setState] = useState({ status: "loading", error: null, events: [], view: null, skipped: 0 });
+  const [state, setState] = useState({
+    status: "loading",
+    error: null,
+    events: [],
+    view: null,
+    skipped: 0,
+  });
   const queue = useRef(Promise.resolve());
 
   useEffect(() => {
