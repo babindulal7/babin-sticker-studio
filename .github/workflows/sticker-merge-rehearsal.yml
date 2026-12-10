@@ -1,0 +1,94 @@
+name: Isolated Sticker merge rehearsal
+on:
+  push:
+    branches: [verify/sticker-merge-rehearsal-20261210]
+permissions:
+  contents: read
+concurrency:
+  group: sticker-merge-rehearsal
+  cancel-in-progress: true
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      HUSKY: '0'
+      SOURCE_HEAD: 539307a7acd85b649aa39617c9a422acd5ec954c
+      MAIN_HEAD: 6bc16d9c8bc607ba0587b3ee57e535d7ccbd474b
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Inspect exact tips and real Git conflicts
+        run: |
+          set -euo pipefail
+          git cat-file -e "$SOURCE_HEAD^{commit}"
+          git cat-file -e "$MAIN_HEAD^{commit}"
+          git config user.name "Merge rehearsal"
+          git config user.email "merge-rehearsal@invalid.example"
+          git checkout --detach "$SOURCE_HEAD"
+          mkdir -p "$RUNNER_TEMP/sticker-rehearsal"
+          set +e
+          git merge --no-commit --no-ff "$MAIN_HEAD" > "$RUNNER_TEMP/sticker-rehearsal/git-merge.txt" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/sticker-rehearsal/git-merge.txt"
+          git diff --name-only --diff-filter=U > "$RUNNER_TEMP/sticker-rehearsal/conflicts.txt"
+          printf 'Actual unresolved paths: '
+          wc -l < "$RUNNER_TEMP/sticker-rehearsal/conflicts.txt"
+          cat "$RUNNER_TEMP/sticker-rehearsal/conflicts.txt"
+          if [[ "$rc" != 0 && ! -s "$RUNNER_TEMP/sticker-rehearsal/conflicts.txt" ]]; then exit "$rc"; fi
+          if [[ -f .git/MERGE_HEAD ]]; then git merge --abort; fi
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Normalize formatting in a second read-only three-way rehearsal
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/sticker-rehearsal"
+          base="$(git merge-base "$SOURCE_HEAD" "$MAIN_HEAD")"
+          git show "$MAIN_HEAD:prettier.config.js" > "$report/prettier.config.mjs"
+          mkdir -p "$report/resolutions" "$report/manual"
+          printf 'path\tstatus\n' > "$report/formatting-review.tsv"
+          while IFS= read -r f; do
+            [[ -n "$f" ]] || continue
+            case "$f" in
+              package.json|package-lock.json|.github/workflows/*)
+                printf '%s\tmanifest-or-workflow-manual\n' "$f" >> "$report/formatting-review.tsv"; continue;;
+              *.js|*.jsx|*.mjs|*.cjs|*.md|*.json|*.yml|*.yaml|*.css) ;;
+              *) printf '%s\tunsupported-manual\n' "$f" >> "$report/formatting-review.tsv"; continue;;
+            esac
+            if ! git show "$base:$f" > "$report/base.raw" || ! git show "$SOURCE_HEAD:$f" > "$report/ours.raw" || ! git show "$MAIN_HEAD:$f" > "$report/theirs.raw"; then
+              printf '%s\tadd-delete-manual\n' "$f" >> "$report/formatting-review.tsv"; continue
+            fi
+            ok=1
+            for side in base ours theirs; do
+              if ! ./node_modules/.bin/prettier --config "$report/prettier.config.mjs" --stdin-filepath "$f" < "$report/$side.raw" > "$report/$side.formatted"; then ok=0; break; fi
+            done
+            if [[ "$ok" != 1 ]]; then printf '%s\tformat-failed-manual\n' "$f" >> "$report/formatting-review.tsv"; continue; fi
+            set +e
+            git merge-file -p --diff3 -L draft -L base -L main "$report/ours.formatted" "$report/base.formatted" "$report/theirs.formatted" > "$report/merged.tmp"
+            rc=$?
+            set -e
+            if [[ "$rc" == 0 ]]; then
+              mkdir -p "$report/resolutions/$(dirname "$f")"
+              cp "$report/merged.tmp" "$report/resolutions/$f"
+              printf '%s\tclean-after-format-review-required\n' "$f" >> "$report/formatting-review.tsv"
+            else
+              mkdir -p "$report/manual/$(dirname "$f")"
+              cp "$report/merged.tmp" "$report/manual/$f"
+              printf '%s\tmanual-semantic-merge\n' "$f" >> "$report/formatting-review.tsv"
+            fi
+          done < "$report/conflicts.txt"
+          cat "$report/formatting-review.tsv"
+          rm -f "$report/"*.raw "$report/"*.formatted "$report/merged.tmp"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sticker-merge-rehearsal
+          path: ${{ runner.temp }}/sticker-rehearsal/
+          retention-days: 3
+          if-no-files-found: error
