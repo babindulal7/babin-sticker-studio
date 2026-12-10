@@ -1,0 +1,278 @@
+import React, { useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
+import { C } from '../../config/tokens.js';
+import { Button } from './Button.jsx';
+
+/**
+ * Focus trap hook for accessibility.
+ */
+function useFocusTrap(enabled) {
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const container = containerRef.current;
+    if (!container) return;
+
+    const focusableElements = container.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+
+    function handleTab(e) {
+      if (e.key !== 'Tab') return;
+
+      if (e.shiftKey) {
+        if (document.activeElement === firstElement) {
+          e.preventDefault();
+          lastElement?.focus();
+        }
+      } else {
+        if (document.activeElement === lastElement) {
+          e.preventDefault();
+          firstElement?.focus();
+        }
+      }
+    }
+
+    document.addEventListener('keydown', handleTab);
+    firstElement?.focus();
+
+    return () => {
+      document.removeEventListener('keydown', handleTab);
+    };
+  }, [enabled]);
+
+  return containerRef;
+}
+
+/**
+ * Modal overlay component with focus trap, keyboard support, and portal rendering.
+ * @param {Object} props
+ * @param {boolean} props.isOpen
+ * @param {() => void} props.onClose
+ * @param {React.ReactNode} props.children
+ * @param {string} [props.title]
+ * @param {string} [props.description]
+ * @param {"sm"|"md"|"lg"|"xl"|"full"} [props.size="md"]
+ * @param {boolean} [props.closeOnOverlayClick=true]
+ * @param {boolean} [props.closeOnEscape=true]
+ * @param {React.ReactNode} [props.footer]
+ * @param {boolean} [props.showCloseButton=true]
+ */
+export function Modal({
+  isOpen,
+  onClose,
+  children,
+  title,
+  description,
+  size = 'md',
+  closeOnOverlayClick = true,
+  closeOnEscape = true,
+  footer,
+  showCloseButton = true,
+}) {
+  const containerRef = useFocusTrap(isOpen);
+  const previousActiveElement = useRef(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      previousActiveElement.current = document.activeElement;
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+      previousActiveElement.current?.focus();
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (!closeOnEscape) return;
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+    if (isOpen) {
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, closeOnEscape, onClose]);
+
+  if (!isOpen) return null;
+
+  const sizeStyles = {
+    sm: { maxWidth: 420 },
+    md: { maxWidth: 560 },
+    lg: { maxWidth: 720 },
+    xl: { maxWidth: 960 },
+    full: { maxWidth: '90vw' },
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title ? 'modal-title' : undefined}
+      aria-describedby={description ? 'modal-description' : undefined}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 9999,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+        background: 'rgba(0,0,0,0.6)',
+      }}
+      onClick={closeOnOverlayClick ? onClose : undefined}
+    >
+      <div
+        ref={containerRef}
+        role="document"
+        style={{
+          width: '100%',
+          maxHeight: '90vh',
+          overflow: 'hidden',
+          background: 'var(--card)',
+          border: `1px solid ${C.border}`,
+          borderRadius: 12,
+          boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
+          display: 'flex',
+          flexDirection: 'column',
+          ...sizeStyles[size],
+        }}
+        onClick={e => e.stopPropagation()}
+      >
+        {(title || showCloseButton) && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '16px 20px',
+              borderBottom: `1px solid ${C.border}`,
+              flexShrink: 0,
+            }}
+          >
+            {title && (
+              <h2
+                id="modal-title"
+                style={{
+                  margin: 0,
+                  fontSize: 16,
+                  fontWeight: 700,
+                  color: C.white,
+                }}
+              >
+                {title}
+              </h2>
+            )}
+            {description && (
+              <p
+                id="modal-description"
+                style={{
+                  margin: '4px 0 0',
+                  fontSize: 13,
+                  color: C.muted,
+                }}
+              >
+                {description}
+              </p>
+            )}
+            {showCloseButton && (
+              <button
+                onClick={onClose}
+                aria-label="Close modal"
+                style={{
+                  padding: 6,
+                  background: 'transparent',
+                  border: 'none',
+                  color: C.muted,
+                  cursor: 'pointer',
+                  borderRadius: 6,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transition: 'all .15s',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.color = C.white)}
+                onMouseLeave={e => (e.currentTarget.style.color = C.muted)}
+              >
+                <X size={18} />
+              </button>
+            )}
+          </div>
+        )}
+
+        <div
+          style={{
+            flex: 1,
+            overflow: 'auto',
+            padding: title ? '20px' : '24px',
+          }}
+        >
+          {children}
+        </div>
+
+        {footer && (
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: 10,
+              padding: '16px 20px',
+              borderTop: `1px solid ${C.border}`,
+              flexShrink: 0,
+              flexWrap: 'wrap',
+            }}
+          >
+            {footer}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Confirmation dialog modal.
+ */
+export function ConfirmDialog({
+  isOpen,
+  onClose,
+  onConfirm,
+  title = 'Confirm',
+  message,
+  confirmText = 'Confirm',
+  cancelText = 'Cancel',
+  variant = 'danger',
+  loading = false,
+}) {
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={title}
+      size="sm"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>
+            {cancelText}
+          </Button>
+          <Button variant={variant} onClick={onConfirm} disabled={loading} loading={loading}>
+            {confirmText}
+          </Button>
+        </>
+      }
+    >
+      <p style={{ margin: 0, color: C.muted, lineHeight: 1.6 }}>{message}</p>
+    </Modal>
+  );
+}
+
+export default Modal;

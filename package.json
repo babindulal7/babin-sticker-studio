@@ -10,6 +10,13 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "prepare": "husky install",
     "desktop:start": "npm run build && electron .",
     "desktop:mac": "npm run build && electron-builder --mac --dir",
     "desktop:mac:dmg": "npm run build && electron-builder --mac dmg",
@@ -27,10 +34,33 @@
     "vite": "^7.0.0",
     "xlsx": "^0.18.5"
   },
+  "lint-staged": {
+    "*.{js,jsx,mjs,cjs,json,md,css}": [
+      "prettier --write",
+      "eslint --fix"
+    ]
+  },
   "devDependencies": {
+    "@babel/core": "^8.1.5",
+    "@babel/eslint-parser": "^8.1.5",
+    "@babel/preset-env": "^8.1.5",
+    "@babel/preset-react": "^8.1.5",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.60.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "electron": "^31.7.7",
     "electron-builder": "^24.13.3",
+    "eslint": "^10.16.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   },
   "build": {
