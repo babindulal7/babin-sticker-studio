@@ -52,12 +52,12 @@ export default [
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
 
-      // JSX Accessibility - relaxed for now, will tighten in accessibility phase
+      // JSX Accessibility - these are errors, so a regression blocks the commit and CI.
       ...pluginJsxA11y.configs.recommended.rules,
       "jsx-a11y/anchor-is-valid": "off",
-      "jsx-a11y/click-events-have-key-events": "warn",
+      "jsx-a11y/click-events-have-key-events": "error",
       "jsx-a11y/no-noninteractive-element-interactions": [
-        "warn",
+        "error",
         {
           // onError/onLoad are resource-loading callbacks rather than user interactions.
           // The plugin checks them by default, which flags legitimate image-fallback code
@@ -65,11 +65,11 @@ export default [
           handlers: ["onClick", "onMouseDown", "onMouseUp", "onKeyPress", "onKeyDown", "onKeyUp"],
         },
       ],
-      "jsx-a11y/role-has-required-aria-props": "warn",
-      "jsx-a11y/no-static-element-interactions": "warn",
-      "jsx-a11y/label-has-associated-control": "warn",
-      "jsx-a11y/no-autofocus": "warn",
-      "jsx-a11y/interactive-supports-focus": "warn",
+      "jsx-a11y/role-has-required-aria-props": "error",
+      "jsx-a11y/no-static-element-interactions": "error",
+      "jsx-a11y/label-has-associated-control": "error",
+      "jsx-a11y/no-autofocus": "error",
+      "jsx-a11y/interactive-supports-focus": "error",
 
       // React - relaxed for now
       "react/no-unescaped-entities": "off",
