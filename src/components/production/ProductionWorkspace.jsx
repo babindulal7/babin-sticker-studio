@@ -6,6 +6,7 @@ import { productionCounts } from "../../utils/productionCounts.js";
 import { labelLifecycles, findByScan, scanRecordDrafts } from "../../utils/labelLifecycle.js";
 import { buildAssetIndex } from "../../utils/assetIdentity.js";
 import { CustomGeometryProof } from "./CustomGeometryProof.jsx";
+import { LEGACY_PROOF_CANDIDATES } from "../../utils/legacyGeometryReference.js";
 import { validateCustomSize, codeSizeCheck, safeAreaMm } from "../../utils/customDimensions.js";
 import { estimateCost, formatNpr, lowStockWarnings } from "../../utils/costCalculator.js";
 import { PlacementEditor } from "./PlacementEditor.jsx";
@@ -27,7 +28,7 @@ function Dimensions() {
   const check=size.ok&&code.trim()?codeSizeCheck({...size.size,text:code,paperSize:paper}):null;
   const safe=size.ok?safeAreaMm(size.size):null;
   return <section style={panel}><h2>Custom size check</h2><p>Draft preflight and geometry proof. Custom printing/export remains disabled.</p>
-    <div className="studio-tool-split"><div className="studio-tool-controls" data-testid="dimensions-controls"><div className="studio-tool-fields"><NumberField label="Width (mm)" value={w} onChange={W} step=".5"/><NumberField label="Height (mm)" value={h} onChange={H} step=".5"/>
+    <div className="studio-tool-split"><div className="studio-tool-controls" data-testid="dimensions-controls"><div data-testid="legacy-geometry-proofs" style={{marginBottom:12}}><strong>Verified legacy size references</strong><p style={{fontSize:12,color:C.muted}}>Load original dimensions into the read-only proof. Current rendering and safe-area rules apply; these are not enabled for production printing.</p><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{LEGACY_PROOF_CANDIDATES.map(t=><button key={t.oldId} type="button" style={button} onClick={()=>{W(String(t.w));H(String(t.h));Shape("rect");R("0");}}>{t.w} × {t.h} mm</button>)}</div></div><div className="studio-tool-fields"><NumberField label="Width (mm)" value={w} onChange={W} step=".5"/><NumberField label="Height (mm)" value={h} onChange={H} step=".5"/>
       <label>Shape<select aria-label="Shape" style={control} value={shape} onChange={e=>Shape(e.target.value)}><option value="rect">Rectangle</option><option value="rounded">Rounded</option><option value="cable">Cable flag</option></select></label>
       {shape==="rounded"&&<NumberField label="Radius (mm)" value={radius} onChange={R} step=".5"/>}
       <label>Paper<select aria-label="Paper" style={control} value={paper} onChange={e=>Paper(e.target.value)}><option>A4</option><option>A3</option><option>Letter</option><option>Roll</option></select></label>
