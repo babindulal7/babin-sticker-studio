@@ -158,10 +158,11 @@ describe("planning a job", () => {
 });
 
 describe("asset identity", () => {
-  it("blocks the same SKU twice on one size unless marked as copies", () => {
+  it("warns, but still prints, the same SKU twice on one size unless marked as copies", () => {
     const twice = planJob([line(fx3, "t3", 1), line(fx3, "t3", 1)], { items: [fx3] });
-    expect(twice.ok).toBe(false);
+    expect(twice.ok).toBe(true);
     expect(twice.identity.duplicates[0]).toMatchObject({ sku: "CAM-FX3-01", count: 2 });
+    expect(twice.warnings.some((w) => w.includes("will print 2 times"))).toBe(true);
     const copies = planJob([line(fx3, "t3", 2, { copies: true })], { items: [fx3] });
     expect(copies.ok).toBe(true);
     expect(copies.labels.map((l) => l.sku)).toEqual(["CAM-FX3-01", "CAM-FX3-01"]);

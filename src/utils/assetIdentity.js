@@ -3,8 +3,9 @@
 // A label's code is its SKU, so a SKU must stand for exactly one physical thing:
 // - Two items in the library must not share a SKU.
 // - Numbering units (CAM-FX3-01, -02, ...) must not produce a code another item already uses.
-// - The same SKU on the same label size twice in one job is a mistake, unless the queue line
-//   says these are deliberate copies (several labels for one unit, or a reprint).
+// - The same SKU on the same label size twice in one job is flagged as a warning (it still
+//   prints), unless the queue line says these are deliberate copies (several labels for one unit,
+//   or a reprint).
 // The same SKU on different sizes is fine: a body label and a hidden tag for one camera.
 //
 // Numbered units that are not in the library yet are new codes. The rental system will not know
@@ -123,9 +124,10 @@ export function checkJobIdentities(labels = [], items = []) {
       entryIndexes: [...new Set(list.map((l) => l.entryIndex))],
     });
   });
+  // A warning, not an error: the job still prints. Mark the line as copies to clear it.
   duplicates.forEach((d) => {
-    errors.push(
-      `${d.sku} would print ${d.count} times on ${d.size}. If these are deliberate copies, mark them as copies; otherwise remove the extra.`
+    warnings.push(
+      `${d.sku} will print ${d.count} times on ${d.size}. If these are deliberate copies, mark them as copies; otherwise remove the extra.`
     );
   });
 
