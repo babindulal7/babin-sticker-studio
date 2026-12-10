@@ -375,8 +375,10 @@ test("legacy mixed size queue can be explicitly repaired without dropping labels
   });
   await openApp(page);
   await nav(page, /Print Queue/).click();
-  await expect(page.getByTestId("primary-print-button")).toBeDisabled();
+  // Repeated copy numbers no longer block printing; the repair stays on offer.
+  await expect(page.getByTestId("primary-print-button")).toBeEnabled();
   await page.getByTestId("repair-mixed-sizes").click();
+  await expect(page.getByTestId("repair-mixed-sizes")).toHaveCount(0);
   await expect(page.getByTestId("primary-print-button")).toBeEnabled();
   await expect(page.getByTestId("primary-print-button")).toContainText("Print 2 Stickers");
 });
