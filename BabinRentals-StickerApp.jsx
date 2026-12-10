@@ -11,10 +11,12 @@ import {
   CheckCircle2,
   LayoutDashboard,
   AlertTriangle,
+  X,
 } from "lucide-react";
 import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
-import { storeLoad, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
+import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
+import { addToQueue } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
 
@@ -63,6 +65,7 @@ export default function App() {
   const [queue, setQueue] = useState([]);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [toast, setToast] = useState(null);
   const [theme, setTheme] = useState(() => initialAppTheme());
   const toastTimerRef = useRef(null);
@@ -81,18 +84,46 @@ export default function App() {
   const isPrintingRef = useRef(false);
 
   // Toast Helper
+  // Errors stay a little longer so they can be read; each message gets its own id so it animates in again.
   const showToast = useCallback((message, type = "success") => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ message, type });
-    toastTimerRef.current = setTimeout(() => {
-      setToast(null);
-    }, 3200);
+    setToast({ id: Date.now() + Math.random(), message, type });
+    toastTimerRef.current = setTimeout(
+      () => {
+        setToast(null);
+      },
+      type === "error" ? 5000 : 3200
+    );
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast(null);
   }, []);
 
   // Load Persisted Data on Mount
   useEffect(() => {
     let alive = true;
     (async () => {
+      const results = await Promise.all([
+        storeLoadChecked(STORE_KEYS.items),
+        storeLoadChecked(STORE_KEYS.queue),
+        storeLoadChecked(STORE_KEYS.page),
+        storeLoadChecked(STORE_KEYS.settings),
+        storeLoadChecked(STORE_KEYS.designerTemplate),
+        storeLoadChecked(STORE_KEYS.designerItemRef),
+        storeLoadChecked(STORE_KEYS.theme),
+      ]);
+
+      if (!alive) return;
+
+      // A value that cannot be read is not an empty one. Carrying on would save defaults over it, so nothing
+      // is loaded and, with `loaded` still false, nothing is saved.
+      const unreadable = results.find((result) => !result.ok);
+      if (unreadable) {
+        setLoadError(unreadable.error);
+        return;
+      }
       const [
         savedItems,
         savedQueue,
@@ -101,24 +132,15 @@ export default function App() {
         savedDesignerTemplate,
         savedDesignerItemRef,
         savedTheme,
-      ] = await Promise.all([
-        storeLoad(STORE_KEYS.items),
-        storeLoad(STORE_KEYS.queue),
-        storeLoad(STORE_KEYS.page),
-        storeLoad(STORE_KEYS.settings),
-        storeLoad(STORE_KEYS.designerTemplate),
-        storeLoad(STORE_KEYS.designerItemRef),
-        storeLoad(STORE_KEYS.theme),
-      ]);
-
-      if (!alive) return;
+      ] = results.map((result) => result.value);
 
       const restoredItems = Array.isArray(savedItems) ? savedItems : [];
       const restoredQueue = Array.isArray(savedQueue) ? savedQueue : [];
 
-      if (restoredItems.length > 0) setItems(restoredItems);
+      // A saved empty library stays empty: the samples are only for a first run.
+      if (Array.isArray(savedItems)) setItems(restoredItems);
       else {
-        // Sample default equipment if library is completely empty
+        // Sample default equipment on first run
         setItems([
           {
             id: "demo-1",
@@ -223,7 +245,7 @@ export default function App() {
 
   // Add Item to Queue Handler
   const handleAddToQueue = useCallback(
-    (item, templateId, qty = 1, sequenceConfig = null, options = null) => {
+    (item, templateId, qty = 1, sequenceConfig = null, options = null, { wholeSet = false } = {}) => {
       const resolved = resolveTemplateId(templateId);
       // Fill in the defaults first, so a second add of the same item matches the entry the first one made.
       const opts = options || {
@@ -232,44 +254,17 @@ export default function App() {
       };
       const seq = sequenceConfig || { enabled: false };
       const count = Math.max(1, parseInt(qty, 10) || 1);
-      setQueue((prev) => {
-        const existingIdx = prev.findIndex(
-          (q) =>
-            (q.item?.sku === item.sku || (item.id != null && q.item?.id === item.id)) &&
-            q.sizeVariant !== true &&
-            q.templateId === resolved &&
-            JSON.stringify(q.options) === JSON.stringify(opts) &&
-            JSON.stringify(q.sequenceConfig || { enabled: false }) === JSON.stringify(seq)
-        );
-        // Asking for several un-numbered labels at once means copies of one label, on purpose.
-        const copies = !seq.enabled && count > 1;
-        if (existingIdx >= 0) {
-          // A new entry object, never a change to the old one: React may run this updater twice.
-          return prev.map((q, i) =>
-            i === existingIdx
-              ? {
-                  ...q,
-                  qty: (parseInt(q.qty, 10) || 1) + count,
-                  copies: Boolean(q.copies || copies),
-                }
-              : q
-          );
-        }
-        return [
-          ...prev,
-          {
-            item,
-            templateId: resolved,
-            qty: count,
-            sequenceConfig: seq,
-            options: opts,
-            ...(copies ? { copies } : {}),
-          },
-        ];
-      });
-      showToast(`Added ${qty} sticker(s) of "${item.name}" to print queue`);
+      const line = { item, templateId: resolved, count, sequenceConfig: seq, options: opts, wholeSet };
+      const { added } = addToQueue(queue, line);
+      setQueue((prev) => addToQueue(prev, line).queue);
+      showToast(
+        added
+          ? `Added ${added} sticker(s) of "${item.name}" to print queue`
+          : `"${item.name}" is already in the print queue`
+      );
+      return added;
     },
-    [settings, showToast]
+    [queue, settings, showToast]
   );
 
   const handleAddSizesToQueue = useCallback(
@@ -437,6 +432,46 @@ export default function App() {
   // Count total stickers in queue
   const totalQueuedStickers = queue.reduce((acc, q) => acc + (q.qty || 1), 0);
 
+  if (loadError) {
+    return (
+      <div
+        role="alert"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 12,
+          height: "100dvh",
+          padding: 24,
+          textAlign: "center",
+          background: C.bg,
+          color: C.white,
+        }}
+      >
+        <style>{APP_CSS}</style>
+        <h1 style={{ fontSize: 18 }}>Your saved data could not be opened</h1>
+        <p style={{ fontSize: 13, maxWidth: 480, lineHeight: 1.6 }}>
+          Nothing has been changed. Close any other program that may be using the file, then try again. {loadError}
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          style={{
+            padding: "8px 16px",
+            background: C.red,
+            border: "none",
+            borderRadius: 6,
+            color: "#FFFFFF",
+            fontWeight: 700,
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div
       style={{
@@ -517,6 +552,7 @@ export default function App() {
               <button
                 key={tab.id}
                 aria-label={tab.label}
+                title={tab.label}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setPage(tab.id)}
                 style={{
@@ -765,31 +801,25 @@ export default function App() {
       />
 
       {/* Toast Notification */}
-      {toast && (
-        <div
-          style={{
-            position: "fixed",
-            bottom: 24,
-            right: 24,
-            background: toast.type === "error" ? C.red : "var(--tint-green)",
-            border: `1px solid ${toast.type === "error" ? C.redDim : C.green}`,
-            color: toast.type === "error" ? "#FFFFFF" : C.white,
-            padding: "10px 18px",
-            borderRadius: 8,
-            fontSize: 13,
-            fontWeight: 600,
-            boxShadow: "0 10px 30px rgba(0,0,0,0.6)",
-            zIndex: 99999,
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            animation: "fadeIn 0.2s ease",
-          }}
-        >
-          {toast.type === "error" ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
-          <span>{toast.message}</span>
-        </div>
-      )}
+      {/* The live region is always mounted so screen readers announce each new message. */}
+      <div className="app-toast-region" role="status" aria-live="polite" aria-atomic="false">
+        {toast && (
+          <div
+            key={toast.id}
+            className={`app-toast ${toast.type === "error" ? "app-toast-error" : "app-toast-success"}`}
+          >
+            {toast.type === "error" ? (
+              <AlertTriangle size={16} className="app-toast-icon" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 size={16} className="app-toast-icon" aria-hidden="true" />
+            )}
+            <span className="app-toast-text">{toast.message}</span>
+            <button type="button" className="app-toast-close" aria-label="Dismiss notification" onClick={dismissToast}>
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* Offscreen Staging Container for Direct / Instant Printing */}
       {directPrintJob && (

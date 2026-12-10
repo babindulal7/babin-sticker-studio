@@ -70,15 +70,21 @@ export function LibraryView({
   // One numbered label per unit owned: a quantity of 3 queues CAM-FX3-01, -02 and -03.
   const queueItem = (item) => {
     const count = labelCountFor(item);
-    onAddToQueue(item, suggestTemplate(item.category, item.name), count, count > 1 ? { enabled: true } : null);
-    return count;
+    const sequence = count > 1 ? { enabled: true } : null;
+    return onAddToQueue(item, suggestTemplate(item.category, item.name), count, sequence, null, { wholeSet: true });
+  };
+
+  const handleQueueOne = (item) => {
+    const added = queueItem(item);
+    if (!added) showToast(`${item.name} is already in the print queue`);
+    else showToast(added > 1 ? `Added ${added} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
   };
 
   const handleBulkQueue = (openPrint) => {
     const toQueue = items.filter((i) => selectedIds.has(i.id || i.sku));
     if (toQueue.length === 0) return;
     const labels = toQueue.reduce((sum, item) => sum + queueItem(item), 0);
-    showToast(`Added ${labels} label(s) from ${toQueue.length} item(s) to print queue`);
+    showToast(labels ? `Added ${labels} label(s) to print queue` : "Those labels are already in the print queue");
     setSelectedIds(new Set());
     if (openPrint === true && onOpenPrintQueue) onOpenPrintQueue();
   };
@@ -88,7 +94,11 @@ export function LibraryView({
   const handleQueueToPrint = () => {
     if (toPrintItems.length === 0) return;
     const labels = toPrintItems.reduce((sum, item) => sum + queueItem(item), 0);
-    showToast(`Added ${labels} label(s) for ${toPrintItems.length} unprinted or worn item(s) to print queue`);
+    showToast(
+      labels
+        ? `Added ${labels} label(s) for unprinted or worn items to print queue`
+        : "Those labels are already in the print queue"
+    );
   };
 
   const handleBulkMarkPrinted = (printed) => {
@@ -152,12 +162,7 @@ export function LibraryView({
         <div style={{ display: "flex", gap: 8 }}>
           <button
             data-testid="queue-item"
-            onClick={() => {
-              const count = queueItem(item);
-              showToast(
-                count > 1 ? `Added ${count} numbered labels of ${item.name}` : `Added ${item.name} to print queue`
-              );
-            }}
+            onClick={() => handleQueueOne(item)}
             style={{
               ...cardButton,
               background: C.red,
@@ -668,14 +673,7 @@ export function LibraryView({
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                           <button
                             data-testid="queue-item"
-                            onClick={() => {
-                              const count = queueItem(item);
-                              showToast(
-                                count > 1
-                                  ? `Added ${count} numbered labels of ${item.name}`
-                                  : `Added ${item.name} to print queue`
-                              );
-                            }}
+                            onClick={() => handleQueueOne(item)}
                             style={{
                               padding: "4px 10px",
                               background: C.red,
