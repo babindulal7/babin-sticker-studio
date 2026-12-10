@@ -24,6 +24,7 @@ import {
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import { preferredSizes, libraryCategories, normalizeBatchPreference, quickEditMetadata } from "../../utils/libraryBatch.js";
+import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
 
@@ -513,6 +514,7 @@ export function LibraryView({
       {batchTarget!==null&&<aside className="library-batch-panel" data-testid="library-batch-controls" aria-label="Sticker size controls">
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><strong>Choose sticker sizes</strong><button style={{...cardButton,flex:"none",padding:6}} onClick={()=>setBatchTarget(null)} aria-label="Close size controls"><X size={16}/></button></div>
         <p style={{fontSize:12,color:C.muted}}>{batchItems.length} equipment item(s) · {batchTotal} label(s)</p>
+        {batchItems.length === 1 && !isOsUnit(batchItems[0]) && <ProductSizeAdvisory name={batchItems[0].name} />}
         <label style={{display:"block",fontSize:12}}>Quantity mode<select aria-label="Quantity mode" value={batchMode} onChange={e=>setBatchMode(e.target.value)} style={{display:"block",width:"100%",marginTop:4}}><option value="copies">Copies of each asset SKU</option><option value="inventory">Numbered inventory units (one size)</option><option value="inventory-copies">Inventory quantity as same-SKU copies per size</option></select></label>
         <p style={{fontSize:11,color:C.muted}}>{batchMode==="copies"?"Every selected size keeps the same equipment SKU.":batchMode==="inventory-copies"?"Uses each item’s own inventory quantity for every selected size. Copies share that item’s SKU.":"Uses each item’s inventory quantity and numbers units. Choose exactly one size."}</p>
         {TEMPLATE_IDS.map(id=><div key={id} style={{display:"flex",alignItems:"center",gap:6,padding:"6px 0",borderBottom:"1px solid "+C.border}}><label style={{flex:1,fontSize:12}}><input type="checkbox" checked={batchSizes.includes(id)} onChange={()=>toggleSize(id)} aria-label={"Select size "+TEMPLATES[id].name}/> {TEMPLATES[id].name}<span style={{display:"block",marginLeft:20,color:C.muted,fontSize:11}}>{TEMPLATES[id].size}</span></label>{batchMode==="copies"&&batchSizes.includes(id)&&<input type="number" min="1" max="500" value={qtyFor(id)} onChange={e=>setBatchQty(prev=>({...prev,[id]:e.target.value}))} aria-label={"Copies of "+TEMPLATES[id].name}/>}</div>)}
