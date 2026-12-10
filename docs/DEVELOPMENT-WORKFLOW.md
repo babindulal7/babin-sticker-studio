@@ -55,6 +55,6 @@ ESLint is pinned to 9 because `eslint-plugin-jsx-a11y` and `eslint-plugin-react`
 | `coverage`           | The unit suite with coverage thresholds, and the report as an artifact.                                                                               |
 | `browser-acceptance` | The Playwright tests in Chromium.                                                                                                                     |
 
-Coverage floors are set in `vite.config.js`: 50% for statements, functions and lines, and 40% for branches. The current suite sits at about 65% lines and 56% branches.
+Coverage floors are set in `vite.config.js`: 50% for statements, functions and lines, and 40% for branches. The current suite sits at about 68% lines and 60% branches.
 
 The macOS and Windows packaging workflows are manual (`workflow_dispatch`) and live in `build-mac-app.yml` and `build-windows-app.yml`.
