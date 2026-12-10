@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSizeRecommendationIndex, productSizeRecommendation } from "../src/utils/productSizeRecommendations.js";
+import { assessReferenceFit, buildSizeRecommendationIndex, productSizeRecommendation } from "../src/utils/productSizeRecommendations.js";
 
 const fixture = (rows) => ["name Category Recommended Sticker Size", ...rows, "Thermal roll sizes (ER-L41 printer)", "Ignore large 2.0\" x 1.0\" (approx 51mm x 25mm)"].join("\n");
 const small = 'small 1.5" x 0.75" (approx 38mm x 19mm)';
@@ -38,5 +38,20 @@ describe("product size advisory", () => {
   });
   it("fails closed if reference boundaries are missing", () => {
     expect(buildSizeRecommendationIndex("unstructured text").size).toBe(0);
+  });
+});
+
+describe("measured product reference fit", () => {
+  const reference = { status: "advisory", widthMm: 51, heightMm: 25, templateId: "t2x" };
+  it("requires measurements and never overrides the authoritative placement check", () => {
+    expect(assessReferenceFit(reference)).toBe("measure");
+    expect(assessReferenceFit(reference, { widthMm: 80, heightMm: 40, placementOk: false })).toBe("blocked");
+    expect(assessReferenceFit(reference, { widthMm: 50, heightMm: 40, placementOk: true })).toBe("not-fit");
+    expect(assessReferenceFit(reference, { widthMm: 51, heightMm: 25, placementOk: true })).toBe("candidate");
+  });
+  it("holds unavailable exact presets and ambiguous references", () => {
+    expect(assessReferenceFit({ ...reference, templateId: null })).toBe("no-preset");
+    expect(assessReferenceFit({ status: "review" })).toBe("review");
+    expect(assessReferenceFit(null)).toBeNull();
   });
 });
