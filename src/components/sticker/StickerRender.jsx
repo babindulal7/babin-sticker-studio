@@ -13,7 +13,7 @@ import {
   labelPadMm,
   QR_FRAME_MM,
 } from "../../config/tokens.js";
-import { FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
+import { STICKER_FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
 import { BarcodeSvg } from "./BarcodeSvg.jsx";
@@ -95,6 +95,9 @@ export function StickerRender({
     flexShrink: 0,
     ...extra,
   });
+
+  // The narrow 15 mm tall labels set their small lines at 2.1 mm, or smaller when a wrapped SKU takes an extra line.
+  const smallMm = (widthMm) => (sku.includes("-") && (widthMm - 0.7) / emWidth(sku) < 2.2 ? 1.8 : 2.1);
 
   // Largest SKU size that still shows every character (measured from the font).
   // A long SKU in a narrow space breaks at a hyphen instead of shrinking away.
@@ -200,7 +203,7 @@ export function StickerRender({
         // leaves it off, since the blade cuts the edge.
         border: outline ? `1px solid ${colors.border}` : "none",
         borderRadius: t.custom ? px(t.radius) : id === "tc" ? 0 : px(Math.min(2, t.h * 0.12)),
-        fontFamily: FONT_FAMILY,
+        fontFamily: STICKER_FONT_FAMILY,
         WebkitPrintColorAdjust: "exact",
         printColorAdjust: "exact",
       }}
@@ -351,13 +354,13 @@ export function StickerRender({
             {column(
               <>
                 {skuLine(textW, 3.4)}
-                <div style={text(1.9, { fontWeight: 700 })}>{labelName(item, 1.9, textW)}</div>
+                <div style={text(smallMm(textW), { fontWeight: 700 })}>{labelName(item, smallMm(textW), textW)}</div>
                 {/* Crews pick a cable by length, so it takes the website's line, in larger type */}
                 {cableLength && (
                   <div style={text(fitMm(cableLength, textW, 2.6), { fontWeight: 800 })}>{cableLength}</div>
                 )}
-                <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
-                {!cableLength && <div style={text(1.9, { fontWeight: 800 })}>{website}</div>}
+                <div style={text(smallMm(textW), { fontWeight: 800 })}>{phone}</div>
+                {!cableLength && <div style={text(smallMm(textW), { fontWeight: 800 })}>{website}</div>}
               </>
             )}
           </>
@@ -377,8 +380,8 @@ export function StickerRender({
               {column(
                 <>
                   {skuLine(panel - t.h + 1.8, 3.4)}
-                  <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
-                  <div style={text(1.9, { fontWeight: 800 })}>{website}</div>
+                  <div style={text(2.1, { fontWeight: 800 })}>{phone}</div>
+                  <div style={text(2.1, { fontWeight: 800 })}>{website}</div>
                 </>
               )}
             </>
@@ -387,10 +390,10 @@ export function StickerRender({
               <>
                 {skuLine(panel, 4)}
                 {code === "barcode" && <BarcodeSvg value={sku} height={px(4)} width={1} {...barBox} />}
-                <div style={text(1.9, { fontWeight: 800 })}>
+                <div style={text(2.1, { fontWeight: 800 })}>
                   {[brand.toUpperCase(), phone].filter(Boolean).join(" ")}
                 </div>
-                {code !== "barcode" && <div style={text(1.9, { fontWeight: 800 })}>{website}</div>}
+                {code !== "barcode" && <div style={text(2.1, { fontWeight: 800 })}>{website}</div>}
               </>
             )
           )
@@ -433,8 +436,8 @@ export function StickerRender({
   const nameLines = t.h >= 25 && code !== "barcode" && !(showSerial && (t.h < 45 || hasContents)) ? 2 : 1;
   // A 19 mm label has no height for the name as well as a barcode; the SKU and barcode identify the item.
   const showName = !(code === "barcode" && t.h <= 19);
-  const baseFootMm = Math.max(1.8, t.h * 0.065);
-  const baseNameMm = Math.max(1.9, t.h * 0.09) * mult;
+  const baseFootMm = Math.max(2.1, t.h * 0.072);
+  const baseNameMm = Math.max(2.2, t.h * 0.098) * mult;
   const logoMm = t.h * (code === "barcode" ? 0.21 : hasContents ? 0.21 : t.h >= 45 ? 0.27 : 0.32);
   // A label 29 mm or taller, or a smaller one with a barcode, can carry more than its height holds, which
   // would push the phone number off the label. Logo, name, SKU, barcode and footer then shrink together.
@@ -458,7 +461,7 @@ export function StickerRender({
     const gaps = (columnBarcode ? 4 : 3) * Math.min(1.5, t.h * 0.028);
     const rule = t.h >= 45 ? 1.2 : t.h >= 29 ? 0.8 : 0;
     // A little slack, so font rounding or a fallback font cannot push the footer's last line off the label.
-    const slack = t.h >= 45 ? 1 : 0.4;
+    const slack = 1;
     fitH = Math.min(1, (inner - gaps - rule - slack - (columnBarcode ? 0.6 : 0)) / scalable);
   }
   const footMm = baseFootMm * fitH;
@@ -522,8 +525,9 @@ export function StickerRender({
   // Mini 45x15: logo beside the text because there is no height for a top row
   if (id === "t1l") {
     const logoW = placement === "hidden" ? 0 : 13;
+    const lineW = textW - logoW - (logoW ? 1.2 : 0);
     // The website shrinks to the narrow text column beside the logo and QR code
-    const webMm = Math.min(1.9, (textW - logoW - (logoW ? 1.2 : 0) - 0.6) / Math.max(emWidth(website), 1));
+    const webMm = Math.min(smallMm(lineW), (lineW - 0.6) / Math.max(emWidth(website), 1));
     return frame(
       <>
         {logo(9, 13)}
@@ -533,11 +537,9 @@ export function StickerRender({
             {code === "barcode" ? (
               <BarcodeSvg value={sku} height={px(4)} width={1} {...barBox} />
             ) : (
-              <div style={text(1.9, { fontWeight: 700 })}>
-                {labelName(item, 1.9, textW - logoW - (logoW ? 1.2 : 0))}
-              </div>
+              <div style={text(smallMm(lineW), { fontWeight: 700 })}>{labelName(item, smallMm(lineW), lineW)}</div>
             )}
-            <div style={text(1.9, { fontWeight: 800 })}>{phone}</div>
+            <div style={text(smallMm(lineW), { fontWeight: 800 })}>{phone}</div>
             <div style={text(webMm, { fontWeight: 800 })}>{website}</div>
           </>
         )}
