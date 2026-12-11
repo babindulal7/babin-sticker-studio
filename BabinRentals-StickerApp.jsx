@@ -74,6 +74,8 @@ export default function App() {
 
   // Designer State
   const [designerItem, setDesignerItem] = useState(null);
+  // The Library items opened together in the Designer; empty when a single item was opened.
+  const [designerBatch, setDesignerBatch] = useState([]);
   const [designerTemplate, setDesignerTemplate] = useState("t3");
 
   // Modals
@@ -468,7 +470,17 @@ export default function App() {
   }, [directPrintJob, settings, showToast]);
 
   // Open item in Designer
+  // Opens several Library items together in the Designer, showing the first one.
+  const handleOpenDesignerBatch = (batch, template) => {
+    if (!batch.length) return;
+    setDesignerBatch(batch);
+    setDesignerItem(batch[0]);
+    if (template) setDesignerTemplate(template);
+    setPage("designer");
+  };
+
   const handleOpenDesigner = (item, template) => {
+    setDesignerBatch([]);
     setDesignerItem(item);
     if (template) setDesignerTemplate(template);
     setPage("designer");
@@ -732,6 +744,7 @@ export default function App() {
             onOpenPrintQueue={() => setPage("print")}
             setItems={setItems}
             onOpenDesigner={handleOpenDesigner}
+            onOpenDesignerBatch={handleOpenDesignerBatch}
             onAddToQueue={handleAddToQueue}
             onAddLibraryBatch={handleLibraryBatch}
             showToast={showToast}
@@ -745,6 +758,7 @@ export default function App() {
           <DesignerView
             items={items}
             selectedItem={designerItem}
+            batch={designerBatch}
             setSelectedItem={setDesignerItem}
             templateId={designerTemplate}
             setTemplateId={setDesignerTemplate}
