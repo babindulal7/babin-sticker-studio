@@ -1055,3 +1055,24 @@ test("undo restores a removed queue line but never overwrites a newer quantity e
   await expect(queueRows).toHaveCount(1);
   await expect(page.getByTestId("primary-print-button")).toContainText("Print 3 Stickers");
 });
+
+test("item dialog restores focus and confirms discarding unsaved input", async ({ page }) => {
+  await openApp(page);
+  const add = page.getByRole("button", { name: "Add Item" });
+  await add.click();
+  const name = page.getByTestId("item-name-input");
+  await expect(name).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(add).toBeFocused();
+  await add.click();
+  await name.fill("Unsaved synthetic equipment");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.keyboard.press("Escape");
+  await expect(name).toHaveValue("Unsaved synthetic equipment");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(add).toBeFocused();
+  await expect(page.getByText("Unsaved synthetic equipment", { exact: true })).toHaveCount(0);
+});
