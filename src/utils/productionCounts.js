@@ -68,3 +68,27 @@ export function productionCounts(events = []) {
   const mismatches = checks.filter((c) => c.counted !== c.history);
   return { jobs: totals.jobs, labels, reconciled: mismatches.length === 0, mismatches };
 }
+
+// What the Production overview shows for the history's state. Each message says what the operator can do
+// next, and printing stays blocked until the history has loaded (see PrintView canPrint).
+export function dashboardState(history, counts) {
+  if (!history || history.status === "loading") return { kind: "loading", message: "Loading job history…" };
+  if (history.status === "error")
+    return {
+      kind: "error",
+      message: `Job history could not be read: ${history.error || "unknown error"}. Nothing was changed. Restart the app before printing; printing stays blocked until the history loads.`,
+    };
+  if (!counts || (counts.jobs === 0 && counts.labels.total === 0))
+    return {
+      kind: "empty",
+      message: "No print jobs recorded yet. Labels appear here once you print them from the Print Queue.",
+      action: "print",
+    };
+  if (!counts.reconciled)
+    return {
+      kind: "mismatch",
+      message: "The recorded totals do not match the job history. Check Job History before relying on these numbers.",
+      action: "print",
+    };
+  return { kind: "ready", message: "" };
+}
