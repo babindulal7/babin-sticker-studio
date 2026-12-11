@@ -36,7 +36,6 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
       setSelectedIndex(-1);
     } else {
       setQuery("");
@@ -74,6 +73,8 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
         } else if (exactSkuMatch) {
           onAddToQueue(exactSkuMatch, suggestTemplate(exactSkuMatch.category, exactSkuMatch.name), 1);
           onClose();
+        } else {
+          setSelectedIndex(0);
         }
       }
     }
@@ -103,7 +104,8 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
     >
       <button
         type="button"
-        aria-label="Close quick search"
+        aria-hidden="true"
+        tabIndex={-1}
         onClick={onClose}
         style={{
           position: "absolute",
@@ -158,6 +160,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
           <input
             id="quick-search-input"
             ref={inputRef}
+            data-autofocus
             value={query}
             role="combobox"
             aria-expanded="true"
@@ -180,9 +183,6 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
               fontSize: 16,
               fontWeight: 500,
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") onClose();
-            }}
           />
           <span
             id="search-hint"
@@ -194,7 +194,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
               color: C.muted,
             }}
           >
-            ESC to close, ↑↓ to navigate
+            ESC to close, ↑↓ to navigate, Enter to add
           </span>
         </div>
 
