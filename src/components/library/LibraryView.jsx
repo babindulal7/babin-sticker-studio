@@ -218,6 +218,7 @@ export function LibraryView({
   const allSelected = filtered.length > 0 && filtered.every((i) => selectedIds.has(i.id || i.sku));
   const visibleIds = new Set(filtered.map((i) => i.id || i.sku));
   const hiddenSelected = [...selectedIds].filter((id) => !visibleIds.has(id)).length;
+  const visibleSelectedIds = new Set([...selectedIds].filter((id) => visibleIds.has(id)));
 
   const toggleSelectAll = () => {
     setSelectedIds((prev) => {
@@ -278,14 +279,14 @@ export function LibraryView({
   };
 
   const handleBulkDesign = () => {
-    const batch = batchFromSelection(items, selectedIds);
+    const batch = batchFromSelection(items, visibleSelectedIds);
     if (batch.length === 0) return;
     setSelectedIds(new Set());
     onOpenDesignerBatch(batch, suggestTemplate(batch[0].category, batch[0].name));
   };
 
   const handleBulkQueue = (openPrint) => {
-    const toQueue = items.filter((i) => selectedIds.has(i.id || i.sku));
+    const toQueue = filtered.filter((i) => visibleSelectedIds.has(i.id || i.sku));
     if (toQueue.length === 0) return;
     const labels = queueRows(toQueue);
     if (labels === null) return;
@@ -376,12 +377,15 @@ export function LibraryView({
   };
 
   const handleBulkMarkPrinted = (printed) => {
+    if (!visibleSelectedIds.size) return;
     setItems((prev) =>
       prev.map((i) =>
-        selectedIds.has(i.id || i.sku) ? { ...i, isPrinted: printed, ...(printed ? { needsReprint: false } : {}) } : i
+        visibleSelectedIds.has(i.id || i.sku)
+          ? { ...i, isPrinted: printed, ...(printed ? { needsReprint: false } : {}) }
+          : i
       )
     );
-    showToast(`Marked ${selectedIds.size} items as ${printed ? "printed" : "unprinted"}`);
+    showToast(`Marked ${visibleSelectedIds.size} items as ${printed ? "printed" : "unprinted"}`);
     setSelectedIds(new Set());
   };
 
@@ -519,9 +523,10 @@ export function LibraryView({
   };
 
   const handleBulkDelete = () => {
-    if (!window.confirm(`Delete ${selectedIds.size} selected items from inventory?`)) return;
-    setItems((prev) => prev.filter((i) => !selectedIds.has(i.id || i.sku)));
-    showToast(`Deleted ${selectedIds.size} items`);
+    if (!visibleSelectedIds.size) return;
+    if (!window.confirm(`Delete ${visibleSelectedIds.size} selected items from inventory?`)) return;
+    setItems((prev) => prev.filter((i) => !visibleSelectedIds.has(i.id || i.sku)));
+    showToast(`Deleted ${visibleSelectedIds.size} items`);
     setSelectedIds(new Set());
   };
 
@@ -783,7 +788,7 @@ export function LibraryView({
                 }}
               >
                 <div style={{ fontSize: 13, color: C.white, fontWeight: 600 }}>
-                  {selectedIds.size} item{selectedIds.size > 1 ? "s" : ""} selected
+                  {visibleSelectedIds.size} item{visibleSelectedIds.size !== 1 ? "s" : ""} selected
                   {hiddenSelected > 0 && (
                     <span>
                       {" "}
@@ -800,12 +805,14 @@ export function LibraryView({
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <button
                     onClick={handleBulkDesign}
+                    disabled={!visibleSelectedIds.size}
                     style={{ ...cardButton, flex: "none", padding: "6px 10px", fontSize: 12 }}
                   >
-                    Design {selectedIds.size} selected
+                    Design {visibleSelectedIds.size} selected
                   </button>
                   <button
                     onClick={() => handleBulkQueue(false)}
+                    disabled={!visibleSelectedIds.size}
                     style={{
                       padding: "6px 12px",
                       background: C.red,
@@ -824,13 +831,15 @@ export function LibraryView({
                     Add to Print Queue
                   </button>
                   <button
-                    onClick={() => openSizes(items.filter((i) => selectedIds.has(i.id || i.sku)))}
+                    onClick={() => openSizes(filtered.filter((i) => visibleSelectedIds.has(i.id || i.sku)))}
+                    disabled={!visibleSelectedIds.size}
                     style={{ ...cardButton, flex: "none", padding: "6px 10px", fontSize: 12 }}
                   >
                     Choose sizes for selected
                   </button>
                   <button
                     onClick={() => handleBulkQueue(true)}
+                    disabled={!visibleSelectedIds.size}
                     style={{
                       padding: "6px 12px",
                       background: "var(--control2)",
@@ -846,6 +855,7 @@ export function LibraryView({
                   </button>
                   <button
                     onClick={() => handleBulkMarkPrinted(true)}
+                    disabled={!visibleSelectedIds.size}
                     style={{
                       padding: "6px 10px",
                       background: "rgba(50,208,116,0.15)",
@@ -864,6 +874,7 @@ export function LibraryView({
                   </button>
                   <button
                     onClick={() => handleBulkMarkPrinted(false)}
+                    disabled={!visibleSelectedIds.size}
                     style={{
                       padding: "6px 10px",
                       background: "var(--wash)",
@@ -882,6 +893,7 @@ export function LibraryView({
                   </button>
                   <button
                     onClick={handleBulkDelete}
+                    disabled={!visibleSelectedIds.size}
                     style={{
                       padding: "6px 10px",
                       background: "rgba(215,25,32,0.1)",
@@ -1022,7 +1034,9 @@ export function LibraryView({
                 {filtered.length} of {items.length} items
               </span>
             </div>
-            {selectedIds.size > 0 && <span style={{ fontSize: 12, color: C.blue }}>{selectedIds.size} selected</span>}
+            {visibleSelectedIds.size > 0 && (
+              <span style={{ fontSize: 12, color: C.blue }}>{visibleSelectedIds.size} selected</span>
+            )}
           </div>
           {/* Phones get cards; desktop keeps the table */}
           {isPhone ? (
