@@ -17,6 +17,7 @@ import { StickerRender } from "../sticker/StickerRender.jsx";
 import { reservePrintWindow } from "../../utils/printUtils.js";
 import { smartSizePlan, smartReviewKey, smartSizeChoices } from "../../utils/smartSizes.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
+import { neighbourRecord, recordPosition } from "../../utils/recordStepping.js";
 
 const chip = (active) => ({
   padding: "5px 10px",
@@ -147,6 +148,17 @@ export function DesignerView({
     return !q || (i.name && i.name.toLowerCase().includes(q)) || (i.sku && i.sku.toLowerCase().includes(q));
   });
 
+  // Previous and Next step through the equipment list in the order it is shown.
+  const previousRecord = neighbourRecord(filteredItems, currentItem, -1);
+  const nextRecord = neighbourRecord(filteredItems, currentItem, 1);
+  const recordLabel = recordPosition(filteredItems, currentItem);
+  const chooseEquipment = (item) => {
+    setSelectedItem(item);
+    const newSeed = parseSkuSeed(item.sku);
+    if (newSeed)
+      setSequenceConfig((prev) => ({ ...prev, prefix: newSeed.prefix, start: newSeed.start, pad: newSeed.pad }));
+  };
+
   const suggestedId = suggestTemplate(currentItem.category, currentItem.name);
 
   const chooseSize = (id) => {
@@ -215,9 +227,39 @@ export function DesignerView({
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
           <section className="studio-section">
             <h2 className="studio-section-title">Equipment</h2>
-            <div style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}>{currentItem.name}</div>
+            <div
+              data-testid="designer-equipment-name"
+              style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}
+            >
+              {currentItem.name}
+            </div>
             <div style={{ fontSize: 12, color: C.muted, margin: "4px 0 8px" }}>
               {currentItem.sku} · <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+              <button
+                type="button"
+                aria-label="Previous equipment record"
+                disabled={!previousRecord}
+                onClick={() => previousRecord && chooseEquipment(previousRecord)}
+                style={{ ...control, minHeight: 32, opacity: previousRecord ? 1 : 0.5 }}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                aria-label="Next equipment record"
+                disabled={!nextRecord}
+                onClick={() => nextRecord && chooseEquipment(nextRecord)}
+                style={{ ...control, minHeight: 32, opacity: nextRecord ? 1 : 0.5 }}
+              >
+                Next
+              </button>
+              {recordLabel && (
+                <span data-testid="record-position" style={{ fontSize: 11, color: C.muted }}>
+                  {recordLabel}
+                </span>
+              )}
             </div>
             <details>
               <summary style={{ fontSize: 12, color: C.blue, fontWeight: 650 }}>Change equipment</summary>
@@ -241,17 +283,7 @@ export function DesignerView({
                     key={item.id || item.sku}
                     type="button"
                     aria-pressed={(item.id || item.sku) === (currentItem.id || currentItem.sku)}
-                    onClick={() => {
-                      setSelectedItem(item);
-                      const newSeed = parseSkuSeed(item.sku);
-                      if (newSeed)
-                        setSequenceConfig((prev) => ({
-                          ...prev,
-                          prefix: newSeed.prefix,
-                          start: newSeed.start,
-                          pad: newSeed.pad,
-                        }));
-                    }}
+                    onClick={() => chooseEquipment(item)}
                     style={{
                       ...chip((item.id || item.sku) === (currentItem.id || currentItem.sku)),
                       textAlign: "left",
