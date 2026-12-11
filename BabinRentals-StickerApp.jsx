@@ -1,18 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import {
-  Boxes,
-  Palette,
-  Printer,
-  UploadCloud,
-  ScanLine,
-  Sun,
-  Moon,
-  Settings as SettingsIcon,
-  CheckCircle2,
-  LayoutDashboard,
-  AlertTriangle,
-  X,
-} from "lucide-react";
+import { CONCEPT_ICONS, Icon } from "./src/components/common/Icon.jsx";
 import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
@@ -607,23 +594,26 @@ export default function App() {
         {/* Center Navigation Links */}
         <nav style={{ display: "flex", alignItems: "center", gap: 4 }}>
           {[
-            { id: "library", label: "Library", icon: <Boxes size={15} />, count: items.length },
-            { id: "designer", label: "Designer", icon: <Palette size={15} /> },
+            { id: "library", label: "Library", icon: CONCEPT_ICONS.library, count: items.length },
+            { id: "designer", label: "Designer", icon: CONCEPT_ICONS.designer },
             {
               id: "print",
               label: "Print Queue",
-              icon: <Printer size={15} />,
+              icon: CONCEPT_ICONS.printQueue,
               count: totalQueuedStickers,
               badgeColor: C.red,
             },
-            { id: "import", label: "Import", icon: <UploadCloud size={15} /> },
-            { id: "production", label: "Production", icon: <LayoutDashboard size={15} /> },
+            { id: "import", label: "Import", icon: CONCEPT_ICONS.import },
+            { id: "production", label: "Production", icon: CONCEPT_ICONS.production },
           ].map((tab) => {
             const active = page === tab.id;
             return (
               <button
                 key={tab.id}
                 aria-label={tab.label}
+                aria-description={
+                  tab.count != null ? `${tab.count} ${tab.id === "print" ? "stickers" : "items"}` : undefined
+                }
                 title={tab.label}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setPage(tab.id)}
@@ -642,7 +632,7 @@ export default function App() {
                   transition: "all .15s",
                 }}
               >
-                <span>{tab.icon}</span>
+                <Icon as={tab.icon} size="md" />
                 <span className="studio-nav-label">{isPhone && tab.id === "print" ? "Print" : tab.label}</span>
                 {tab.count != null && tab.count > 0 && (
                   <span
@@ -683,7 +673,7 @@ export default function App() {
             aria-label="Quick Scan"
             title="Scan barcode or press Ctrl+/ (Command+/ on Mac) to quickly find and print"
           >
-            <ScanLine size={14} color={C.red} />
+            <Icon as={CONCEPT_ICONS.quickScan} size="md" color={C.red} />
             {viewportWidth > 1000 && <span style={{ whiteSpace: "nowrap" }}>Quick Scan</span>}
             {viewportWidth > 1000 && (
               <kbd
@@ -696,7 +686,7 @@ export default function App() {
                   fontFamily: "inherit",
                 }}
               >
-                /
+                Ctrl/⌘ /
               </kbd>
             )}
           </button>
@@ -716,7 +706,7 @@ export default function App() {
             title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           >
-            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+            <Icon as={theme === "dark" ? CONCEPT_ICONS.switchToLight : CONCEPT_ICONS.switchToDark} size="md" />
           </button>
 
           {/* Settings Trigger */}
@@ -737,7 +727,7 @@ export default function App() {
             aria-label="App Settings & Branding"
             title="App Settings & Branding"
           >
-            <SettingsIcon size={16} />
+            <Icon as={CONCEPT_ICONS.settings} size="md" />
           </button>
         </div>
       </header>
@@ -887,11 +877,11 @@ export default function App() {
             key={toast.id}
             className={`app-toast ${toast.type === "error" ? "app-toast-error" : "app-toast-success"}`}
           >
-            {toast.type === "error" ? (
-              <AlertTriangle size={16} className="app-toast-icon" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 size={16} className="app-toast-icon" aria-hidden="true" />
-            )}
+            <Icon
+              as={toast.type === "error" ? CONCEPT_ICONS.error : CONCEPT_ICONS.success}
+              size="md"
+              className="app-toast-icon"
+            />
             <span className="app-toast-text">{toast.message}</span>
             <button
               type="button"
@@ -900,7 +890,7 @@ export default function App() {
               title="Dismiss notification"
               onClick={() => dismissToast(toast.type)}
             >
-              <X size={14} aria-hidden="true" />
+              <Icon as={CONCEPT_ICONS.close} />
             </button>
           </div>
         ))}
