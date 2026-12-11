@@ -20,8 +20,8 @@ Date: 2026-12-11. Source: the master roadmap, V3. This audit covers the standalo
 
 | Gate               | Result                                                                                                                                                                                                                                                |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run verify`   | Passes (exit 0). Lint, format (including this document), typecheck, 72 unit-test files and 782 tests, production build, bundle budget (entry 1030.3 KiB and spreadsheet chunk 487.8 KiB, against 1500 KiB per file), and the Electron security check. |
-| `npm run test:e2e` | 35 of 35 passed (exit 0).                                                                                                                                                                                                                             |
+| `npm run verify`   | Passes (exit 0). Lint, format (including this document), typecheck, 76 unit-test files and 806 tests, production build, bundle budget (entry 1035.2 KiB and spreadsheet chunk 487.8 KiB, against 1500 KiB per file), and the Electron security check. |
+| `npm run test:e2e` | 37 of 37 passed (exit 0), run with CI=1 so the test server is fresh.                                                                                                                                                                                  |
 
 These are local runs. GitHub CI has not run on this branch.
 
@@ -36,7 +36,7 @@ These are local runs. GitHub CI has not run on this branch.
 | Change                                                                                                                                                                                                                           | Rows affected           | Still open                                                                                                          |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Inventory CSV and identity report CSV neutralise cells that start with `=`, `+`, `-`, `@`, a tab or a carriage return (`src/utils/csvSafety.js`, `exportUtils.js`, `assetIdentity.js`). The scan and cost CSVs already did this. | ST-C03                  | Paste entry, header mapping with sample values, duplicate-column checks, XLSX IDs that keep leading zeros           |
-| The spreadsheet library loads on first use (`ImportView.jsx`, `exportUtils.js`). The entry bundle drops from 1511.1 to 1030.3 KiB. This was the bundle-budget failure on this branch.                                            | Build only              | The lazy chunk has not been run inside the packaged Electron app                                                    |
+| The spreadsheet library loads on first use (`ImportView.jsx`, `exportUtils.js`). The entry bundle drops from 1511.1 to 1035.2 KiB. This was the bundle-budget failure on this branch.                                            | Build only              | The lazy chunk has not been run inside the packaged Electron app                                                    |
 | Designer Previous and Next equipment buttons with an "N of M" label (`src/utils/recordStepping.js`, `DesignerView.jsx`, `tests-e2e/recordStepping.spec.js`)                                                                      | ST-C02                  | Overflow highlight, longest-text and widest-glyph samples, fallback text, 100-record test, preview of imported rows |
 | Tests for typed custom-size entry: zero, negative, infinite, non-numeric, comma decimals and rounded-corner limits (`tests/customSizeEntry.test.js`)                                                                             | ST-R06B (evidence only) | Diameter, linked sides, aspect lock, rotation and numeric entry in the designer                                     |
 
@@ -165,3 +165,32 @@ Rough effort: S is an hour or two, M is about a day, L is several sessions.
 7. Print contract fields: template version, entity type, opaque reference, render hash and attempt ID (CONTRACT): M to L.
 8. ST-C04 Edit All and Edit One, and ST-C01 blank custom mode: L.
 9. ST-R10 pilot: an owner action.
+
+## Progress on this branch
+
+The rows above keep the audit's first statuses. This section records what changed after it, in commit order.
+
+| Commit  | What changed                                                                                                                                                                 | Items                      |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| 5c47bcb | CSV formula protection for the inventory and identity exports; xlsx loads on demand                                                                                          | ST-C03                     |
+| 65bcf63 | Designer Previous and Next equipment records with an N of M position                                                                                                         | ST-C02 (partial)           |
+| 5365437 | Typed custom size limit tests                                                                                                                                                | ST-R06B (evidence)         |
+| f115214 | Merge of main (f252e1f and 4e03ba1). The Design N selected batch is re-applied on the rewritten Library and Designer                                                         | Library and Designer batch |
+| 7850849 | Studio controls on the right, per the owner decision                                                                                                                         | RULE-B, ST-R04, layout     |
+| 7a0bc27 | Print Now is recorded in job history. A sent print shows as unknown until confirmed, and a repeat is refused while it is unknown                                             | RULE-F, ST-R08 (partial)   |
+| 2db5448 | Paste spreadsheet rows; sample values in the mapping step; a column given to two fields or missing from the sheet blocks the next step; Excel codes keep the zeros they show | ST-C03 (partial)           |
+| 8ae8c2c | The identity report header is checked for duplicate columns                                                                                                                  | ST-C03                     |
+
+Still open, in the recommended order:
+
+- ST-C02: overflow highlight, longest-text and widest-glyph samples, a 100-record browser test.
+- ST-C09: page orientation, stock DPI, sheet start, exact-size mode.
+- ST-C08: encoded-source selector and barcode overflow warning. Needs the owner's order and location token formats.
+- Designer object model: ST-R06A, B, D and E; CDT-2, CDT-4, PRESETS, ST-C06, ST-C10.
+- Production outlines through planner, PDF, SVG and PLT: ST-R06F, CDT-5, CDT-6.
+- Print contract fields: template version, entity type, opaque reference, render hash, attempt ID.
+- ST-C04 Edit All and Edit One; ST-C01 blank custom mode.
+- ST-C05 full-sheet thumbnails; ST-R03 roll lanes; ST-R07 artwork SVG; top-level Print History and Templates views.
+- Phase B (Rental OS integration) and the ST-R10 pilot: not started, owner-gated.
+
+Test environment: Playwright reuses a server already listening on port 4173 unless `CI` is set. During this work a stale server from another checkout gave false results. Run the browser suite with `CI=1`, which starts a fresh server.
