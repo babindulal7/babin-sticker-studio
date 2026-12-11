@@ -150,7 +150,9 @@ function Dimensions() {
             <CustomGeometryProof size={size.size} paper={paper} mixed={mixed} cut={cut} />
           )}
           {size.ok && !geometryProofSupports(size.size.shape) && (
-            <p>Cable flag preview is not available yet. Only rectangles and rounded rectangles have a geometry proof.</p>
+            <p>
+              Cable flag preview is not available yet. Only rectangles and rounded rectangles have a geometry proof.
+            </p>
           )}
         </div>
       </div>
