@@ -56,6 +56,16 @@ export function normalizeSku(sku) {
   return String(sku).trim().toUpperCase();
 }
 
+// Existing collisions must never be silently resolved by an import.
+function skuCounts(items) {
+  const counts = new Map();
+  for (const item of items) {
+    const key = normalizeSku(item.sku);
+    if (key) counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return counts;
+}
+
 /**
  * Automatically maps incoming spreadsheet headers to application fields
  */
@@ -93,6 +103,7 @@ export function autoMapHeaders(hdrs = []) {
 export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }) {
   // Index existing items by normalized SKU
   const existingMap = new Map();
+  const existingCounts = skuCounts(existingItems);
   existingItems.forEach((item) => {
     const key = normalizeSku(item.sku);
     if (key) existingMap.set(key, item);
@@ -132,8 +143,13 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     const rawSku = incoming.sku;
     const normSku = normalizeSku(rawSku);
 
-    if (missingName || !rawSku) {
-      const errorMsg = missingName ? `Row ${rowNum}: Missing Item Name` : `Row ${rowNum}: Missing SKU`;
+    const ambiguous = (existingCounts.get(normSku) || 0) > 1;
+    if (missingName || !rawSku || ambiguous) {
+      const errorMsg = missingName
+        ? `Row ${rowNum}: Missing Item Name`
+        : !rawSku
+          ? `Row ${rowNum}: Missing SKU`
+          : `Row ${rowNum}: SKU ${rawSku} matches multiple existing items. Resolve the inventory conflict first.`;
       const invalidEntry = {
         _rowNum: rowNum,
         _error: errorMsg,
@@ -245,11 +261,12 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
 export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
   const selected = preparedRows.filter((r) => r._selected && r._changeType !== "invalid");
   const selectedMap = new Map();
+  const existingCounts = skuCounts(existingItems);
 
   selected.forEach((item) => {
     const key = normalizeSku(item.sku);
     // Keep first selected occurrence to prevent unexpected 'last row wins' collision
-    if (key && !selectedMap.has(key)) {
+    if (key && (existingCounts.get(key) || 0) <= 1 && !selectedMap.has(key)) {
       selectedMap.set(key, item);
     }
   });
@@ -260,8 +277,14 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
   // 1. Update existing items in place
   existingItems.forEach((item) => {
     const key = normalizeSku(item.sku);
+    if (key) processedKeys.add(key);
     if (selectedMap.has(key)) {
       const incoming = selectedMap.get(key);
+      // A preview may have become stale since it was built. Never replace a different physical record.
+      if (incoming._changeType === "new" || incoming.id !== item.id) {
+        result.push(item);
+        return;
+      }
       // Clean internal preview metadata
       const {
         _selected,
@@ -273,16 +296,14 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
         ...cleanItem
       } = incoming;
       result.push(cleanItem);
-      processedKeys.add(key);
     } else {
       result.push(item);
     }
   });
 
   // 2. Append new items
-  selected.forEach((item) => {
-    const key = normalizeSku(item.sku);
-    if (key && !processedKeys.has(key)) {
+  selectedMap.forEach((item, key) => {
+    if (!processedKeys.has(key) && item._changeType === "new") {
       const {
         _selected,
         _changeType,
