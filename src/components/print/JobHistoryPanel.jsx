@@ -97,7 +97,7 @@ export function JobHistoryPanel({ history, showToast, paperSize, cutterOn, repri
     <div style={{ display: "grid", gap: 8 }}>
       <div style={line}>
         {count(totals.jobs, "job")} · {totals.goodLabels} labels confirmed printed · {totals.spoiledLabels} spoiled ·{" "}
-        {totals.awaitingResult} waiting for a result
+        {totals.awaitingResult} unknown until confirmed
       </div>
       {history.skipped > 0 && (
         <div style={{ ...line, color: C.yellow }}>
@@ -218,7 +218,7 @@ function JobCard({ job, historyEvents, view, record, showToast, paperSize, cutte
           {job.counts.applied} applied
           {job.counts.spoiled ? ` · ${job.counts.spoiled} spoiled` : ""}
           {job.counts.pending ? ` · ${job.counts.pending} not printed` : ""}
-          {job.counts.submitted ? ` · ${job.counts.submitted} waiting for a result` : ""}
+          {job.counts.submitted ? ` · ${job.counts.submitted} unknown until confirmed` : ""}
         </div>
       </div>
       {receiptProblem && (
@@ -392,7 +392,7 @@ export function AwaitingPrints({ history, showToast }) {
       }}
     >
       <div style={{ fontSize: 12, fontWeight: 800, color: C.white }}>
-        {count(waiting.length, "label")} sent to the printer. Did they come out?
+        {count(waiting.length, "label")} sent to the printer, unknown until confirmed. Did they come out?
       </div>
       <div style={{ fontSize: 10, color: C.muted }}>
         Untick any label that did not print. Nothing is counted until you confirm it.

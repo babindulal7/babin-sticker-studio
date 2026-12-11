@@ -39,7 +39,9 @@ import { applyProfileBackup } from "./src/utils/profileBackup.js";
 import { announceMediaChange, useMediaStore } from "./src/components/print/useMediaProfiles.js";
 import { activeMediaFor, slotFor } from "./src/utils/mediaProfiles.js";
 import { announceCalibrationChange } from "./src/components/calibration/useCalibrationProfiles.js";
-import { announceJobHistoryChange } from "./src/components/print/useJobHistory.js";
+import { announceJobHistoryChange, useJobHistory } from "./src/components/print/useJobHistory.js";
+import { printDrafts, printEndDrafts } from "./src/utils/jobHistoryActions.js";
+import { directPrintContext } from "./src/utils/directPrintHistory.js";
 import { PLACEMENT_CHANGED } from "./src/utils/placementRecords.js";
 
 // Sheet layout for "Print Now" on A4 or Letter: the Print page's default margin and gap.
@@ -338,6 +340,7 @@ export default function App() {
 
   // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
   const { store: mediaStore } = useMediaStore();
+  const { recordAll: recordHistory } = useJobHistory();
 
   // Instant Single Print Handler (direct label print - independent from print queue)
   const handleDirectPrintItem = useCallback(
@@ -358,26 +361,25 @@ export default function App() {
       const seq = sequenceConfig || { enabled: false };
       // ST-09: the stock loaded for this paper sets the margin and gap, and decides which labels may go on it.
       const media = mediaStore ? activeMediaFor(mediaStore, slotFor(paperSize, false)) : null;
-      const plan = planJob(
-        [
-          {
-            item,
-            templateId,
-            qty: count,
-            sequenceConfig: seq,
-            options,
-            copies: !seq.enabled && count > 1,
-          },
-        ],
+      // The one line Print Now sends. Its history is recorded from this queue, as the Print page records its own.
+      const queue = [
         {
-          paperSize,
-          sheetMargin: media?.marginMm ?? DIRECT_SHEET_MARGIN_MM,
-          sheetGap: media?.gapMm ?? DIRECT_SHEET_GAP_MM,
-          media,
-          settings,
-          items,
-        }
-      );
+          item,
+          templateId,
+          qty: count,
+          sequenceConfig: seq,
+          options,
+          copies: !seq.enabled && count > 1,
+        },
+      ];
+      const plan = planJob(queue, {
+        paperSize,
+        sheetMargin: media?.marginMm ?? DIRECT_SHEET_MARGIN_MM,
+        sheetGap: media?.gapMm ?? DIRECT_SHEET_GAP_MM,
+        media,
+        settings,
+        items,
+      });
       if (!plan.ok) {
         if (reservedWindow && !reservedWindow.closed) {
           try {
@@ -399,6 +401,8 @@ export default function App() {
         options,
         paperSize,
         reservedWindow,
+        plan,
+        queue,
       });
     },
     [settings, showToast, items, mediaStore]
@@ -426,6 +430,7 @@ export default function App() {
     if (!directPrintJob || !directPrintRef.current) return;
 
     const timer = setTimeout(async () => {
+      let dispatched = false; // true once the print dialog is opened
       try {
         if (!directPrintRef.current) return;
         const contentHtml = directPrintRef.current.innerHTML;
@@ -448,20 +453,45 @@ export default function App() {
           calibration: printerProfile,
         });
 
+        // The job history records this print before the dialog opens, as the Print page does, so a crash after this
+        // point never loses it. A print that is cancelled or does not open is recorded as such, and counts nothing.
+        const context = directPrintContext({
+          plan: directPrintJob.plan,
+          queue: directPrintJob.queue,
+          settings,
+          printerProfile,
+        });
+        if (!context.ok) throw Error(context.error);
+        const recorded = await recordHistory((view) => printDrafts(view, context.ctx));
+        if (!recorded.ok) throw Error(recorded.errors[0]);
+
+        dispatched = true;
         const res = await executePrintHtml(
           html,
           `Direct Print - ${directPrintJob.labels[0]?.item?.name || "Sticker"}`,
           directPrintJob.reservedWindow
         );
 
-        if (!res.ok) {
-          showToast(res.error || "Failed to open print dialog", "error");
-        } else if (res.cancelled) {
-          showToast("Print cancelled");
+        if (res.ok && !res.cancelled) {
+          showToast(
+            `Sent ${directPrintJob.labels.length} sticker(s) to printer. Confirm them in Job history once they are out.`
+          );
         } else {
-          showToast(`Sent ${directPrintJob.labels.length} sticker(s) to printer`);
+          const outcome = res.cancelled ? "print_cancelled" : "print_failed";
+          const ended = await recordHistory(() =>
+            printEndDrafts(context.ctx.plan.jobId, recorded.result.revisionId, context.ctx.keys, outcome)
+          );
+          if (!ended.ok) showToast(`The print result could not be recorded: ${ended.errors[0]}`, "error");
+          if (!res.ok) showToast(res.error || "Failed to open print dialog", "error");
+          else if (ended.ok) showToast("Print cancelled. Nothing was counted.");
         }
       } catch (err) {
+        const reserved = directPrintJob.reservedWindow;
+        if (!dispatched && reserved && !reserved.closed) {
+          try {
+            reserved.close();
+          } catch (_) {}
+        }
         showToast("Print error: " + (err.message || "Failed to print"), "error");
       } finally {
         isPrintingRef.current = false;
@@ -470,7 +500,7 @@ export default function App() {
     }, 80);
 
     return () => clearTimeout(timer);
-  }, [directPrintJob, settings, showToast]);
+  }, [directPrintJob, settings, showToast, recordHistory]);
 
   // Open item in Designer
   // Opens several Library items together in the Designer, showing the first one.

@@ -105,7 +105,7 @@ describe("job history panel", () => {
     expect(html).toMatch(/Set Paper Format to match first/);
   });
 
-  it("counts a print sent to the printer as waiting for a result, not as printed", () => {
+  it("counts a print sent to the printer as unknown until confirmed, not as printed", () => {
     const { events } = submittedEvents();
     const html = markup(
       h(JobHistoryPanel, {
@@ -116,7 +116,7 @@ describe("job history panel", () => {
       })
     );
     expect(html).toMatch(/0 labels confirmed printed/);
-    expect(html).toMatch(/3 waiting for a result/);
+    expect(html).toMatch(/3 unknown until confirmed/);
   });
 
   it("says how many saved entries do not fit the history", () => {
