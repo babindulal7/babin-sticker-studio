@@ -27,7 +27,10 @@ export function useFocusTrap(enabled) {
     const container = containerRef.current;
     if (!container) return undefined;
 
-    const getFocusables = () => Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR));
+    const getFocusables = () =>
+      Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+        (el) => el.tabIndex >= 0 && !el.closest("[hidden], [inert], [aria-hidden='true']") && el.getClientRects().length
+      );
 
     // Remember where focus came from so it can be restored on close.
     const previouslyFocused = document.activeElement;
@@ -81,6 +84,7 @@ export function useFocusTrap(enabled) {
  * @param {React.ReactNode} props.children
  * @param {string} [props.title]
  * @param {string} [props.description]
+ * @param {string} [props.describedBy]
  * @param {"sm"|"md"|"lg"|"xl"|"full"} [props.size="md"]
  * @param {boolean} [props.closeOnOverlayClick=true]
  * @param {boolean} [props.closeOnEscape=true]
@@ -93,6 +97,7 @@ export function Modal({
   children,
   title,
   description,
+  describedBy,
   size = "md",
   closeOnOverlayClick = true,
   closeOnEscape = true,
@@ -152,7 +157,8 @@ export function Modal({
       {closeOnOverlayClick && (
         <button
           type="button"
-          aria-label="Close modal"
+          aria-hidden="true"
+          tabIndex={-1}
           onClick={onClose}
           style={{
             position: "absolute",
@@ -172,7 +178,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-describedby={description ? descriptionId : describedBy}
         tabIndex={-1}
         style={{
           position: "relative",
