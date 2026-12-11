@@ -1,6 +1,7 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { C, TEMPLATES, suggestTemplate } from "../../config/tokens.js";
 import { MAX_FILE_BYTES, previewOsFile, appendOsLabels } from "../../utils/osUnitImport.js";
+import { CONCEPT_ICONS, Icon } from "../common/Icon.jsx";
 
 export function OsUnitImport({ queue, setQueue, settings, onOpenPrintQueue }) {
   const [preview, setPreview] = useState(null);
@@ -8,7 +9,17 @@ export function OsUnitImport({ queue, setQueue, settings, onOpenPrintQueue }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
   const generation = useRef(0);
+  const openQueueRef = useRef(null);
+  useEffect(() => {
+    // Keep keyboard focus on the page after a confirm: the Add button unmounts with the preview.
+    if (result) openQueueRef.current?.focus();
+  }, [result]);
   const read = async (event) => {
+    if (busy) {
+      // Defend against a second file event while the current read is pending.
+      event.target.value = "";
+      return;
+    }
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -18,9 +29,22 @@ export function OsUnitImport({ queue, setQueue, settings, onOpenPrintQueue }) {
     setResult("");
     setBusy(true);
     try {
-      if (!file.name.toLowerCase().endsWith(".json") || file.size > MAX_FILE_BYTES)
-        throw new Error("Choose a Rental OS JSON export up to 5 MB.");
-      const next = previewOsFile(await file.text(), file.size);
+      if (!file.name.toLowerCase().endsWith(".json"))
+        throw new Error("This is not a JSON file. Choose the .json unit-label export from Rental OS.");
+      if (file.size > MAX_FILE_BYTES)
+        throw new Error(
+          "This file is larger than the 5 MB limit. Export a smaller set of units from Rental OS, or choose a different file."
+        );
+      let next;
+      try {
+        next = previewOsFile(await file.text(), file.size);
+      } catch (parseError) {
+        throw new Error(
+          "Could not read this export: " +
+            (parseError.message || "unrecognised content").replace(/\.$/, "") +
+            ". Export the unit labels from Rental OS again, or export fewer units and choose that file."
+        );
+      }
       if (current === generation.current) setPreview(next);
     } catch (e) {
       if (current === generation.current) setError(e.message || "Could not read the export.");
@@ -64,13 +88,13 @@ export function OsUnitImport({ queue, setQueue, settings, onOpenPrintQueue }) {
       </label>
       {busy && <p role="status">Reading file…</p>}
       {error && (
-        <p role="alert" style={{ color: C.white }}>
+        <p role="alert" style={{ color: C.red }}>
           {error}
         </p>
       )}
       {preview && (
         <div>
-          <p>
+          <p role="status">
             {preview.labels.length} unit labels · {preview.skipped} retired skipped
           </p>
           <p>
@@ -89,12 +113,22 @@ export function OsUnitImport({ queue, setQueue, settings, onOpenPrintQueue }) {
               </li>
             ))}
           </ul>
+          <p style={{ fontSize: 12, color: C.muted }}>
+            Units already in the print queue are skipped, so they are not added twice.
+          </p>
           <button
             type="button"
             disabled={!preview.labels.length}
             onClick={confirm}
-            style={{ minHeight: 44, padding: "8px 12px" }}
+            style={{
+              minHeight: 44,
+              padding: "8px 12px",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+            }}
           >
+            <Icon as={CONCEPT_ICONS.queue} size="sm" aria-hidden="true" />
             Add to print queue
           </button>
         </div>
@@ -102,7 +136,12 @@ export function OsUnitImport({ queue, setQueue, settings, onOpenPrintQueue }) {
       {result && (
         <p role="status">
           {result}{" "}
-          <button type="button" onClick={onOpenPrintQueue}>
+          <button
+            ref={openQueueRef}
+            type="button"
+            onClick={onOpenPrintQueue}
+            style={{ minHeight: 44, padding: "8px 12px" }}
+          >
             Open print queue
           </button>
         </p>
