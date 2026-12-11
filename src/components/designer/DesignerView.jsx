@@ -70,7 +70,11 @@ export function DesignerView({
   const [showCutMarks, setShowCutMarks] = useState(false);
   const [zoom, setZoom] = useState(1.3);
   const previewViewport = useRef(null);
-  const [qty, setQty] = useState(1);
+  const [quantityText, setQuantityText] = useState("1");
+  const quantity = Number(quantityText);
+  const quantityValid = Number.isSafeInteger(quantity) && quantity >= 1;
+  const qty = quantityValid ? quantity : 1;
+  const setQty = (value) => setQuantityText(String(typeof value === "function" ? value(qty) : value));
   const [multiSize, setMultiSize] = useState(false);
   const [pickedSizes, setPickedSizes] = useState([]);
   const [smartSize, setSmartSize] = useState(false);
@@ -165,6 +169,7 @@ export function DesignerView({
   const totalQty = smartSize ? qty : qty * selectedSizes.length;
   const blocked =
     !hasItem ||
+    !quantityValid ||
     (smartSize
       ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue
       : mixed && (Boolean(sequenceConfig.enabled) || qty > 500));
@@ -376,7 +381,7 @@ export function DesignerView({
               {/* Everyday choices: colour, code, and the advanced toggle */}
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <div
-                  role="radiogroup"
+                  role="group"
                   aria-label="Sticker colour"
                   style={{ display: "flex", gap: 4, flexWrap: "wrap" }}
                 >
@@ -384,11 +389,11 @@ export function DesignerView({
                     <button
                       key={c.id}
                       type="button"
-                      role="radio"
-                      aria-checked={theme === c.id}
+                      aria-pressed={theme === c.id}
                       onClick={() => setTheme(c.id)}
                       style={{
                         ...chip(theme === c.id),
+                        minHeight: isPhone ? 36 : undefined,
                         display: "inline-flex",
                         alignItems: "center",
                         gap: 6,
@@ -505,6 +510,7 @@ export function DesignerView({
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
                     style={{
                       padding: "6px 8px",
+                      minHeight: isPhone ? 36 : undefined,
                       background: "var(--control)",
                       border: `1px solid ${C.border}`,
                       borderRight: "none",
@@ -523,10 +529,13 @@ export function DesignerView({
                     type="number"
                     aria-label="Sticker quantity"
                     min="1"
-                    value={qty}
-                    onChange={(e) => setQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                    value={quantityText}
+                    aria-invalid={!quantityValid}
+                    aria-describedby={!quantityValid ? "designer-quantity-error" : undefined}
+                    onChange={(e) => setQuantityText(e.target.value)}
                     style={{
                       width: 50,
+                      minHeight: isPhone ? 36 : undefined,
                       textAlign: "center",
                       padding: "6px 0",
                       background: "var(--surface2)",
@@ -542,6 +551,7 @@ export function DesignerView({
                     onClick={() => setQty((q) => q + 1)}
                     style={{
                       padding: "6px 8px",
+                      minHeight: isPhone ? 36 : undefined,
                       background: "var(--control)",
                       border: `1px solid ${C.border}`,
                       borderLeft: "none",
@@ -557,6 +567,11 @@ export function DesignerView({
                     <Plus size={14} />
                   </button>
                 </div>
+                {!quantityValid && (
+                  <p id="designer-quantity-error" style={{ fontSize: 11, color: "var(--error-text)" }}>
+                    Enter a positive whole-number quantity.
+                  </p>
+                )}
               </div>
 
               {/* Optional numbering for several copies */}
