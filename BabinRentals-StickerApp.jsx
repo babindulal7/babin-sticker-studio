@@ -635,7 +635,6 @@ export default function App() {
                 {tab.count != null && tab.count > 0 && (
                   <span
                     id={`nav-count-${tab.id}`}
-                    aria-label={`${tab.count} ${tab.id === "print" ? "stickers" : "items"}`}
                     style={{
                       fontSize: 10,
                       fontWeight: 700,
@@ -646,6 +645,7 @@ export default function App() {
                     }}
                   >
                     {tab.count}
+                    <span className="sr-only"> {tab.id === "print" ? "stickers" : "items"}</span>
                   </span>
                 )}
               </button>
