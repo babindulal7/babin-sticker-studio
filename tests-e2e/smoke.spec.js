@@ -1141,3 +1141,14 @@ test("invalid cutter profiles block both calibration test files on a phone", asy
   await expect(page.getByRole("button", { name: "Measure test (.plt)" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Alignment test (.plt)" })).toBeDisabled();
 });
+
+test("spreadsheet import moves keyboard focus to the column mapping heading", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Import/).click();
+  await page.getByTestId("inventory-file-input").setInputFiles({
+    name: "focus-inventory.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Name,SKU,Category\nSynthetic lens,FOCUS-01,Lens\n"),
+  });
+  await expect(page.getByRole("heading", { name: "Map Columns" })).toBeFocused();
+});
