@@ -22,7 +22,9 @@ export function validateSizeVariants(queue) {
   // physical identities, so it must be explicitly repaired (repairMixedSizeQueue) before it can print.
   const sizesByAsset = new Map();
   for (const e of queue) {
-    if (!e || e.sizeVariant === true || isOsUnit(e.item)) continue;
+    // Numbered lines get their own generated identities, so only unnumbered lines can share a physical copy.
+    if (!e || e.sizeVariant === true || isOsUnit(e.item) || e.sequenceConfig?.enabled || e.numberedOverride === true)
+      continue;
     const tag = norm(e.item?.sku);
     if (!tag) continue;
     const sizes = sizesByAsset.get(tag) || new Set();
