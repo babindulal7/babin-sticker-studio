@@ -6,7 +6,7 @@ import { dashboardState, productionCounts } from "../../utils/productionCounts.j
 import { labelLifecycles, findByScan, scanRecordDrafts } from "../../utils/labelLifecycle.js";
 import { buildAssetIndex } from "../../utils/assetIdentity.js";
 import { CustomGeometryProof } from "./CustomGeometryProof.jsx";
-import { validateCustomSize, codeSizeCheck, safeAreaMm } from "../../utils/customDimensions.js";
+import { validateCustomSize, codeSizeCheck, safeAreaMm, geometryProofSupports } from "../../utils/customDimensions.js";
 import { estimateCost, formatNpr, lowStockWarnings } from "../../utils/costCalculator.js";
 import { PlacementEditor } from "./PlacementEditor.jsx";
 import { LayoutLibrary } from "./LayoutLibrary.jsx";
@@ -101,7 +101,10 @@ function Dimensions() {
           <Problems messages={check.warnings} />
         </>
       )}
-      {size.ok && <CustomGeometryProof size={size.size} paper={paper} />}
+      {size.ok && geometryProofSupports(size.size.shape) && <CustomGeometryProof size={size.size} paper={paper} />}
+      {size.ok && !geometryProofSupports(size.size.shape) && (
+        <p>Cable flag preview is not available yet. Only rectangles and rounded rectangles have a geometry proof.</p>
+      )}
     </section>
   );
 }
