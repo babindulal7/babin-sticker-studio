@@ -455,7 +455,7 @@ test("already printed local labels show a warning and remain printable", async (
   await expect.poll(() => page.evaluate(() => window.__printCalls)).toBe(2);
 });
 
-test("light grey workspace keeps controls on left and preview available at all sizes", async ({ page }) => {
+test("light grey workspace keeps controls on right and preview available at all sizes", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await openApp(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
@@ -483,7 +483,7 @@ test("light grey workspace keeps controls on left and preview available at all s
     if (size.width > 640) {
       const a = await controls.boundingBox(),
         b = await preview.boundingBox();
-      expect(a.x + a.width).toBeLessThanOrEqual(b.x + 1);
+      expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
     }
   }
   await page.getByRole("button", { name: "Add 2 to Print Queue", exact: true }).click();
@@ -504,23 +504,23 @@ test("light grey workspace keeps controls on left and preview available at all s
     if (size.width > 640) {
       const a = await pc.boundingBox(),
         b = await pp.boundingBox();
-      expect(a.x + a.width).toBeLessThanOrEqual(b.x + 1);
+      expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
     }
   }
 });
 
-test("production tool navigation and desktop layout editor inspector are on the left", async ({ page }) => {
+test("production tool navigation and desktop layout editor inspector are on the right", async ({ page }) => {
   await openApp(page);
   await nav(page, /Production/).click();
   const tools = page.getByTestId("production-controls"),
     content = page.locator(".studio-production-content");
   let a = await tools.boundingBox(),
     b = await content.boundingBox();
-  expect(a.x + a.width).toBeLessThanOrEqual(b.x + 1);
+  expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
   await tools.getByRole("button", { name: "Layout draft", exact: true }).click();
   a = await page.getByTestId("layout-draft-controls").boundingBox();
   b = await page.getByTestId("draft-layout").boundingBox();
-  expect(a.x + a.width).toBeLessThanOrEqual(b.x + 1);
+  expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
 });
 
 test("Library can save item sizes and queue several equipment items in several sizes", async ({ page }) => {
@@ -806,7 +806,7 @@ test("library, import and settings have consistent left controls on desktop and 
   await expect(page.getByTestId("settings-content")).toBeInViewport();
 });
 
-test("production tools separate inputs from preview and stack safely on narrow screens", async ({ page }) => {
+test("production tools put inputs right of the preview and stack the preview first on narrow screens", async ({ page }) => {
   await openApp(page);
   await nav(page, /Production/).click();
   const tools = page.getByTestId("production-controls");
@@ -829,15 +829,15 @@ test("production tools separate inputs from preview and stack safely on narrow s
       .toBeLessThanOrEqual(1);
   };
   await tools.getByRole("button", { name: "Dimensions", exact: true }).click();
-  await left(page.getByTestId("dimensions-controls"), page.getByTestId("dimensions-preview"));
+  await left(page.getByTestId("dimensions-preview"), page.getByTestId("dimensions-controls"));
   await page.getByLabel("Paper", { exact: true }).selectOption("A3");
   await expect(page.getByTestId("dimensions-preview")).toContainText("297 × 420 mm");
   await tools.getByRole("button", { name: "Costs", exact: true }).click();
-  await left(page.getByTestId("cost-controls"), page.getByTestId("cost-preview"));
+  await left(page.getByTestId("cost-preview"), page.getByTestId("cost-controls"));
   await tools.getByRole("button", { name: "Placement", exact: true }).click();
-  await left(page.getByTestId("placement-controls"), page.getByTestId("placement-preview"));
+  await left(page.getByTestId("placement-preview"), page.getByTestId("placement-controls"));
   await page.setViewportSize({ width: 390, height: 650 });
-  await above(page.getByTestId("placement-controls"), page.getByTestId("placement-preview"));
+  await above(page.getByTestId("placement-preview"), page.getByTestId("placement-controls"));
   await expect(tools).toBeInViewport();
 });
 
