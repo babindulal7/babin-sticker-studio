@@ -1,4 +1,5 @@
 import { uid, getEquipmentType } from "../config/tokens.js";
+import { serializedCopiesError } from "./serialUnits.js";
 
 export const APP_FIELDS = [
   { key: "name", label: "Item Name", required: true },
@@ -119,6 +120,16 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     if (key) existingMap.set(key, item);
   });
 
+  // An item with a serial number is one physical unit, so a row that asks for more than one copy of it is refused. The
+  // serial is the row's, or the one the existing item keeps when the row leaves it blank.
+  const serialCopiesRefusal = (row, rawSku, copies) => {
+    if (!(copies > 1)) return null;
+    const incomingSerial = mapping.serial_number ? String(row[mapping.serial_number] ?? "").trim() : "";
+    const existing = existingMap.get(normalizeSku(rawSku));
+    const serial = incomingSerial || String(existing?.serial_number ?? "").trim();
+    return serializedCopiesError({ sku: rawSku, serial_number: serial }, copies);
+  };
+
   // Only rows that will be imported count as duplicates. A row with no name, or with a bad copies cell, is reported
   // as invalid, so it cannot be the other half of a duplicate.
   const skuCountsInFile = new Map();
@@ -127,7 +138,8 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     const rawSku = col ? String(row[col] || "").trim() : "";
     const norm = normalizeSku(rawSku);
     const hasName = Boolean(mapping.name && String(row[mapping.name] ?? "").trim());
-    const copiesOk = !mapping.copies || !parseCopies(row[mapping.copies]).error;
+    const copiesCell = mapping.copies ? parseCopies(row[mapping.copies]) : { copies: null };
+    const copiesOk = !copiesCell.error && !serialCopiesRefusal(row, rawSku, copiesCell.copies);
     if (norm && hasName && copiesOk) {
       skuCountsInFile.set(norm, (skuCountsInFile.get(norm) || 0) + 1);
     }
@@ -157,9 +169,10 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     const rawSku = incoming.sku;
     const normSku = normalizeSku(rawSku);
     const copiesCell = mapping.copies ? parseCopies(row[mapping.copies]) : { copies: null };
+    const serialError = copiesCell.error ? null : serialCopiesRefusal(row, rawSku, copiesCell.copies);
 
-    if (missingName || !rawSku || copiesCell.error) {
-      let errorMsg = `Row ${rowNum}: ${copiesCell.error}`;
+    if (missingName || !rawSku || copiesCell.error || serialError) {
+      let errorMsg = `Row ${rowNum}: ${copiesCell.error || serialError}`;
       if (!rawSku) errorMsg = `Row ${rowNum}: Missing SKU`;
       if (missingName) errorMsg = `Row ${rowNum}: Missing Item Name`;
       const invalidEntry = {

@@ -264,7 +264,14 @@ export default function App() {
       const seq = sequenceConfig || { enabled: false };
       const count = Math.max(1, parseInt(qty, 10) || 1);
       const line = { item, templateId: resolved, count, sequenceConfig: seq, options: opts, wholeSet };
-      const { added } = addToQueue(queue, line);
+      let added;
+      try {
+        ({ added } = addToQueue(queue, line));
+      } catch (error) {
+        // A refused add says why here, and returns false so the caller shows no success message.
+        showToast(error.message, "error");
+        return false;
+      }
       setQueue((prev) => addToQueue(prev, line).queue);
       showToast(
         added

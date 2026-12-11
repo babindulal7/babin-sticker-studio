@@ -18,6 +18,7 @@ import { reservePrintWindow } from "../../utils/printUtils.js";
 import { smartSizePlan, smartReviewKey, smartSizeChoices } from "../../utils/smartSizes.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
 import { neighbourRecord, recordPosition } from "../../utils/recordStepping.js";
+import { isSerialized, serializedCopiesError } from "../../utils/serialUnits.js";
 import { batchKey } from "../../utils/designerBatch.js";
 import { PREVIEW_SAMPLES, previewSampleItem } from "../../utils/previewSamples.js";
 import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
@@ -120,7 +121,11 @@ export function DesignerView({
   const smartReviewed = Boolean(reviewKey) && reviewedSmart === reviewKey;
   useEffect(() => setReviewedSmart(""), [reviewKey]);
   const smartUnavailable =
-    multiSize || Boolean(sequenceConfig.enabled) || isOsUnit(currentItem) || smartSizeChoices(templateId).length < 2;
+    multiSize ||
+    Boolean(sequenceConfig.enabled) ||
+    isOsUnit(currentItem) ||
+    isSerialized(currentItem) ||
+    smartSizeChoices(templateId).length < 2;
   const selectedSizes = smartSize && smartRows.length ? smartRows.map((row) => row.templateId) : normalSizes;
   // Size chips show the chosen base size while smart sizes are on; the breakdown lists the rest.
   const chipSizes = smartSize ? [templateId] : selectedSizes;
@@ -214,9 +219,12 @@ export function DesignerView({
     setTemplateId(next.includes(id) ? id : next[next.length - 1]);
   };
   const totalQty = smartSize ? qty : qty * selectedSizes.length;
+  // A serialized item is one physical unit: several copies of it are refused unless its labels are numbered as units.
+  const serialRefusal = serializedCopiesError(currentItem, qty, Boolean(sequenceConfig.enabled));
+  const mixedBlocked = mixed && (Boolean(sequenceConfig.enabled) || qty > 500);
   const blocked = smartSize
     ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue
-    : mixed && (Boolean(sequenceConfig.enabled) || qty > 500);
+    : mixedBlocked || Boolean(serialRefusal);
   const handleQueueStickers = () => {
     if (smartSize) {
       if (!blocked && onAddSmartToQueue(smartRequest, reviewedSmart)) setReviewedSmart("");
@@ -232,12 +240,14 @@ export function DesignerView({
         });
       return;
     }
-    onAddToQueue(currentItem, templateId, qty, sequenceConfig, {
+    const added = onAddToQueue(currentItem, templateId, qty, sequenceConfig, {
       theme,
       codeType,
       logoPlacement,
       fontScale,
     });
+    // A refused add has already said why, so it gets no success message.
+    if (added === false) return;
     showToast(`Added ${qty} sticker(s) of "${currentItem.name}" to print queue`);
   };
 
@@ -433,7 +443,7 @@ export function DesignerView({
                   <span role="status" style={{ fontSize: 12, color: C.white }}>
                     {selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview includes all
                     selected sizes. Mixed sizes use the print queue; use A4/Letter or separate thermal stock.{" "}
-                    {blocked ? "Turn off numbering and use at most 500 copies per size." : ""}
+                    {mixedBlocked ? "Turn off numbering and use at most 500 copies per size." : ""}
                   </span>
                 )}
               </div>
@@ -619,6 +629,15 @@ export function DesignerView({
                 </div>
               </div>
 
+              {serialRefusal && (
+                <p
+                  role="alert"
+                  data-testid="serial-copies-note"
+                  style={{ margin: 0, fontSize: 11, lineHeight: 1.4, color: C.yellow }}
+                >
+                  {serialRefusal} Tick Number each copy to print a series of units.
+                </p>
+              )}
               {/* Optional numbering for several copies */}
               {qty > 1 && (
                 <label

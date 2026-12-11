@@ -2,6 +2,7 @@
 // Keep existing numeric history keys and exact printed SKU/QR values. Never use these for OS units.
 import { TEMPLATES, makeSequencedSku } from "../config/tokens.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
+import { serializedCopiesError } from "./serialUnits.js";
 const SLOTS = Object.freeze(["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4", "tp", "tq"]);
 const norm = (s) =>
   String(s ?? "")
@@ -78,6 +79,9 @@ export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, qtyByS
   for (const templateId of templateIds) {
     const count = qtyBySize === null ? qty : qtyBySize[templateId];
     if (!Number.isInteger(count) || count < 1 || count > 500) throw Error("Each selected size needs 1–500 copies.");
+    // One size of a serialized item is one label; more of that size would be copies of it.
+    const refused = serializedCopiesError(item, count);
+    if (refused) throw Error(refused);
     const copyOffset = slot(templateId);
     const existing = next.find(
       (e) => norm(e.item?.sku) === norm(item.sku) && e.sizeVariant === true && e.templateId === templateId

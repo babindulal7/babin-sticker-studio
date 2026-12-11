@@ -3,6 +3,7 @@ import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { appendMultiSizeQueue, validateSizeVariants } from "./multiSizeQueue.js";
 import { expandQueue } from "./jobPlanner.js";
 import { checkJobIdentities } from "./assetIdentity.js";
+import { serializedCopiesError } from "./serialUnits.js";
 export function preferredSizes(item) {
   const ids = Array.isArray(item?.preferredStickerSizes)
     ? [...new Set(item.preferredStickerSizes.filter((id) => Object.hasOwn(TEMPLATES, id)))]
@@ -97,6 +98,9 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
       qty = mode === "inventory" ? labelCountFor(item) : counts[templateId];
     if (!Number.isInteger(qty) || qty < 1 || qty > 500) throw Error("Each selected size needs 1–500 labels.");
     const seq = { enabled: mode === "inventory" && qty > 1 };
+    // A serialized item is one physical unit: several copies of it are refused. A numbered series is not copies.
+    const refused = serializedCopiesError(item, qty, seq.enabled);
+    if (refused) throw Error(refused);
     const matches = next.filter((e) => String(e.item?.sku).trim().toUpperCase() === item.sku.trim().toUpperCase());
     if (matches.length) {
       const q = matches[0];

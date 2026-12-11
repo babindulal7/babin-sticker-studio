@@ -255,8 +255,15 @@ export function LibraryView({
       if (!result) return null;
       added += result.added;
     }
-    for (const item of rows) if (preferredSizes(item).length === 1) added += queueItem(item);
-    return added;
+    // Every other row is still queued. A refused row has already said why, so the result is null for the caller.
+    let refused = false;
+    for (const item of rows) {
+      if (preferredSizes(item).length !== 1) continue;
+      const result = queueItem(item);
+      if (result === false) refused = true;
+      else added += result;
+    }
+    return refused ? null : added;
   };
 
   const handleQueueOne = (item) => {

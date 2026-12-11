@@ -4,6 +4,7 @@ import { checkJobIdentities } from "./assetIdentity.js";
 import { historyKeyOfLabel, labelKeyOf, parseLabelKey, reprintEntriesFor } from "./jobHistory.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { validateSizeVariants, sizeCopyInfo } from "./multiSizeQueue.js";
+import { isSerialized, serializedCopiesError } from "./serialUnits.js";
 
 export function labelsOfQueue(queue) {
   const count = queueLabelCount(queue);
@@ -48,6 +49,8 @@ export function editableNumbering(entry) {
 }
 export function maxQueueQuantity(entry) {
   if (isOsUnit(entry.item) || entry.historyOccurrence) return 1;
+  // A serialized item is one physical unit: its copies stay at one (a numbered series is not copies).
+  if (isSerialized(entry.item) && !entry.sequenceConfig?.enabled) return 1;
   if (entry.sizeVariant) {
     const slot = sizeCopyInfo(Number(entry.copyOffset) + 1);
     return slot ? 501 - slot.ordinal : 0;
@@ -55,6 +58,8 @@ export function maxQueueQuantity(entry) {
   return 500;
 }
 export function queueQuantity(entry, qty) {
+  const refused = serializedCopiesError(entry.item, qty, entry.sequenceConfig?.enabled);
+  if (refused) throw Error(refused);
   if (!Number.isInteger(qty) || qty < 1 || qty > maxQueueQuantity(entry))
     throw Error("Choose a valid quantity for this label.");
   if (isOsUnit(entry.item) && qty !== Number(entry.qty)) throw Error("OS unit quantity is fixed.");

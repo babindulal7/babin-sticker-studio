@@ -6,6 +6,7 @@
 //
 // All sizes are in mm. Page coordinates start at the page's top-left corner.
 
+import { serializedCopiesError } from "./serialUnits.js";
 import {
   layoutTemplate,
   resolveLayoutTemplateId,
@@ -358,6 +359,12 @@ export function planJob(queue = [], opts = {}) {
     }
   });
 
+  // A serialized item is one physical unit, so copies above 1 block the job. This also refuses a queue saved before the
+  // rule, and Print Now, which plans through here too.
+  queue.forEach((entry) => {
+    const refused = serializedCopiesError(entry.item, parseInt(entry?.qty, 10) || 1, entry.sequenceConfig?.enabled);
+    if (refused) errors.push(refused);
+  });
   const labels = expandQueue(queue, { batch, maxLabels });
   // A thermal stock must take every label in the job: a label of another size blocks the job.
   const stockCheck = checkLabelsForStock(labels, media);
