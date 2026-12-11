@@ -87,6 +87,8 @@ try {
   for (const [w, h] of [
     [210, 297],
     [297, 420],
+    [51, 25],
+    [70, 30],
   ]) {
     const html =
       '<!doctype html><meta charset="utf-8"><style>@page{size:' +
@@ -128,7 +130,7 @@ try {
   );
   assert.deepEqual(persisted, saved);
   console.log(
-    "Native Electron acceptance passed: isolated storage restart, actual PDF IPC, A4/A3 dimensions, invalid-input rejection and security preferences. No physical printing."
+    "Native Electron acceptance passed: isolated storage restart, actual PDF IPC, A4/A3 and 51x25/70x30 thermal dimensions, invalid-input rejection and security preferences. No physical printing."
   );
 } finally {
   await close();
