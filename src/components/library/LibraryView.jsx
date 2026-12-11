@@ -1,17 +1,5 @@
 import React, { useState, useEffect } from "react";
-import {
-  Search,
-  FileSpreadsheet,
-  Download,
-  Plus,
-  Palette,
-  Edit3,
-  CheckCircle2,
-  Clock,
-  Trash2,
-  X,
-  AlertTriangle,
-} from "lucide-react";
+import { CONCEPT_ICONS, Icon } from "../common/Icon.jsx";
 import {
   C,
   STORE_KEYS,
@@ -601,7 +589,7 @@ export function LibraryView({
                       alignItems: "center",
                     }}
                   >
-                    <Search size={14} />
+                    <Icon as={CONCEPT_ICONS.search} size={14} />
                   </span>
                   <input
                     value={search}
@@ -640,7 +628,7 @@ export function LibraryView({
                     }}
                     title="Export filtered equipment to Excel spreadsheet"
                   >
-                    <FileSpreadsheet size={14} />
+                    <Icon as={CONCEPT_ICONS.exportExcel} size={14} />
                     Export Excel
                   </button>
                   <button
@@ -659,7 +647,7 @@ export function LibraryView({
                     }}
                     title="Export filtered equipment to CSV"
                   >
-                    <Download size={14} />
+                    <Icon as={CONCEPT_ICONS.exportCsv} size={14} />
                     Export CSV
                   </button>
                   <button
@@ -682,7 +670,7 @@ export function LibraryView({
                       gap: 6,
                     }}
                   >
-                    <Plus size={15} />
+                    <Icon as={CONCEPT_ICONS.add} size={15} />
                     Add Item
                   </button>
                 </div>
@@ -828,7 +816,7 @@ export function LibraryView({
                       gap: 5,
                     }}
                   >
-                    <Plus size={13} />
+                    <Icon as={CONCEPT_ICONS.add} size={13} />
                     Add to Print Queue
                   </button>
                   <button
@@ -870,7 +858,7 @@ export function LibraryView({
                       gap: 4,
                     }}
                   >
-                    <CheckCircle2 size={12} />
+                    <Icon as={CONCEPT_ICONS.printed} size={12} />
                     Mark Printed
                   </button>
                   <button
@@ -889,7 +877,7 @@ export function LibraryView({
                       gap: 4,
                     }}
                   >
-                    <Clock size={12} />
+                    <Icon as={CONCEPT_ICONS.notPrinted} size={12} />
                     Mark Unprinted
                   </button>
                   <button
@@ -908,7 +896,7 @@ export function LibraryView({
                       gap: 4,
                     }}
                   >
-                    <Trash2 size={12} />
+                    <Icon as={CONCEPT_ICONS.remove} size={12} />
                     Delete
                   </button>
                 </div>
@@ -928,7 +916,7 @@ export function LibraryView({
                   onClick={() => setBatchTarget(null)}
                   aria-label="Close size controls"
                 >
-                  <X size={16} />
+                  <Icon as={CONCEPT_ICONS.close} size={16} />
                 </button>
               </div>
               <p style={{ fontSize: 12, color: C.muted }}>
@@ -1195,7 +1183,7 @@ export function LibraryView({
                                   gap: 4,
                                 }}
                               >
-                                <AlertTriangle size={11} /> Reprint needed
+                                <Icon as={CONCEPT_ICONS.warning} size={11} /> Reprint needed
                               </span>
                             ) : item.isPrinted ? (
                               <span
@@ -1210,7 +1198,7 @@ export function LibraryView({
                                   gap: 4,
                                 }}
                               >
-                                <CheckCircle2 size={11} /> Printed
+                                <Icon as={CONCEPT_ICONS.printed} size={11} /> Printed
                               </span>
                             ) : (
                               <span
@@ -1225,7 +1213,7 @@ export function LibraryView({
                                   gap: 4,
                                 }}
                               >
-                                <Clock size={11} /> Not Printed
+                                <Icon as={CONCEPT_ICONS.notPrinted} size={11} /> Not Printed
                               </span>
                             )}
                           </td>
@@ -1248,7 +1236,7 @@ export function LibraryView({
                                   gap: 4,
                                 }}
                               >
-                                <Plus size={11} /> Queue
+                                <Icon as={CONCEPT_ICONS.add} size={11} /> Queue
                               </button>
                               <button
                                 onClick={() => onOpenDesigner(item, suggested)}
@@ -1265,7 +1253,7 @@ export function LibraryView({
                                   gap: 4,
                                 }}
                               >
-                                <Palette size={11} /> Design
+                                <Icon as={CONCEPT_ICONS.design} size={11} /> Design
                               </button>
                               <button
                                 onClick={() => openSizes([item])}
@@ -1291,7 +1279,7 @@ export function LibraryView({
                                   gap: 4,
                                 }}
                               >
-                                <Edit3 size={11} /> Edit
+                                <Icon as={CONCEPT_ICONS.edit} size={11} /> Edit
                               </button>
                             </div>
                           </td>
@@ -1348,8 +1336,11 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
   });
 
   const [baseline] = useState(() => JSON.stringify(formData));
+  const [quantityText, setQuantityText] = useState(() => String(formData.quantity ?? 1));
+  const quantity = Number(quantityText);
+  const quantityValid = Number.isSafeInteger(quantity) && quantity >= 1;
   const containerRef = useFocusTrap(isOpen);
-  const isDirty = JSON.stringify(formData) !== baseline;
+  const isDirty = JSON.stringify(formData) !== baseline || quantityText !== String(formData.quantity ?? 1);
   const requestClose = () => {
     if (isDirty && !window.confirm("Discard the unsaved changes to this item?")) return;
     onClose();
@@ -1460,7 +1451,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
               alignItems: "center",
             }}
           >
-            <X size={18} />
+            <Icon as={CONCEPT_ICONS.close} size={18} />
           </button>
         </div>
 
@@ -1542,9 +1533,16 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
               type="number"
               min="1"
               style={inputStyle}
-              value={formData.quantity}
-              onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value, 10) || 1 })}
+              value={quantityText}
+              aria-invalid={!quantityValid}
+              aria-describedby={!quantityValid ? "item-quantity-error" : undefined}
+              onChange={(e) => setQuantityText(e.target.value)}
             />
+            {!quantityValid && (
+              <p id="item-quantity-error" style={{ fontSize: 11, color: "var(--error-text)" }}>
+                Enter a positive whole-number quantity.
+              </p>
+            )}
             <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
               Each unit gets its own numbered label (e.g. CAM-FX3-01, -02) when queued.
             </div>
@@ -1638,6 +1636,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
             Cancel
           </button>
           <button
+            disabled={!quantityValid}
             onClick={() => {
               const name = String(formData.name ?? "").trim();
               const sku = String(formData.sku ?? "").trim();
@@ -1663,7 +1662,8 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
                 alert("Enter a valid equipment category.");
                 return;
               }
-              onSave({ ...formData, name, sku, category });
+              if (!quantityValid) return;
+              onSave({ ...formData, name, sku, category, quantity });
             }}
             style={{
               padding: "8px 20px",
