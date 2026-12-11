@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { UploadCloud, ArrowRight, ArrowLeft, Check, AlertTriangle } from "lucide-react";
 import Papa from "papaparse";
 import { C } from "../../config/tokens.js";
@@ -6,6 +6,35 @@ import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
 import { LegacyMigration } from "./LegacyMigration.jsx";
 import { APP_FIELDS, autoMapHeaders, analyzeImport, mergeImportedItems } from "../../utils/importUtils.js";
+
+const SectionTitle = ({ n, t, headingRef }) => (
+  <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+    <span
+      style={{
+        background: C.red,
+        color: "#fff",
+        width: 26,
+        height: 26,
+        borderRadius: 5,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: 11,
+        fontWeight: 800,
+        flexShrink: 0,
+      }}
+    >
+      {n}
+    </span>
+    <h2
+      ref={headingRef}
+      tabIndex={-1}
+      style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".04em", color: C.white }}
+    >
+      {t}
+    </h2>
+  </div>
+);
 
 export function ImportView({
   queue,
@@ -29,9 +58,24 @@ export function ImportView({
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef(null);
   const parseRequest = useRef(0);
+  const [reading, setReading] = useState(false);
+  const headingRef = useRef(null);
+  const previousStep = useRef(step);
+
+  useEffect(() => {
+    if (previousStep.current !== step) headingRef.current?.focus();
+    previousStep.current = step;
+  }, [step]);
+
+  useEffect(() => {
+    return () => {
+      parseRequest.current += 1;
+    };
+  }, []);
 
   const parseFile = (file) => {
     const request = ++parseRequest.current;
+    setReading(true);
     const ext = file.name.split(".").pop().toLowerCase();
     if (ext === "csv") {
       Papa.parse(file, {
@@ -39,6 +83,7 @@ export function ImportView({
         skipEmptyLines: true,
         complete: (r) => {
           if (request !== parseRequest.current) return;
+          setReading(false);
           if (!r.data || r.data.length === 0) {
             showToast("CSV file contains no data rows.", "error");
             return;
@@ -55,6 +100,7 @@ export function ImportView({
         },
         error: (err) => {
           if (request !== parseRequest.current) return;
+          setReading(false);
           showToast("Failed to parse CSV file: " + err.message, "error");
         },
       });
@@ -65,6 +111,7 @@ export function ImportView({
         try {
           const XLSX = await import("xlsx");
           if (request !== parseRequest.current) return;
+          setReading(false);
           const wb = XLSX.read(bytes, { type: "array" });
           if (!wb.SheetNames || wb.SheetNames.length === 0) {
             showToast("Excel workbook has no sheets.", "error");
@@ -87,14 +134,18 @@ export function ImportView({
           setStep("map");
         } catch (err) {
           if (request !== parseRequest.current) return;
+          setReading(false);
           showToast("Failed to parse Excel file: " + err.message, "error");
         }
       };
       reader.onerror = () => {
-        if (request === parseRequest.current) showToast("Failed to read Excel file.", "error");
+        if (request !== parseRequest.current) return;
+        setReading(false);
+        showToast("Failed to read Excel file.", "error");
       };
       reader.readAsArrayBuffer(file);
     } else {
+      setReading(false);
       showToast("Unsupported file type. Use CSV or Excel (.xlsx, .xls).", "error");
     }
   };
@@ -130,28 +181,6 @@ export function ImportView({
     if (f) parseFile(f);
   };
 
-  const SectionTitle = ({ n, t }) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-      <span
-        style={{
-          background: C.red,
-          color: "#fff",
-          width: 26,
-          height: 26,
-          borderRadius: 5,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: 11,
-          fontWeight: 800,
-          flexShrink: 0,
-        }}
-      >
-        {n}
-      </span>
-      <h2 style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".04em", color: C.white }}>{t}</h2>
-    </div>
-  );
 
   return (
     <div style={{ flex: 1, overflowY: "auto", padding: isPhone ? 12 : isMobile ? 16 : 32 }}>
@@ -172,7 +201,7 @@ export function ImportView({
             />
           </aside>
           <div className="studio-import-content" data-testid="import-content">
-            <SectionTitle n="1" t="Import Equipment Data" />
+            <SectionTitle headingRef={headingRef} n="1" t="Import Equipment Data" />
             <p style={{ color: C.muted, fontSize: 13, marginBottom: 24, lineHeight: 1.6 }}>
               Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects
               existing items: unique IDs, print history, and custom notes are strictly preserved.
@@ -182,10 +211,12 @@ export function ImportView({
               CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON handoff
               in Import sources for individual Rental OS assets.
             </p>
+            {reading && <p role="status">Reading inventory file…</p>}
             {/* Drop Zone */}
             <div
               role="button"
               tabIndex={0}
+              aria-busy={reading}
               aria-label="Drop CSV or Excel spreadsheet here, or press Enter to browse"
               onKeyDown={(e) => {
                 if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
@@ -223,7 +254,11 @@ export function ImportView({
                 type="file"
                 accept=".csv,.xlsx,.xls"
                 style={{ display: "none" }}
-                onChange={(e) => e.target.files?.[0] && parseFile(e.target.files[0])}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) parseFile(file);
+                }}
               />
             </div>
 
@@ -277,7 +312,7 @@ export function ImportView({
 
       {step === "map" && (
         <div style={{ maxWidth: 820, margin: "0 auto" }}>
-          <SectionTitle n="2" t="Map Columns" />
+          <SectionTitle headingRef={headingRef} n="2" t="Map Columns" />
           <p style={{ color: C.muted, fontSize: 12, marginBottom: 20 }}>
             Match your spreadsheet columns to sticker fields. Detected from {headers.length} spreadsheet columns.
           </p>
@@ -413,7 +448,7 @@ export function ImportView({
 
       {step === "preview" && (
         <div style={{ maxWidth: 1040, margin: "0 auto" }}>
-          <SectionTitle n="3" t="Import Validation & Diff Preview" />
+          <SectionTitle headingRef={headingRef} n="3" t="Import Validation & Diff Preview" />
 
           {/* Pre-import summary dashboard */}
           {analysis && (
