@@ -1,7 +1,6 @@
 import React, { useState, useRef } from "react";
 import { UploadCloud, ArrowRight, ArrowLeft, Check, AlertTriangle } from "lucide-react";
 import Papa from "papaparse";
-import * as XLSX from "xlsx";
 import { C } from "../../config/tokens.js";
 import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
@@ -57,8 +56,10 @@ export function ImportView({
       });
     } else if (ext === "xlsx" || ext === "xls") {
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
+          // Loaded when a workbook is opened, so the spreadsheet library is not part of the first download.
+          const XLSX = await import("xlsx");
           const wb = XLSX.read(e.target.result, { type: "array" });
           if (!wb.SheetNames || wb.SheetNames.length === 0) {
             showToast("Excel workbook has no sheets.", "error");

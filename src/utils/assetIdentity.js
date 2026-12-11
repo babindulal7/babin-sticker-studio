@@ -13,6 +13,7 @@
 
 import { layoutTemplate } from "../config/tokens.js";
 import { normalizeSku } from "./importUtils.js";
+import { csvSafeText } from "./csvSafety.js";
 
 /** Library items by normalised SKU. Several items under one key means a clash. */
 export function buildAssetIndex(items = []) {
@@ -149,5 +150,6 @@ export function identityReportCsv(identity) {
   identity.collisions.forEach((c) => rows.push(["numbering collision", c.sku, `${c.item} vs ${c.owner}`]));
   identity.duplicates.forEach((d) => rows.push(["duplicate in job", d.sku, `${d.count} x ${d.size}`]));
   identity.newCodes.forEach((sku) => rows.push(["new code", sku, "not in library"]));
-  return rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  // Names come from the library, so each cell is checked against formula starts before it is quoted.
+  return rows.map((r) => r.map((c) => `"${csvSafeText(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
 }
