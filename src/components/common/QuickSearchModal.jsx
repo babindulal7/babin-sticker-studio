@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Search, Plus, Palette } from "lucide-react";
+import { Search, Plus, Palette, X } from "lucide-react";
 import { C, suggestTemplate, TEMPLATES } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "./Icons.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
@@ -87,6 +87,10 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
 
   const activeOptionId =
     selectedIndex >= 0 && matchedItems[selectedIndex] ? `quick-search-option-${selectedIndex}` : undefined;
+
+  const emptyMessage = !items.length
+    ? "No items in inventory yet. Import a list to start."
+    : `No inventory matching "${query}". Check spelling or import the item.`;
 
   return (
     <div
@@ -185,6 +189,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
             }}
           />
           <span
+            className="quick-search-keyboard-hint"
             id="search-hint"
             style={{
               fontSize: 11,
@@ -196,12 +201,20 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
           >
             ESC to close, ↑↓ to navigate, Enter to add
           </span>
+          <button
+            type="button"
+            aria-label="Close quick search"
+            onClick={onClose}
+            style={{ minWidth: 36, minHeight: 36, flexShrink: 0, color: C.muted }}
+          >
+            <X size={18} />
+          </button>
         </div>
 
         {/* Live region for search results count */}
         <div className="sr-only" aria-live="polite" aria-atomic="true">
           {matchedItems.length === 0
-            ? `No inventory matching "${query}".`
+            ? emptyMessage
             : `${matchedItems.length} item${matchedItems.length === 1 ? "" : "s"} found.`}
         </div>
 
@@ -220,7 +233,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
               aria-disabled="true"
               style={{ padding: "30px 20px", textAlign: "center", color: C.muted, fontSize: 13 }}
             >
-              No inventory matching "{query}". Check spelling or import the item.
+              {emptyMessage}
             </div>
           ) : (
             matchedItems.map((item, index) => {
@@ -260,6 +273,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
+                    flexWrap: "wrap",
                     gap: 12,
                     cursor: "pointer",
                     transition: "all .15s",
@@ -288,7 +302,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                         settings={settings}
                       />
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                       <div
                         style={{
                           fontWeight: 700,
@@ -311,7 +325,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                         }}
                       >
                         <CategoryTypeBadge category={item.category} name={item.name} compact />
-                        <span>{item.sku}</span>
+                        <span style={{ overflowWrap: "anywhere" }}>{item.sku}</span>
                         {isExact && <span style={{ color: C.red, fontWeight: 700 }}>Exact match</span>}
                       </div>
                     </div>
@@ -326,6 +340,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                       aria-label={`Open ${item.name} in Designer`}
                       style={{
                         padding: "6px 10px",
+                        minHeight: 36,
                         background: "var(--control2)",
                         border: `1px solid ${C.border}`,
                         borderRadius: 6,
@@ -350,6 +365,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                       aria-label={`Add ${item.name} to print queue`}
                       style={{
                         padding: "6px 10px",
+                        minHeight: 36,
                         background: C.red,
                         border: "none",
                         borderRadius: 6,
