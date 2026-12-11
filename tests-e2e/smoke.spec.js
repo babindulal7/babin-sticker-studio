@@ -222,6 +222,7 @@ test("production workspace exposes history, dimension and placement checks witho
   await page.getByRole("button", { name: "Dimensions", exact: true }).click();
   await expect(page.getByText(/Safe area:/)).toBeVisible();
   await page.getByLabel("Width (mm)", { exact: true }).fill("0");
+  await expect(page.getByLabel("Width (mm)", { exact: true })).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("alert")).toBeVisible();
   await page.getByRole("button", { name: "Placement", exact: true }).click();
   await page.getByLabel("Clear width (mm)").fill("55");
@@ -268,6 +269,9 @@ test("save and reopen an equipment placement guide with a photo", async ({ page 
   await expect(page.getByAltText("Equipment placement reference")).toBeVisible();
   await page.getByLabel("Marker X (%)").fill("25");
   await page.getByLabel("Marker Y (%)").fill("60");
+  await page.getByRole("button", { name: "Mark sticker position on photo" }).press("Enter");
+  await expect(page.getByLabel("Marker X (%)")).toHaveValue("25");
+  await expect(page.getByLabel("Marker Y (%)")).toHaveValue("60");
   await page.getByRole("button", { name: "Save placement guide" }).click();
   await expect(page.getByText("Placement guide saved locally.")).toBeVisible();
   await page.reload();
@@ -1157,16 +1161,48 @@ test("printer type changes require discarding old calibration measurements", asy
   await openApp(page);
   await page.getByRole("button", { name: "App Settings & Branding" }).click();
   await page.getByRole("tab", { name: "Printing" }).click();
-  await page.getByRole("button", { name: /Measurements/ }).first().click();
+  await page
+    .getByRole("button", { name: /Measurements/ })
+    .first()
+    .click();
   await page.locator("#cal-rx").fill("99");
-  await page.getByRole("button", { name: /Printer profile/ }).first().click();
+  await page
+    .getByRole("button", { name: /Printer profile/ })
+    .first()
+    .click();
   page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByLabel("Printer type").selectOption("letter");
-  await page.getByRole("button", { name: /Measurements/ }).first().click();
+  await page
+    .getByRole("button", { name: /Measurements/ })
+    .first()
+    .click();
   await expect(page.locator("#cal-rx")).toHaveValue("99");
-  await page.getByRole("button", { name: /Printer profile/ }).first().click();
+  await page
+    .getByRole("button", { name: /Printer profile/ })
+    .first()
+    .click();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByLabel("Printer type").selectOption("letter");
-  await page.getByRole("button", { name: /Measurements/ }).first().click();
+  await page
+    .getByRole("button", { name: /Measurements/ })
+    .first()
+    .click();
   await expect(page.locator("#cal-rx")).toHaveValue("");
+});
+
+test("resetting a layout draft can be undone without creating print labels", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Production/).click();
+  await page.getByRole("button", { name: "Layout draft", exact: true }).click();
+  await page.getByRole("button", { name: "Layout logo", exact: true }).focus();
+  await page.keyboard.press("ArrowLeft");
+  const x = page.getByLabel("Selected X (mm)", { exact: true });
+  const moved = await x.inputValue();
+  expect(moved).not.toBe("4");
+  await page.getByRole("button", { name: "Reset draft", exact: true }).click();
+  await expect(x).toHaveValue("4");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(x).toHaveValue(moved);
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByText("Your print queue is empty.")).toBeVisible();
 });
