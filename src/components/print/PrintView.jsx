@@ -34,6 +34,7 @@ import {
 } from "../../utils/jobBundle.js";
 // ST-11: the job history of printed and cut labels, and the records the print page makes
 import { labelKeysOfPlan } from "../../utils/jobHistory.js";
+import { PRINT_SECTIONS } from "../../utils/navigation.js";
 import {
   bundleDrafts,
   exportDrafts,
@@ -126,7 +127,39 @@ const cutterButton = {
   gap: 5,
 };
 
-export function PrintView({ queue, setQueue, showToast, isPhone, settings, items = [] }) {
+export function PrintView({ queue, setQueue, showToast, isPhone, settings, items = [], focusSection = null }) {
+  // ST-20: the header can ask for the job history or the scan check. Their sections are controlled so the request
+  // can open them; a request for a section that is not on screen (no valid print job) says so.
+  const [jobHistoryOpen, setJobHistoryOpen] = useState(false);
+  const [scanCheckOpen, setScanCheckOpen] = useState(false);
+  const [pendingSection, setPendingSection] = useState(null);
+  const jobHistoryRef = useRef(null);
+  const scanCheckRef = useRef(null);
+  useEffect(() => {
+    if (!focusSection) return;
+    if (focusSection.id === PRINT_SECTIONS.JOB_HISTORY) setJobHistoryOpen(true);
+    if (focusSection.id === PRINT_SECTIONS.SCAN_CHECK) setScanCheckOpen(true);
+    setPendingSection(focusSection.id);
+  }, [focusSection]);
+  useEffect(() => {
+    if (!pendingSection) return;
+    if (pendingSection === PRINT_SECTIONS.SCAN_CHECK) {
+      if (!scanCheckRef.current) {
+        showToast?.("The scan check appears once a print job with labels is queued.");
+        setPendingSection(null);
+        return;
+      }
+      if (!scanCheckOpen) return;
+      scanCheckRef.current.scrollIntoView({ block: "nearest" });
+      scanCheckRef.current.querySelector("summary")?.focus();
+      setPendingSection(null);
+      return;
+    }
+    if (!jobHistoryRef.current || !jobHistoryOpen) return;
+    jobHistoryRef.current.scrollIntoView({ block: "nearest" });
+    jobHistoryRef.current.querySelector("summary")?.focus();
+    setPendingSection(null);
+  }, [pendingSection, jobHistoryOpen, scanCheckOpen, showToast]);
   const [paperSize, setPaperSize] = useState(() => settings?.paperSize || "A4"); // "A4" | "Letter" | "Roll"
   const [themeOverride, setThemeOverride] = useState("auto"); // "auto" | "dark" | "light" | "warning"
   // "auto" | "qr" | "barcode" | "none" - a fixed override until a picker is added.
@@ -1284,6 +1317,10 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
             )}
             {/* ST-11: the job history of this page: totals, the steps taken on each job, and its reprints */}
             <details
+              ref={jobHistoryRef}
+              id="job-history"
+              open={jobHistoryOpen}
+              onToggle={(e) => setJobHistoryOpen(e.currentTarget.open)}
               style={{
                 marginTop: 10,
                 border: `1px solid ${C.border}`,
@@ -1359,7 +1396,13 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
             )}
             {plan.ok && plan.manifest.expected.length > 0 && (
               // ST-03: check the printed labels against this job. A new job gets a new check (key).
-              <details style={{ marginTop: 12 }}>
+              <details
+                ref={scanCheckRef}
+                id="scan-check"
+                open={scanCheckOpen}
+                onToggle={(e) => setScanCheckOpen(e.currentTarget.open)}
+                style={{ marginTop: 12 }}
+              >
                 <summary style={{ fontSize: 12, fontWeight: 800, color: C.white, cursor: "pointer" }}>
                   Scan check after printing
                 </summary>
