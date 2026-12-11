@@ -285,3 +285,36 @@ describe("Babin Rentals OS inventory export", () => {
     expect(item).toMatchObject({ name: "Sony FX3", sku: "CAM-FX3-01", quantity: "2" });
   });
 });
+
+describe("ambiguous or stale existing import identities", () => {
+  const mapping = { name: "name", sku: "sku" };
+  const rawData = [{ name: "Replacement", sku: "DUP-01" }];
+  const first = { id: "first", name: "First", sku: "DUP-01", isPrinted: true };
+  const second = { id: "second", name: "Second", sku: " dup-01 ", isPrinted: false };
+
+  it("marks existing case-insensitive SKU collisions invalid and preserves both records", () => {
+    const existingItems = [first, second];
+    const analysis = analyzeImport({ rawData, mapping, existingItems });
+    expect(analysis.summary.invalidCount).toBe(1);
+    expect(analysis.preparedRows[0]._selected).toBe(false);
+    expect(analysis.preparedRows[0]._error).toContain("multiple existing items");
+    expect(mergeImportedItems({ existingItems, preparedRows: analysis.preparedRows })).toEqual(existingItems);
+  });
+
+  it("does not overwrite ambiguous inventory if a formerly valid preview is reused", () => {
+    const analysis = analyzeImport({ rawData, mapping, existingItems: [first] });
+    const existingItems = [first, second];
+    expect(mergeImportedItems({ existingItems, preparedRows: analysis.preparedRows })).toEqual(existingItems);
+  });
+
+  it("does not overwrite a replacement identity or recreate a deleted record from an old preview", () => {
+    const analysis = analyzeImport({ rawData, mapping, existingItems: [first] });
+    expect(mergeImportedItems({ existingItems: [second], preparedRows: analysis.preparedRows })).toEqual([second]);
+    expect(mergeImportedItems({ existingItems: [], preparedRows: analysis.preparedRows })).toEqual([]);
+  });
+
+  it("does not replace a record created after a new-item preview", () => {
+    const analysis = analyzeImport({ rawData, mapping, existingItems: [] });
+    expect(mergeImportedItems({ existingItems: [first], preparedRows: analysis.preparedRows })).toEqual([first]);
+  });
+});
