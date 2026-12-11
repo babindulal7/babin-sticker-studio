@@ -509,8 +509,8 @@ export function SettingsModal({
         </div>
         <p style={{ color: C.muted, fontSize: 13, lineHeight: 1.6, margin: "12px 0 0" }}>
           Restore from a previously exported backup file.{" "}
-          <strong style={{ color: "var(--error-text)" }}>Replace mode overwrites all local data.</strong> Merge mode adds missing
-          items.
+          <strong style={{ color: "var(--error-text)" }}>Replace mode overwrites all local data.</strong> Merge mode
+          adds missing items.
         </p>
 
         {snapshotTimestamp && (
