@@ -6,6 +6,7 @@ import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
 import { LegacyMigration } from "./LegacyMigration.jsx";
 import { APP_FIELDS, autoMapHeaders, analyzeImport, mergeImportedItems } from "../../utils/importUtils.js";
+import { mappingProblems, parsePastedRows, sampleValues, workbookRows } from "../../utils/importRows.js";
 
 export function ImportView({
   queue,
@@ -27,7 +28,9 @@ export function ImportView({
   const [preview, setPreview] = useState([]);
   const [acknowledgedDuplicates, setAcknowledgedDuplicates] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [pasteText, setPasteText] = useState("");
   const fileRef = useRef(null);
+  const issues = mappingProblems(mapping, headers, APP_FIELDS);
 
   const parseFile = (file) => {
     const ext = file.name.split(".").pop().toLowerCase();
@@ -60,25 +63,14 @@ export function ImportView({
         try {
           // Loaded when a workbook is opened, so the spreadsheet library is not part of the first download.
           const XLSX = await import("xlsx");
-          const wb = XLSX.read(e.target.result, { type: "array" });
-          if (!wb.SheetNames || wb.SheetNames.length === 0) {
-            showToast("Excel workbook has no sheets.", "error");
+          const sheet = workbookRows(XLSX, e.target.result);
+          if (sheet.error) {
+            showToast(sheet.error, "error");
             return;
           }
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          const data = XLSX.utils.sheet_to_json(ws);
-          if (!data || data.length === 0) {
-            showToast("Excel sheet contains no data rows.", "error");
-            return;
-          }
-          const hdrs = Object.keys(data[0] || {});
-          if (hdrs.length === 0) {
-            showToast("Excel sheet contains no valid column headers.", "error");
-            return;
-          }
-          setRawData(data);
-          setHeaders(hdrs);
-          setMapping(autoMapHeaders(hdrs));
+          setRawData(sheet.rows);
+          setHeaders(sheet.headers);
+          setMapping(autoMapHeaders(sheet.headers));
           setStep("map");
         } catch (err) {
           showToast("Failed to parse Excel file: " + err.message, "error");
@@ -88,6 +80,19 @@ export function ImportView({
     } else {
       showToast("Unsupported file type. Use CSV or Excel (.xlsx, .xls).", "error");
     }
+  };
+
+  // Pasted rows go through the same mapping step as a file.
+  const usePasted = () => {
+    const pasted = parsePastedRows(pasteText);
+    if (pasted.error) {
+      showToast(pasted.error, "error");
+      return;
+    }
+    setRawData(pasted.rows);
+    setHeaders(pasted.headers);
+    setMapping(autoMapHeaders(pasted.headers));
+    setStep("map");
   };
 
   const buildPreview = () => {
@@ -218,6 +223,56 @@ export function ImportView({
               />
             </div>
 
+            <div style={{ marginTop: 20 }}>
+              <label
+                htmlFor="paste-rows"
+                style={{ display: "block", fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 6 }}
+              >
+                Or paste rows from a spreadsheet
+              </label>
+              <p style={{ fontSize: 12, color: C.muted, margin: "0 0 8px", lineHeight: 1.5 }}>
+                Copy the header row and the data rows from Excel or Sheets, then paste them here. The first line must
+                hold the column headers.
+              </p>
+              <textarea
+                id="paste-rows"
+                value={pasteText}
+                onChange={(e) => setPasteText(e.target.value)}
+                rows={6}
+                spellCheck={false}
+                placeholder={"Item Name\tSKU\tCategory"}
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  background: "var(--surface2)",
+                  color: C.white,
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 6,
+                  padding: 10,
+                  fontSize: 12,
+                  fontFamily: "monospace",
+                }}
+              />
+              <button
+                type="button"
+                onClick={usePasted}
+                disabled={!pasteText.trim()}
+                style={{
+                  marginTop: 10,
+                  padding: "8px 16px",
+                  background: pasteText.trim() ? C.red : "var(--control2)",
+                  color: pasteText.trim() ? "#FFFFFF" : C.muted,
+                  border: "none",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: pasteText.trim() ? "pointer" : "not-allowed",
+                }}
+              >
+                Use pasted rows
+              </button>
+            </div>
+
             {items.length > 0 && (
               <div
                 style={{
@@ -272,6 +327,26 @@ export function ImportView({
           <p style={{ color: C.muted, fontSize: 12, marginBottom: 20 }}>
             Match your spreadsheet columns to sticker fields. Detected from {headers.length} spreadsheet columns.
           </p>
+          {issues.length > 0 && (
+            <div
+              role="alert"
+              style={{
+                background: "var(--tint-red)",
+                border: `1px solid ${C.red}`,
+                borderRadius: 8,
+                padding: "10px 14px",
+                color: C.white,
+                fontSize: 12,
+                marginBottom: 16,
+                display: "grid",
+                gap: 4,
+              }}
+            >
+              {issues.map((message) => (
+                <div key={message}>{message}</div>
+              ))}
+            </div>
+          )}
           <div
             style={{
               background: C.card,
@@ -332,6 +407,11 @@ export function ImportView({
                           </option>
                         ))}
                       </select>
+                      {mapping[f.key] && (
+                        <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
+                          e.g. {sampleValues(rawData, mapping[f.key]).join(" · ") || "no values yet"}
+                        </div>
+                      )}
                     </td>
                     <td style={{ padding: "10px 16px", fontSize: 11 }}>
                       {f.required ? (
@@ -380,14 +460,14 @@ export function ImportView({
             </button>
             <button
               onClick={buildPreview}
-              disabled={!mapping.name || !mapping.sku}
+              disabled={!mapping.name || !mapping.sku || issues.length > 0}
               style={{
-                background: mapping.name && mapping.sku ? C.red : "var(--control2)",
+                background: mapping.name && mapping.sku && issues.length === 0 ? C.red : "var(--control2)",
                 color: "#FFFFFF",
                 border: "none",
                 padding: "8px 24px",
                 borderRadius: 6,
-                cursor: mapping.name && mapping.sku ? "pointer" : "not-allowed",
+                cursor: mapping.name && mapping.sku && issues.length === 0 ? "pointer" : "not-allowed",
                 fontSize: 12,
                 fontWeight: 700,
                 display: "flex",
