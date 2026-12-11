@@ -318,3 +318,24 @@ describe("ambiguous or stale existing import identities", () => {
     expect(mergeImportedItems({ existingItems: [first], preparedRows: analysis.preparedRows })).toEqual([first]);
   });
 });
+
+describe("reviewed import field changes", () => {
+  const existing = { id: "first", name: "Old", sku: "CAM-01", notes: "Original", isPrinted: false };
+  const analysis = analyzeImport({
+    rawData: [{ name: "New", sku: "CAM-01" }],
+    mapping: { name: "name", sku: "sku" },
+    existingItems: [existing],
+  });
+
+  it("keeps print status and unmapped metadata updated since preview", () => {
+    const current = { ...existing, isPrinted: true, notes: "New inspection note" };
+    expect(mergeImportedItems({ existingItems: [current], preparedRows: analysis.preparedRows })).toEqual([
+      { ...current, name: "New" },
+    ]);
+  });
+
+  it("does not overwrite a field changed since the reviewed preview", () => {
+    const current = { ...existing, name: "Newer manual name" };
+    expect(mergeImportedItems({ existingItems: [current], preparedRows: analysis.preparedRows })).toEqual([current]);
+  });
+});
