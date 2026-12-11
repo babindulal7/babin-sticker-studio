@@ -1127,3 +1127,17 @@ test("sheet reuse presets preserve manually marked areas and require renewed saf
   await expect(safety).not.toBeChecked();
   await expect(page.getByTestId("primary-print-button")).toBeDisabled();
 });
+
+test("invalid cutter profiles block both calibration test files on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page);
+  await page.getByRole("button", { name: "App Settings & Branding" }).click();
+  await page.getByRole("tab", { name: "Printing" }).click();
+  const step = page.getByRole("button", { name: /Cutter profile/ }).first();
+  await step.scrollIntoViewIfNeeded();
+  expect((await step.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await page.getByLabel("HP-GL units per mm").fill("0");
+  await page.getByRole("button", { name: /Test files/ }).click();
+  await expect(page.getByRole("button", { name: "Measure test (.plt)" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Alignment test (.plt)" })).toBeDisabled();
+});
