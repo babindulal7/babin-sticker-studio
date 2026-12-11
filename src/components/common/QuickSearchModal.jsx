@@ -52,9 +52,8 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
         return;
       }
 
-      // A focused button or option row handles its own Enter. Handling it here too would
-      // stop the click or add the same item twice.
-      if (e.key === "Enter" && e.target?.closest?.('button, [role="option"]')) return;
+      // Arrow keys and Enter belong to the search input, not the dialog action buttons.
+      if (e.target !== inputRef.current) return;
 
       if (!matchedItems.length) return;
 
