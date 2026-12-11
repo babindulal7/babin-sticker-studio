@@ -32,6 +32,7 @@ import {
   togglePreferredSize,
   rowQueueRequest,
 } from "../../utils/libraryBatch.js";
+import { batchFromSelection } from "../../utils/designerBatch.js";
 import { InlineField } from "./InlineField.jsx";
 import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
@@ -41,6 +42,7 @@ export function LibraryView({
   items,
   setItems,
   onOpenDesigner,
+  onOpenDesignerBatch,
   onAddToQueue,
   onAddLibraryBatch,
   showToast,
@@ -264,6 +266,14 @@ export function LibraryView({
     if (!added) showToast(`${item.name} is already in the print queue`);
     else if (sizes > 1) showToast(`Added ${added} labels of ${item.name} in ${sizes} sizes`);
     else showToast(added > 1 ? `Added ${added} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
+  };
+
+  // Opens every selected item in the Designer together. The selection is cleared, as the queue actions do.
+  const handleBulkDesign = () => {
+    const batch = batchFromSelection(items, selectedIds);
+    if (batch.length === 0) return;
+    setSelectedIds(new Set());
+    onOpenDesignerBatch(batch, suggestTemplate(batch[0].category, batch[0].name));
   };
 
   const handleBulkQueue = (openPrint) => {
@@ -780,6 +790,21 @@ export function LibraryView({
                   )}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <button
+                    onClick={handleBulkDesign}
+                    style={{
+                      padding: "6px 12px",
+                      background: "var(--control2)",
+                      color: C.white,
+                      border: `1px solid ${C.border}`,
+                      borderRadius: 6,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Design {selectedIds.size} selected
+                  </button>
                   <button
                     onClick={() => handleBulkQueue(false)}
                     style={{

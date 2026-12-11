@@ -18,6 +18,7 @@ import { reservePrintWindow } from "../../utils/printUtils.js";
 import { smartSizePlan, smartReviewKey, smartSizeChoices } from "../../utils/smartSizes.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
 import { neighbourRecord, recordPosition } from "../../utils/recordStepping.js";
+import { batchKey } from "../../utils/designerBatch.js";
 
 const chip = (active) => ({
   padding: "5px 10px",
@@ -44,6 +45,7 @@ const control = {
 export function DesignerView({
   items = [],
   selectedItem,
+  batch = [],
   setSelectedItem,
   templateId,
   setTemplateId,
@@ -227,6 +229,29 @@ export function DesignerView({
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
           <section className="studio-section">
             <h2 className="studio-section-title">Equipment</h2>
+            {batch.length > 1 && (
+              <div
+                role="group"
+                aria-label="Items opened together from the Library"
+                style={{ display: "grid", gap: 4, marginBottom: 8 }}
+              >
+                {batch.map((item) => {
+                  const active = batchKey(item) === batchKey(currentItem);
+                  return (
+                    <button
+                      key={batchKey(item)}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => chooseEquipment(item)}
+                      style={{ ...chip(active), textAlign: "left", whiteSpace: "normal", minHeight: 40 }}
+                    >
+                      {item.name}
+                      <span style={{ display: "block", fontSize: 11, opacity: 0.8 }}>{item.sku}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div
               data-testid="designer-equipment-name"
               style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}
