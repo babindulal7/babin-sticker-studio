@@ -35,6 +35,12 @@ jobs:
       - name: Check formatting (Prettier)
         run: npm run format:check
 
+      - name: Show formatting diff on failure
+        if: failure()
+        run: |
+          ./node_modules/.bin/prettier --write tests-e2e/smoke.spec.js
+          git diff -- tests-e2e/smoke.spec.js
+
       - name: Lint (ESLint)
         run: npm run lint:ci
 
