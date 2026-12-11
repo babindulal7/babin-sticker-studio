@@ -837,6 +837,7 @@ export default function App() {
         onSaveSettings={setSettings}
         allItems={items}
         allQueue={queue}
+        isPhone={isPhone}
         onRestoreBackup={(backup, mode = "replace") => {
           // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
           applyProfileBackup(backup, mode)
