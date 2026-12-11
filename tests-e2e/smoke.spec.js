@@ -1016,3 +1016,19 @@ test("quick search uses a modified slash shortcut rather than a bare slash", asy
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("a success message cannot dismiss a persistent error notification", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Import/).click();
+  await page
+    .getByTestId("inventory-file-input")
+    .setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+  const error = page.locator(".app-toast-error");
+  await expect(error).toContainText("Unsupported file type");
+  await nav(page, /Library/).click();
+  await page.getByTestId("queue-item").first().click();
+  await expect(page.locator(".app-toast-success")).toBeVisible();
+  await expect(error).toBeVisible();
+  await error.getByRole("button", { name: "Dismiss notification" }).click();
+  await expect(error).toHaveCount(0);
+});
