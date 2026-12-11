@@ -68,6 +68,7 @@ export function PlacementEditor({ items = [], history }) {
     [loaded, L] = useState(false),
     [expected, E] = useState(null),
     [busy, B] = useState(false),
+    [working, Working] = useState(""),
     [message, M] = useState(""),
     [error, Err] = useState("");
   const gen = useRef(0);
@@ -153,6 +154,7 @@ export function PlacementEditor({ items = [], history }) {
     if (!file || !selected || !unique || !loaded || busy) return;
     const request = gen.current;
     B(true);
+    Working("Processing photo…");
     Err("");
     try {
       const photo = await resizePhoto(file);
@@ -161,11 +163,13 @@ export function PlacementEditor({ items = [], history }) {
       if (request === gen.current) Err(e.message);
     } finally {
       B(false);
+      Working("");
     }
   };
   const save = async () => {
     if (!selected || !unique || !loaded || busy || saveBlocked) return;
     B(true);
+    Working("Saving placement guide…");
     Err("");
     M("");
     try {
@@ -188,6 +192,7 @@ export function PlacementEditor({ items = [], history }) {
       Err(e.message);
     } finally {
       B(false);
+      Working("");
     }
   };
   const eligible =
@@ -202,6 +207,7 @@ export function PlacementEditor({ items = [], history }) {
   const apply = async () => {
     if (!unique || !loaded || busy || expected?.choice !== "candidate" || !chosen || !confirmed) return;
     B(true);
+    Working("Recording physical application…");
     Err("");
     M("");
     try {
@@ -228,6 +234,7 @@ export function PlacementEditor({ items = [], history }) {
       Err(e.message);
     } finally {
       B(false);
+      Working("");
     }
   };
   const marker = (x, y) => set("marker", { x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) });
@@ -445,6 +452,7 @@ export function PlacementEditor({ items = [], history }) {
               </button>
             </div>
           )}
+          {busy && <p role="status">{working}</p>}
           {error && <p role="alert">{error}</p>}
           {message && <p role="status">{message}</p>}
         </div>
