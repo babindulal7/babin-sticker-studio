@@ -1111,6 +1111,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                     min="0"
                     max="10"
                     aria-label="Sticker gap in mm"
+                    aria-valuetext={`${sheetGap} mm`}
                     step="0.1"
                     value={sheetGap}
                     onChange={(e) => setSheetGap(parseFloat(e.target.value))}
