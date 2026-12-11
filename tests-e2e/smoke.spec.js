@@ -986,6 +986,134 @@ test("A3 print-ready PDF uses actual Chromium artwork and does not confirm physi
   await expect(page.getByTestId("primary-print-button")).toBeEnabled();
 });
 
+test("A4 mixed-size print-ready PDF preserves the sheet and does not submit a physical print", async ({
+  page,
+  context,
+}) => {
+  await page.exposeFunction("renderAcceptancePdf", async ({ html }) => {
+    const pdfPage = await context.newPage();
+    try {
+      await pdfPage.setContent(html, { waitUntil: "load" });
+      await pdfPage.evaluate(() => document.fonts.ready.then(() => true));
+      const pdf = await pdfPage.pdf({ printBackground: true, preferCSSPageSize: true });
+      return { ok: true, bytes: Array.from(pdf) };
+    } finally {
+      await pdfPage.close();
+    }
+  });
+  await page.addInitScript(() => {
+    window.__physicalPrintCalls = 0;
+    window.desktopPrint = {
+      isElectron: true,
+      printPdf: (payload) => window.renderAcceptancePdf(payload),
+      printHtml: async () => {
+        window.__physicalPrintCalls++;
+        return { ok: true };
+      },
+    };
+  });
+  await openApp(page);
+  await page
+    .locator("tr", { hasText: "CAM-FX3-01" })
+    .getByRole("button", { name: /Design/ })
+    .click();
+  await page.getByLabel("Select multiple sticker sizes", { exact: true }).check();
+  await page.getByRole("button", { name: /Lens \/ monitor/ }).click();
+  await page.getByRole("button", { name: "Add 2 to Print Queue", exact: true }).click();
+  await nav(page, /Print Queue/).click();
+  await page.getByLabel("Paper Format", { exact: true }).selectOption("A4");
+  const button = page.getByRole("button", { name: "Save print-ready PDF", exact: true });
+  await expect(button).toBeEnabled();
+  const pending = page.waitForEvent("download", { timeout: 15000 }).catch((error) => ({ error }));
+  await button.click();
+  const result = await pending;
+  if (result.error)
+    throw new Error(
+      "PDF download not produced: " +
+        (await page.getByTestId("print-controls").innerText()).slice(-1000) +
+        "; " +
+        result.error.message
+    );
+  const download = result;
+  expect(download.suggestedFilename()).toMatch(/^babin-artwork-.*\.pdf$/);
+  const bytes = await readFile(await download.path()),
+    boxes = pdfPageBoxes(bytes);
+  expect(boxes).toHaveLength(1);
+  expect(Math.abs(boxes[0].widthMm - 210)).toBeLessThanOrEqual(PDF_MM_TOLERANCE);
+  expect(Math.abs(boxes[0].heightMm - 297)).toBeLessThanOrEqual(PDF_MM_TOLERANCE);
+  await expect(page.getByText("PDF saved: " + download.suggestedFilename(), { exact: true })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("babin_job_history")));
+  expect(saved.events.some((x) => x.type === "note" && x.note.includes(sha256Hex(bytes)))).toBe(true);
+  expect(
+    saved.events.some((x) => ["printed", "print_submitted", "cut_confirmed", "verified", "applied"].includes(x.type))
+  ).toBe(false);
+  expect(await page.evaluate(() => window.__physicalPrintCalls)).toBe(0);
+  await expect(page.getByTestId("primary-print-button")).toBeEnabled();
+});
+
+test("Roll print-ready PDF preserves a 70 by 30 mm label without submitting a physical print", async ({
+  page,
+  context,
+}) => {
+  await page.exposeFunction("renderAcceptancePdf", async ({ html }) => {
+    const pdfPage = await context.newPage();
+    try {
+      await pdfPage.setContent(html, { waitUntil: "load" });
+      await pdfPage.evaluate(() => document.fonts.ready.then(() => true));
+      const pdf = await pdfPage.pdf({ printBackground: true, preferCSSPageSize: true });
+      return { ok: true, bytes: Array.from(pdf) };
+    } finally {
+      await pdfPage.close();
+    }
+  });
+  await page.addInitScript(() => {
+    window.__physicalPrintCalls = 0;
+    window.desktopPrint = {
+      isElectron: true,
+      printPdf: (payload) => window.renderAcceptancePdf(payload),
+      printHtml: async () => {
+        window.__physicalPrintCalls++;
+        return { ok: true };
+      },
+    };
+  });
+  await openApp(page);
+  await page
+    .locator("tr", { hasText: "CAM-FX3-01" })
+    .getByRole("button", { name: /Design/ })
+    .click();
+  await page.getByRole("button", { name: "Add 1 to Print Queue", exact: true }).click();
+  await nav(page, /Print Queue/).click();
+  await page.getByLabel("Paper Format", { exact: true }).selectOption("Roll");
+  const button = page.getByRole("button", { name: "Save print-ready PDF", exact: true });
+  await expect(button).toBeEnabled();
+  const pending = page.waitForEvent("download", { timeout: 15000 }).catch((error) => ({ error }));
+  await button.click();
+  const result = await pending;
+  if (result.error)
+    throw new Error(
+      "PDF download not produced: " +
+        (await page.getByTestId("print-controls").innerText()).slice(-1000) +
+        "; " +
+        result.error.message
+    );
+  const download = result;
+  expect(download.suggestedFilename()).toMatch(/^babin-artwork-.*\.pdf$/);
+  const bytes = await readFile(await download.path()),
+    boxes = pdfPageBoxes(bytes);
+  expect(boxes).toHaveLength(1);
+  expect(Math.abs(boxes[0].widthMm - 70)).toBeLessThanOrEqual(PDF_MM_TOLERANCE);
+  expect(Math.abs(boxes[0].heightMm - 30)).toBeLessThanOrEqual(PDF_MM_TOLERANCE);
+  await expect(page.getByText("PDF saved: " + download.suggestedFilename(), { exact: true })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("babin_job_history")));
+  expect(saved.events.some((x) => x.type === "note" && x.note.includes(sha256Hex(bytes)))).toBe(true);
+  expect(
+    saved.events.some((x) => ["printed", "print_submitted", "cut_confirmed", "verified", "applied"].includes(x.type))
+  ).toBe(false);
+  expect(await page.evaluate(() => window.__physicalPrintCalls)).toBe(0);
+  await expect(page.getByTestId("primary-print-button")).toBeEnabled();
+});
+
 test("bulk delete never removes selected rows hidden by the current filter", async ({ page }) => {
   await openApp(page);
   const camera = page.locator("tr", { hasText: "CAM-FX3-01" });
