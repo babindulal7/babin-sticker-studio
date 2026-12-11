@@ -1081,7 +1081,7 @@ test("quick search selects a partial match before Enter queues it", async ({ pag
   await openApp(page);
   const trigger = page.getByRole("button", { name: "Quick Scan", exact: true });
   await trigger.click();
-  const search = page.getByRole("combobox");
+  const search = page.getByRole("dialog").getByRole("combobox");
   await expect(search).toBeFocused();
   await search.fill("FX3");
   await search.press("Enter");
