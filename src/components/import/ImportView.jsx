@@ -181,7 +181,6 @@ export function ImportView({
     if (f) parseFile(f);
   };
 
-
   return (
     <div style={{ flex: 1, overflowY: "auto", padding: isPhone ? 12 : isMobile ? 16 : 32 }}>
       {step === "upload" && (
