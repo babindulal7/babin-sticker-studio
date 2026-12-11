@@ -285,17 +285,18 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
         result.push(item);
         return;
       }
-      // Clean internal preview metadata
-      const {
-        _selected,
-        _changeType,
-        _isDuplicateInFile,
-        _isSubsequentDuplicate,
-        _fieldChanges,
-        _rowNum,
-        ...cleanItem
-      } = incoming;
-      result.push(cleanItem);
+      // Apply only reviewed field changes. Keep newer print flags and unmapped metadata,
+      // and leave the record untouched when a reviewed field changed after preview.
+      const changes = Object.entries(incoming._fieldChanges || {});
+      const allowedFields = new Set(APP_FIELDS.map((field) => field.key));
+      const conflict = changes.some(
+        ([field, change]) => !allowedFields.has(field) || String(item[field] ?? "").trim() !== change.from
+      );
+      if (conflict || incoming._changeType !== "update") {
+        result.push(item);
+        return;
+      }
+      result.push({ ...item, ...Object.fromEntries(changes.map(([field, change]) => [field, change.to])) });
     } else {
       result.push(item);
     }
