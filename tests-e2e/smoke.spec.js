@@ -1206,3 +1206,32 @@ test("resetting a layout draft can be undone without creating print labels", asy
   await nav(page, /Print Queue/).click();
   await expect(page.getByText("Your print queue is empty.")).toBeVisible();
 });
+
+test("phone search has usable controls and blank designer quantity never queues a label", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page);
+  await page.getByRole("button", { name: "Quick Scan", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const close = dialog.getByRole("button", { name: "Close quick search" });
+  await expect(close).toBeVisible();
+  expect((await close.boundingBox()).height).toBeGreaterThanOrEqual(36);
+  await close.click();
+  await nav(page, /Designer/).click();
+  const qty = page.getByLabel("Sticker quantity");
+  await qty.fill("");
+  await expect(qty).toHaveValue("");
+  await expect(page.getByRole("button", { name: /Add .* to Print Queue/ })).toBeDisabled();
+  await qty.fill("2");
+  await expect(page.getByRole("button", { name: "Add 2 to Print Queue" })).toBeEnabled();
+});
+
+test("inventory quantity remains editable and refuses an empty value", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "Add Item" }).click();
+  const qty = page.locator("#itemQuantityInput");
+  await qty.fill("");
+  await expect(qty).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Save Item" })).toBeDisabled();
+  await qty.fill("3");
+  await expect(page.getByRole("button", { name: "Save Item" })).toBeEnabled();
+});
