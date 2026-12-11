@@ -54,3 +54,12 @@ test("Ctrl+, opens App Settings, and the page shortcuts are ignored while it is 
   await page.keyboard.press("Alt+5");
   await expect(nav(page, /Production/)).not.toHaveAttribute("aria-current", "page");
 });
+
+test("Alt+digit does not switch pages while a text field has focus", async ({ page }) => {
+  await openApp(page);
+  const field = page.getByRole("textbox").first();
+  await field.focus();
+  await page.keyboard.press("Alt+2");
+  await expect(nav(page, /Designer/)).not.toHaveAttribute("aria-current", "page");
+  await expect(field).toBeFocused();
+});

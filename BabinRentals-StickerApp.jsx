@@ -15,7 +15,13 @@ import {
   X,
 } from "lucide-react";
 import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
-import { PRINT_SECTIONS, isSettingsShortcut, pageForShortcut, shortcutHint } from "./src/utils/navigation.js";
+import {
+  PRINT_SECTIONS,
+  isEditableTarget,
+  isSettingsShortcut,
+  pageForShortcut,
+  shortcutHint,
+} from "./src/utils/navigation.js";
 
 // The header tooltip: the entry's own description, plus its keyboard shortcut when it has one.
 function tabTitle(tab) {
@@ -259,7 +265,8 @@ export default function App() {
   useEffect(() => {
     const handleNavShortcut = (e) => {
       if (isSettingsOpen || isSearchOpen) return;
-      const target = pageForShortcut(e);
+      // Page shortcuts never steal keys from a text field (Option+digit types a character on a Mac).
+      const target = isEditableTarget(e.target) ? null : pageForShortcut(e);
       if (target) {
         e.preventDefault();
         setPage(target);
