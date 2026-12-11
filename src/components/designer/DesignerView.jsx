@@ -173,6 +173,13 @@ export function DesignerView({
     (smartSize
       ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue
       : mixed && (Boolean(sequenceConfig.enabled) || qty > 500));
+  const blockedReason = !hasItem
+    ? "Select an equipment item first."
+    : !quantityValid
+      ? "Enter a positive whole-number quantity."
+      : smartSize
+        ? smartError || "Review the smart size breakdown before printing."
+        : "Turn off numbering and use at most 500 copies per size.";
   const handleQueueStickers = () => {
     if (blocked) return;
     if (smartSize) {
@@ -710,11 +717,17 @@ export function DesignerView({
             {selectedSizes.length} {selectedSizes.length === 1 ? "size" : "sizes"} · {totalQty}{" "}
             {totalQty === 1 ? "sticker" : "stickers"}
           </div>
+          {blocked && (
+            <p id="designer-action-blocker" role="status" style={{ fontSize: 12, color: C.muted }}>
+              {blockedReason}
+            </p>
+          )}
           {/* Action Buttons */}
           <div style={{ display: "grid", gap: 8 }}>
             <button
               onClick={handleInstantPrint}
               disabled={blocked}
+              aria-describedby={blocked ? "designer-action-blocker" : undefined}
               style={{
                 padding: "10px 16px",
                 background: "var(--tint-blue)",
@@ -742,6 +755,7 @@ export function DesignerView({
             <button
               onClick={handleQueueStickers}
               disabled={blocked}
+              aria-describedby={blocked ? "designer-action-blocker" : undefined}
               style={{
                 padding: "10px 22px",
                 background: C.red,
