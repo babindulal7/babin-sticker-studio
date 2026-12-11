@@ -15,6 +15,7 @@ export function CategoryTypeBadge({ category = "", name = "", compact = false, f
   const iconSize = ICON_SIZE.xs;
   return (
     <span
+      title={label}
       style={{
         display: "inline-flex",
         alignItems: "center",
