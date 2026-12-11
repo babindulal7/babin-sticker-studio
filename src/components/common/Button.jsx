@@ -9,6 +9,7 @@ import React from "react";
  * @param {"sm"|"md"|"lg"} [props.size="md"]
  * @param {boolean} [props.disabled=false]
  * @param {boolean} [props.loading=false]
+ * @param {string} [props.loadingText="Loading..."] Announced to assistive technology while loading.
  * @param {React.ReactNode} [props.leftIcon]
  * @param {React.ReactNode} [props.rightIcon]
  * @param {string} [props.ariaLabel]
@@ -21,6 +22,7 @@ export function Button({
   size = "md",
   disabled = false,
   loading = false,
+  loadingText = "Loading...",
   leftIcon,
   rightIcon,
   ariaLabel,
@@ -29,6 +31,18 @@ export function Button({
   style: callerStyle,
   ...rest
 }) {
+  // A busy button stays focusable (aria-disabled, not disabled) so keyboard focus is not lost
+  // while the action runs. Its click handler is guarded instead.
+  const inactive = disabled || loading;
+  const handleClick = (event) => {
+    if (inactive) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    onClick?.(event);
+  };
+
   // A caller's style is merged over the variant styles, never replacing them.
   const baseStyle = {
     display: "inline-flex",
@@ -82,29 +96,46 @@ export function Button({
 
   return (
     <button
+      {...rest}
       type={type}
-      onClick={onClick}
-      disabled={disabled || loading}
+      onClick={handleClick}
+      disabled={disabled || (loading && type !== "button")}
+      aria-disabled={inactive ? "true" : undefined}
       aria-label={ariaLabel}
       aria-busy={loading}
       className={["ui-btn", `ui-btn-${variant}`, className].filter(Boolean).join(" ")}
       style={style}
-      {...rest}
     >
       {loading ? (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <>
           <span
+            aria-hidden="true"
             style={{
+              display: "inline-block",
               width: 12,
               height: 12,
+              flexShrink: 0,
               border: "2px solid currentColor",
               borderRightColor: "transparent",
               borderRadius: "50%",
               animation: "spin 0.8s linear infinite",
             }}
           />
-          <span>Loading...</span>
-        </span>
+          <span>{children}</span>
+          <span
+            role="status"
+            style={{
+              position: "absolute",
+              width: 1,
+              height: 1,
+              overflow: "hidden",
+              clip: "rect(0 0 0 0)",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {loadingText}
+          </span>
+        </>
       ) : (
         <>
           {leftIcon && <span aria-hidden="true">{leftIcon}</span>}
