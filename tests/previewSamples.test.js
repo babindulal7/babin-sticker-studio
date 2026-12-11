@@ -97,7 +97,10 @@ describe("text cut short on a drawn label", () => {
     const tall = line("Second line", { tall: true });
     const fits = line("SKU-1");
     const frame = line("", { children: [wide] });
-    expect(markShortenedText(drawn([wide, tall, fits, frame]))).toEqual(["Sony FX3 Full-Frame Cinema", "Second line"]);
+    expect(markShortenedText(drawn([wide, tall, fits, frame]))).toEqual([
+      { full: "Sony FX3 Full-Frame Cinema", printed: "Sony FX3 Full-Frame Cinema" },
+      { full: "Second line", printed: "Second line" },
+    ]);
     expect(wide.attributes[SHORTENED_ATTR]).toBe("true");
     expect(fits.attributes[SHORTENED_ATTR]).toBeUndefined();
   });
@@ -114,5 +117,95 @@ describe("text cut short on a drawn label", () => {
   it("finds nothing without a drawn label", () => {
     expect(markShortenedText(null)).toEqual([]);
     expect(markShortenedText({})).toEqual([]);
+  });
+
+  it("does not count a line as cut for the font's own metrics, only for an overhang past a quarter of its font size", () => {
+    const metrics = { ...line("CAM-FX3-01"), style: { fontSize: "34px" }, scrollHeight: 13 };
+    const overhang = { ...line("CAM-FX3-01"), style: { fontSize: "34px" }, scrollHeight: 20 };
+    expect(markShortenedText(drawn([metrics]))).toEqual([]);
+    expect(markShortenedText(drawn([overhang]))).toEqual([{ full: "CAM-FX3-01", printed: "CAM-FX3-01" }]);
+  });
+
+  // A drawn line with one text node, measured the way a browser measures it here: each character is 6 px wide, and the
+  // box is 60 px wide.
+  const measured = (text, { ellipsis = false, wrap = false, clamp = false, clip = false } = {}) => {
+    const node = { nodeType: 3, nodeValue: text };
+    let style = {};
+    if (ellipsis) style = { whiteSpace: "nowrap", textOverflow: "ellipsis" };
+    if (wrap) style = { whiteSpace: "normal", textOverflow: "ellipsis" };
+    // The designer's name line: wrapped, and clamped to a number of lines in a -webkit-box.
+    if (clamp) style = { whiteSpace: "normal", textOverflow: "ellipsis", display: "-webkit-box", webkitLineClamp: "2" };
+    // The SKU line: kept as typed, and clipped at the edge with no ellipsis.
+    if (clip) style = { whiteSpace: "pre", textOverflow: "clip" };
+    return {
+      textContent: text,
+      children: [],
+      childNodes: [node],
+      style,
+      get scrollWidth() {
+        return node.nodeValue.length * 6;
+      },
+      clientWidth: 60,
+      scrollHeight: 10,
+      clientHeight: 10,
+      attributes: {},
+      setAttribute(key, value) {
+        this.attributes[key] = value;
+      },
+      removeAttribute(key) {
+        delete this.attributes[key];
+      },
+    };
+  };
+
+  it("reports the text a cut line prints: the start of the value that fits, with the ellipsis when the label draws one", () => {
+    expect(markShortenedText(drawn([measured("Sony FX3 Full-Frame Cinema")]))).toEqual([
+      { full: "Sony FX3 Full-Frame Cinema", printed: "Sony FX3 F" },
+    ]);
+    expect(markShortenedText(drawn([measured("Lens 24-70mm f/2.8 GM II", { ellipsis: true })]))).toEqual([
+      { full: "Lens 24-70mm f/2.8 GM II", printed: "Lens 24-7…" },
+    ]);
+  });
+
+  it("adds no ellipsis to a plain wrap, which the browser clips after its last whole line", () => {
+    const [found] = markShortenedText(drawn([measured("Sony FX3 Full-Frame Cinema", { wrap: true })]));
+    expect(found.printed).toBe("Sony FX3 F");
+  });
+
+  it("adds the ellipsis to a clamped name, since the browser draws one on the clamped last line", () => {
+    const [found] = markShortenedText(drawn([measured("Sony FX3 Full-Frame Cinema", { clamp: true })]));
+    expect(found.printed).toBe("Sony FX3…");
+  });
+
+  it("adds no ellipsis to a line that is kept as typed and clipped, such as the SKU", () => {
+    const [found] = markShortenedText(drawn([measured("Sony FX3 Full-Frame Cinema", { clip: true })]));
+    expect(found.printed).toBe("Sony FX3 F");
+  });
+
+  it("returns each value and printed text pair once, so a value cut at two sizes keeps the text each size prints", () => {
+    const plain = measured("Sony FX3 Full-Frame Cinema");
+    const dotted = measured("Sony FX3 Full-Frame Cinema", { ellipsis: true });
+    const again = measured("Sony FX3 Full-Frame Cinema");
+    expect(markShortenedText(drawn([plain, dotted, again]))).toEqual([
+      { full: "Sony FX3 Full-Frame Cinema", printed: "Sony FX3 F" },
+      { full: "Sony FX3 Full-Frame Cinema", printed: "Sony FX3…" },
+    ]);
+  });
+
+  it("puts the label's own text back after measuring", () => {
+    const el = measured("Sony FX3 Full-Frame Cinema", { ellipsis: true });
+    markShortenedText(drawn([el]));
+    expect(el.childNodes[0].nodeValue).toBe("Sony FX3 Full-Frame Cinema");
+  });
+
+  it("prints the whole value of a line whose text is not a single node", () => {
+    const split = measured("Sony FX3 Full-Frame Cinema");
+    split.childNodes = [
+      { nodeType: 3, nodeValue: "Sony FX3 " },
+      { nodeType: 3, nodeValue: "Full-Frame Cinema" },
+    ];
+    expect(markShortenedText(drawn([split]))).toEqual([
+      { full: "Sony FX3 Full-Frame Cinema", printed: "Sony FX3 Full-Frame Cinema" },
+    ]);
   });
 });

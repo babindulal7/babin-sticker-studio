@@ -4,6 +4,7 @@ import Papa from "papaparse";
 import { C } from "../../config/tokens.js";
 import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
+import { ImportLabelPreview } from "./ImportLabelPreview.jsx";
 import { LegacyMigration } from "./LegacyMigration.jsx";
 import {
   APP_FIELDS,
@@ -12,9 +13,11 @@ import {
   autoMapHeaders,
   analyzeImport,
   mergeImportedItems,
+  rowsToImport,
 } from "../../utils/importUtils.js";
 import { copiesLabelTotal, copiesRowsToQueue, queueImportedCopies } from "../../utils/importCopies.js";
 import { mappingProblems, parsePastedRows, sampleValues, workbookRows } from "../../utils/importRows.js";
+import { PREVIEW_FILTERS, countPreviewFilters, visiblePreviewRows } from "../../utils/previewFilter.js";
 
 export function ImportView({
   queue,
@@ -38,6 +41,10 @@ export function ImportView({
   const [dragging, setDragging] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [queueCopies, setQueueCopies] = useState(true);
+  const [previewFilter, setPreviewFilter] = useState("all");
+  const [previewSearch, setPreviewSearch] = useState("");
+  // The row drawn as a label, by its index in the preview. Null when no label is open.
+  const [labelIndex, setLabelIndex] = useState(null);
   const fileRef = useRef(null);
   // The copies column is optional and sets labels to print; it is not an item field.
   const mapFields = [...APP_FIELDS, COPIES_FIELD];
@@ -45,6 +52,23 @@ export function ImportView({
   const issues = mappingProblems(mapping, headers, mapFields);
   const copyRows = copiesMapped ? copiesRowsToQueue(preview) : [];
   const copyLabels = copiesLabelTotal(copyRows);
+  // The rows the import adds. The preview lists the rows that the filter and the search pass; selection still covers every row.
+  const importRows = rowsToImport(preview);
+  const importable = new Set(importRows);
+  const filterCounts = countPreviewFilters(preview, importable);
+  const shownRows = visiblePreviewRows(preview, previewFilter, previewSearch, importable);
+  const shownSelectable = shownRows.filter(({ row }) => row._changeType !== "invalid");
+  const allShownSelected = shownSelectable.length > 0 && shownSelectable.every(({ row }) => row._selected);
+  const setShownSelected = (selected) => {
+    const shownIndexes = new Set(shownSelectable.map(({ index }) => index));
+    setPreview((current) => current.map((r, j) => (shownIndexes.has(j) ? { ...r, _selected: selected } : r)));
+  };
+  // The label steps to the nearest rows the filter lists on each side of it, even when its own row is hidden.
+  const labelRow = labelIndex === null ? null : preview[labelIndex] || null;
+  const labelAt = shownRows.findIndex(({ index }) => index === labelIndex);
+  const previousLabel =
+    labelIndex === null ? undefined : [...shownRows].reverse().find(({ index }) => index < labelIndex);
+  const nextLabel = labelIndex === null ? undefined : shownRows.find(({ index }) => index > labelIndex);
 
   const parseFile = (file) => {
     const ext = file.name.split(".").pop().toLowerCase();
@@ -118,6 +142,11 @@ export function ImportView({
     });
     setAnalysis(result);
     setPreview(result.preparedRows);
+    setPreviewFilter("all");
+    setPreviewSearch("");
+    // The acknowledgement covers the duplicates in one file, so a new file starts unacknowledged.
+    setAcknowledgedDuplicates(false);
+    setLabelIndex(null);
     setStep("preview");
   };
 
@@ -138,7 +167,7 @@ export function ImportView({
     }
     setItems(merged);
     if (queued) setQueue(queued.queue);
-    const validCount = preview.filter((r) => r._selected && r._changeType !== "invalid").length;
+    const validCount = importRows.length;
     let queueNote = "";
     if (queued) {
       queueNote = queued.added
@@ -699,6 +728,47 @@ export function ImportView({
             </div>
           )}
 
+          {labelRow && (
+            <ImportLabelPreview
+              key={labelIndex}
+              row={labelRow}
+              settings={settings}
+              position={labelAt === -1 ? "Not in the rows listed" : `${labelAt + 1} of ${shownRows.length}`}
+              onPrevious={previousLabel ? () => setLabelIndex(previousLabel.index) : null}
+              onNext={nextLabel ? () => setLabelIndex(nextLabel.index) : null}
+              onClose={() => setLabelIndex(null)}
+            />
+          )}
+
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginBottom: 10 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: C.muted }}>
+              Show
+              <select
+                aria-label="Show rows"
+                value={previewFilter}
+                onChange={(e) => setPreviewFilter(e.target.value)}
+                style={{ fontSize: 12, padding: "6px 8px", minHeight: 36 }}
+              >
+                {PREVIEW_FILTERS.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label} ({filterCounts[f.id]})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <input
+              type="search"
+              aria-label="Search SKU or item name"
+              placeholder="Search SKU or name"
+              value={previewSearch}
+              onChange={(e) => setPreviewSearch(e.target.value)}
+              style={{ fontSize: 12, padding: "6px 8px", minHeight: 36, minWidth: 220 }}
+            />
+            <span role="status" style={{ fontSize: 11, color: C.muted }}>
+              Showing {shownRows.length} of {preview.length} rows
+            </span>
+          </div>
+
           <div
             style={{
               background: C.card,
@@ -715,8 +785,10 @@ export function ImportView({
                   <th style={{ padding: "10px 14px", width: 40, textAlign: "center" }}>
                     <input
                       type="checkbox"
-                      checked={preview.every((r) => r._selected)}
-                      onChange={(e) => setPreview(preview.map((r) => ({ ...r, _selected: e.target.checked })))}
+                      aria-label="Select all shown rows"
+                      disabled={shownSelectable.length === 0}
+                      checked={allShownSelected}
+                      onChange={(e) => setShownSelected(e.target.checked)}
                     />
                   </th>
                   {[
@@ -727,6 +799,7 @@ export function ImportView({
                     ...(copiesMapped ? ["Copies"] : []),
                     "Print Status",
                     "Changes / Note",
+                    "Label",
                   ].map((h) => (
                     <th
                       key={h}
@@ -745,7 +818,7 @@ export function ImportView({
                 </tr>
               </thead>
               <tbody>
-                {preview.map((r, i) => {
+                {shownRows.map(({ row: r, index: i }) => {
                   const isNew = r._changeType === "new";
                   const isUpdate = r._changeType === "update";
                   const isUnchanged = r._changeType === "unchanged";
@@ -766,9 +839,10 @@ export function ImportView({
                           disabled={isInvalid}
                           checked={r._selected}
                           onChange={(e) => {
-                            const updated = [...preview];
-                            updated[i]._selected = e.target.checked;
-                            setPreview(updated);
+                            const selected = e.target.checked;
+                            setPreview((current) =>
+                              current.map((item, j) => (j === i ? { ...item, _selected: selected } : item))
+                            );
                           }}
                         />
                       </td>
@@ -909,9 +983,40 @@ export function ImportView({
                           <span>Identity & data identical</span>
                         )}
                       </td>
+
+                      {/* Draws the row as the label it would print */}
+                      <td style={{ padding: "8px 14px" }}>
+                        <button
+                          type="button"
+                          aria-label={`Show label for ${r.sku || `row ${i + 1}`}`}
+                          onClick={() => setLabelIndex(i)}
+                          style={{
+                            minHeight: 32,
+                            padding: "4px 10px",
+                            fontSize: 11,
+                            background: "none",
+                            border: `1px solid ${C.border}`,
+                            color: C.white,
+                            borderRadius: 6,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Show label
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
+                {shownRows.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={copiesMapped ? 9 : 8}
+                      style={{ padding: "16px 14px", textAlign: "center", fontSize: 12, color: C.muted }}
+                    >
+                      No rows match this filter.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -965,13 +1070,11 @@ export function ImportView({
             <button
               onClick={confirmImport}
               disabled={
-                preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
+                importRows.length === 0 || (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
               }
               style={{
                 background:
-                  preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                  (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
+                  importRows.length === 0 || (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
                     ? "var(--control2)"
                     : C.red,
                 color: C.white,
@@ -979,8 +1082,7 @@ export function ImportView({
                 padding: "8px 24px",
                 borderRadius: 6,
                 cursor:
-                  preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                  (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
+                  importRows.length === 0 || (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
                     ? "not-allowed"
                     : "pointer",
                 fontSize: 12,
@@ -991,9 +1093,7 @@ export function ImportView({
               }}
             >
               <Check size={14} strokeWidth={2.5} />
-              <span>
-                Confirm Safe Merge ({preview.filter((r) => r._selected && r._changeType !== "invalid").length} items)
-              </span>
+              <span>Confirm Safe Merge ({importRows.length} items)</span>
             </button>
           </div>
         </div>

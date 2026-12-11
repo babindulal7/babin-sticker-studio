@@ -272,8 +272,23 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
  * Performs an atomic merge of the validated import preview into existing items.
  * Order of existing items is preserved; new items are appended.
  */
+// The rows the import adds: each selected row that is not invalid, and only the first selected row for each SKU. A later
+// selected row with the same SKU is not added, so the counts and the filters must not count it either.
+export function rowsToImport(preparedRows = []) {
+  const seen = new Set();
+  const picked = [];
+  for (const row of preparedRows) {
+    if (!row._selected || row._changeType === "invalid") continue;
+    const key = normalizeSku(row.sku);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    picked.push(row);
+  }
+  return picked;
+}
+
 export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
-  const selected = preparedRows.filter((r) => r._selected && r._changeType !== "invalid");
+  const selected = rowsToImport(preparedRows);
   const selectedMap = new Map();
 
   selected.forEach((item) => {

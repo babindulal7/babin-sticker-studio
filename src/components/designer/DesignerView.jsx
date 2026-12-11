@@ -20,7 +20,7 @@ import { isOsUnit } from "../../utils/osUnitImport.js";
 import { neighbourRecord, recordPosition } from "../../utils/recordStepping.js";
 import { batchKey } from "../../utils/designerBatch.js";
 import { PREVIEW_SAMPLES, previewSampleItem } from "../../utils/previewSamples.js";
-import { markShortenedText } from "../../utils/textFit.js";
+import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
 
 const chip = (active) => ({
   padding: "5px 10px",
@@ -145,9 +145,30 @@ export function DesignerView({
   const [shortened, setShortened] = useState([]);
   const sizesKey = selectedSizes.join(",");
   useEffect(() => {
-    const found = markShortenedText(previewViewport.current);
-    setShortened((old) => (old.length === found.length && old.every((v, i) => v === found[i]) ? old : found));
-  }, [previewItem, sizesKey, zoom, theme, codeType, logoPlacement, fontScale, settings, showDielines, showCutMarks]);
+    // Measured again once the sticker font and the labels' images have loaded, since either can change the layout.
+    const measure = () => {
+      const found = markShortenedText(previewViewport.current);
+      setShortened((old) =>
+        old.length === found.length && old.every((v, i) => v.full === found[i].full && v.printed === found[i].printed)
+          ? old
+          : found
+      );
+    };
+    measure();
+    return onLabelSettled(previewViewport.current, measure);
+  }, [
+    previewItem,
+    sizesKey,
+    zoom,
+    theme,
+    codeType,
+    logoPlacement,
+    fontScale,
+    settings,
+    showDielines,
+    showCutMarks,
+    isPhone,
+  ]);
 
   // Synchronize sequence config when currentItem changes
   const prevSkuRef = useRef(currentItem.sku);
@@ -838,9 +859,7 @@ export function DesignerView({
             color: shortened.length ? C.yellow : C.muted,
           }}
         >
-          {shortened.length
-            ? `Cut short on this label: ${shortened.map((v) => `"${v}"`).join(", ")}. Shorten it, or give this item a short name.`
-            : "All text fits this label."}
+          {cutShortReport(shortened)}
         </p>
         <div
           ref={previewViewport}
