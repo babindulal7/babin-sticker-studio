@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
 import { Search, ZoomIn, ZoomOut, Eye, EyeOff, Plus, Minus, Printer } from "lucide-react";
 import {
@@ -19,6 +19,8 @@ import { smartSizePlan, smartReviewKey, smartSizeChoices } from "../../utils/sma
 import { isOsUnit } from "../../utils/osUnitImport.js";
 import { neighbourRecord, recordPosition } from "../../utils/recordStepping.js";
 import { batchKey } from "../../utils/designerBatch.js";
+import { PREVIEW_SAMPLES, previewSampleItem } from "../../utils/previewSamples.js";
+import { markShortenedText } from "../../utils/textFit.js";
 
 const chip = (active) => ({
   padding: "5px 10px",
@@ -57,13 +59,18 @@ export function DesignerView({
   isPhone,
   settings,
 }) {
-  const currentItem = selectedItem ||
-    items[0] || {
-      id: "demo",
-      name: "Sony FX3 Cinema Line Camera Kit",
-      sku: "CAM-FX3-01",
-      category: "Camera",
-    };
+  // The fallback item is kept between renders, so the preview is only redrawn when something it shows changes.
+  const currentItem = useMemo(
+    () =>
+      selectedItem ||
+      items[0] || {
+        id: "demo",
+        name: "Sony FX3 Cinema Line Camera Kit",
+        sku: "CAM-FX3-01",
+        category: "Camera",
+      },
+    [selectedItem, items]
+  );
 
   const [theme, setTheme] = useState(() => settings?.defaultTheme || "light");
   const [codeType, setCodeType] = useState(() => settings?.defaultCodeType || "qr");
@@ -129,6 +136,18 @@ export function DesignerView({
     baseHeight: previewTemplates.reduce((n, t) => n + t.h, 0) * previewFactor,
     extraHeight: previewTemplates.length * 24 + Math.max(0, previewTemplates.length - 1) * 12,
   });
+
+  // The preview draws the record, or a sample of it that tests the label's text room. A sample is a copy: the record
+  // is never changed. Text cut short on the drawn label is marked on the label and named under the preview, after
+  // each redraw.
+  const [sample, setSample] = useState("record");
+  const previewItem = useMemo(() => previewSampleItem(sample, currentItem, items), [sample, currentItem, items]);
+  const [shortened, setShortened] = useState([]);
+  const sizesKey = selectedSizes.join(",");
+  useEffect(() => {
+    const found = markShortenedText(previewViewport.current);
+    setShortened((old) => (old.length === found.length && old.every((v, i) => v === found[i]) ? old : found));
+  }, [previewItem, sizesKey, zoom, theme, codeType, logoPlacement, fontScale, settings, showDielines, showCutMarks]);
 
   // Synchronize sequence config when currentItem changes
   const prevSkuRef = useRef(currentItem.sku);
@@ -782,6 +801,48 @@ export function DesignerView({
           </span>
         </div>
         <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 8,
+            padding: "6px 18px 0",
+            fontSize: 11,
+            color: C.muted,
+          }}
+        >
+          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            Sample text
+            <select
+              aria-label="Preview sample text"
+              value={sample}
+              onChange={(e) => setSample(e.target.value)}
+              style={{ ...control, minHeight: 30, padding: "4px 8px", fontSize: 11 }}
+            >
+              {PREVIEW_SAMPLES.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p
+          data-testid="shortened-report"
+          role="status"
+          style={{
+            margin: 0,
+            padding: "4px 18px 6px",
+            fontSize: 11,
+            lineHeight: 1.4,
+            color: shortened.length ? C.yellow : C.muted,
+          }}
+        >
+          {shortened.length
+            ? `Cut short on this label: ${shortened.map((v) => `"${v}"`).join(", ")}. Shorten it, or give this item a short name.`
+            : "All text fits this label."}
+        </p>
+        <div
           ref={previewViewport}
           className="studio-preview-scroll studio-pan-canvas"
           data-testid="designer-preview-canvas"
@@ -810,7 +871,7 @@ export function DesignerView({
                   <div style={{ boxShadow: "0 4px 16px rgba(0,0,0,.14)" }}>
                     <StickerRender
                       templateId={id}
-                      item={currentItem}
+                      item={previewItem}
                       scale={3.78 * zoom * (isPhone ? 0.55 : 1)}
                       showDielines={showDielines}
                       showCutMarks={showCutMarks}
