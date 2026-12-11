@@ -1032,3 +1032,26 @@ test("a success message cannot dismiss a persistent error notification", async (
   await error.getByRole("button", { name: "Dismiss notification" }).click();
   await expect(error).toHaveCount(0);
 });
+
+test("undo restores a removed queue line but never overwrites a newer quantity edit", async ({ page }) => {
+  await openApp(page);
+  const rows = page.locator("tbody tr");
+  await rows.nth(0).getByTestId("queue-item").click();
+  await rows.nth(1).getByTestId("queue-item").click();
+  await nav(page, /Print Queue/).click();
+  const queueRows = page.getByTestId("print-queue-row");
+  await expect(queueRows).toHaveCount(2);
+  await queueRows.first().getByTitle("Remove from queue").click();
+  await expect(queueRows).toHaveCount(1);
+  const undo = page.getByRole("button", { name: "Undo removal", exact: true });
+  await undo.click();
+  await expect(queueRows).toHaveCount(2);
+  await queueRows.first().getByTitle("Remove from queue").click();
+  await expect(undo).toBeVisible();
+  const qty = queueRows.first().getByRole("spinbutton");
+  await qty.fill("3");
+  await qty.press("Enter");
+  await expect(undo).toHaveCount(0);
+  await expect(queueRows).toHaveCount(1);
+  await expect(page.getByTestId("primary-print-button")).toContainText("Print 3 Stickers");
+});
