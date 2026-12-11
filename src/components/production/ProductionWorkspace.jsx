@@ -33,12 +33,27 @@ const fields = {
   gap: 12,
 };
 const numeric = (v) => (String(v).trim() === "" ? NaN : Number(v));
-function NumberField({ label, value, onChange, step = "1" }) {
+function NumberField({ label, value, onChange, step = "1", error }) {
+  const id = React.useId();
   return (
-    <label>
-      {label}
-      <input style={control} type="number" step={step} value={value} onChange={(e) => onChange(e.target.value)} />
-    </label>
+    <div>
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        style={control}
+        type="number"
+        step={step}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? "true" : undefined}
+        aria-describedby={error ? id + "-error" : undefined}
+      />
+      {error && (
+        <p id={id + "-error"} style={{ color: "var(--error-text)", fontSize: 11 }}>
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 function Problems({ messages }) {
@@ -93,8 +108,20 @@ function Dimensions() {
             </div>
           </div>
           <div className="studio-tool-fields">
-            <NumberField label="Width (mm)" value={w} onChange={W} step=".5" />
-            <NumberField label="Height (mm)" value={h} onChange={H} step=".5" />
+            <NumberField
+              label="Width (mm)"
+              value={w}
+              onChange={W}
+              step=".5"
+              error={numeric(w) > 0 ? undefined : "Enter a positive width."}
+            />
+            <NumberField
+              label="Height (mm)"
+              value={h}
+              onChange={H}
+              step=".5"
+              error={numeric(h) > 0 ? undefined : "Enter a positive height."}
+            />
             <label>
               Shape
               <select aria-label="Shape" style={control} value={shape} onChange={(e) => Shape(e.target.value)}>
@@ -286,9 +313,9 @@ function LayoutEditor() {
             <button
               style={button}
               onClick={() => {
-                Set({ past: [], present: DEFAULT_LAYOUT_DRAFT, future: [] });
+                Set((s) => ({ past: [...s.past, s.present].slice(-50), present: DEFAULT_LAYOUT_DRAFT, future: [] }));
                 Select("logo");
-                M("Reset draft.");
+                M("Reset draft. Use Undo to restore the previous draft.");
               }}
             >
               Reset draft
@@ -308,7 +335,7 @@ function LayoutEditor() {
               onChange={(v) => move(selected, current.x, numeric(v))}
             />
           </div>
-          <p role="status">{message}</p>
+          <p role={message.startsWith("Move refused:") ? "alert" : "status"}>{message}</p>
           <LayoutLibrary
             elements={state.present}
             onLoad={(elements) => {
