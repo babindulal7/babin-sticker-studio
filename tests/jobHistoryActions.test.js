@@ -99,7 +99,8 @@ function memoryStore(value = null, fault = {}) {
 
 describe("older placement-order repeat history", () => {
   it("keeps saved events and counts, holds ambiguous keys, and permits unrelated prints", async () => {
-    const queue = [line(fx3, TEMPLATE, 1), line(fx3, "t3", 1)];
+    // Two copies of one label: a legacy queue of one asset at two sizes is refused until it is repaired.
+    const queue = [line(fx3, TEMPLATE, 1), line(fx3, TEMPLATE, 1)];
     const job = jobOf({ queue });
     const events = printedEvents(job).map((event) => {
       if (event.type !== "revision_ready") return event;

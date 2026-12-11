@@ -64,7 +64,8 @@ describe("Offline Rental OS history receipt", () => {
   it("never exports ordinary repeat occurrences as Rental OS units in a mixed print job", () => {
     const item = { id: "local-1", sku: "LOCAL-01", name: "Local camera", category: "Camera" };
     const first = { item, templateId: "t3", qty: 1 };
-    const { jobId, revision, event } = fixture([first, { ...first, templateId: "t2x" }]);
+    // Two copies of one local label. A second size of the same asset would be a legacy queue, which is refused until repaired.
+    const { jobId, revision, event } = fixture([first, { ...first }]);
     expect(revision.labels).toHaveLength(3);
     expect(revision.labels).toContain("LOCAL-01#1.2");
     const labels = revision.labels;

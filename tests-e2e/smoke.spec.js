@@ -359,7 +359,7 @@ test("mixed sizes actually dispatch printable artwork, cancel safely and keep Pr
   expect(payload.html).toContain("t2x");
   await expect(button).toBeInViewport();
 });
-test("legacy mixed size queue warns and can be explicitly repaired without dropping labels", async ({ page }) => {
+test("legacy mixed size queue can be explicitly repaired without dropping labels", async ({ page }) => {
   await page.addInitScript(() => {
     const item = {
       id: "demo-1",
@@ -377,16 +377,14 @@ test("legacy mixed size queue warns and can be explicitly repaired without dropp
   });
   await openApp(page);
   await nav(page, /Print Queue/).click();
-  await expect(page.getByTestId("primary-print-button")).toBeEnabled();
-  await expect(page.getByTestId("primary-print-button")).toContainText("Print 2 Stickers");
-  await expect(page.getByTestId("repeat-copies-warning")).toBeVisible();
+  // A legacy queue of one asset at two sizes is refused until it is repaired, as the planner requires.
+  await expect(page.getByTestId("primary-print-button")).toBeDisabled();
   await page.getByTestId("repair-mixed-sizes").click();
-  await expect(page.getByTestId("repeat-copies-warning")).toHaveCount(0);
   await expect(page.getByTestId("primary-print-button")).toBeEnabled();
   await expect(page.getByTestId("primary-print-button")).toContainText("Print 2 Stickers");
 });
 
-test("ordinary legacy mixed sizes dispatch, confirm and remain printable with a warning", async ({ page }) => {
+test("a repaired legacy mixed-size queue dispatches, confirms and stays printable", async ({ page }) => {
   await page.addInitScript(() => {
     const item = {
       id: "demo-1",
@@ -413,7 +411,9 @@ test("ordinary legacy mixed sizes dispatch, confirm and remain printable with a 
   await openApp(page);
   await nav(page, /Print Queue/).click();
   const print = page.getByTestId("primary-print-button");
-  await expect(page.getByTestId("repeat-copies-warning")).toBeVisible();
+  // Refused until repaired; after the repair the queue prints as before.
+  await expect(print).toBeDisabled();
+  await page.getByTestId("repair-mixed-sizes").click();
   await expect(print).toBeEnabled();
   await print.click();
   await expect(page.getByRole("button", { name: "Confirm printed (2)", exact: true })).toBeVisible();
