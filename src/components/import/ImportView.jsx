@@ -54,6 +54,7 @@ export function ImportView({
   const [mapping, setMapping] = useState({});
   const [analysis, setAnalysis] = useState(null);
   const [preview, setPreview] = useState([]);
+  const [reviewedItems, setReviewedItems] = useState(null);
   const [acknowledgedDuplicates, setAcknowledgedDuplicates] = useState(false);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef(null);
@@ -159,13 +160,15 @@ export function ImportView({
       settings,
     });
     setAnalysis(result);
+    setReviewedItems(items);
     setPreview(result.preparedRows);
     setStep("preview");
   };
 
   const selectedValidCount = preview.filter((r) => r._selected && r._changeType !== "invalid").length;
   const duplicatesPending = analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates;
-  const confirmDisabled = selectedValidCount === 0 || duplicatesPending;
+  const stalePreview = reviewedItems !== items;
+  const confirmDisabled = selectedValidCount === 0 || duplicatesPending || stalePreview;
   const confirmImport = () => {
     if (confirmDisabled) return;
     const merged = mergeImportedItems({
@@ -173,8 +176,10 @@ export function ImportView({
       preparedRows: preview,
     });
     setItems(merged);
-    const validCount = preview.filter((r) => r._selected && r._changeType !== "invalid").length;
-    showToast(`Successfully processed ${validCount} equipment item(s)`);
+    const uniqueCount = new Set(
+      preview.filter((r) => r._selected && r._changeType !== "invalid").map((r) => String(r.sku).trim().toUpperCase())
+    ).size;
+    showToast(`Successfully processed ${uniqueCount} equipment item(s)`);
     setStep("done");
     if (onDone) onDone();
   };
@@ -841,6 +846,11 @@ export function ImportView({
             </table>
           </div>
 
+          {stalePreview && (
+            <p role="alert">
+              Inventory changed since this preview. Go back to mapping and analyze again before merging.
+            </p>
+          )}
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <button
               onClick={() => setStep("map")}
