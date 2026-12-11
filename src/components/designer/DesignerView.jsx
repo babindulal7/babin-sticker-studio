@@ -380,11 +380,7 @@ export function DesignerView({
 
               {/* Everyday choices: colour, code, and the advanced toggle */}
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <div
-                  role="group"
-                  aria-label="Sticker colour"
-                  style={{ display: "flex", gap: 4, flexWrap: "wrap" }}
-                >
+                <div role="group" aria-label="Sticker colour" style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                   {STICKER_COLOURS.map((c) => (
                     <button
                       key={c.id}
