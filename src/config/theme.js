@@ -107,6 +107,7 @@ button:not(:disabled):active{transform:translateY(1px) scale(.985)}
 .ui-btn-secondary:not(:disabled):hover{background:var(--control)!important;border-color:var(--border-hover)!important;filter:none}
 .studio-header nav button:not(:disabled):not([aria-current=page]):hover{background:var(--wash)!important;color:var(--text)!important;filter:none}
 .studio-global-tools button{min-height:32px}
+@media(max-width:640px){.quick-search-keyboard-hint{display:none}.studio-global-tools button{min-width:36px}}
 .studio-global-tools button:not(:disabled):hover{background:var(--wash)!important;border-color:var(--border-hover)!important;filter:none}
 .studio-header>button:not(:disabled):hover{filter:none}
 .ui-modal-overlay{animation:overlayIn .15s ease}
