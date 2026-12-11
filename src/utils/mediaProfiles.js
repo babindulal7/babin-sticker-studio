@@ -17,12 +17,15 @@ export const MARGIN_LIMIT_MM = [0, 20];
 export const GAP_LIMIT_MM = [0, 10];
 export const ROLL_WIDTH_LIMIT_MM = [20, 120];
 export const LABEL_LENGTH_LIMIT_MM = [5, 300];
+// Print resolution of a thermal roll, in dots per inch, when it is known. Blank means not known.
+export const DPI_LIMIT = [150, 600];
 // The margin and gap a sheet uses when its profile leaves them blank.
 export const SHEET_DEFAULT_MARGIN_MM = 5;
 export const SHEET_DEFAULT_GAP_MM = 1.5;
 // A label is on a die-cut stock when its size is within this many mm of the stock's labels.
 export const STOCK_TOLERANCE_MM = 0.05;
 
+const isUsableDpi = (v) => Number.isInteger(v) && inRange(v, DPI_LIMIT);
 const NAME_LIMIT = 80;
 const NOTES_LIMIT = 500;
 
@@ -119,6 +122,7 @@ function shapeMedia(raw = {}) {
     geometry: orNull(raw.geometry),
     rollWidthMm: orNull(raw.rollWidthMm),
     labelLengthMm: orNull(raw.labelLengthMm),
+    dpi: orNull(raw.dpi),
     notes: typeof raw.notes === "string" ? raw.notes.slice(0, NOTES_LIMIT) : "",
     version: Number.isInteger(raw.version) && raw.version > 0 ? raw.version : 1,
     updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : null,
@@ -132,6 +136,7 @@ function shapeMedia(raw = {}) {
     p.geometry = null;
     p.rollWidthMm = null;
     p.labelLengthMm = null;
+    p.dpi = null; // only a thermal roll has a resolution that changes its labels
     if (p.family === "vinyl")
       p.marginMm = null; // a cutter sheet's margin follows its marks and bleed
     else p.bleedMm = null;
@@ -159,11 +164,12 @@ export function slotFor(paperSize, cutterOn = false) {
 export function describeMedia(p) {
   if (!p) return "";
   if (p.family === "thermal") {
+    const dpi = p.dpi != null ? ` ${p.dpi} dpi.` : "";
     if (p.geometry === "die_cut")
-      return `Thermal roll, die-cut ${p.rollWidthMm} x ${p.labelLengthMm} mm labels. Other sizes are held.`;
+      return `Thermal roll, die-cut ${p.rollWidthMm} x ${p.labelLengthMm} mm labels.${dpi} Other sizes are held.`;
     return p.rollWidthMm != null
-      ? `Thermal roll, continuous, ${p.rollWidthMm} mm wide. Wider labels are held.`
-      : "Thermal roll, continuous. Any label width.";
+      ? `Thermal roll, continuous, ${p.rollWidthMm} mm wide.${dpi} Wider labels are held.`
+      : `Thermal roll, continuous. Any label width.${dpi}`;
   }
   if (p.family === "vinyl") {
     const bleed = p.bleedMm != null ? `bleed ${p.bleedMm} mm` : "bleed from Settings";
@@ -205,6 +211,11 @@ export function validateMediaProfile(raw) {
     } else if (p.rollWidthMm != null && !inRange(p.rollWidthMm, ROLL_WIDTH_LIMIT_MM)) {
       errors.push("Roll width must be from 20 to 120 mm, or blank to accept any label width.");
     }
+    if (p.dpi != null && !isUsableDpi(p.dpi)) {
+      errors.push(
+        `Print resolution must be a whole number of dpi from ${DPI_LIMIT[0]} to ${DPI_LIMIT[1]}, or blank when it is not known.`
+      );
+    }
   }
   return errors;
 }
@@ -214,6 +225,8 @@ export function normalizeMediaProfile(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const p = shapeMedia(raw);
   if (!p.id) return null;
+  // A resolution that is not usable is dropped, not the whole stock: it is only a note on the roll.
+  if (p.dpi != null && !isUsableDpi(p.dpi)) p.dpi = null;
   return validateMediaProfile(p).length ? null : p;
 }
 

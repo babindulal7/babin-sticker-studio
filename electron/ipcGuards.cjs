@@ -124,6 +124,9 @@ function checkPrintPayload(payload) {
   const { html } = payload;
   if (typeof html !== "string" || !html.trim()) return "Invalid print payload: HTML content required";
   if (html.length > MAX_PRINT_HTML_LENGTH) return "Print job is too large. Print fewer labels at a time.";
+  // Optional: a landscape sheet asks the print dialog for landscape. Anything else than yes or no is refused.
+  if (payload.landscape !== undefined && typeof payload.landscape !== "boolean")
+    return "Invalid print payload: landscape must be yes or no";
   return null;
 }
 

@@ -80,7 +80,15 @@ function recorder(history, showToast) {
 }
 
 /** The job history: totals, then each job with the steps that can be taken on it. */
-export function JobHistoryPanel({ history, showToast, paperSize, cutterOn, reprintBlocked = false, onStartReprint }) {
+export function JobHistoryPanel({
+  history,
+  showToast,
+  paperSize,
+  cutterOn,
+  orientation = "portrait",
+  reprintBlocked = false,
+  onStartReprint,
+}) {
   if (history.status === "loading") return <div style={line}>Loading the job history…</div>;
   if (history.status === "error") {
     return (
@@ -124,6 +132,7 @@ export function JobHistoryPanel({ history, showToast, paperSize, cutterOn, repri
           showToast={showToast}
           paperSize={paperSize}
           cutterOn={cutterOn}
+          orientation={orientation}
           reprintBlocked={reprintBlocked}
           onStartReprint={onStartReprint}
         />
@@ -135,7 +144,18 @@ export function JobHistoryPanel({ history, showToast, paperSize, cutterOn, repri
   );
 }
 
-function JobCard({ job, historyEvents, view, record, showToast, paperSize, cutterOn, reprintBlocked, onStartReprint }) {
+function JobCard({
+  job,
+  historyEvents,
+  view,
+  record,
+  showToast,
+  paperSize,
+  cutterOn,
+  orientation = "portrait",
+  reprintBlocked,
+  onStartReprint,
+}) {
   const [form, setForm] = useState(null); // "reprint", "note" or null
   const [picked, setPicked] = useState([]);
   const [reason, setReason] = useState("");
@@ -168,11 +188,16 @@ function JobCard({ job, historyEvents, view, record, showToast, paperSize, cutte
   };
   const printed = job.labelKeys.filter((k) => PRINTED.has(view.labels.get(k)?.status));
   const spoiled = job.labelKeys.filter((k) => view.labels.get(k)?.status === "spoiled");
-  // A reprint prints on the paper, and with the cutter setting, of the job it reprints.
-  const paperMatches = job.latestPaperSize === paperSize && Boolean(job.latestCutter) === Boolean(cutterOn);
+  // A reprint prints on the paper, the sheet orientation and the cutter setting of the job it reprints.
+  const jobOrientation = job.latestPaperSize === "Roll" ? null : (job.latestOrientation ?? "portrait");
+  const nowOrientation = paperSize === "Roll" ? null : orientation;
+  const paperAndCutterMatch = job.latestPaperSize === paperSize && Boolean(job.latestCutter) === Boolean(cutterOn);
+  const paperMatches = paperAndCutterMatch && jobOrientation === nowOrientation;
   const mismatch = `Reprints of this job print on ${paperText(job.latestPaperSize)}${
-    job.latestCutter ? " with the cutter" : ""
-  }. Set Paper Format to match first.`;
+    jobOrientation === "landscape" ? ", landscape" : ""
+  }${job.latestCutter ? " with the cutter" : ""}. ${
+    paperAndCutterMatch ? "Set Sheet Orientation to match first." : "Set Paper Format to match first."
+  }`;
   const blocked = reprintBlocked || !paperMatches;
   const blockReason = reprintBlocked ? "Finish or cancel the reprint in progress first." : mismatch;
   const canConfirm = picked.length > 0 && reason.trim().length > 0 && !blocked;

@@ -114,9 +114,13 @@ const writePref = (key, value) => {
   }
 };
 import {
+  SHEET_ORIENTATIONS,
   buildPrintDocumentHtml,
   executePrintHtml,
   getPaperDimensions,
+  saveSheetOrientation,
+  savedSheetOrientation,
+  sheetDimensions,
   renderPrintPdf,
   reservePrintWindow,
   rollPageName,
@@ -167,6 +171,13 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
   const setCutterCorner = (corner) => {
     setCutterCornerState(corner);
     writePref("babin_cutter_origin", corner);
+  };
+  // Sheet orientation: a landscape sheet is turned round on the page (sheetDimensions). Remembered like the cutter.
+  const [orientation, setOrientationState] = useState(() => savedSheetOrientation());
+  const setOrientation = (next) => {
+    const value = SHEET_ORIENTATIONS.includes(next) ? next : "portrait";
+    setOrientationState(value);
+    saveSheetOrientation(value);
   };
 
   const printRef = useRef(null);
@@ -224,6 +235,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
     () =>
       planJob(activeQueue, {
         paperSize,
+        orientation,
         sheetMargin,
         sheetGap,
         cutter: cutterOn ? cutterSpacingFor(settings, media) : null,
@@ -235,9 +247,28 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
         reuse: reprint || selection ? null : reuse,
         jobId: reprint?.reprintJobId,
       }),
-    [activeQueue, paperSize, sheetMargin, sheetGap, cutterOn, settings, items, batch, reuse, media, reprint, selection]
+    [
+      activeQueue,
+      paperSize,
+      orientation,
+      sheetMargin,
+      sheetGap,
+      cutterOn,
+      settings,
+      items,
+      batch,
+      reuse,
+      media,
+      reprint,
+      selection,
+    ]
   );
   const stickerList = plan.labels;
+  // The orientation the job prints in is the planned page: a trimmed piece is turned by its own shape (see planJob).
+  // A landscape sheet is turned round, so the calibration measured for portrait does not apply to it (its scale and
+  // shift are along the page's own axes). The job prints without one, and says so.
+  const landscapeSheet = plan.orientation === "landscape";
+  const jobPrinterProfile = landscapeSheet ? null : printerProfile;
   const previewPages = plan.pages;
 
   // ST-11: what the history records for this plan: the geometry, the settings and profiles it prints with, and the
@@ -250,13 +281,17 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
   const settingsHash = useMemo(() => sha256Hex(JSON.stringify(settings ?? {})), [settings]);
   const profilesUsed = useMemo(
     () => ({
-      printer: printerProfile
-        ? { id: printerProfile.id ?? null, name: printerProfile.name ?? null, version: printerProfile.version ?? null }
+      printer: jobPrinterProfile
+        ? {
+            id: jobPrinterProfile.id ?? null,
+            name: jobPrinterProfile.name ?? null,
+            version: jobPrinterProfile.version ?? null,
+          }
         : null,
       cutter:
         cutterOn && cutterProfile ? { name: cutterProfile.name ?? null, version: cutterProfile.version ?? null } : null,
     }),
-    [printerProfile, cutterProfile, cutterOn]
+    [jobPrinterProfile, cutterProfile, cutterOn]
   );
   const planCtx = useMemo(
     () =>
@@ -336,7 +371,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
     const dims = getPaperDimensions(paperSize, stickerList[0]?.templateId);
     return paperSize === "Roll" ? dims : { ...dims, w: plan.pageW, h: plan.pageH };
   }, [paperSize, stickerList, plan.pageW, plan.pageH]);
-  const sheetDims = getPaperDimensions(paperSize === "Roll" ? "A4" : paperSize);
+  const sheetDims = sheetDimensions(paperSize === "Roll" ? "A4" : paperSize, orientation);
 
   // Marks the queue lines behind a duplicate as deliberate copies.
   const markAsCopies = (entryIndexes) => {
@@ -418,12 +453,16 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
   const viewDims =
     paperSize === "Roll" ? getPaperDimensions("Roll", currentPage?.items?.[0]?.entry?.templateId) : paperDims;
   const viewFactor = 3.78 * (isPhone ? 0.45 : 1) * (paperSize === "Roll" ? 1.5 : 1);
+  // Actual size: a millimetre is ARTWORK_PX_PER_MM (96 dpi) on screen. The preview draws at 3.78 px per mm when the zoom
+  // is 1, a roll is drawn 1.5 times larger, and a phone shows the page at 45%, so the zoom for true size is their ratio.
+  const actualSizeZoom = ARTWORK_PX_PER_MM / 3.78 / ((paperSize === "Roll" ? 1.5 : 1) * (isPhone ? 0.45 : 1));
   const goPage = (delta) => setPreviewPage(Math.min(totalPages - 1, Math.max(0, activePageIdx + delta)));
   const navigation = usePreviewNavigation({
     viewport: previewViewport,
     zoom: previewZoom,
     setZoom: setPreviewZoom,
-    maxZoom: 2,
+    // A phone may need more than 2 to draw the page at its printed size, so the cap is raised to reach it.
+    maxZoom: Math.max(2, actualSizeZoom),
     resetZoom: 0.7,
     step: 0.15,
     baseWidth: viewDims.w * viewFactor,
@@ -517,7 +556,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
       autoClose: !forPdf,
       suppressWindowPrint: forPdf || isElectron,
       rollTemplateIds: stickerList.map((entry) => entry.templateId),
-      calibration: printerProfile, // ST-04: active printer profile for this paper, or none
+      calibration: jobPrinterProfile, // ST-04: active printer profile for this paper, or none (none for a landscape sheet)
     });
 
   // Print function. The labels are recorded as sent to the printer before the dialog opens, so a crash cannot lose the
@@ -544,7 +583,9 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
         reservedWin?.close?.();
         throw Error(recorded.errors[0]);
       }
-      const res = await executePrintHtml(html, `Print Stickers - ${settings?.brand || "Babin Rentals"}`, reservedWin);
+      const res = await executePrintHtml(html, `Print Stickers - ${settings?.brand || "Babin Rentals"}`, reservedWin, {
+        landscape: landscapeSheet,
+      });
       if (res.ok && !res.cancelled) {
         showToast("Sent to the printer. Confirm the labels in Job history once they are out.");
         return;
@@ -619,7 +660,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
         cutterOn,
         corner: cutterCorner,
         profile: cutterProfile,
-        printer: printerProfile,
+        printer: jobPrinterProfile,
         createdAt: new Date().toISOString(),
       });
       if (!built.ok) {
@@ -846,6 +887,14 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
               <button type="button" onClick={navigation.fitNow} style={cutterButton}>
                 Fit page
               </button>
+              <button
+                type="button"
+                onClick={() => navigation.manualZoom(actualSizeZoom)}
+                style={cutterButton}
+                title="Draw the page at its printed size"
+              >
+                Actual size
+              </button>
               <button type="button" onClick={navigation.reset} style={cutterButton}>
                 Reset zoom
               </button>
@@ -1003,14 +1052,72 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
               </select>
             </div>
 
+            {paperSize !== "Roll" && (
+              <div>
+                <label
+                  htmlFor="sheetOrientationSelect"
+                  style={{
+                    display: "block",
+                    fontSize: 10,
+                    fontWeight: 700,
+                    color: C.muted,
+                    textTransform: "uppercase",
+                    marginBottom: 3,
+                  }}
+                >
+                  Sheet Orientation
+                </label>
+                <select
+                  id="sheetOrientationSelect"
+                  aria-label="Sheet Orientation"
+                  value={reuse?.mode === "trimmed" ? plan.orientation : orientation}
+                  title={reuse?.mode === "trimmed" ? "A trimmed piece is turned by its own shape." : undefined}
+                  onChange={(e) => {
+                    clearScope();
+                    setReuse(null);
+                    setOrientation(e.target.value);
+                  }}
+                  disabled={Boolean(reprint) || reuse?.mode === "trimmed"}
+                  style={{
+                    width: "100%",
+                    padding: "6px 8px",
+                    background: "var(--control)",
+                    border: `1px solid ${C.border}`,
+                    borderRadius: 5,
+                    color: C.white,
+                    fontSize: 11,
+                    outline: "none",
+                  }}
+                >
+                  <option value="portrait">Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+              </div>
+            )}
+
             <div style={{ gridColumn: "1 / -1" }}>
               {paperSize === "A3" && (
                 <p data-testid="a3-stock-notice" style={{ fontSize: 12, color: C.muted }}>
-                  A3 · 297 × 420 mm. Use an A3-capable printer at 100% actual size and a matching stock profile.{" "}
-                  {cutterOn ? "Check cutter registration on scrap vinyl first." : ""}
+                  A3 · {sheetDims.w} × {sheetDims.h} mm. Use an A3-capable printer at 100% actual size and a matching
+                  stock profile. {cutterOn ? "Check cutter registration on scrap vinyl first." : ""}
                 </p>
               )}
               <StockProfileEditor media={media} profiles={mediaChoices} onChoose={chooseStock} onSave={saveStock} />
+              {landscapeSheet && (
+                <p data-testid="landscape-calibration-notice" role="status" style={{ fontSize: 12, color: C.muted }}>
+                  Landscape sheet: the print dialog is set to landscape (in a browser, choose Landscape there).{" "}
+                  {printerProfile
+                    ? "The printer calibration is measured for portrait sheets, so this job prints without it. "
+                    : ""}
+                  Print at 100% (Actual size, no scaling) and measure a label.
+                </p>
+              )}
+              {paperSize === "Roll" && (
+                <p data-testid="roll-fallback-notice" style={{ fontSize: 12, color: C.muted }}>
+                  Labels go to the printer through its own driver (Print). In the desktop app they can also be saved as
+                  a print-ready PDF. The app sends no printer language of its own, so test one roll before a batch.
+                </p>
+              )}
             </div>
 
             <div>
@@ -1269,6 +1376,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                     pageW={sheetDims.w}
                     pageH={sheetDims.h}
                     paperSize={paperSize}
+                    orientation={orientation}
                     showToast={showToast}
                   />
                 )}
@@ -1608,6 +1716,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                   showToast={showToast}
                   paperSize={paperSize}
                   cutterOn={cutterOn}
+                  orientation={orientation}
                   reprintBlocked={Boolean(reprint)}
                   onStartReprint={startReprint}
                 />

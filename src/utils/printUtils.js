@@ -66,6 +66,39 @@ export function getPaperDimensions(paperSize = "A4", templateId = null) {
   return { w: 210, h: 297, name: "A4 Sheet" };
 }
 
+// Sheet orientation: portrait is the sheet as it is named (A4 is 210 x 297 mm). Landscape turns the
+// sheet round (A4 is 297 x 210 mm). A roll has no orientation: its page is the label itself.
+export const SHEET_ORIENTATIONS = ["portrait", "landscape"];
+const SHEET_ORIENTATION_KEY = "babin_sheet_orientation";
+
+/** The orientation the operator last chose on the Print page (and Print Now follows). Portrait unless landscape was chosen. */
+export function savedSheetOrientation() {
+  try {
+    return globalThis.localStorage?.getItem(SHEET_ORIENTATION_KEY) === "landscape" ? "landscape" : "portrait";
+  } catch {
+    return "portrait";
+  }
+}
+
+/** Remembers the chosen orientation. Keeping the choice is a convenience, so a storage failure is not an error. */
+export function saveSheetOrientation(value) {
+  try {
+    globalThis.localStorage?.setItem(SHEET_ORIENTATION_KEY, value === "landscape" ? "landscape" : "portrait");
+  } catch {
+    /* preference only */
+  }
+}
+
+/**
+ * The page a job prints on, in mm, for a paper in the chosen orientation. Rolls are never turned, and
+ * an orientation that is not known is read as portrait (the planner reports it as an error).
+ */
+export function sheetDimensions(paperSize = "A4", orientation = "portrait", templateId = null) {
+  const dims = getPaperDimensions(paperSize, templateId);
+  if (paperSize === "Roll" || orientation !== "landscape") return dims;
+  return { ...dims, w: dims.h, h: dims.w, name: `${dims.name}, landscape` };
+}
+
 /**
  * Name of the printed page a roll label of this size goes on. Each size gets its own named @page,
  * so a roll queue that mixes sizes prints every label on a page of its own size.
@@ -257,9 +290,11 @@ export function reservePrintWindow() {
 /**
  * Dispatches HTML to print window (or Electron desktopPrint API if available).
  * If a reservedWindow from a prior click gesture is provided, it writes to it directly.
+ * options.landscape: the page is a landscape sheet, so the desktop print dialog is set to landscape too.
+ * Portrait sends exactly the payload it always did.
  * Returns { ok: boolean, error?: string, cancelled?: boolean }.
  */
-export async function executePrintHtml(html, title = "Print Stickers", reservedWindow = null) {
+export async function executePrintHtml(html, title = "Print Stickers", reservedWindow = null, options = {}) {
   // If running in Electron with desktopPrint API
   if (typeof window !== "undefined" && window.desktopPrint?.printHtml) {
     if (reservedWindow && !reservedWindow.closed) {
@@ -268,7 +303,9 @@ export async function executePrintHtml(html, title = "Print Stickers", reservedW
       } catch (_) {}
     }
     try {
-      const res = await window.desktopPrint.printHtml({ html, title });
+      const payload = { html, title };
+      if (options?.landscape === true) payload.landscape = true;
+      const res = await window.desktopPrint.printHtml(payload);
       return res || { ok: true };
     } catch (err) {
       console.error("Desktop print invocation failed:", err);

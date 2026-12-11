@@ -30,7 +30,13 @@ import { PrintView } from "./src/components/print/PrintView.jsx";
 import { SettingsModal } from "./src/components/common/SettingsModal.jsx";
 import { QuickSearchModal } from "./src/components/common/QuickSearchModal.jsx";
 import { StickerRender } from "./src/components/sticker/StickerRender.jsx";
-import { buildPrintDocumentHtml, executePrintHtml, getPaperDimensions, rollPageName } from "./src/utils/printUtils.js";
+import {
+  buildPrintDocumentHtml,
+  executePrintHtml,
+  rollPageName,
+  savedSheetOrientation,
+  sheetDimensions,
+} from "./src/utils/printUtils.js";
 import { planJob, planBlockReason } from "./src/utils/jobPlanner.js";
 import { PlacedSticker } from "./src/components/print/PlacedSticker.jsx";
 import { mergeBackupData } from "./src/utils/backupUtils.js";
@@ -361,6 +367,8 @@ export default function App() {
       const seq = sequenceConfig || { enabled: false };
       // ST-09: the stock loaded for this paper sets the margin and gap, and decides which labels may go on it.
       const media = mediaStore ? activeMediaFor(mediaStore, slotFor(paperSize, false)) : null;
+      // Print Now follows the orientation chosen on the Print page; a roll is never turned.
+      const orientation = paperSize === "Roll" ? "portrait" : savedSheetOrientation();
       // The one line Print Now sends. Its history is recorded from this queue, as the Print page records its own.
       const queue = [
         {
@@ -374,6 +382,7 @@ export default function App() {
       ];
       const plan = planJob(queue, {
         paperSize,
+        orientation,
         sheetMargin: media?.marginMm ?? DIRECT_SHEET_MARGIN_MM,
         sheetGap: media?.gapMm ?? DIRECT_SHEET_GAP_MM,
         media,
@@ -400,6 +409,7 @@ export default function App() {
         templateId,
         options,
         paperSize,
+        orientation,
         reservedWindow,
         plan,
         queue,
@@ -435,10 +445,13 @@ export default function App() {
         if (!directPrintRef.current) return;
         const contentHtml = directPrintRef.current.innerHTML;
         const paperSize = directPrintJob.paperSize || "Roll";
-        const paperDims = getPaperDimensions(paperSize, directPrintJob.templateId);
+        // A landscape sheet is turned round, and its print dialog is set to landscape, as on the Print page.
+        const landscape = paperSize !== "Roll" && directPrintJob.orientation === "landscape";
+        const paperDims = sheetDimensions(paperSize, landscape ? "landscape" : "portrait", directPrintJob.templateId);
         const isElectron = Boolean(typeof window !== "undefined" && window.desktopPrint?.isElectron);
         // ST-04: the saved printer calibration for this paper size, read at print time (same as the Print page).
-        const printerProfile = activePrinterProfile(await loadPrinterProfiles(), paperSize);
+        // A landscape sheet has none: the calibration is measured for portrait sheets.
+        const printerProfile = landscape ? null : activePrinterProfile(await loadPrinterProfiles(), paperSize);
 
         const html = buildPrintDocumentHtml({
           contentHtml,
@@ -469,7 +482,8 @@ export default function App() {
         const res = await executePrintHtml(
           html,
           `Direct Print - ${directPrintJob.labels[0]?.item?.name || "Sticker"}`,
-          directPrintJob.reservedWindow
+          directPrintJob.reservedWindow,
+          { landscape }
         );
 
         if (res.ok && !res.cancelled) {
