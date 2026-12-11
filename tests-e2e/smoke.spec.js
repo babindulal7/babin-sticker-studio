@@ -1093,3 +1093,18 @@ test("quick search selects a partial match before Enter queues it", async ({ pag
   await nav(page, /Print Queue/).click();
   await expect(page.getByTestId("primary-print-button")).toContainText("Print 1 Stickers");
 });
+
+test("an explicitly empty inventory cannot queue or directly print demo equipment", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("babin_sticker_items", "[]");
+    localStorage.setItem("babin_sticker_queue", "[]");
+  });
+  await page.goto("/");
+  await nav(page, /Designer/).click();
+  await expect(page.getByText("No equipment selected. Add or choose equipment in the Library.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Print Now/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Add .* to Print Queue/ })).toBeDisabled();
+  await expect(page.getByTestId("designer-preview").getByText("CAM-FX3-01")).toHaveCount(0);
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByTestId("print-queue-row")).toHaveCount(0);
+});
