@@ -1235,3 +1235,23 @@ test("inventory quantity remains editable and refuses an empty value", async ({ 
   await qty.fill("3");
   await expect(page.getByRole("button", { name: "Save Item" })).toBeEnabled();
 });
+
+test("import duplicate acknowledgement is specific to the reviewed selection", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Import/).click();
+  await page.getByTestId("inventory-file-input").setInputFiles({
+    name: "duplicate-review.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Name,SKU,Category\nFirst,DUP-01,Lens\nSecond,DUP-01,Lens\n"),
+  });
+  await page.getByRole("button", { name: /Analyze & Preview/ }).click();
+  const acknowledge = page.getByLabel(/I acknowledge duplicate SKUs/);
+  const confirm = page.getByRole("button", { name: /Confirm Safe Merge/ });
+  await expect(confirm).toBeDisabled();
+  await acknowledge.check();
+  await expect(confirm).toBeEnabled();
+  await page.getByRole("button", { name: "Back to Mapping" }).click();
+  await page.getByRole("button", { name: /Analyze & Preview/ }).click();
+  await expect(acknowledge).not.toBeChecked();
+  await expect(confirm).toBeDisabled();
+});
