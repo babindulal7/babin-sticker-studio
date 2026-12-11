@@ -45,6 +45,7 @@ const CHECKBOX_ROW_STYLE = {
   fontSize: 12,
   color: C.white,
   cursor: "pointer",
+  minHeight: 32,
 };
 
 export function SettingsModal({
@@ -209,12 +210,11 @@ export function SettingsModal({
   const handleRollbackSnapshot = async () => {
     const snapshot = await getPreRestoreSnapshot();
     if (!snapshot) {
-      alert("No pre-restore snapshot found.");
+      showToast?.("No pre-restore snapshot found.", "error");
       return;
     }
     if (window.confirm(`Roll back to snapshot from ${new Date(snapshot.snapshotTimestamp).toLocaleString()}?`)) {
       onRestoreBackup(snapshot, "replace");
-      alert("Rolled back to previous snapshot successfully.");
     }
   };
 
@@ -509,7 +509,7 @@ export function SettingsModal({
         </div>
         <p style={{ color: C.muted, fontSize: 13, lineHeight: 1.6, margin: "12px 0 0" }}>
           Restore from a previously exported backup file.{" "}
-          <strong style={{ color: C.red }}>Replace mode overwrites all local data.</strong> Merge mode adds missing
+          <strong style={{ color: "var(--error-text)" }}>Replace mode overwrites all local data.</strong> Merge mode adds missing
           items.
         </p>
 
