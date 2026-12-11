@@ -153,7 +153,9 @@ describe("occurrence-safe planner mixed-size compatibility", () => {
   });
   it("does not make an exception for unidentified or malformed ordinary entries", () => {
     const anonymous = { ...same, id: undefined };
-    expect(planJob(pair.map((e) => ({ ...e, item: anonymous })), { cutter: null }).ok).toBe(false);
-    expect(planJob([pair[0], { ...pair[1], qty: 1.5 }], { cutter: null }).ok).toBe(false);
+    const anonymousPair = pair.map((e) => ({ ...e, item: anonymous }));
+    const fractionalPair = [pair[0], { ...pair[1], qty: 1.5 }];
+    expect(planJob(anonymousPair, { cutter: null }).ok).toBe(false);
+    expect(planJob(fractionalPair, { cutter: null }).ok).toBe(false);
   });
 });
