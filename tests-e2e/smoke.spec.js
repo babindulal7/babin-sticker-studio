@@ -981,3 +981,38 @@ test("A3 print-ready PDF uses actual Chromium artwork and does not confirm physi
   expect(await page.evaluate(() => window.__physicalPrintCalls)).toBe(0);
   await expect(page.getByTestId("primary-print-button")).toBeEnabled();
 });
+
+test("bulk delete never removes selected rows hidden by the current filter", async ({ page }) => {
+  await openApp(page);
+  const camera = page.locator("tr", { hasText: "CAM-FX3-01" });
+  const lens = page.locator("tr", { hasText: "LNS-SIG-2470" });
+  await camera.getByRole("checkbox").check();
+  await lens.getByRole("checkbox").check();
+  const search = page.getByPlaceholder("Search equipment by SKU or name...");
+  await search.fill("CAM-FX3-01");
+  await expect(lens).toHaveCount(0);
+  await expect(page.getByText(/1 hidden by filters/)).toBeVisible();
+  const selected = page.locator(".studio-library-selection");
+  await expect(selected.getByRole("button", { name: "Design 1 selected", exact: true })).toBeVisible();
+  page.once("dialog", async (dialog) => {
+    expect(dialog.message()).toContain("Delete 1 selected items");
+    await dialog.accept();
+  });
+  await selected.getByRole("button", { name: "Delete", exact: true }).click();
+  await search.clear();
+  await expect(camera).toHaveCount(0);
+  await expect(lens).toBeVisible();
+  await page.reload();
+  await expect(camera).toHaveCount(0);
+  await expect(lens).toBeVisible();
+});
+
+test("quick search uses a modified slash shortcut rather than a bare slash", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press("/");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.keyboard.press("Control+/");
+  await expect(page.getByRole("dialog").getByRole("combobox")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
