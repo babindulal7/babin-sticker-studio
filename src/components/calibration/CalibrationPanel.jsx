@@ -135,6 +135,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
   const [kind, setKind] = useState(() => kindForPaperSize(paperSize || settings?.paperSize));
   const [profileId, setProfileId] = useState("");
   const [draft, setDraft] = useState(() => defaultPrinterProfile(kindForPaperSize(paperSize || settings?.paperSize)));
+  const [draftDirty, setDraftDirty] = useState(false);
   const [rollTemplate, setRollTemplate] = useState("t2x");
   const [m, setM] = useState({ rulerX: "", rulerY: "", edgeX: "", edgeY: "" });
   const [bounds, setBounds] = useState({ top: "", right: "", bottom: "", left: "" });
@@ -154,6 +155,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
     const p = active || defaultPrinterProfile(kind);
     setProfileId(active ? active.id : "");
     setDraft(p);
+    setDraftDirty(false);
   }, [store, kind]);
 
   // Measurements belong to the currently selected printer, profile and test-sheet geometry.
@@ -162,8 +164,12 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
     setBounds({ top: "", right: "", bottom: "", left: "" });
   };
   const confirmDiscardMeasurements = () =>
-    ![...Object.values(m), ...Object.values(bounds)].some((value) => String(value).trim()) ||
-    window.confirm("Discard unsaved measurements before changing calibration?");
+    (!draftDirty && ![...Object.values(m), ...Object.values(bounds)].some((value) => String(value).trim())) ||
+    window.confirm("Discard unsaved calibration changes before switching?");
+  const editDraft = (next) => {
+    setDraft(next);
+    setDraftDirty(true);
+  };
 
   const paperDims = useMemo(() => {
     if (kind === "thermal") return getPaperDimensions("Roll", rollTemplate);
@@ -209,6 +215,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
       setStore(next);
       setProfileId(profile.id);
       setDraft(profile);
+      setDraftDirty(false);
       clearMeasurements();
       announceCalibrationChange();
       showToast(message);
@@ -312,6 +319,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                 const p = profilesOfKind.find((x) => x.id === e.target.value);
                 setProfileId(p ? p.id : "");
                 setDraft(p || defaultPrinterProfile(kind));
+                setDraftDirty(false);
               }}
               style={box}
             >
@@ -325,14 +333,14 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
           </label>
           <label style={{ display: "grid", gap: 4 }}>
             <span style={label}>Profile name</span>
-            <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} style={box} />
+            <input value={draft.name} onChange={(e) => editDraft({ ...draft, name: e.target.value })} style={box} />
           </label>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Field
               id="cal-dpi"
               title="Printer dpi"
               value={String(draft.dpi ?? "")}
-              onChange={(v) => setDraft({ ...draft, dpi: Number(v) || null })}
+              onChange={(v) => editDraft({ ...draft, dpi: Number(v) || null })}
               width={80}
             />
             {kind === "thermal" && (
@@ -359,7 +367,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                   id="cal-gap"
                   title="Gap between labels (mm)"
                   value={String(draft.gapMm ?? "")}
-                  onChange={(v) => setDraft({ ...draft, gapMm: Number(v) || 0 })}
+                  onChange={(v) => editDraft({ ...draft, gapMm: Number(v) || 0 })}
                   width={80}
                 />
               </>
@@ -369,7 +377,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
             <span style={label}>Notes (paper, driver settings, media)</span>
             <textarea
               value={draft.notes}
-              onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+              onChange={(e) => editDraft({ ...draft, notes: e.target.value })}
               rows={2}
               style={{ ...box, resize: "vertical" }}
             />
@@ -513,10 +521,15 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                 can see it.
               </div>
               <CorrectionDiagram pageW={paperDims.w} pageH={paperDims.h} correction={c} />
-              <Problems warnings={result.warnings} />
+              <Problems errors={boundsResult.errors} warnings={result.warnings} />
             </>
           ) : (
-            <Problems errors={result.errors.length ? result.errors : ["Type the measurements first."]} />
+            <Problems
+              errors={[
+                ...(result.errors.length ? result.errors : ["Type the measurements first."]),
+                ...boundsResult.errors,
+              ]}
+            />
           )}
         </div>
       )}
@@ -528,6 +541,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
             print. Then print the test sheet again: both rulers should measure within ±0.5 mm of their length. Reset
             sets the profile back to 100% with no shift.
           </div>
+          <Problems errors={[...result.errors, ...boundsResult.errors]} />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button
               onClick={save}
