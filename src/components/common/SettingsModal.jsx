@@ -483,8 +483,13 @@ export function SettingsModal({
           Hardware Calibration
         </legend>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <CalibrationPanel settings={currentSettings} onChange={handleChange} />
-          <CutterCalibration settings={currentSettings} onChange={handleChange} isPhone={isPhone} />
+          <CalibrationPanel settings={currentSettings} onChange={handleChange} showToast={showToast} />
+          <CutterCalibration
+            settings={currentSettings}
+            onChange={handleChange}
+            showToast={showToast}
+            isPhone={isPhone}
+          />
         </div>
       </fieldset>
     </div>

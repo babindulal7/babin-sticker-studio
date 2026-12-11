@@ -432,9 +432,9 @@ export function CutterCalibration({
               variant="primary"
               size="md"
               onClick={save}
-              disabled={!result.ok}
+              aria-disabled={!result.ok ? "true" : undefined}
               leftIcon={<Icon as={Save} />}
-              style={touch}
+              style={!result.ok ? { ...touch, opacity: 0.5, cursor: "not-allowed" } : touch}
             >
               Save cutter profile
             </Button>

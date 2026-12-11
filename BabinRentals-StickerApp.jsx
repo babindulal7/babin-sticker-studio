@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useReducer } from "react";
+import { EMPTY_TOASTS, SUCCESS_TOAST_MS, makeToast, toastReducer } from "./src/utils/toastSlots.js";
 import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
@@ -53,7 +54,7 @@ export default function App() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(null);
-  const [toast, setToast] = useState(null);
+  const [toasts, dispatchToast] = useReducer(toastReducer, EMPTY_TOASTS);
   const [theme, setTheme] = useState(() => initialAppTheme());
   const toastTimerRef = useRef(null);
 
@@ -75,25 +76,19 @@ export default function App() {
   // Toast Helper
   // Errors stay until dismissed and have their own slot, so a confirmation can neither wipe one out nor be
   // hidden behind it. Each message gets its own id so it animates in again.
-  const [errorToast, setErrorToast] = useState(null);
+  // The slot rules live in src/utils/toastSlots.js; this only adds the auto-hide timer for successes.
   const showToast = useCallback((message, type = "success") => {
-    const next = { id: Date.now() + Math.random(), message, type };
-    if (type === "error") {
-      setErrorToast(next);
-      return;
+    const next = makeToast(message, type);
+    if (next.type !== "error") {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = setTimeout(() => dispatchToast({ type: "dismiss", kind: "success" }), SUCCESS_TOAST_MS);
     }
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast(next);
-    toastTimerRef.current = setTimeout(() => setToast(null), 3200);
+    dispatchToast({ type: "show", toast: next });
   }, []);
 
   const dismissToast = useCallback((type) => {
-    if (type === "error") {
-      setErrorToast(null);
-      return;
-    }
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast(null);
+    if (type !== "error" && toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    dispatchToast({ type: "dismiss", kind: type });
   }, []);
 
   // Load Persisted Data on Mount
@@ -226,10 +221,10 @@ export default function App() {
     if (loaded) storeSave(STORE_KEYS.theme, theme);
   }, [theme, loaded]);
 
-  // Global Keyboard Shortcuts (Pressing "/" opens Quick Search & Barcode Scanner)
+  // Global Keyboard Shortcuts (Ctrl+/ opens Quick Search & Barcode Scanner)
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // A bare character never triggers it, and it stays off while a dialog is open so Tab can still reach that dialog.
+      // A bare character never triggers it, and it stays off while Settings or Quick Search is open so Tab can still reach that dialog.
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key !== "/") return;
       if (isSettingsOpen || isSearchOpen) return;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
@@ -826,7 +821,7 @@ export default function App() {
       {/* Toast Notification */}
       {/* The live region is always mounted so screen readers announce each new message. */}
       <div className="app-toast-region" role="status" aria-live="polite" aria-atomic="false">
-        {[errorToast, toast].filter(Boolean).map((toast) => (
+        {[toasts.error, toasts.success].filter(Boolean).map((toast) => (
           <div
             key={toast.id}
             className={`app-toast ${toast.type === "error" ? "app-toast-error" : "app-toast-success"}`}

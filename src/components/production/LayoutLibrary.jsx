@@ -215,7 +215,13 @@ export function LayoutLibrary({ elements, onLoad }) {
         >
           Save as new / clone
         </button>
-        <Button style={button} disabled={!lib || busy} onClick={exportFile} leftIcon={<Icon as={Download} size="sm" />}>
+        <Button
+          variant="secondary"
+          style={button}
+          disabled={!lib || busy}
+          onClick={exportFile}
+          leftIcon={<Icon as={Download} size="sm" />}
+        >
           Export draft library
         </Button>
         <button
