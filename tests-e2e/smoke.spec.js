@@ -806,7 +806,9 @@ test("library, import and settings have consistent left controls on desktop and 
   await expect(page.getByTestId("settings-content")).toBeInViewport();
 });
 
-test("production tools put inputs right of the preview and stack the preview first on narrow screens", async ({ page }) => {
+test("production tools put inputs right of the preview and stack the preview first on narrow screens", async ({
+  page,
+}) => {
   await openApp(page);
   await nav(page, /Production/).click();
   const tools = page.getByTestId("production-controls");
