@@ -1292,6 +1292,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                     pageH={sheetDims.h}
                     paperSize={paperSize}
                     showToast={showToast}
+                    isPhone={isPhone}
                   />
                 )}
               </>
