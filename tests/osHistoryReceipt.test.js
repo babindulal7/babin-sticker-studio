@@ -3,6 +3,7 @@ import { appendOsLabels, previewOsFile } from "../src/utils/osUnitImport.js";
 import { planJob } from "../src/utils/jobPlanner.js";
 import { revisionDraft } from "../src/utils/jobHistory.js";
 import { buildOsHistoryReceipt, receiptUnitChoices } from "../src/utils/osHistoryReceipt.js";
+import { repairMixedSizeQueue } from "../src/utils/multiSizeQueue.js";
 const unit = "11111111-1111-4111-8111-111111111111";
 const product = "22222222-2222-4222-8222-222222222222";
 const tag = "EQ999999-09";
@@ -68,6 +69,27 @@ describe("Offline Rental OS history receipt", () => {
     const { jobId, revision, event } = fixture([first, { ...first }]);
     expect(revision.labels).toHaveLength(3);
     expect(revision.labels).toContain("LOCAL-01#1.2");
+    const labels = revision.labels;
+    const events = [
+      revision,
+      event("print_submitted", 2, { labels }),
+      event("printed", 3, { labels }),
+      event("verified", 4, { labels }),
+      event("applied", 5, { labels }),
+    ];
+    const receipt = buildOsHistoryReceipt(events, jobId);
+    expect(receipt.events.map((report) => report.action)).toEqual(["submitted", "printed", "verified", "applied"]);
+    expect(receipt.events.every((report) => report.unit_id === unit && report.asset_tag === tag)).toBe(true);
+    expect(receiptUnitChoices(events, jobId)).toEqual([{ unit_id: unit, asset_tag: tag }]);
+  });
+  it("never exports repaired multi-size copies of one local label as Rental OS units", () => {
+    const item = { id: "local-1", sku: "LOCAL-01", name: "Local camera", category: "Camera" };
+    const first = { item, templateId: "t3", qty: 1 };
+    // A legacy queue of one asset at two sizes is refused until it is repaired. Repaired, each size keeps its copy range.
+    const queue = repairMixedSizeQueue([first, { ...first, templateId: "t2x" }]).queue;
+    const { jobId, revision, event } = fixture(queue);
+    expect(revision.labels).toHaveLength(3);
+    expect(revision.labels).toEqual(expect.arrayContaining(["LOCAL-01#4001", "LOCAL-01#8001"]));
     const labels = revision.labels;
     const events = [
       revision,

@@ -380,6 +380,7 @@ test("legacy mixed size queue can be explicitly repaired without dropping labels
   // A legacy queue of one asset at two sizes is refused until it is repaired, as the planner requires.
   await expect(page.getByTestId("primary-print-button")).toBeDisabled();
   await page.getByTestId("repair-mixed-sizes").click();
+  await expect(page.getByTestId("repeat-copies-warning")).toHaveCount(0);
   await expect(page.getByTestId("primary-print-button")).toBeEnabled();
   await expect(page.getByTestId("primary-print-button")).toContainText("Print 2 Stickers");
 });
