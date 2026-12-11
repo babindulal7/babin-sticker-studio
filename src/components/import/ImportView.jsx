@@ -151,6 +151,7 @@ export function ImportView({
   };
 
   const buildPreview = () => {
+    setAcknowledgedDuplicates(false);
     const result = analyzeImport({
       rawData: rawData || [],
       mapping,
@@ -162,7 +163,11 @@ export function ImportView({
     setStep("preview");
   };
 
+  const selectedValidCount = preview.filter((r) => r._selected && r._changeType !== "invalid").length;
+  const duplicatesPending = analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates;
+  const confirmDisabled = selectedValidCount === 0 || duplicatesPending;
   const confirmImport = () => {
+    if (confirmDisabled) return;
     const merged = mergeImportedItems({
       existingItems: items,
       preparedRows: preview,
@@ -642,8 +647,14 @@ export function ImportView({
                   <th style={{ padding: "10px 14px", width: 40, textAlign: "center" }}>
                     <input
                       type="checkbox"
-                      checked={preview.every((r) => r._selected)}
-                      onChange={(e) => setPreview(preview.map((r) => ({ ...r, _selected: e.target.checked })))}
+                      aria-label="Select all valid import rows"
+                      checked={preview.filter((r) => r._changeType !== "invalid").every((r) => r._selected)}
+                      onChange={(e) => {
+                        setAcknowledgedDuplicates(false);
+                        setPreview(
+                          preview.map((r) => ({ ...r, _selected: r._changeType !== "invalid" && e.target.checked }))
+                        );
+                      }}
                     />
                   </th>
                   {["Action", "SKU", "Item Name", "Category", "Print Status", "Changes / Note"].map((h) => (
@@ -683,11 +694,13 @@ export function ImportView({
                         <input
                           type="checkbox"
                           disabled={isInvalid}
+                          aria-label={`Select row ${i + 1}: ${r.sku}`}
                           checked={r._selected}
                           onChange={(e) => {
-                            const updated = [...preview];
-                            updated[i]._selected = e.target.checked;
-                            setPreview(updated);
+                            setAcknowledgedDuplicates(false);
+                            setPreview(
+                              preview.map((row, index) => (index === i ? { ...row, _selected: e.target.checked } : row))
+                            );
                           }}
                         />
                       </td>
@@ -849,25 +862,14 @@ export function ImportView({
             </button>
             <button
               onClick={confirmImport}
-              disabled={
-                preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
-              }
+              disabled={confirmDisabled}
               style={{
-                background:
-                  preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                  (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
-                    ? "var(--control2)"
-                    : C.red,
+                background: confirmDisabled ? "var(--control2)" : C.red,
                 color: C.white,
                 border: "none",
                 padding: "8px 24px",
                 borderRadius: 6,
-                cursor:
-                  preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                  (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
-                    ? "not-allowed"
-                    : "pointer",
+                cursor: confirmDisabled ? "not-allowed" : "pointer",
                 fontSize: 12,
                 fontWeight: 700,
                 display: "flex",
@@ -876,9 +878,7 @@ export function ImportView({
               }}
             >
               <Check size={14} strokeWidth={2.5} />
-              <span>
-                Confirm Safe Merge ({preview.filter((r) => r._selected && r._changeType !== "invalid").length} items)
-              </span>
+              <span>Confirm Safe Merge ({selectedValidCount} items)</span>
             </button>
           </div>
         </div>
