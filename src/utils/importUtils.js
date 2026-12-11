@@ -16,6 +16,11 @@ export const APP_FIELDS = [
   { key: "status", label: "Status", required: false },
 ];
 
+// The copies column is not an item field. It sets how many labels each row prints, so it never reaches the item.
+export const COPIES_FIELD = { key: "copies", label: "Copies to print", required: false };
+export const MAX_IMPORT_COPIES = 500;
+const COPIES_HEADERS = new Set(["copies", "copy", "printcopies", "copiestoprint"]);
+
 export const BOOQABLE_AUTO = {
   name: "name",
   product_type: "category",
@@ -49,6 +54,21 @@ export function normalizeQuantity(value) {
 }
 
 /**
+ * Copies to print from one cell. A blank cell prints one label. Otherwise the cell must be a whole number from 1 to
+ * MAX_IMPORT_COPIES, so "2.5" or "three" is reported rather than guessed. Returns { copies } or { error }.
+ */
+export function parseCopies(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return { copies: 1 };
+  const copies = /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!(copies >= 1 && copies <= MAX_IMPORT_COPIES)) {
+    const shown = raw.length > 20 ? `${raw.slice(0, 19)}…` : raw;
+    return { error: `Copies must be a whole number from 1 to ${MAX_IMPORT_COPIES}, not "${shown}".` };
+  }
+  return { copies };
+}
+
+/**
  * Normalizes SKU for stable, case-insensitive comparison
  */
 export function normalizeSku(sku) {
@@ -78,6 +98,7 @@ export function autoMapHeaders(hdrs = []) {
     if (BOOQABLE_AUTO[h]) m[BOOQABLE_AUTO[h]] = h;
     const os = BABIN_OS_AUTO[h.toLowerCase().trim()];
     if (os && !m[os]) m[os] = h;
+    if (COPIES_HEADERS.has(hl) && !m.copies) m.copies = h;
   });
   return m;
 }
@@ -98,12 +119,16 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     if (key) existingMap.set(key, item);
   });
 
+  // Only rows that will be imported count as duplicates. A row with no name, or with a bad copies cell, is reported
+  // as invalid, so it cannot be the other half of a duplicate.
   const skuCountsInFile = new Map();
   rawData.forEach((row) => {
     const col = mapping.sku;
     const rawSku = col ? String(row[col] || "").trim() : "";
     const norm = normalizeSku(rawSku);
-    if (norm) {
+    const hasName = Boolean(mapping.name && String(row[mapping.name] ?? "").trim());
+    const copiesOk = !mapping.copies || !parseCopies(row[mapping.copies]).error;
+    if (norm && hasName && copiesOk) {
       skuCountsInFile.set(norm, (skuCountsInFile.get(norm) || 0) + 1);
     }
   });
@@ -131,9 +156,12 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     const missingName = !incoming.name;
     const rawSku = incoming.sku;
     const normSku = normalizeSku(rawSku);
+    const copiesCell = mapping.copies ? parseCopies(row[mapping.copies]) : { copies: null };
 
-    if (missingName || !rawSku) {
-      const errorMsg = missingName ? `Row ${rowNum}: Missing Item Name` : `Row ${rowNum}: Missing SKU`;
+    if (missingName || !rawSku || copiesCell.error) {
+      let errorMsg = `Row ${rowNum}: ${copiesCell.error}`;
+      if (!rawSku) errorMsg = `Row ${rowNum}: Missing SKU`;
+      if (missingName) errorMsg = `Row ${rowNum}: Missing Item Name`;
       const invalidEntry = {
         _rowNum: rowNum,
         _error: errorMsg,
@@ -177,6 +205,7 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
         _isSubsequentDuplicate: !isFirstOccurrence,
         _fieldChanges: {},
         _rowNum: rowNum,
+        _copies: copiesCell.copies,
       };
       preparedRows.push(newItem);
     } else {
@@ -193,6 +222,7 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
         _isSubsequentDuplicate: !isFirstOccurrence,
         _rowNum: rowNum,
         _fieldChanges: {},
+        _copies: copiesCell.copies,
       };
 
       APP_FIELDS.forEach((f) => {
@@ -270,6 +300,7 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
         _isSubsequentDuplicate,
         _fieldChanges,
         _rowNum,
+        _copies,
         ...cleanItem
       } = incoming;
       result.push(cleanItem);
@@ -290,6 +321,7 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
         _isSubsequentDuplicate,
         _fieldChanges,
         _rowNum,
+        _copies,
         ...cleanItem
       } = item;
       result.push(cleanItem);

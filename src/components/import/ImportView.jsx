@@ -5,7 +5,15 @@ import { C } from "../../config/tokens.js";
 import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
 import { LegacyMigration } from "./LegacyMigration.jsx";
-import { APP_FIELDS, autoMapHeaders, analyzeImport, mergeImportedItems } from "../../utils/importUtils.js";
+import {
+  APP_FIELDS,
+  COPIES_FIELD,
+  MAX_IMPORT_COPIES,
+  autoMapHeaders,
+  analyzeImport,
+  mergeImportedItems,
+} from "../../utils/importUtils.js";
+import { copiesLabelTotal, copiesRowsToQueue, queueImportedCopies } from "../../utils/importCopies.js";
 import { mappingProblems, parsePastedRows, sampleValues, workbookRows } from "../../utils/importRows.js";
 
 export function ImportView({
@@ -29,8 +37,14 @@ export function ImportView({
   const [acknowledgedDuplicates, setAcknowledgedDuplicates] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [pasteText, setPasteText] = useState("");
+  const [queueCopies, setQueueCopies] = useState(true);
   const fileRef = useRef(null);
-  const issues = mappingProblems(mapping, headers, APP_FIELDS);
+  // The copies column is optional and sets labels to print; it is not an item field.
+  const mapFields = [...APP_FIELDS, COPIES_FIELD];
+  const copiesMapped = Boolean(mapping.copies);
+  const issues = mappingProblems(mapping, headers, mapFields);
+  const copyRows = copiesMapped ? copiesRowsToQueue(preview) : [];
+  const copyLabels = copiesLabelTotal(copyRows);
 
   const parseFile = (file) => {
     const ext = file.name.split(".").pop().toLowerCase();
@@ -112,9 +126,26 @@ export function ImportView({
       existingItems: items,
       preparedRows: preview,
     });
+    // The copies join the print queue in the same step, so a batch the queue refuses imports nothing.
+    let queued = null;
+    if (copiesMapped && queueCopies && copyRows.length) {
+      try {
+        queued = queueImportedCopies(queue, preview, merged, settings);
+      } catch (err) {
+        showToast(`Nothing was imported. The copies cannot go to the print queue: ${err.message}`, "error");
+        return;
+      }
+    }
     setItems(merged);
+    if (queued) setQueue(queued.queue);
     const validCount = preview.filter((r) => r._selected && r._changeType !== "invalid").length;
-    showToast(`Successfully processed ${validCount} equipment item(s)`);
+    let queueNote = "";
+    if (queued) {
+      queueNote = queued.added
+        ? ` Added ${queued.added} label(s) to the print queue.`
+        : " The print queue already has these copies.";
+    }
+    showToast(`Successfully processed ${validCount} equipment item(s).${queueNote}`);
     setStep("done");
     if (onDone) onDone();
   };
@@ -378,11 +409,16 @@ export function ImportView({
                 </tr>
               </thead>
               <tbody>
-                {APP_FIELDS.map((f) => (
+                {mapFields.map((f) => (
                   <tr key={f.key} style={{ borderBottom: `1px solid ${C.border}` }}>
                     <td style={{ padding: "10px 16px", fontSize: 13, color: C.white }}>
                       <span style={{ fontWeight: 600 }}>{f.label}</span>
                       {f.required && <span style={{ color: C.red, marginLeft: 4 }}>*</span>}
+                      {f.key === "copies" && (
+                        <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>
+                          Whole numbers 1 to {MAX_IMPORT_COPIES}. A blank cell prints one label.
+                        </div>
+                      )}
                     </td>
                     <td style={{ padding: "10px 16px" }}>
                       <select
@@ -683,7 +719,15 @@ export function ImportView({
                       onChange={(e) => setPreview(preview.map((r) => ({ ...r, _selected: e.target.checked })))}
                     />
                   </th>
-                  {["Action", "SKU", "Item Name", "Category", "Print Status", "Changes / Note"].map((h) => (
+                  {[
+                    "Action",
+                    "SKU",
+                    "Item Name",
+                    "Category",
+                    ...(copiesMapped ? ["Copies"] : []),
+                    "Print Status",
+                    "Changes / Note",
+                  ].map((h) => (
                     <th
                       key={h}
                       style={{
@@ -820,6 +864,13 @@ export function ImportView({
                       {/* Category */}
                       <td style={{ padding: "8px 14px", fontSize: 11, color: C.muted }}>{r.category}</td>
 
+                      {/* Copies to print from the spreadsheet; a bad value shows as typed */}
+                      {copiesMapped && (
+                        <td style={{ padding: "8px 14px", fontSize: 12, color: isInvalid ? C.red : C.white }}>
+                          {isInvalid ? String(r.raw?.[mapping.copies] ?? "") : r._copies}
+                        </td>
+                      )}
+
                       {/* Print Status Preservation */}
                       <td style={{ padding: "8px 14px", fontSize: 11 }}>
                         {r.isPrinted ? (
@@ -864,6 +915,33 @@ export function ImportView({
               </tbody>
             </table>
           </div>
+
+          {copiesMapped && (
+            <label
+              data-testid="copies-queue-option"
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 8,
+                marginBottom: 16,
+                fontSize: 12,
+                color: C.white,
+                lineHeight: 1.5,
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={queueCopies && copyRows.length > 0}
+                disabled={copyRows.length === 0}
+                onChange={(e) => setQueueCopies(e.target.checked)}
+                style={{ marginTop: 3 }}
+              />
+              <span>
+                Also add the copies to the print queue: {copyLabels} label(s) for {copyRows.length} item(s). Each prints
+                at its saved size, or its suggested size when none is saved.
+              </span>
+            </label>
+          )}
 
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <button

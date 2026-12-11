@@ -18,7 +18,7 @@ import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/st
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
-import { addToQueue } from "./src/utils/queueAdd.js";
+import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
 
@@ -260,10 +260,7 @@ export default function App() {
     (item, templateId, qty = 1, sequenceConfig = null, options = null, { wholeSet = false } = {}) => {
       const resolved = resolveTemplateId(templateId);
       // Fill in the defaults first, so a second add of the same item matches the entry the first one made.
-      const opts = options || {
-        theme: settings.defaultTheme || "light",
-        codeType: settings.defaultCodeType || "qr",
-      };
+      const opts = options || defaultQueueOptions(settings);
       const seq = sequenceConfig || { enabled: false };
       const count = Math.max(1, parseInt(qty, 10) || 1);
       const line = { item, templateId: resolved, count, sequenceConfig: seq, options: opts, wholeSet };
@@ -323,12 +320,7 @@ export default function App() {
     // Returns { added } on success and false on error. quiet leaves the success message to the caller.
     (requests, { quiet = false } = {}) => {
       try {
-        const result = appendLibraryBatch(
-          queue,
-          requests,
-          { theme: settings.defaultTheme || "light", codeType: settings.defaultCodeType || "qr" },
-          items
-        );
+        const result = appendLibraryBatch(queue, requests, defaultQueueOptions(settings), items);
         setQueue(result.queue);
         if (!quiet) {
           showToast(

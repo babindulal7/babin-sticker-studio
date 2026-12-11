@@ -30,3 +30,12 @@ export function addToQueue(queue, { item, templateId, count, sequenceConfig, opt
     added: qty - queued,
   };
 }
+
+/**
+ * The options a queue line carries when nothing else is chosen: the saved theme and code type. Every path that queues
+ * from the Library, the batch or the spreadsheet import builds them here, in this key order, because addToQueue and
+ * appendLibraryBatch compare options as JSON. A line made by one path must match the same settings made by another.
+ */
+export function defaultQueueOptions(settings = {}) {
+  return { theme: settings.defaultTheme || "light", codeType: settings.defaultCodeType || "qr" };
+}
