@@ -69,6 +69,7 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(null);
   const [toast, setToast] = useState(null);
+  const [errorToast, setErrorToast] = useState(null);
   const [theme, setTheme] = useState(() => initialAppTheme());
   const toastTimerRef = useRef(null);
 
@@ -88,19 +89,23 @@ export default function App() {
   const isPrintingRef = useRef(false);
 
   // Toast Helper
-  // Errors stay a little longer so they can be read; each message gets its own id so it animates in again.
+  // Keep the latest error visible until dismissed; successful operations cannot hide it.
   const showToast = useCallback((message, type = "success") => {
+    const next = { id: Date.now() + Math.random(), message, type };
+    if (type === "error") {
+      setErrorToast(next);
+      return;
+    }
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ id: Date.now() + Math.random(), message, type });
-    toastTimerRef.current = setTimeout(
-      () => {
-        setToast(null);
-      },
-      type === "error" ? 5000 : 3200
-    );
+    setToast(next);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3200);
   }, []);
 
-  const dismissToast = useCallback(() => {
+  const dismissToast = useCallback((type) => {
+    if (type === "error") {
+      setErrorToast(null);
+      return;
+    }
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast(null);
   }, []);
@@ -876,7 +881,7 @@ export default function App() {
       {/* Toast Notification */}
       {/* The live region is always mounted so screen readers announce each new message. */}
       <div className="app-toast-region" role="status" aria-live="polite" aria-atomic="false">
-        {toast && (
+        {[errorToast, toast].filter(Boolean).map((toast) => (
           <div
             key={toast.id}
             className={`app-toast ${toast.type === "error" ? "app-toast-error" : "app-toast-success"}`}
@@ -887,11 +892,17 @@ export default function App() {
               <CheckCircle2 size={16} className="app-toast-icon" aria-hidden="true" />
             )}
             <span className="app-toast-text">{toast.message}</span>
-            <button type="button" className="app-toast-close" aria-label="Dismiss notification" onClick={dismissToast}>
+            <button
+              type="button"
+              className="app-toast-close"
+              aria-label="Dismiss notification"
+              title="Dismiss notification"
+              onClick={() => dismissToast(toast.type)}
+            >
               <X size={14} aria-hidden="true" />
             </button>
           </div>
-        )}
+        ))}
       </div>
 
       {/* Offscreen Staging Container for Direct / Instant Printing */}
