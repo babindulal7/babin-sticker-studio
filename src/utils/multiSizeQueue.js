@@ -18,6 +18,22 @@ export const sizeCopyInfo = (copy) => {
   return templateId && Number.isInteger(copy) && ordinal >= 1 && ordinal <= 500 ? { templateId, ordinal } : null;
 };
 export function validateSizeVariants(queue) {
+  // A legacy queue can hold one asset at two sizes without the multi-size flag. Its copies would share
+  // physical identities, so it must be explicitly repaired (repairMixedSizeQueue) before it can print.
+  const sizesByAsset = new Map();
+  for (const e of queue) {
+    if (!e || e.sizeVariant === true || isOsUnit(e.item)) continue;
+    const tag = norm(e.item?.sku);
+    if (!tag) continue;
+    const sizes = sizesByAsset.get(tag) || new Set();
+    sizes.add(e.templateId);
+    sizesByAsset.set(tag, sizes);
+  }
+  // A body label with a hidden or prep tag is a deliberate pair, not a mixed-size mistake.
+  const HIDDEN_TAGS = ["tp", "tq"];
+  const isDeliberatePair = (sizes) => sizes.size === 2 && [...sizes].some((id) => HIDDEN_TAGS.includes(id));
+  if ([...sizesByAsset.values()].some((sizes) => sizes.size > 1 && !isDeliberatePair(sizes)))
+    throw Error("This queue has one asset at more than one size. Prepare the existing mixed sizes first.");
   const variants = queue.filter((e) => e?.sizeVariant === true);
   if (!variants.length) return;
   const variantTags = new Set();
