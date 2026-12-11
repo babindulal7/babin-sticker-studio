@@ -1472,6 +1472,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                               }}
                               style={{
                                 padding: "3px 6px",
+                                minHeight: isPhone ? 36 : undefined,
                                 background: "var(--control2)",
                                 border: `1px solid ${C.border}`,
                                 color: C.white,
@@ -1481,6 +1482,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                                 alignItems: "center",
                               }}
                               disabled={printing || exporting || isOsUnit(entry.item)}
+                              aria-label={`Decrease quantity of ${entry.item?.sku}`}
                               title="Decrease quantity"
                             >
                               <Minus size={11} />
@@ -1519,6 +1521,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                               }}
                               style={{
                                 padding: "3px 6px",
+                                minHeight: isPhone ? 36 : undefined,
                                 background: "var(--control2)",
                                 border: `1px solid ${C.border}`,
                                 color: C.white,
@@ -1532,6 +1535,11 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                                 exporting ||
                                 isOsUnit(entry.item) ||
                                 Number(entry.qty) >= maxQueueQuantity(entry)
+                              }
+                              aria-label={
+                                entry.item?.osUnitId
+                                  ? "OS asset: use job history for a deliberate reprint"
+                                  : `Increase quantity of ${entry.item?.sku}`
                               }
                               title={
                                 entry.item?.osUnitId
@@ -1553,8 +1561,11 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                               display: "flex",
                               alignItems: "center",
                               padding: 3,
+                              minHeight: isPhone ? 36 : undefined,
+                              minWidth: isPhone ? 36 : undefined,
                             }}
                             disabled={printing || exporting}
+                            aria-label={`Remove ${entry.item?.sku} from queue`}
                             title="Remove from queue"
                           >
                             <X size={14} />
