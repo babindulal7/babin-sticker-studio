@@ -1,7 +1,8 @@
 // The stock profile in use for this paper, a choice between the saved profiles for it, and a form to
 // change it. "Save changes" makes the next version of the same profile; "Save as new stock" keeps the
-// old one and adds a copy under the name given.
-import React, { useState } from "react";
+// old one and adds a copy under the name given. Unsaved edits are kept for each profile, so choosing
+// another profile and then coming back restores them.
+import React, { useCallback, useEffect, useState } from "react";
 import { C } from "../../config/tokens.js";
 import { readNumber } from "../../utils/calibration.js";
 import {
@@ -13,6 +14,7 @@ import {
   validateMediaProfile,
 } from "../../utils/mediaProfiles.js";
 
+// Touch targets are at least 32px tall.
 const labelStyle = {
   display: "block",
   fontSize: 10,
@@ -23,16 +25,18 @@ const labelStyle = {
 };
 const fieldStyle = {
   width: "100%",
+  minHeight: 32,
   padding: "6px 8px",
   background: "var(--control)",
   border: `1px solid ${C.border}`,
   borderRadius: 5,
   color: C.white,
   fontSize: 11,
-  outline: "none",
   boxSizing: "border-box",
 };
+const invalidFieldStyle = { ...fieldStyle, border: `1px solid ${C.red}` };
 const buttonStyle = {
+  minHeight: 32,
   padding: "7px 8px",
   background: "var(--control)",
   border: `1px solid ${C.border}`,
@@ -42,13 +46,38 @@ const buttonStyle = {
   fontWeight: 700,
   cursor: "pointer",
 };
+const summaryStyle = { cursor: "pointer", color: C.white, fontWeight: 700, minHeight: 32, lineHeight: "32px" };
 const twoColumns = { display: "grid", gap: 6, gridTemplateColumns: "1fr 1fr" };
 
 // A blank box means "not set": the profile then uses its default, or Settings.
 const blankOr = (text) => (String(text).trim() === "" ? null : readNumber(String(text)));
 const shown = (value) => (value == null ? "" : String(value));
 
-function NumberField({ id, text, value, placeholder, onChange }) {
+// The form field that each validation message is about, so the message can name it and mark its input.
+const PROBLEM_FIELDS = [
+  [/name/i, "name"],
+  [/margin/i, "marginMm"],
+  [/gap/i, "gapMm"],
+  [/bleed/i, "bleedMm"],
+  [/label length/i, "labelLengthMm"],
+  [/label width|roll width/i, "rollWidthMm"],
+  [/continuous or die-cut/i, "geometry"],
+];
+const FIELD_LABELS = {
+  name: "Name",
+  geometry: "Labels on the roll",
+  marginMm: "Margin",
+  gapMm: "Gap",
+  bleedMm: "Bleed",
+  rollWidthMm: "Roll or label width",
+  labelLengthMm: "Label length",
+};
+function problemFor(message) {
+  const hit = PROBLEM_FIELDS.find(([pattern]) => pattern.test(message));
+  return { field: hit ? hit[1] : null, message };
+}
+
+function NumberField({ id, text, value, placeholder, invalid, onChange }) {
   return (
     <div>
       <label htmlFor={id} style={labelStyle}>
@@ -60,27 +89,43 @@ function NumberField({ id, text, value, placeholder, onChange }) {
         inputMode="decimal"
         value={value}
         placeholder={placeholder}
+        aria-invalid={invalid ? "true" : undefined}
         onChange={(e) => onChange(e.target.value)}
-        style={fieldStyle}
+        style={invalid ? invalidFieldStyle : fieldStyle}
       />
     </div>
   );
 }
 
-function StockEditForm({ media, onSave }) {
+function StockEditForm({ media, kept, onDraftChange, onSave }) {
   const idFor = (key) => `stock-${media.id}-${key}`;
-  const [name, setName] = useState(media.name);
-  const [notes, setNotes] = useState(media.notes || "");
-  const [geometry, setGeometry] = useState(media.geometry || "continuous");
-  const [text, setText] = useState({
-    marginMm: shown(media.marginMm),
-    gapMm: shown(media.gapMm),
-    bleedMm: shown(media.bleedMm),
-    rollWidthMm: shown(media.rollWidthMm),
-    labelLengthMm: shown(media.labelLengthMm),
-  });
+  const [name, setName] = useState(kept ? kept.name : media.name);
+  const [notes, setNotes] = useState(kept ? kept.notes : media.notes || "");
+  const [geometry, setGeometry] = useState(kept ? kept.geometry : media.geometry || "continuous");
+  const [text, setText] = useState(
+    kept
+      ? kept.text
+      : {
+          marginMm: shown(media.marginMm),
+          gapMm: shown(media.gapMm),
+          bleedMm: shown(media.bleedMm),
+          rollWidthMm: shown(media.rollWidthMm),
+          labelLengthMm: shown(media.labelLengthMm),
+        }
+  );
   const [problems, setProblems] = useState([]);
-  const setField = (key) => (value) => setText((t) => ({ ...t, [key]: value }));
+  const invalid = (key) => problems.some((p) => p.field === key);
+
+  // Keep the unsaved edits for this profile, so switching away and back does not lose them.
+  useEffect(() => {
+    onDraftChange(media.id, { version: media.version, name, notes, geometry, text });
+  }, [media.id, media.version, name, notes, geometry, text, onDraftChange]);
+
+  // Any edit clears the old problems; the next save checks the form again.
+  const setField = (key) => (value) => {
+    setText((t) => ({ ...t, [key]: value }));
+    setProblems([]);
+  };
 
   const draft = () => ({
     ...media,
@@ -96,7 +141,7 @@ function StockEditForm({ media, onSave }) {
 
   const submit = (asNew) => {
     const next = draft();
-    const found = validateMediaProfile(next);
+    const found = validateMediaProfile(next).map(problemFor);
     setProblems(found);
     if (found.length) return;
     const now = new Date();
@@ -116,8 +161,12 @@ function StockEditForm({ media, onSave }) {
           id={idFor("name")}
           type="text"
           value={name}
-          onChange={(e) => setName(e.target.value)}
-          style={fieldStyle}
+          aria-invalid={invalid("name") ? "true" : undefined}
+          onChange={(e) => {
+            setName(e.target.value);
+            setProblems([]);
+          }}
+          style={invalid("name") ? invalidFieldStyle : fieldStyle}
         />
       </div>
 
@@ -130,8 +179,12 @@ function StockEditForm({ media, onSave }) {
             <select
               id={idFor("geometry")}
               value={geometry}
-              onChange={(e) => setGeometry(e.target.value)}
-              style={fieldStyle}
+              aria-invalid={invalid("geometry") ? "true" : undefined}
+              onChange={(e) => {
+                setGeometry(e.target.value);
+                setProblems([]);
+              }}
+              style={invalid("geometry") ? invalidFieldStyle : fieldStyle}
             >
               <option value="continuous">Continuous: cut to each label</option>
               <option value="die_cut">Die-cut: pre-cut labels of one size</option>
@@ -143,6 +196,7 @@ function StockEditForm({ media, onSave }) {
               text={dieCut ? "Label width, mm" : "Roll width, mm"}
               value={text.rollWidthMm}
               placeholder={dieCut ? "62" : "any"}
+              invalid={invalid("rollWidthMm")}
               onChange={setField("rollWidthMm")}
             />
             {dieCut && (
@@ -151,6 +205,7 @@ function StockEditForm({ media, onSave }) {
                 text="Label length, mm"
                 value={text.labelLengthMm}
                 placeholder="29"
+                invalid={invalid("labelLengthMm")}
                 onChange={setField("labelLengthMm")}
               />
             )}
@@ -159,6 +214,7 @@ function StockEditForm({ media, onSave }) {
               text="Gap, mm"
               value={text.gapMm}
               placeholder="not set"
+              invalid={invalid("gapMm")}
               onChange={setField("gapMm")}
             />
           </div>
@@ -170,6 +226,7 @@ function StockEditForm({ media, onSave }) {
             text="Bleed, mm"
             value={text.bleedMm}
             placeholder="Settings"
+            invalid={invalid("bleedMm")}
             onChange={setField("bleedMm")}
           />
           <NumberField
@@ -177,6 +234,7 @@ function StockEditForm({ media, onSave }) {
             text="Gap, mm"
             value={text.gapMm}
             placeholder="Settings"
+            invalid={invalid("gapMm")}
             onChange={setField("gapMm")}
           />
         </div>
@@ -187,6 +245,7 @@ function StockEditForm({ media, onSave }) {
             text="Margin, mm"
             value={text.marginMm}
             placeholder={String(SHEET_DEFAULT_MARGIN_MM)}
+            invalid={invalid("marginMm")}
             onChange={setField("marginMm")}
           />
           <NumberField
@@ -194,6 +253,7 @@ function StockEditForm({ media, onSave }) {
             text="Gap, mm"
             value={text.gapMm}
             placeholder={String(SHEET_DEFAULT_GAP_MM)}
+            invalid={invalid("gapMm")}
             onChange={setField("gapMm")}
           />
         </div>
@@ -207,7 +267,10 @@ function StockEditForm({ media, onSave }) {
           id={idFor("notes")}
           rows={2}
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          onChange={(e) => {
+            setNotes(e.target.value);
+            setProblems([]);
+          }}
           style={{ ...fieldStyle, resize: "vertical" }}
         />
       </div>
@@ -215,7 +278,10 @@ function StockEditForm({ media, onSave }) {
       {problems.length > 0 && (
         <div role="alert" style={{ fontSize: 11, lineHeight: 1.4, color: C.red }}>
           {problems.map((p) => (
-            <div key={p}>• {p}</div>
+            <div key={p.message}>
+              • {p.field && <strong>{FIELD_LABELS[p.field]}: </strong>}
+              {p.message}
+            </div>
           ))}
         </div>
       )}
@@ -233,7 +299,15 @@ function StockEditForm({ media, onSave }) {
 }
 
 export function StockProfileEditor({ media, profiles, onChoose, onSave }) {
+  // Unsaved edits, by profile id. Choosing another profile remounts the form, which reads its entry here.
+  // An entry is used only while the profile is still the version it was typed against, so after a save
+  // the form shows the saved profile instead of the old edits. A failed save keeps the edits.
+  const [drafts, setDrafts] = useState({});
+  const keepDraft = useCallback((id, value) => setDrafts((d) => ({ ...d, [id]: value })), []);
+
   if (!media) return <div style={{ fontSize: 11, color: C.muted }}>Loading stock profiles...</div>;
+  const savedDraft = drafts[media.id];
+  const kept = savedDraft && savedDraft.version === media.version ? savedDraft : null;
   return (
     <div style={{ display: "grid", gap: 6 }}>
       <div>
@@ -250,8 +324,14 @@ export function StockProfileEditor({ media, profiles, onChoose, onSave }) {
         <div style={{ fontSize: 10, lineHeight: 1.4, color: C.muted, marginTop: 3 }}>{describeMedia(media)}</div>
       </div>
       <details style={{ fontSize: 11, color: C.muted }}>
-        <summary style={{ cursor: "pointer", color: C.white, fontWeight: 700 }}>Edit this stock profile</summary>
-        <StockEditForm key={`${media.id}-${media.version}`} media={media} onSave={onSave} />
+        <summary style={summaryStyle}>Edit this stock profile</summary>
+        <StockEditForm
+          key={`${media.id}-${media.version}`}
+          media={media}
+          kept={kept}
+          onDraftChange={keepDraft}
+          onSave={onSave}
+        />
       </details>
     </div>
   );
