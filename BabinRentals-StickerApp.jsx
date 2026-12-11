@@ -235,10 +235,17 @@ export default function App() {
     if (loaded) storeSave(STORE_KEYS.theme, theme);
   }, [theme, loaded]);
 
-  // Global Keyboard Shortcuts (Pressing "/" opens Quick Search & Barcode Scanner)
+  // Ctrl+/ or Command+/ opens Quick Search without interrupting another dialog.
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
+      if (
+        e.key === "/" &&
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        !e.repeat &&
+        !e.defaultPrevented &&
+        !document.querySelector('[role="dialog"][aria-modal="true"]')
+      ) {
         e.preventDefault();
         setIsSearchOpen(true);
       }
@@ -669,7 +676,7 @@ export default function App() {
               gap: 6,
             }}
             aria-label="Quick Scan"
-            title="Scan barcode or press '/' to quickly find and print"
+            title="Scan barcode or press Ctrl+/ (Command+/ on Mac) to quickly find and print"
           >
             <ScanLine size={14} color={C.red} />
             {viewportWidth > 1000 && <span style={{ whiteSpace: "nowrap" }}>Quick Scan</span>}
