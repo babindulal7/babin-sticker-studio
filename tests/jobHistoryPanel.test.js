@@ -105,7 +105,46 @@ describe("job history panel", () => {
     expect(html).toMatch(/Set Paper Format to match first/);
   });
 
-  it("counts a print sent to the printer as waiting for a result, not as printed", () => {
+  it("blocks a reprint of a landscape job until the sheet is landscape too", () => {
+    const queue = [
+      {
+        item: fx3,
+        templateId: TEMPLATE,
+        qty: 3,
+        sequenceConfig: { enabled: true },
+        options: { theme: "light", codeType: "qr" },
+      },
+    ];
+    const plan = planJob(queue, {
+      paperSize: "A4",
+      orientation: "landscape",
+      items: [fx3],
+      now: fixedNow,
+      cutter: null,
+    });
+    const keys = labelKeysOfPlan(plan).keys;
+    const ctx = { plan, geometryHash: H1, queue, keys, cutter: false };
+    let events = appendHistoryEvents([], printDrafts(deriveHistory([]), ctx).drafts).events;
+    events = appendHistoryEvents(events, resultDrafts(deriveHistory(events), "printed").drafts).events;
+    expect(deriveHistory(events).jobs[0].latestOrientation).toBe("landscape");
+
+    const panel = (orientation) =>
+      markup(
+        h(JobHistoryPanel, {
+          history: readyWith(events),
+          showToast: noop,
+          paperSize: "A4",
+          cutterOn: false,
+          orientation,
+        })
+      );
+    const portrait = panel("portrait");
+    expect(portrait).toMatch(/print on A4 sheet, landscape/);
+    expect(portrait).toMatch(/Set Sheet Orientation to match first/);
+    expect(panel("landscape")).not.toMatch(/to match first/);
+  });
+
+  it("counts a print sent to the printer as unknown until confirmed, not as printed", () => {
     const { events } = submittedEvents();
     const html = markup(
       h(JobHistoryPanel, {
@@ -116,7 +155,7 @@ describe("job history panel", () => {
       })
     );
     expect(html).toMatch(/0 labels confirmed printed/);
-    expect(html).toMatch(/3 waiting for a result/);
+    expect(html).toMatch(/3 unknown until confirmed/);
   });
 
   it("says how many saved entries do not fit the history", () => {

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { C, STORE_KEYS } from "../../config/tokens.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { AVOID_ZONES, placementAdvice } from "../../utils/placementGuide.js";
+import { PlacementSizeReference } from "./PlacementSizeReference.jsx";
 import { placementApplicationDrafts } from "../../utils/placementApplication.js";
 import {
   placementKey,
@@ -243,89 +244,207 @@ export function PlacementEditor({ items = [], history }) {
     >
       <h2>Equipment placement guide</h2>
       <p>Measure the actual clear surface. Guidance is not confirmation of safe or physical application.</p>
-      <label>
-        Equipment
-        <select
-          aria-label="Equipment"
-          style={control}
-          value={asset}
-          disabled={busy}
-          onChange={(e) => A(e.target.value)}
-        >
-          <option value="">Choose equipment (optional)</option>
-          {items.map((i, n) => (
-            <option key={n} value={placementKey(i)}>
-              {i.name} — {i.sku}
-            </option>
-          ))}
-        </select>
-      </label>
-      {selected && !unique && (
-        <p role="alert">Equipment identity is ambiguous. Resolve duplicate records before saving.</p>
-      )}
-      {selected && !loaded && (
-        <button disabled={busy} onClick={() => load(asset)}>
-          Reopen guide
-        </button>
-      )}
-      <div style={grid}>
-        <label>
-          Surface
-          <select style={control} value={form.surface} disabled={busy} onChange={(e) => set("surface", e.target.value)}>
-            <option value="flat">Flat</option>
-            <option value="curved">Curved</option>
-            <option value="tiny">Tiny</option>
-            <option value="case">Case</option>
-          </select>
-        </label>
-        {field("Clear width (mm)", "widthMm")}
-        {field("Clear height (mm)", "heightMm")}
-      </div>
-      <fieldset disabled={busy}>
-        <legend>Protected zones in the candidate area</legend>
-        {AVOID_ZONES.map((z) => (
-          <label key={z} style={{ display: "block", padding: 6 }}>
-            <input
-              type="checkbox"
-              checked={form.avoid.includes(z)}
-              onChange={(e) => set("avoid", e.target.checked ? [...form.avoid, z] : form.avoid.filter((v) => v !== z))}
-            />{" "}
-            {z.replaceAll("_", " ")}
-          </label>
-        ))}
-      </fieldset>
-      <p role="status">{advice.message}</p>
-      {advice.sizeMm && <p>Suggested size: {advice.sizeMm.join(" × ")} mm</p>}
-      {advice.alternative && <p>{advice.alternative}</p>}
-      {selected && unique && loaded && (
-        <>
+      <div className="studio-tool-split">
+        <div className="studio-tool-controls" data-testid="placement-controls">
           <label>
-            Placement decision
-            <select style={control} value={form.choice} disabled={busy} onChange={(e) => set("choice", e.target.value)}>
-              <option value="candidate">Candidate clear surface</option>
-              <option value="alternative">Safer alternative (not yet approved)</option>
+            Equipment
+            <select
+              aria-label="Equipment"
+              style={control}
+              value={asset}
+              disabled={busy}
+              onChange={(e) => A(e.target.value)}
+            >
+              <option value="">Choose equipment (optional)</option>
+              {items.map((i, n) => (
+                <option key={n} value={placementKey(i)}>
+                  {i.name} — {i.sku}
+                </option>
+              ))}
             </select>
           </label>
-          <label>
-            Placement instructions
-            <textarea
-              style={control}
-              maxLength={500}
-              value={form.note}
-              disabled={busy}
-              onChange={(e) => set("note", e.target.value)}
+          {selected && !unique && (
+            <p role="alert">Equipment identity is ambiguous. Resolve duplicate records before saving.</p>
+          )}
+          {selected && !loaded && (
+            <button disabled={busy} onClick={() => load(asset)}>
+              Reopen guide
+            </button>
+          )}
+          <div style={grid}>
+            <label>
+              Surface
+              <select
+                style={control}
+                value={form.surface}
+                disabled={busy}
+                onChange={(e) => set("surface", e.target.value)}
+              >
+                <option value="flat">Flat</option>
+                <option value="curved">Curved</option>
+                <option value="tiny">Tiny</option>
+                <option value="case">Case</option>
+              </select>
+            </label>
+            {field("Clear width (mm)", "widthMm")}
+            {field("Clear height (mm)", "heightMm")}
+          </div>
+          <fieldset disabled={busy}>
+            <legend>Protected zones in the candidate area</legend>
+            {AVOID_ZONES.map((z) => (
+              <label key={z} style={{ display: "block", padding: 6 }}>
+                <input
+                  type="checkbox"
+                  checked={form.avoid.includes(z)}
+                  onChange={(e) =>
+                    set("avoid", e.target.checked ? [...form.avoid, z] : form.avoid.filter((v) => v !== z))
+                  }
+                />{" "}
+                {z.replaceAll("_", " ")}
+              </label>
+            ))}
+          </fieldset>
+          {selected && unique && loaded && (
+            <>
+              <label>
+                Placement decision
+                <select
+                  style={control}
+                  value={form.choice}
+                  disabled={busy}
+                  onChange={(e) => set("choice", e.target.value)}
+                >
+                  <option value="candidate">Candidate clear surface</option>
+                  <option value="alternative">Safer alternative (not yet approved)</option>
+                </select>
+              </label>
+              <label>
+                Placement instructions
+                <textarea
+                  style={control}
+                  maxLength={500}
+                  value={form.note}
+                  disabled={busy}
+                  onChange={(e) => set("note", e.target.value)}
+                />
+              </label>
+              <label>
+                Equipment photo
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  style={control}
+                  disabled={busy}
+                  onChange={upload}
+                />
+              </label>
+              {form.photo && (
+                <>
+                  <div style={grid}>
+                    {["x", "y"].map((axis) => (
+                      <label key={axis}>
+                        Marker {axis.toUpperCase()} (%)
+                        <input
+                          style={control}
+                          type="number"
+                          min="0"
+                          max="100"
+                          disabled={busy}
+                          value={form.marker ? Math.round(form.marker[axis]) : ""}
+                          onChange={(e) => {
+                            const v = num(e.target.value);
+                            if (Number.isFinite(v))
+                              marker(
+                                axis === "x" ? v : (form.marker?.x ?? 50),
+                                axis === "y" ? v : (form.marker?.y ?? 50)
+                              );
+                          }}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <button disabled={busy} onClick={() => F((old) => ({ ...old, photo: null, marker: null }))}>
+                    Remove photo
+                  </button>
+                </>
+              )}
+              <p>
+                Photos are resized and saved on this device and included in backup. Avoid people and customer details in
+                photos.
+              </p>
+              <button
+                type="button"
+                style={{ minHeight: 44, padding: "8px 12px" }}
+                disabled={busy || (form.choice === "candidate" ? !advice.ok : !advice.alternative || !form.note.trim())}
+                onClick={save}
+              >
+                Save placement guide
+              </button>
+            </>
+          )}
+          {selected && unique && loaded && expected && (
+            <div style={{ borderTop: "1px solid " + C.border, marginTop: 16, paddingTop: 12 }}>
+              <h3>Confirm application using saved guide</h3>
+              <p>
+                Save any edits first. This explicit action requires a verified sticker, successful current scan and a
+                measured clear surface. Existing manual history controls are unchanged.
+              </p>
+              <label>
+                Verified sticker
+                <select
+                  aria-label="Verified sticker"
+                  style={control}
+                  disabled={busy}
+                  value={copy}
+                  onChange={(ev) => {
+                    Copy(ev.target.value);
+                    Confirm(false);
+                  }}
+                >
+                  <option value="">Choose printed copy</option>
+                  {eligible.map((l) => (
+                    <option key={l.key} value={l.key}>
+                      {l.key}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  disabled={!chosen || busy}
+                  onChange={(ev) => Confirm(ev.target.checked)}
+                />{" "}
+                I physically applied the verified sticker in the saved clear area after checking clearance, adhesion and
+                scan.
+              </label>
+              <button
+                type="button"
+                style={{ minHeight: 44 }}
+                disabled={!chosen || !confirmed || busy || expected.choice !== "candidate"}
+                onClick={apply}
+              >
+                Record physical application
+              </button>
+            </div>
+          )}
+          {error && <p role="alert">{error}</p>}
+          {message && <p role="status">{message}</p>}
+        </div>
+        <div className="studio-tool-result" data-testid="placement-preview">
+          <h3>Placement preview</h3>
+          <p role="status">{advice.message}</p>
+          {advice.sizeMm && <p>Suggested size: {advice.sizeMm.join(" × ")} mm</p>}
+          {advice.alternative && <p>{advice.alternative}</p>}
+          {selected && unique && (
+            <PlacementSizeReference
+              name={selected.name}
+              widthMm={num(form.widthMm)}
+              heightMm={num(form.heightMm)}
+              placementOk={advice.ok}
             />
-          </label>
-          <label>
-            Equipment photo
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              style={control}
-              disabled={busy}
-              onChange={upload}
-            />
-          </label>
+          )}
           {form.photo && (
             <>
               <p>Click the photo or enter percentages to mark the intended position.</p>
@@ -373,94 +492,15 @@ export function PlacementEditor({ items = [], history }) {
                   />
                 )}
               </button>
-              <div style={grid}>
-                {["x", "y"].map((axis) => (
-                  <label key={axis}>
-                    Marker {axis.toUpperCase()} (%)
-                    <input
-                      style={control}
-                      type="number"
-                      min="0"
-                      max="100"
-                      disabled={busy}
-                      value={form.marker ? Math.round(form.marker[axis]) : ""}
-                      onChange={(e) => {
-                        const v = num(e.target.value);
-                        if (Number.isFinite(v))
-                          marker(axis === "x" ? v : (form.marker?.x ?? 50), axis === "y" ? v : (form.marker?.y ?? 50));
-                      }}
-                    />
-                  </label>
-                ))}
-              </div>
-              <button disabled={busy} onClick={() => F((old) => ({ ...old, photo: null, marker: null }))}>
-                Remove photo
-              </button>
             </>
           )}
-          <p>
-            Photos are resized and saved on this device and included in backup. Avoid people and customer details in
-            photos.
-          </p>
-          <button
-            type="button"
-            style={{ minHeight: 44, padding: "8px 12px" }}
-            disabled={busy || (form.choice === "candidate" ? !advice.ok : !advice.alternative || !form.note.trim())}
-            onClick={save}
-          >
-            Save placement guide
-          </button>
-        </>
-      )}
-      {selected && unique && loaded && expected && (
-        <div style={{ borderTop: "1px solid " + C.border, marginTop: 16, paddingTop: 12 }}>
-          <h3>Confirm application using saved guide</h3>
-          <p>
-            Save any edits first. This explicit action requires a verified sticker, successful current scan and a
-            measured clear surface. Existing manual history controls are unchanged.
-          </p>
-          <label>
-            Verified sticker
-            <select
-              aria-label="Verified sticker"
-              style={control}
-              disabled={busy}
-              value={copy}
-              onChange={(ev) => {
-                Copy(ev.target.value);
-                Confirm(false);
-              }}
-            >
-              <option value="">Choose printed copy</option>
-              {eligible.map((l) => (
-                <option key={l.key} value={l.key}>
-                  {l.key}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={confirmed}
-              disabled={!chosen || busy}
-              onChange={(ev) => Confirm(ev.target.checked)}
-            />{" "}
-            I physically applied the verified sticker in the saved clear area after checking clearance, adhesion and
-            scan.
-          </label>
-          <button
-            type="button"
-            style={{ minHeight: 44 }}
-            disabled={!chosen || !confirmed || busy || expected.choice !== "candidate"}
-            onClick={apply}
-          >
-            Record physical application
-          </button>
+          {!form.photo && (
+            <div className="studio-tool-placeholder">
+              No reference photo. Select equipment and upload a photo to mark the intended position.
+            </div>
+          )}
         </div>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
+      </div>
     </section>
   );
 }

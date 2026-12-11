@@ -131,3 +131,29 @@ describe("legacy mixed-size guard and numbered labels", () => {
     expect(() => validateSizeVariants(queue)).toThrow(/more than one size/);
   });
 });
+
+describe("occurrence-safe planner mixed-size compatibility", () => {
+  const same = { id: "ordinary-local", sku: "LOCAL-REPEAT", name: "Synthetic local asset", category: "Camera" };
+  const pair = [
+    { item: same, templateId: "t3", qty: 1 },
+    { item: same, templateId: "t2x", qty: 1 },
+  ];
+  it("preserves strict default validation but prints identified ordinary repeats with distinct history keys", () => {
+    expect(() => validateSizeVariants(pair)).toThrow(/more than one size/);
+    const plan = planJob(pair, { cutter: null });
+    expect(plan.ok).toBe(true);
+    const keys = labelKeysOfPlan(plan);
+    expect(keys.ok).toBe(true);
+    expect(new Set(keys.keys).size).toBe(2);
+    expect(keys.warnings.length).toBeGreaterThan(0);
+  });
+  it("refuses mixed sizes with distinct asset owners even when offsets do not collide", () => {
+    const other = { ...pair[1], item: { ...same, id: "other" }, copyOffset: 1 };
+    expect(planJob([pair[0], other], { cutter: null }).ok).toBe(false);
+  });
+  it("does not make an exception for unidentified or malformed ordinary entries", () => {
+    const anonymous = { ...same, id: undefined };
+    expect(planJob(pair.map((e) => ({ ...e, item: anonymous })), { cutter: null }).ok).toBe(false);
+    expect(planJob([pair[0], { ...pair[1], qty: 1.5 }], { cutter: null }).ok).toBe(false);
+  });
+});

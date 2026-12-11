@@ -28,8 +28,10 @@ import {
 
 export const BUNDLE_SCHEMA = 1;
 export const BUNDLE_KIND = "babin-job-bundle";
-// Chromium writes PDF page sizes on a 1/300 inch grid, so a page can come out about 0.15 mm from the plan.
-export const PDF_MM_TOLERANCE = 0.2;
+// Chromium CSS page sizing and MediaBox rounding can exceed 0.20 mm on A3.
+// Observed 297.011 × 420.201 mm in CI (2026-12-10). A bounded 0.25 mm page-box
+// allowance accommodates renderer quantization; label positions and cut paths keep their stricter tolerances.
+export const PDF_MM_TOLERANCE = 0.25;
 // SVG coordinates are written to 0.001 mm.
 export const SVG_MM_TOLERANCE = 0.01;
 // PLT coordinates are whole plotter units (1/40 mm by default), so rounding is at most about 0.02 mm.

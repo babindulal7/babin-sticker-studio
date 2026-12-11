@@ -6,6 +6,7 @@
 //
 // All sizes are in mm. Page coordinates start at the page's top-left corner.
 
+import { serializedCopiesError } from "./serialUnits.js";
 import {
   layoutTemplate,
   resolveLayoutTemplateId,
@@ -17,7 +18,7 @@ import {
 } from "../config/tokens.js";
 import { isCustomTemplateId, parseCustomTemplate } from "./customTemplate.js";
 import { packSheets, packingStats } from "./sheetPacking.js";
-import { getPaperDimensions } from "./printUtils.js";
+import { getPaperDimensions, sheetDimensions, SHEET_ORIENTATIONS } from "./printUtils.js";
 import { cutterKeepClear } from "./cutterUtils.js";
 import { checkJobIdentities } from "./assetIdentity.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
@@ -33,6 +34,19 @@ export const MAX_COPIES_PER_ENTRY = 500;
 // Smallest QR module that prints and scans reliably: 3 dots on a 203 dpi thermal printer,
 // and 0.25 mm on an inkjet sheet.
 export const MIN_QR_MODULE_MM = { Roll: 0.375, sheet: 0.25 };
+// A roll whose print resolution is not known is checked as 203 dpi, the coarser (stricter) case.
+export const ASSUMED_ROLL_DPI = 203;
+
+/**
+ * The smallest QR module, in mm, that scans reliably. A thermal roll with a known resolution needs
+ * three dots of that resolution (300 dpi: 0.254 mm); without one it uses the 203 dpi figure. Sheets
+ * do not depend on resolution.
+ */
+export function minQrModuleMm({ roll = false, dpi = null } = {}) {
+  if (!roll) return MIN_QR_MODULE_MM.sheet;
+  if (!Number.isFinite(dpi) || dpi <= 0) return MIN_QR_MODULE_MM.Roll;
+  return Math.round((3 * 25.4 * 1000) / dpi) / 1000;
+}
 
 const EPS = 1e-6;
 
@@ -58,7 +72,7 @@ export function checkReuse(reuse, { pageW, pageH, cutterOn }) {
       errors.push(
         `A trimmed piece must be at least ${MIN_PIECE_MM.w} x ${MIN_PIECE_MM.h} mm for the printer to feed it.`
       );
-    else if (pw > pageW + EPS || ph > pageH + EPS)
+    else if (!((pw <= pageW + EPS && ph <= pageH + EPS) || (pw <= pageH + EPS && ph <= pageW + EPS)))
       errors.push(`A trimmed piece cannot be bigger than the ${pageW} x ${pageH} mm sheet it came from.`);
     else {
       w = pw;
@@ -104,6 +118,65 @@ export function batchCount(queue = [], maxLabels = MAX_LABELS_PER_JOB) {
   return Math.max(1, Math.ceil(queueLabelCount(queue) / maxLabels));
 }
 
+/** Stable history occurrence numbers, independent of packing, pagination and selected rows.
+ * Only ordinary copies of the same identified local asset may share a base key, including different sizes.
+ */
+export function repeatIdentityMap(queue = []) {
+  const groups = new Map();
+  const occurrences = new Map();
+  const errors = new Set();
+  queue.forEach((entry, entryIndex) => {
+    const count = entryCount(entry);
+    const seq = entry.sequenceConfig || { enabled: false };
+    const offset = Number.isInteger(entry.copyOffset) && entry.copyOffset > 0 ? entry.copyOffset : 0;
+    const ordinary =
+      Boolean(entry.item?.id) &&
+      !isOsUnit(entry.item) &&
+      !entry.sizeVariant &&
+      !seq.enabled &&
+      entry.numberedOverride !== true;
+    const fixed = entry.historyOccurrence;
+    if (fixed != null && (!ordinary || count !== 1 || !Number.isInteger(fixed) || fixed < 2 || fixed > 10000)) {
+      errors.add("Invalid repeat history occurrence. Reopen the original job.");
+    }
+    for (let copy = 0; copy < count; copy++) {
+      const sku = makeSequencedSku(entry.item?.sku, seq, copy + offset);
+      const key = `${String(sku ?? "").trim()}#${copy + offset + 1}`;
+      const group = groups.get(key) || [];
+      group.push({
+        position: `${entryIndex}:${copy}`,
+        owner: entry.item?.id,
+        ordinary,
+        fixed,
+      });
+      groups.set(key, group);
+    }
+  });
+  for (const [key, group] of groups) {
+    const first = group[0];
+    if (group.length > 1 && group.some((g) => !g.ordinary || g.owner !== first.owner)) {
+      errors.add(`Conflicting label identity for ${key}. Use the correct asset or multi-size workflow.`);
+      continue;
+    }
+    const used = new Set();
+    for (const g of group) {
+      if (g.fixed == null) continue;
+      if (used.has(g.fixed)) errors.add(`Duplicate reserved history occurrence for ${key}.`);
+      used.add(g.fixed);
+    }
+    let next = 1;
+    for (const g of group) {
+      while (used.has(next)) next++;
+      const number = g.fixed ?? next++;
+      if (number > 1) {
+        if (number > 10000 || `${key}.${number}`.length > 120) errors.add("Repeat history key is too long.");
+        occurrences.set(g.position, number);
+      }
+    }
+  }
+  return { occurrences, errors: [...errors] };
+}
+
 /**
  * The labels of one batch of the queue, in queue order. Only the labels in the batch are built.
  * Each label keeps its queue line's fields (templateId, options) so it can be drawn as before.
@@ -112,6 +185,7 @@ export function expandQueue(queue = [], { batch = 0, maxLabels = MAX_LABELS_PER_
   const from = batch * maxLabels;
   const to = from + maxLabels;
   const labels = [];
+  const { occurrences } = repeatIdentityMap(queue);
   let index = 0;
   queue.forEach((entry, entryIndex) => {
     const count = entryCount(entry);
@@ -127,6 +201,7 @@ export function expandQueue(queue = [], { batch = 0, maxLabels = MAX_LABELS_PER_
     const templateId = resolveLayoutTemplateId(entry.templateId);
     for (let copy = Math.max(0, from - start); copy < Math.min(count, to - start); copy++) {
       const sku = makeSequencedSku(entry.item?.sku, seq, copy + offset);
+      const historyOccurrence = occurrences.get(`${entryIndex}:${copy}`);
       labels.push({
         ...entry,
         templateId,
@@ -138,6 +213,7 @@ export function expandQueue(queue = [], { batch = 0, maxLabels = MAX_LABELS_PER_
         copyIndex: copy + offset,
         numbered,
         _uniqueId: `${entryIndex}-${copy}-${sku}`,
+        ...(historyOccurrence ? { historyOccurrence } : {}),
       });
     }
   });
@@ -156,10 +232,19 @@ function hash6(str) {
 
 const pad2 = (n) => String(n).padStart(2, "0");
 
-/** Job id from the date and the job's contents: the same job keeps the same id. */
-export function makeJobId(labels, paperSize, now = new Date()) {
+/**
+ * Job id from the date and the job's contents: the same job keeps the same id. A landscape sheet is a
+ * different job from the same labels on a portrait sheet, so its id differs; portrait ids are unchanged.
+ */
+export function makeJobId(labels, paperSize, now = new Date(), orientation = "portrait") {
   const day = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
-  const content = `${paperSize}|${labels.map((l) => `${l.sku}@${l.templateId}`).join(",")}`;
+  const identities = labels.map((l) => {
+    const suffix = l.historyOccurrence ? `.${l.historyOccurrence}` : "";
+    return `${l.sku}@${l.templateId}${suffix}`;
+  });
+  // The tag starts with a NUL, which no SKU can hold, so a portrait SKU can never read as a landscape job.
+  const turned = paperSize !== "Roll" && orientation === "landscape" ? "\u0000landscape|" : "";
+  const content = `${paperSize}|${turned}${identities.join(",")}`;
   return `J-${day}-${hash6(content)}`;
 }
 
@@ -179,7 +264,8 @@ const sizeText = (t) => `${t.w} x ${t.h} mm`;
 
 /**
  * Plans a job.
- * opts: paperSize ("A4" | "Letter" | "Roll"), sheetMargin, sheetGap, cutter (null or
+ * opts: paperSize ("A4" | "A3" | "Letter" | "Roll"), orientation ("portrait" default, or "landscape" for a
+ *   sheet; a roll is never turned), sheetMargin, sheetGap, cutter (null or
  *   { bleed, gap, margin } from cutterSpacing), settings (for code rules), items (library, for
  *   identity checks), batch, maxLabels, now (Date), media (the stock profile in use, or null), jobId
  *   (optional: the id the job prints under. A reprint passes the id it reprints under; otherwise the id is made from
@@ -193,6 +279,7 @@ const sizeText = (t) => `${t.w} x ${t.h} mm`;
 export function planJob(queue = [], opts = {}) {
   const {
     paperSize = "A4",
+    orientation = "portrait",
     sheetMargin = 5,
     sheetGap = 1.5,
     cutter = null,
@@ -208,11 +295,32 @@ export function planJob(queue = [], opts = {}) {
   } = opts;
   const errors = [];
   const warnings = [];
+  if (!["A4", "A3", "Letter", "Roll"].includes(paperSize))
+    errors.push("Unsupported paper format; choose A4, A3, Letter or Roll.");
+  if (
+    !Number.isFinite(sheetMargin) ||
+    sheetMargin < 0 ||
+    sheetMargin > 20 ||
+    !Number.isFinite(sheetGap) ||
+    sheetGap < 0 ||
+    sheetGap > 10
+  )
+    errors.push("Sheet margin must be 0–20 mm and gap 0–10 mm.");
+  if (media && media.paper !== paperSize) errors.push("Loaded stock does not match the selected paper format.");
+  const isRoll = paperSize === "Roll";
+  if (!isRoll && !SHEET_ORIENTATIONS.includes(orientation)) errors.push("Choose portrait or landscape for the sheet.");
+  const landscape = !isRoll && orientation === "landscape";
+  // The cut files and the cutter's marks are laid out for a portrait sheet only (not verified on a turned one).
+  if (landscape && cutter)
+    errors.push(
+      "Landscape sheets cannot use vinyl cutter marks yet: the cut files are made for portrait sheets. Choose portrait, or turn off cutter marks."
+    );
   // Validate the entire queue, not just the selected print batch. OS unit tags
   // are authoritative for this file handoff and must not be generated from stock counts.
   try {
     validateOsQueue(queue);
-    validateSizeVariants(queue);
+    validateSizeVariants(queue, { allowIdentifiedLocalRepeats: true });
+    errors.push(...repeatIdentityMap(queue).errors);
     const osTags = new Set(
       queue.filter((entry) => isOsUnit(entry.item)).map((entry) => String(entry.item.sku).trim().toUpperCase())
     );
@@ -251,22 +359,34 @@ export function planJob(queue = [], opts = {}) {
     }
   });
 
+  // A serialized item is one physical unit, so copies above 1 block the job. This also refuses a queue saved before the
+  // rule, and Print Now, which plans through here too.
+  queue.forEach((entry) => {
+    const refused = serializedCopiesError(entry.item, parseInt(entry?.qty, 10) || 1, entry.sequenceConfig?.enabled);
+    if (refused) errors.push(refused);
+  });
   const labels = expandQueue(queue, { batch, maxLabels });
   // A thermal stock must take every label in the job: a label of another size blocks the job.
   const stockCheck = checkLabelsForStock(labels, media);
   errors.push(...stockCheck.errors);
-  const isRoll = paperSize === "Roll";
-  const dims = getPaperDimensions(paperSize, labels[0]?.templateId);
+  const dims = isRoll ? getPaperDimensions(paperSize, labels[0]?.templateId) : sheetDimensions(paperSize, orientation);
   // A partly used sheet: either a used sheet fed again (its used areas kept clear on page 1), or a
   // trimmed piece (the whole job printed on pieces of that size).
   const reuseCheck = isRoll
     ? checkReuse(null, dims)
     : checkReuse(reuse, { pageW: dims.w, pageH: dims.h, cutterOn: Boolean(cutter) });
   errors.push(...reuseCheck.errors);
+  // A trimmed piece prints at its own size, so it is turned by its own shape (wider than tall is landscape) whatever
+  // Sheet Orientation says. A used sheet keeps the orientation it was chosen for.
+  const trimmed = !isRoll && reuse?.mode === "trimmed";
+  const printsLandscape = isRoll ? false : trimmed ? reuseCheck.pageW > reuseCheck.pageH : landscape;
+  const sheetOrientation = isRoll ? null : printsLandscape ? "landscape" : "portrait";
   const pageW = reuseCheck.pageW;
   const pageH = reuseCheck.pageH;
   const usedAreas = reuseCheck.used;
-  const jobId = jobIdOverride ? String(jobIdOverride) : makeJobId(labels, paperSize, now);
+  const jobId = jobIdOverride
+    ? String(jobIdOverride)
+    : makeJobId(labels, paperSize, now, sheetOrientation ?? "portrait");
   if (!/^[A-Za-z0-9-]{1,64}$/.test(jobId)) errors.push("The job ID is not valid. Start the job again from the queue.");
   const unplaced = [];
   let pages;
@@ -384,7 +504,8 @@ export function planJob(queue = [], opts = {}) {
   }
 
   // Codes: every QR or barcode holds its label's SKU, and a QR is big enough to scan.
-  const moduleMin = isRoll ? MIN_QR_MODULE_MM.Roll : MIN_QR_MODULE_MM.sheet;
+  const rollDpi = isRoll && Number.isFinite(media?.dpi) ? media.dpi : null;
+  const moduleMin = minQrModuleMm({ roll: isRoll, dpi: rollDpi });
   const smallQr = new Map();
   labels.forEach((label) => {
     if (!labelQrValue(label.sku))
@@ -410,8 +531,13 @@ export function planJob(queue = [], opts = {}) {
         ({ label, moduleMm }) =>
           `${label.sku} on ${sizeText(layoutTemplate(label.templateId))} (${moduleMm.toFixed(2)} mm per dot)`
       );
+    const printer = !isRoll
+      ? ""
+      : rollDpi
+        ? ` on a ${rollDpi} dpi thermal printer`
+        : ` on a ${ASSUMED_ROLL_DPI} dpi thermal printer (resolution not set for this stock)`;
     warnings.push(
-      `${smallQr.size} QR ${smallQr.size === 1 ? "code is" : "codes are"} below the ${moduleMin} mm per dot that scans reliably${isRoll ? " on a 203 dpi thermal printer" : ""}: ${sample.join("; ")}. Test-scan them, use a shorter SKU, or a bigger label.`
+      `${smallQr.size} QR ${smallQr.size === 1 ? "code is" : "codes are"} below the ${moduleMin} mm per dot that scans reliably${printer}: ${sample.join("; ")}. Test-scan them, use a shorter SKU, or a bigger label.`
     );
   }
 
@@ -467,9 +593,12 @@ export function planJob(queue = [], opts = {}) {
           geometry: media.geometry ?? null,
           rollWidthMm: media.rollWidthMm ?? null,
           labelLengthMm: media.labelLengthMm ?? null,
+          // Only a known resolution is recorded: a stock without one keeps the manifest, and so its geometry hash, as it was.
+          ...(Number.isFinite(media.dpi) ? { dpi: media.dpi } : {}),
         }
       : null,
     paperSize,
+    orientation: sheetOrientation,
     pageW,
     pageH,
     batch: batch + 1,
@@ -503,6 +632,7 @@ export function planJob(queue = [], opts = {}) {
     jobId,
     createdAt,
     paperSize,
+    orientation: sheetOrientation,
     pageW,
     pageH,
     labels,

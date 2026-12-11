@@ -2,6 +2,7 @@
 // Keep existing numeric history keys and exact printed SKU/QR values. Never use these for OS units.
 import { TEMPLATES, makeSequencedSku } from "../config/tokens.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
+import { serializedCopiesError } from "./serialUnits.js";
 const SLOTS = Object.freeze(["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4", "tp", "tq"]);
 const norm = (s) =>
   String(s ?? "")
@@ -17,25 +18,40 @@ export const sizeCopyInfo = (copy) => {
     ordinal = copy - offset;
   return templateId && Number.isInteger(copy) && ordinal >= 1 && ordinal <= 500 ? { templateId, ordinal } : null;
 };
-export function validateSizeVariants(queue) {
-  // A legacy queue can hold one asset at two sizes without the multi-size flag. Its copies would share
-  // physical identities, so it must be explicitly repaired (repairMixedSizeQueue) before it can print.
-  const sizesByAsset = new Map();
+export function validateSizeVariants(queue, { allowIdentifiedLocalRepeats = false } = {}) {
+  // Keep the strict legacy guard by default. The print planner can permit ordinary mixed
+  // sizes only for one exact identified local asset, then checks stable occurrences itself.
+  const rowsByAsset = new Map();
   for (const e of queue) {
-    // Numbered lines get their own generated identities, so only unnumbered lines can share a physical copy.
     if (!e || e.sizeVariant === true || isOsUnit(e.item) || e.sequenceConfig?.enabled || e.numberedOverride === true)
       continue;
     const tag = norm(e.item?.sku);
     if (!tag) continue;
-    const sizes = sizesByAsset.get(tag) || new Set();
-    sizes.add(e.templateId);
-    sizesByAsset.set(tag, sizes);
+    const rows = rowsByAsset.get(tag) || [];
+    rows.push(e);
+    rowsByAsset.set(tag, rows);
   }
-  // A body label with a hidden or prep tag is a deliberate pair, not a mixed-size mistake.
-  const HIDDEN_TAGS = ["tp", "tq"];
-  const isDeliberatePair = (sizes) => sizes.size === 2 && [...sizes].some((id) => HIDDEN_TAGS.includes(id));
-  if ([...sizesByAsset.values()].some((sizes) => sizes.size > 1 && !isDeliberatePair(sizes)))
-    throw Error("This queue has one asset at more than one size. Prepare the existing mixed sizes first.");
+  const hiddenTags = ["tp", "tq"];
+  for (const rows of rowsByAsset.values()) {
+    const sizes = new Set(rows.map((e) => e.templateId));
+    if (sizes.size < 2) continue;
+    const first = rows[0].item;
+    const identifiedRepeat =
+      allowIdentifiedLocalRepeats &&
+      Boolean(first?.id) &&
+      rows.every(
+        (e) =>
+          e.item?.id === first.id &&
+          e.item?.sku === first.sku &&
+          slot(e.templateId) !== null &&
+          Number.isInteger(Number(e.qty)) &&
+          Number(e.qty) >= 1 &&
+          Number(e.qty) <= 500
+      );
+    const deliberatePair = sizes.size === 2 && [...sizes].some((id) => hiddenTags.includes(id));
+    if (!identifiedRepeat && !deliberatePair)
+      throw Error("This queue has one asset at more than one size. Prepare the existing mixed sizes first.");
+  }
   const variants = queue.filter((e) => e?.sizeVariant === true);
   if (!variants.length) return;
   const variantTags = new Set();
@@ -79,7 +95,7 @@ export function validateSizeVariants(queue) {
       used.add(key);
     }
 }
-export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, options = {} }) {
+export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, qtyBySize = null, options = {} }) {
   if (isOsUnit(item)) throw Error("Rental OS unit labels keep one authoritative size per unit.");
   if (
     !Array.isArray(templateIds) ||
@@ -94,6 +110,11 @@ export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, option
   const next = [...queue],
     additions = [];
   for (const templateId of templateIds) {
+    const count = qtyBySize === null ? qty : qtyBySize[templateId];
+    if (!Number.isInteger(count) || count < 1 || count > 500) throw Error("Each selected size needs 1–500 copies.");
+    // One size of a serialized item is one label; more of that size would be copies of it.
+    const refused = serializedCopiesError(item, count);
+    if (refused) throw Error(refused);
     const copyOffset = slot(templateId);
     const existing = next.find(
       (e) => norm(e.item?.sku) === norm(item.sku) && e.sizeVariant === true && e.templateId === templateId
@@ -103,7 +124,7 @@ export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, option
         existing.item?.id !== item.id ||
         existing.item?.sku !== item.sku ||
         existing.copyOffset !== copyOffset ||
-        Number(existing.qty) !== qty ||
+        Number(existing.qty) !== count ||
         JSON.stringify(existing.options ?? {}) !== JSON.stringify(options)
       )
         throw Error(
@@ -114,12 +135,12 @@ export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, option
     const entry = {
       item: { ...item },
       templateId,
-      qty,
+      qty: count,
       sequenceConfig: { enabled: false },
       options: { ...options },
       sizeVariant: true,
       copyOffset,
-      ...(qty > 1 ? { copies: true } : {}),
+      ...(count > 1 ? { copies: true } : {}),
     };
     next.push(entry);
     additions.push(entry);

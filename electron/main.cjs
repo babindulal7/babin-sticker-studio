@@ -41,12 +41,12 @@ function openExternalSafely(url) {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1600,
-    height: 980,
-    minWidth: 1200,
-    minHeight: 720,
+    width: 1440,
+    height: 900,
+    minWidth: 640,
+    minHeight: 480,
     autoHideMenuBar: true,
-    backgroundColor: "#0F0F0F",
+    backgroundColor: "#E9EBED",
     webPreferences: {
       ...MAIN_WINDOW_WEB_PREFERENCES,
       preload: path.join(__dirname, "preload.cjs"),
@@ -152,6 +152,8 @@ ipcMain.handle("print:html", async (event, payload) => {
   const problem = checkPrintPayload(payload);
   if (problem) return { ok: false, error: problem };
   const { html, title = "Print Stickers" } = payload;
+  // A landscape sheet's @page is wider than it is tall: the dialog must start in landscape to match it.
+  const landscape = payload.landscape === true;
 
   // Every label carries its logo, so a big job runs to tens of MB. It is loaded from a temporary file:
   // a data: URL stops working past about 2 MB.
@@ -193,6 +195,7 @@ ipcMain.handle("print:html", async (event, payload) => {
           silent: false, // Never silently print without dialog unless explicitly configured
           printBackground: true,
           color: true,
+          landscape,
         },
         (success, failureReason) => {
           if (!success && failureReason !== "cancelled") {

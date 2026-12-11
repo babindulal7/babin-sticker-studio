@@ -16,9 +16,13 @@ const row = {
   status: "In Stock",
 };
 const date = (n) => new Date(Date.UTC(2026, 11, 9, 1, 0, n)).toISOString();
-function fixture() {
+function fixture(localQueue = []) {
   const text = JSON.stringify({ schema: "babin.unit-labels.v1", units: [row] });
-  const queue = appendOsLabels([], previewOsFile(text, new TextEncoder().encode(text).length).labels, () => "t3").queue;
+  const queue = appendOsLabels(
+    localQueue,
+    previewOsFile(text, new TextEncoder().encode(text).length).labels,
+    () => "t3"
+  ).queue;
   const plan = planJob(queue);
   expect(plan.ok).toBe(true);
   const made = revisionDraft({ plan, geometryHash: "a".repeat(64), queue, id: "ev-revision" });
@@ -56,6 +60,25 @@ describe("Offline Rental OS history receipt", () => {
       "source_job_id",
       "unit_id",
     ]);
+  });
+  it("never exports ordinary repeat occurrences as Rental OS units in a mixed print job", () => {
+    const item = { id: "local-1", sku: "LOCAL-01", name: "Local camera", category: "Camera" };
+    const first = { item, templateId: "t3", qty: 1 };
+    const { jobId, revision, event } = fixture([first, { ...first, templateId: "t2x" }]);
+    expect(revision.labels).toHaveLength(3);
+    expect(revision.labels).toContain("LOCAL-01#1.2");
+    const labels = revision.labels;
+    const events = [
+      revision,
+      event("print_submitted", 2, { labels }),
+      event("printed", 3, { labels }),
+      event("verified", 4, { labels }),
+      event("applied", 5, { labels }),
+    ];
+    const receipt = buildOsHistoryReceipt(events, jobId);
+    expect(receipt.events.map((report) => report.action)).toEqual(["submitted", "printed", "verified", "applied"]);
+    expect(receipt.events.every((report) => report.unit_id === unit && report.asset_tag === tag)).toBe(true);
+    expect(receiptUnitChoices(events, jobId)).toEqual([{ unit_id: unit, asset_tag: tag }]);
   });
   it("does not count a submitted or failed job as printed", () => {
     const { jobId, revision, event } = fixture();

@@ -25,10 +25,11 @@ import { announceCalibrationChange } from "./useCalibrationProfiles.js";
 const STEPS = ["Printer profile", "Print test sheet", "Measurements", "Preview", "Save or reset"];
 const KIND_LABEL = {
   a4: "A4 sheet printer",
+  a3: "A3-capable sheet printer",
   letter: "US Letter sheet printer",
   thermal: "Thermal roll printer",
 };
-const PAPER_FOR_KIND = { a4: "A4", letter: "Letter", thermal: "Roll" };
+const PAPER_FOR_KIND = { a4: "A4", a3: "A3", letter: "Letter", thermal: "Roll" };
 
 const box = {
   background: "var(--control)",

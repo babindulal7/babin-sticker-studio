@@ -11,7 +11,7 @@ import { storeLoad, storeSave } from "./storage.js";
 import { normalizeCutterStore, resolveCutterProfile } from "./cutterUtils.js";
 
 export const PROFILE_SCHEMA = 1;
-export const PRINTER_KINDS = ["a4", "letter", "thermal"];
+export const PRINTER_KINDS = ["a4", "a3", "letter", "thermal"];
 export const SCALE_MIN = 0.9;
 export const SCALE_MAX = 1.1;
 export const OFFSET_LIMIT_MM = 10;
@@ -19,6 +19,7 @@ export const BOUND_LIMIT_MM = 20;
 
 const PAGE_FOR_KIND = {
   a4: { pageW: 210, pageH: 297, dpi: 300 },
+  a3: { pageW: 297, pageH: 420, dpi: 300 },
   letter: { pageW: 215.9, pageH: 279.4, dpi: 300 },
   thermal: { pageW: 51, pageH: 25, dpi: 203 },
 };
@@ -26,6 +27,7 @@ const PAGE_FOR_KIND = {
 /** Which kind of printer profile a print paper size uses. */
 export function kindForPaperSize(paperSize) {
   if (paperSize === "Roll") return "thermal";
+  if (paperSize === "A3") return "a3";
   if (paperSize === "Letter") return "letter";
   return "a4";
 }
@@ -55,6 +57,7 @@ export function defaultPrinterProfile(kind = "a4", overrides = {}) {
   const page = PAGE_FOR_KIND[k];
   const names = {
     a4: "A4 inkjet (Epson L3210)",
+    a3: "A3-capable printer",
     letter: "US Letter printer",
     thermal: "Thermal roll printer (203 dpi)",
   };
@@ -83,7 +86,7 @@ export function defaultPrinterProfile(kind = "a4", overrides = {}) {
 export function validatePrinterProfile(p) {
   const errors = [];
   if (!p || typeof p !== "object") return ["The printer profile is missing."];
-  if (!PRINTER_KINDS.includes(p.kind)) errors.push("Choose A4, Letter or thermal roll for the printer type.");
+  if (!PRINTER_KINDS.includes(p.kind)) errors.push("Choose A4, A3, Letter or thermal roll for the printer type.");
   if (!isNum(p.scaleX) || p.scaleX < SCALE_MIN || p.scaleX > SCALE_MAX)
     errors.push(`Across (X) scale must be a number from ${SCALE_MIN} to ${SCALE_MAX}.`);
   if (!isNum(p.scaleY) || p.scaleY < SCALE_MIN || p.scaleY > SCALE_MAX)
@@ -294,10 +297,10 @@ export function normalizePrinterStore(raw) {
   const store = emptyPrinterStore();
   if (!raw || typeof raw !== "object") return store;
   store.profiles = (Array.isArray(raw.profiles) ? raw.profiles : []).map(normalizePrinterProfile).filter(Boolean);
-  const ids = new Set(store.profiles.map((p) => p.id));
+  const ids = new Map(store.profiles.map((p) => [p.id, p.kind]));
   for (const kind of PRINTER_KINDS) {
     const id = raw.active?.[kind];
-    if (id && ids.has(id)) store.active[kind] = id;
+    if (id && ids.get(id) === kind) store.active[kind] = id;
   }
   return store;
 }

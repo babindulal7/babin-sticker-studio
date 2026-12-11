@@ -78,6 +78,7 @@ function StockEditForm({ media, onSave }) {
     bleedMm: shown(media.bleedMm),
     rollWidthMm: shown(media.rollWidthMm),
     labelLengthMm: shown(media.labelLengthMm),
+    dpi: shown(media.dpi),
   });
   const [problems, setProblems] = useState([]);
   const setField = (key) => (value) => setText((t) => ({ ...t, [key]: value }));
@@ -92,6 +93,7 @@ function StockEditForm({ media, onSave }) {
     bleedMm: blankOr(text.bleedMm),
     rollWidthMm: blankOr(text.rollWidthMm),
     labelLengthMm: blankOr(text.labelLengthMm),
+    dpi: media.family === "thermal" ? blankOr(text.dpi) : null,
   });
 
   const submit = (asNew) => {
@@ -160,6 +162,13 @@ function StockEditForm({ media, onSave }) {
               value={text.gapMm}
               placeholder="not set"
               onChange={setField("gapMm")}
+            />
+            <NumberField
+              id={idFor("dpi")}
+              text="Print resolution, dpi"
+              value={text.dpi}
+              placeholder="not known"
+              onChange={setField("dpi")}
             />
           </div>
         </>
