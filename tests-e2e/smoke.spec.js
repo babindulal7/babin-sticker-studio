@@ -1152,3 +1152,21 @@ test("spreadsheet import moves keyboard focus to the column mapping heading", as
   });
   await expect(page.getByRole("heading", { name: "Map Columns" })).toBeFocused();
 });
+
+test("printer type changes require discarding old calibration measurements", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "App Settings & Branding" }).click();
+  await page.getByRole("tab", { name: "Printing" }).click();
+  await page.getByRole("button", { name: /Measurements/ }).first().click();
+  await page.locator("#cal-rx").fill("99");
+  await page.getByRole("button", { name: /Printer profile/ }).first().click();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByLabel("Printer type").selectOption("letter");
+  await page.getByRole("button", { name: /Measurements/ }).first().click();
+  await expect(page.locator("#cal-rx")).toHaveValue("99");
+  await page.getByRole("button", { name: /Printer profile/ }).first().click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByLabel("Printer type").selectOption("letter");
+  await page.getByRole("button", { name: /Measurements/ }).first().click();
+  await expect(page.locator("#cal-rx")).toHaveValue("");
+});
