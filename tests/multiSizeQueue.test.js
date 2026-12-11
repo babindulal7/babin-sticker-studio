@@ -112,3 +112,22 @@ it("explicit local warning-only mode also allows legacy same-size history aliase
   expect(ready.warnings).toHaveLength(1);
   expect(appendHistoryEvents(events, printDrafts(deriveHistory(events), next).drafts).ok).toBe(true);
 });
+
+import { validateSizeVariants } from "../src/utils/multiSizeQueue.js";
+describe("legacy mixed-size guard and numbered labels", () => {
+  const item = { id: "lns", sku: "LNS-SIG-2470", name: "Signature lens", category: "Lens" };
+  it("keeps a plain body label and numbered labels of the same asset printable", () => {
+    const queue = [
+      { item, templateId: "t3", qty: 1 },
+      { item, templateId: "t2x", qty: 2, sequenceConfig: { enabled: true, start: 1 } },
+    ];
+    expect(() => validateSizeVariants(queue)).not.toThrow();
+  });
+  it("still blocks two unnumbered sizes of one asset", () => {
+    const queue = [
+      { item, templateId: "t3", qty: 1 },
+      { item, templateId: "t2x", qty: 1 },
+    ];
+    expect(() => validateSizeVariants(queue)).toThrow(/more than one size/);
+  });
+});
