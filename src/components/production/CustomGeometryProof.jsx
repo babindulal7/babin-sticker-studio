@@ -34,15 +34,15 @@ export function CustomGeometryProof({ size, paper, mixed = true, cut = false }) 
       <p>Illustrative synthetic labels only. No print, cutter download, PDF export or queue action.</p>
 
       {result.error ? (
-        <p role="status">{result.error}</p>
+        <p role="alert">{result.error}</p>
       ) : (
         <>
-          <p data-testid="custom-geometry-status">
+          <p role="status" aria-live="polite" data-testid="custom-geometry-status">
             {result.plan.ok ? "Geometry checks passed" : "Geometry checks blocked"} · {result.plan.counts.placed}/
             {result.plan.counts.requested} labels placed
           </p>
           {result.plan.errors.map((e) => (
-            <p key={e} role="status">
+            <p key={e} role="alert">
               {e}
             </p>
           ))}
