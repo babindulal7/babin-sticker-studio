@@ -611,9 +611,7 @@ export default function App() {
               <button
                 key={tab.id}
                 aria-label={tab.label}
-                aria-description={
-                  tab.count != null ? `${tab.count} ${tab.id === "print" ? "stickers" : "items"}` : undefined
-                }
+                aria-describedby={tab.count > 0 ? `nav-count-${tab.id}` : undefined}
                 title={tab.label}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setPage(tab.id)}
@@ -636,6 +634,8 @@ export default function App() {
                 <span className="studio-nav-label">{isPhone && tab.id === "print" ? "Print" : tab.label}</span>
                 {tab.count != null && tab.count > 0 && (
                   <span
+                    id={`nav-count-${tab.id}`}
+                    aria-label={`${tab.count} ${tab.id === "print" ? "stickers" : "items"}`}
                     style={{
                       fontSize: 10,
                       fontWeight: 700,
