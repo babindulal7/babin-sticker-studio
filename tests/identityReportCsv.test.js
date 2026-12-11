@@ -24,4 +24,16 @@ describe("identityReportCsv", () => {
     expect(lines[2]).toBe('"new code","\'+NEW","not in library"');
     expect(csv).not.toMatch(/(^|,)"[=+\-@]/m);
   });
+
+  it("names each column of the header once, so a spreadsheet reads it without ambiguity", () => {
+    const csv = identityReportCsv({
+      clashes: [],
+      collisions: [{ sku: "CAM-1", item: "Camera", owner: "Kit" }],
+      duplicates: [{ sku: "CAM-1", count: 2, size: "70 x 30 mm" }],
+      newCodes: ["NEW-1"],
+    });
+    const header = csv.split("\r\n")[0].split(",");
+    expect(new Set(header).size).toBe(header.length);
+    expect(header).toEqual(['"problem"', '"sku"', '"detail"']);
+  });
 });
