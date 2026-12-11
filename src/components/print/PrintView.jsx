@@ -189,6 +189,28 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
   const [showThumbnails, setShowThumbnails] = useState(true);
   const selection = scope?.source === queue && !reprint ? scope : null;
   const activeQueue = reprint ? reprint.queue : selection ? selection.entries : queue;
+  const [undoRemoval, setUndoRemoval] = useState(null);
+  useEffect(() => {
+    if (!undoRemoval) return undefined;
+    if (queue !== undoRemoval.after || reprint || selection) {
+      setUndoRemoval(null);
+      return undefined;
+    }
+    const timer = setTimeout(() => setUndoRemoval(null), 6000);
+    return () => clearTimeout(timer);
+  }, [undoRemoval, queue, reprint, selection]);
+
+  const removeQueueLine = (idx) => {
+    if (printing || exporting || dispatchLock.current || reprint || selection || !queue[idx]) return;
+    const after = queue.filter((_, i) => i !== idx);
+    setQueue((prev) => (prev === queue ? after : prev));
+    setUndoRemoval({ before: queue, after, label: queue[idx].item?.name || queue[idx].item?.sku || "item" });
+  };
+  const undoQueueRemoval = () => {
+    if (!undoRemoval || printing || exporting || dispatchLock.current || reprint || selection) return;
+    setQueue((prev) => (prev === undoRemoval.after ? undoRemoval.before : prev));
+    setUndoRemoval(null);
+  };
   useEffect(() => {
     setScope(null);
     setRowSelection([]);
@@ -1319,6 +1341,19 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                 </select>
               </label>
             )}
+            {undoRemoval && queue === undoRemoval.after && !reprint && !selection && (
+              <div role="status" style={{ padding: 8, fontSize: 12, color: C.white }}>
+                Removed {undoRemoval.label} from the queue.{" "}
+                <button
+                  type="button"
+                  style={{ ...cutterButton, minHeight: 32 }}
+                  disabled={printing || exporting}
+                  onClick={undoQueueRemoval}
+                >
+                  Undo removal
+                </button>
+              </div>
+            )}
             {reprint ? (
               <ReprintNotice reprint={reprint} onCancel={cancelReprint} />
             ) : queue.length === 0 ? (
@@ -1432,7 +1467,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                                 if (qty > 1) {
                                   changeQty(idx, qty - 1);
                                 } else {
-                                  setQueue(queue.filter((_, i) => i !== idx));
+                                  removeQueueLine(idx);
                                 }
                               }}
                               style={{
@@ -1509,7 +1544,7 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                           </div>
 
                           <button
-                            onClick={() => setQueue(queue.filter((_, i) => i !== idx))}
+                            onClick={() => removeQueueLine(idx)}
                             style={{
                               background: "none",
                               border: "none",
