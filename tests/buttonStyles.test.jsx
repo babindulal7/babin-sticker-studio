@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Button, IconButton } from "../src/components/common/Button.jsx";
@@ -46,5 +46,42 @@ describe("IconButton", () => {
     );
     expect(html).toContain("padding:6px");
     expect(html).toContain("color:red");
+  });
+});
+
+describe("busy button accessibility and safety", () => {
+  it("retains the action label and announces the busy state", () => {
+    const html = renderToStaticMarkup(
+      <Button loading loadingText="Saving data">
+        Save item
+      </Button>
+    );
+    expect(html).toContain("Save item");
+    expect(html).toContain("Saving data");
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain('aria-busy="true"');
+    expect(html).not.toContain(' disabled=""');
+  });
+
+  it("keeps submit and explicitly disabled buttons natively disabled", () => {
+    const submit = renderToStaticMarkup(
+      <Button type="submit" loading>
+        Save
+      </Button>
+    );
+    const disabled = renderToStaticMarkup(<Button disabled>Save</Button>);
+    expect(submit).toContain(' disabled=""');
+    expect(disabled).toContain(' disabled=""');
+  });
+
+  it("blocks a busy click even if the caller supplies an ARIA override", () => {
+    const onClick = vi.fn();
+    const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    const button = Button({ children: "Save", loading: true, onClick, "aria-disabled": "false" });
+    expect(button.props["aria-disabled"]).toBe("true");
+    button.props.onClick(event);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(event.preventDefault).toHaveBeenCalledOnce();
+    expect(event.stopPropagation).toHaveBeenCalledOnce();
   });
 });
