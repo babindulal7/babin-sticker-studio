@@ -23,6 +23,7 @@ import {
   labelCountFor,
 } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
+import { useFocusTrap } from "../common/Modal.jsx";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import { batchFromSelection } from "../../utils/designerBatch.js";
 import {
@@ -1346,6 +1347,24 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
     };
   });
 
+  const [baseline] = useState(() => JSON.stringify(formData));
+  const containerRef = useFocusTrap(isOpen);
+  const isDirty = JSON.stringify(formData) !== baseline;
+  const requestClose = () => {
+    if (isDirty && !window.confirm("Discard the unsaved changes to this item?")) return;
+    onClose();
+  };
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      if (!isDirty || window.confirm("Discard the unsaved changes to this item?")) onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, isDirty, onClose]);
+
   if (!isOpen) return null;
 
   const suggestedSize = suggestTemplate(formData.category, formData.name);
@@ -1387,8 +1406,9 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
     >
       <button
         type="button"
-        aria-label="Close item dialog"
-        onClick={onClose}
+        aria-hidden="true"
+        tabIndex={-1}
+        onClick={requestClose}
         style={{
           position: "absolute",
           inset: 0,
@@ -1401,7 +1421,9 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
         }}
       />
       <div
+        ref={containerRef}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="item-modal-title"
         style={{
@@ -1427,7 +1449,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close item dialog"
             style={{
               background: "none",
@@ -1455,8 +1477,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
             placeholder="e.g. Sony FX3 Cinema Line Camera Kit"
             // The item form is a modal data-entry surface: focusing the name field
             // on open lets keyboard users start typing straight away.
-            // eslint-disable-next-line jsx-a11y/no-autofocus
-            autoFocus
+            data-autofocus
           />
         </div>
 
@@ -1604,7 +1625,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
           <button
-            onClick={onClose}
+            onClick={requestClose}
             style={{
               padding: "8px 16px",
               background: "none",
