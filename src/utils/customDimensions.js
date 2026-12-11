@@ -128,3 +128,10 @@ export function codeSizeCheck({
     warnings.push("This code holds more text than the largest code size. Use a shorter code.");
   return { qrMm, version, moduleMm, minModuleMm, ok: warnings.length === 0, warnings };
 }
+
+// The read-only geometry proof draws rectangles and rounded rectangles only. A cable flag can be
+// validated and measured here, but it has no proof yet, so the preview says so instead of failing.
+export const PROOF_SHAPES = ["rect", "rounded"];
+export function geometryProofSupports(shape) {
+  return PROOF_SHAPES.includes(shape);
+}
