@@ -96,6 +96,11 @@ export function PlacementEditor({ items = [], history }) {
     widthMm: num(form.widthMm),
     heightMm: num(form.heightMm),
   });
+  const saveBlocked = form.choice === "candidate" ? !advice.ok : !advice.alternative || !form.note.trim();
+  const saveReason =
+    form.choice === "alternative" && !form.note.trim()
+      ? "Add placement instructions to save a safer alternative."
+      : "Resolve the placement advice before saving this decision.";
   const set = (k, v) => F((old) => ({ ...old, [k]: v }));
   async function load(key) {
     const request = ++gen.current;
@@ -145,7 +150,7 @@ export function PlacementEditor({ items = [], history }) {
   const upload = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file || !selected || !unique || !loaded) return;
+    if (!file || !selected || !unique || !loaded || busy) return;
     const request = gen.current;
     B(true);
     Err("");
@@ -159,7 +164,7 @@ export function PlacementEditor({ items = [], history }) {
     }
   };
   const save = async () => {
-    if (!selected || !unique || !loaded || busy) return;
+    if (!selected || !unique || !loaded || busy || saveBlocked) return;
     B(true);
     Err("");
     M("");
@@ -195,7 +200,7 @@ export function PlacementEditor({ items = [], history }) {
     Confirm(false);
   }, [asset, expected]);
   const apply = async () => {
-    if (!unique || !loaded || busy || !expected || !chosen || !confirmed) return;
+    if (!unique || !loaded || busy || expected?.choice !== "candidate" || !chosen || !confirmed) return;
     B(true);
     Err("");
     M("");
@@ -323,6 +328,7 @@ export function PlacementEditor({ items = [], history }) {
                 <textarea
                   style={control}
                   maxLength={500}
+                  required={form.choice === "alternative"}
                   value={form.note}
                   disabled={busy}
                   onChange={(e) => set("note", e.target.value)}
@@ -372,10 +378,12 @@ export function PlacementEditor({ items = [], history }) {
                 Photos are resized and saved on this device and included in backup. Avoid people and customer details in
                 photos.
               </p>
+              {saveBlocked && <p id="placement-save-reason">{saveReason}</p>}
               <button
                 type="button"
                 style={{ minHeight: 44, padding: "8px 12px" }}
-                disabled={busy || (form.choice === "candidate" ? !advice.ok : !advice.alternative || !form.note.trim())}
+                disabled={busy || saveBlocked}
+                aria-describedby={saveBlocked ? "placement-save-reason" : undefined}
                 onClick={save}
               >
                 Save placement guide
@@ -409,6 +417,13 @@ export function PlacementEditor({ items = [], history }) {
                   ))}
                 </select>
               </label>
+              {history?.status !== "ready" && <p>Print history is not ready. Reopen after loading verified copies.</p>}
+              {history?.status === "ready" && eligible.length === 0 && (
+                <p>No verified printed copy of {expected.sku} is available. Verify a printed copy first.</p>
+              )}
+              {expected.choice !== "candidate" && (
+                <p id="placement-apply-reason">A safer alternative is not approval to apply a label.</p>
+              )}
               <label>
                 <input
                   type="checkbox"
@@ -423,6 +438,7 @@ export function PlacementEditor({ items = [], history }) {
                 type="button"
                 style={{ minHeight: 44 }}
                 disabled={!chosen || !confirmed || busy || expected.choice !== "candidate"}
+                aria-describedby={expected.choice !== "candidate" ? "placement-apply-reason" : undefined}
                 onClick={apply}
               >
                 Record physical application
@@ -453,10 +469,10 @@ export function PlacementEditor({ items = [], history }) {
                 disabled={busy}
                 aria-label="Mark sticker position on photo"
                 onClick={(e) => {
+                  // Keyboard users enter the coordinates in the labelled X and Y fields.
+                  if (e.detail === 0) return;
                   const rect = e.currentTarget.getBoundingClientRect();
-                  if (e.detail === 0) marker(50, 50);
-                  else
-                    marker(((e.clientX - rect.left) / rect.width) * 100, ((e.clientY - rect.top) / rect.height) * 100);
+                  marker(((e.clientX - rect.left) / rect.width) * 100, ((e.clientY - rect.top) / rect.height) * 100);
                 }}
                 style={{
                   display: "block",
