@@ -1076,3 +1076,20 @@ test("item dialog restores focus and confirms discarding unsaved input", async (
   await expect(add).toBeFocused();
   await expect(page.getByText("Unsaved synthetic equipment", { exact: true })).toHaveCount(0);
 });
+
+test("quick search selects a partial match before Enter queues it", async ({ page }) => {
+  await openApp(page);
+  const trigger = page.getByRole("button", { name: "Quick Scan", exact: true });
+  await trigger.click();
+  const search = page.getByRole("combobox");
+  await expect(search).toBeFocused();
+  await search.fill("FX3");
+  await search.press("Enter");
+  await expect(search).toBeVisible();
+  await expect(search).toHaveAttribute("aria-activedescendant", "quick-search-option-0");
+  await search.press("Enter");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await nav(page, /Print Queue/).click();
+  await expect(page.getByTestId("primary-print-button")).toContainText("Print 1 Stickers");
+});
