@@ -9,6 +9,11 @@ describe("dashboard state", () => {
     expect(dashboardState({ status: "loading" }, null).kind).toBe("loading");
   });
 
+  it("does not claim an empty history when counts are missing", () => {
+    const s = dashboardState({ status: "ready" }, null);
+    expect(s.kind).toBe("loading");
+  });
+
   it("explains an unreadable history without claiming data was lost", () => {
     const s = dashboardState({ status: "error", error: "file is not JSON" }, null);
     expect(s.kind).toBe("error");

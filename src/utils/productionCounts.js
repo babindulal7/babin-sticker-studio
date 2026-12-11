@@ -78,7 +78,8 @@ export function dashboardState(history, counts) {
       kind: "error",
       message: `Job history could not be read: ${history.error || "unknown error"}. Nothing was changed. Restart the app before printing; printing stays blocked until the history loads.`,
     };
-  if (!counts || (counts.jobs === 0 && counts.labels.total === 0))
+  if (!counts) return { kind: "loading", message: "Loading job history…" };
+  if (counts.jobs === 0 && counts.labels.total === 0)
     return {
       kind: "empty",
       message: "No print jobs recorded yet. Labels appear here once you print them from the Print Queue.",

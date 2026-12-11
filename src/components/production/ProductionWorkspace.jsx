@@ -481,7 +481,7 @@ export function ProductionWorkspace({ items = [], onOpenPrint }) {
               <p role="status">{dash.message}</p>
             ) : (
               <>
-                {dash.kind === "empty" && <p role="status">{dash.message}</p>}
+                {(dash.kind === "empty" || dash.kind === "mismatch") && <p role="status">{dash.message}</p>}
                 <p>
                   {counts.jobs} jobs · {counts.labels.total} unique label keys in recorded history
                 </p>
