@@ -56,13 +56,10 @@ export function DesignerView({
   isPhone,
   settings,
 }) {
-  const currentItem = selectedItem ||
-    items[0] || {
-      id: "demo",
-      name: "Sony FX3 Cinema Line Camera Kit",
-      sku: "CAM-FX3-01",
-      category: "Camera",
-    };
+  // A deleted or empty inventory must never produce a synthetic equipment label.
+  const realItem = selectedItem ? items.find((item) => batchKey(item) === batchKey(selectedItem)) : items[0];
+  const hasItem = Boolean(realItem);
+  const currentItem = realItem || { id: null, name: "", sku: "", category: "" };
 
   const [theme, setTheme] = useState(() => settings?.defaultTheme || "light");
   const [codeType, setCodeType] = useState(() => settings?.defaultCodeType || "qr");
@@ -112,7 +109,11 @@ export function DesignerView({
   const smartReviewed = Boolean(reviewKey) && reviewedSmart === reviewKey;
   useEffect(() => setReviewedSmart(""), [reviewKey]);
   const smartUnavailable =
-    multiSize || Boolean(sequenceConfig.enabled) || isOsUnit(currentItem) || smartSizeChoices(templateId).length < 2;
+    !hasItem ||
+    multiSize ||
+    Boolean(sequenceConfig.enabled) ||
+    isOsUnit(currentItem) ||
+    smartSizeChoices(templateId).length < 2;
   const selectedSizes = smartSize && smartRows.length ? smartRows.map((row) => row.templateId) : normalSizes;
   // Size chips show the chosen base size while smart sizes are on; the breakdown lists the rest.
   const chipSizes = smartSize ? [templateId] : selectedSizes;
@@ -162,10 +163,13 @@ export function DesignerView({
     setTemplateId(next.includes(id) ? id : next[next.length - 1]);
   };
   const totalQty = smartSize ? qty : qty * selectedSizes.length;
-  const blocked = smartSize
-    ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue
-    : mixed && (Boolean(sequenceConfig.enabled) || qty > 500);
+  const blocked =
+    !hasItem ||
+    (smartSize
+      ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue
+      : mixed && (Boolean(sequenceConfig.enabled) || qty > 500));
   const handleQueueStickers = () => {
+    if (blocked) return;
     if (smartSize) {
       if (!blocked && onAddSmartToQueue(smartRequest, reviewedSmart)) setReviewedSmart("");
       return;
@@ -190,6 +194,7 @@ export function DesignerView({
   };
 
   const handleInstantPrint = () => {
+    if (blocked) return;
     // Smart sizes and mixed sizes always go through the reviewed print queue, never straight to a printer.
     if (smartSize || mixed) {
       handleQueueStickers();
@@ -240,7 +245,7 @@ export function DesignerView({
                 })}
               </div>
             )}
-            <div style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}>{currentItem.name}</div>
+            <div style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}>{hasItem ? currentItem.name : "Choose equipment from the Library."}</div>
             <div style={{ fontSize: 12, color: C.muted, margin: "4px 0 8px" }}>
               {currentItem.sku} · <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
             </div>
@@ -471,6 +476,7 @@ export function DesignerView({
             <button
               type="button"
               style={{ ...chip(false), marginBottom: 8 }}
+              disabled={!hasItem}
               onClick={() => {
                 setQty(labelCountFor(currentItem));
                 setSequenceConfig((prev) => ({ ...prev, enabled: false }));
@@ -493,6 +499,7 @@ export function DesignerView({
                 </span>
                 <div style={{ display: "flex", alignItems: "center" }}>
                   <button
+                    type="button"
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
                     style={{
                       padding: "6px 8px",
@@ -505,6 +512,7 @@ export function DesignerView({
                       display: "flex",
                       alignItems: "center",
                     }}
+                    aria-label="Decrease quantity"
                     title="Decrease quantity"
                   >
                     <Minus size={14} />
@@ -528,6 +536,7 @@ export function DesignerView({
                     }}
                   />
                   <button
+                    type="button"
                     onClick={() => setQty((q) => q + 1)}
                     style={{
                       padding: "6px 8px",
@@ -540,6 +549,7 @@ export function DesignerView({
                       display: "flex",
                       alignItems: "center",
                     }}
+                    aria-label="Increase quantity"
                     title="Increase quantity"
                   >
                     <Plus size={14} />
@@ -767,7 +777,8 @@ export function DesignerView({
               minWidth: 0,
             }}
           >
-            {selectedSizes.map((id) => {
+            {!hasItem && <p role="status">No equipment selected. Add or choose equipment in the Library.</p>}
+            {(hasItem ? selectedSizes : []).map((id) => {
               const t = TEMPLATES[id] || TEMPLATES.t3;
               const copies = smartSize ? smartRows.find((row) => row.templateId === id)?.qty : undefined;
               return (
