@@ -245,7 +245,9 @@ export function DesignerView({
                 })}
               </div>
             )}
-            <div style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}>{hasItem ? currentItem.name : "Choose equipment from the Library."}</div>
+            <div style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}>
+              {hasItem ? currentItem.name : "Choose equipment from the Library."}
+            </div>
             <div style={{ fontSize: 12, color: C.muted, margin: "4px 0 8px" }}>
               {currentItem.sku} · <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
             </div>
