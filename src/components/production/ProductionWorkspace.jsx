@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { C } from "../../config/tokens.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { useJobHistory } from "../print/useJobHistory.js";
-import { productionCounts } from "../../utils/productionCounts.js";
+import { dashboardState, productionCounts } from "../../utils/productionCounts.js";
 import { labelLifecycles, findByScan, scanRecordDrafts } from "../../utils/labelLifecycle.js";
 import { buildAssetIndex } from "../../utils/assetIdentity.js";
 import { CustomGeometryProof } from "./CustomGeometryProof.jsx";
@@ -444,6 +444,7 @@ export function ProductionWorkspace({ items = [], onOpenPrint }) {
   const ready = history.status === "ready";
   const counts = useMemo(() => (ready ? productionCounts(history.events) : null), [ready, history.events]);
   const lifecycle = useMemo(() => (ready ? labelLifecycles(history.events) : null), [ready, history.events]);
+  const dash = dashboardState(history, counts);
   const index = useMemo(() => buildAssetIndex(items), [items]);
   const found = looked && lifecycle ? findByScan(lifecycle.labels, looked, index) : null;
   const tabs = [
@@ -477,9 +478,10 @@ export function ProductionWorkspace({ items = [], onOpenPrint }) {
           <section style={panel}>
             <h2>Recorded production totals</h2>
             {!ready ? (
-              <p role="status">{history.status === "error" ? history.error : "Loading job history…"}</p>
+              <p role="status">{dash.message}</p>
             ) : (
               <>
+                {(dash.kind === "empty" || dash.kind === "mismatch") && <p role="status">{dash.message}</p>}
                 <p>
                   {counts.jobs} jobs · {counts.labels.total} unique label keys in recorded history
                 </p>
