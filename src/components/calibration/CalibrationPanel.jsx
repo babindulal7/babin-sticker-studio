@@ -156,6 +156,15 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
     setDraft(p);
   }, [store, kind]);
 
+  // Measurements belong to the currently selected printer, profile and test-sheet geometry.
+  const clearMeasurements = () => {
+    setM({ rulerX: "", rulerY: "", edgeX: "", edgeY: "" });
+    setBounds({ top: "", right: "", bottom: "", left: "" });
+  };
+  const confirmDiscardMeasurements = () =>
+    ![...Object.values(m), ...Object.values(bounds)].some((value) => String(value).trim()) ||
+    window.confirm("Discard unsaved measurements before changing calibration?");
+
   const paperDims = useMemo(() => {
     if (kind === "thermal") return getPaperDimensions("Roll", rollTemplate);
     return getPaperDimensions(PAPER_FOR_KIND[kind]);
@@ -200,6 +209,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
       setStore(next);
       setProfileId(profile.id);
       setDraft(profile);
+      clearMeasurements();
       announceCalibrationChange();
       showToast(message);
     } catch (err) {
@@ -276,7 +286,15 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
         <div style={{ display: "grid", gap: 10 }}>
           <label style={{ display: "grid", gap: 4 }}>
             <span style={label}>Printer type</span>
-            <select value={kind} onChange={(e) => setKind(e.target.value)} style={box}>
+            <select
+              value={kind}
+              onChange={(e) => {
+                if (!confirmDiscardMeasurements()) return;
+                clearMeasurements();
+                setKind(e.target.value);
+              }}
+              style={box}
+            >
               {PRINTER_KINDS.map((k) => (
                 <option key={k} value={k}>
                   {KIND_LABEL[k]}
@@ -289,6 +307,8 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
             <select
               value={profileId}
               onChange={(e) => {
+                if (!confirmDiscardMeasurements()) return;
+                clearMeasurements();
                 const p = profilesOfKind.find((x) => x.id === e.target.value);
                 setProfileId(p ? p.id : "");
                 setDraft(p || defaultPrinterProfile(kind));
@@ -319,7 +339,15 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
               <>
                 <label style={{ display: "grid", gap: 4 }}>
                   <span style={label}>Label on the roll</span>
-                  <select value={rollTemplate} onChange={(e) => setRollTemplate(e.target.value)} style={box}>
+                  <select
+                    value={rollTemplate}
+                    onChange={(e) => {
+                      if (!confirmDiscardMeasurements()) return;
+                      clearMeasurements();
+                      setRollTemplate(e.target.value);
+                    }}
+                    style={box}
+                  >
                     {TEMPLATE_IDS.map((id) => (
                       <option key={id} value={id}>
                         {TEMPLATES[id].name} ({TEMPLATES[id].size})
@@ -503,7 +531,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button
               onClick={save}
-              disabled={!c || !boundsResult.ok}
+              disabled={!result.ok || !c || !boundsResult.ok}
               style={{ ...button, opacity: c && boundsResult.ok ? 1 : 0.5 }}
             >
               <Save size={13} /> Save correction
