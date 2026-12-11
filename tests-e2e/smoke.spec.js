@@ -1108,3 +1108,22 @@ test("an explicitly empty inventory cannot queue or directly print demo equipmen
   await nav(page, /Print Queue/).click();
   await expect(page.getByTestId("print-queue-row")).toHaveCount(0);
 });
+
+test("sheet reuse presets preserve manually marked areas and require renewed safety confirmation", async ({ page }) => {
+  await openApp(page);
+  await page.getByTestId("queue-item").first().click();
+  await nav(page, /Print Queue/).click();
+  await page.getByLabel("First sheet is partly used").check();
+  const grid = page.getByRole("group", { name: "Used areas of the sheet" });
+  const last = grid.getByRole("button").last();
+  await last.focus();
+  await last.press("Space");
+  await expect(last).toHaveAttribute("aria-pressed", "true");
+  const safety = page.getByLabel(/The backing is flat/);
+  await safety.check();
+  await page.getByRole("button", { name: "Top third used", exact: true }).click();
+  await expect(last).toHaveAttribute("aria-pressed", "true");
+  await expect(grid.getByRole("button").first()).toHaveAttribute("aria-pressed", "true");
+  await expect(safety).not.toBeChecked();
+  await expect(page.getByTestId("primary-print-button")).toBeDisabled();
+});
