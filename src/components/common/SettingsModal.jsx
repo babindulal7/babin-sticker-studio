@@ -57,6 +57,7 @@ export function SettingsModal({
   allItems = [],
   allQueue = [],
   onRestoreBackup,
+  isPhone = false,
 }) {
   const fileInputRef = useRef(null);
   const backupInputRef = useRef(null);
@@ -477,7 +478,7 @@ export function SettingsModal({
         </div>
         <CalibrationPanel settings={currentSettings} showToast={showToast} paperSize={currentSettings.paperSize} />
         <div style={{ marginTop: 18, borderTop: `1px solid ${C.border}`, paddingTop: 14 }}>
-          <CutterCalibration showToast={showToast} />
+          <CutterCalibration showToast={showToast} isPhone={isPhone} />
         </div>
       </fieldset>
     </div>
