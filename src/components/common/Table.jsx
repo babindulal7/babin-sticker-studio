@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { C } from "../../config/tokens.js";
-import { ChevronUp, ChevronDown } from "lucide-react";
+import { Icon, CONCEPT_ICONS } from "./Icon.jsx";
 
 /**
  * Column definition for the table.
@@ -93,19 +93,33 @@ export function Table({
 
   if (loading) {
     return (
-      <div style={{ ...tableContainerStyle(maxHeight), position: "relative" }}>
+      <div style={{ ...tableContainerStyle(maxHeight), position: "relative", minHeight: maxHeight || 120 }}>
         <div
+          role="status"
           style={{
             position: "absolute",
             inset: 0,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            gap: 10,
             background: "var(--card)",
             border: `1px solid ${C.border}`,
             borderRadius: 8,
           }}
         >
+          <span
+            aria-hidden="true"
+            style={{
+              width: 16,
+              height: 16,
+              border: `2px solid ${C.border}`,
+              borderTopColor: C.red,
+              borderRadius: "50%",
+              animation: "spin 0.8s linear infinite",
+              flexShrink: 0,
+            }}
+          />
           <div style={{ color: C.muted, fontSize: 14 }}>Loading...</div>
         </div>
       </div>
@@ -129,43 +143,66 @@ export function Table({
                 />
               </th>
             )}
-            {columns.map((col) => (
-              <th
-                key={col.key}
-                style={{
-                  ...thStyle,
-                  width: col.width,
-                  textAlign: col.align || "left",
-                  cursor: col.sortable && onSort ? "pointer" : "default",
-                  userSelect: "none",
-                  position: col.sticky ? "sticky" : undefined,
-                  left: col.sticky ? 0 : undefined,
-                  zIndex: col.sticky ? 1 : undefined,
-                }}
-                onClick={() =>
-                  col.sortable && onSort?.(col.key, sortKey === col.key && sortDirection === "asc" ? "desc" : "asc")
-                }
-              >
-                <div
+            {columns.map((col) => {
+              const isSortable = Boolean(col.sortable && onSort);
+              const isActive = isSortable && sortKey === col.key;
+              const ariaSort = !isSortable
+                ? undefined
+                : isActive
+                  ? sortDirection === "asc"
+                    ? "ascending"
+                    : "descending"
+                  : "none";
+              return (
+                <th
+                  key={col.key}
+                  aria-sort={ariaSort}
                   style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    justifyContent: col.align || "left",
+                    ...thStyle,
+                    width: col.width,
+                    textAlign: col.align || "left",
+                    userSelect: "none",
+                    position: col.sticky ? "sticky" : undefined,
+                    left: col.sticky ? 0 : undefined,
+                    zIndex: col.sticky ? 1 : undefined,
                   }}
                 >
-                  <span>{col.header}</span>
-                  {col.sortable &&
-                    onSort &&
-                    sortKey === col.key &&
-                    (sortDirection === "asc" ? (
-                      <ChevronUp size={12} color={C.red} />
-                    ) : (
-                      <ChevronDown size={12} color={C.red} />
-                    ))}
-                </div>
-              </th>
-            ))}
+                  {isSortable ? (
+                    <button
+                      type="button"
+                      onClick={() => onSort(col.key, isActive && sortDirection === "asc" ? "desc" : "asc")}
+                      style={{
+                        ...sortButtonStyle,
+                        justifyContent: col.align || "left",
+                        textAlign: col.align || "left",
+                      }}
+                    >
+                      <span>{col.header}</span>
+                      {isActive ? (
+                        <Icon
+                          as={sortDirection === "asc" ? CONCEPT_ICONS.sortAsc : CONCEPT_ICONS.sortDesc}
+                          size="xs"
+                          style={{ color: C.red }}
+                        />
+                      ) : (
+                        <Icon as={CONCEPT_ICONS.sortAsc} size="xs" style={{ color: C.muted, opacity: 0.35 }} />
+                      )}
+                    </button>
+                  ) : (
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        justifyContent: col.align || "left",
+                      }}
+                    >
+                      <span>{col.header}</span>
+                    </div>
+                  )}
+                </th>
+              );
+            })}
             {rowActions && <th style={{ ...thStyle, width: 80, textAlign: "center" }}>Actions</th>}
           </tr>
         </thead>
@@ -271,6 +308,24 @@ const thStyle = {
   borderBottom: `1px solid ${C.border}`,
 };
 
+// Sortable header label: a native button, so it takes keyboard focus and Enter/Space,
+// styled to look like the plain header text it replaces. Its focus ring is the browser default.
+const sortButtonStyle = {
+  display: "flex",
+  alignItems: "center",
+  gap: 6,
+  width: "100%",
+  padding: 0,
+  margin: 0,
+  background: "none",
+  border: "none",
+  color: "inherit",
+  font: "inherit",
+  textTransform: "inherit",
+  letterSpacing: "inherit",
+  cursor: "pointer",
+};
+
 const trStyle = {
   borderBottom: `1px solid ${C.border}`,
   verticalAlign: "middle",
@@ -293,6 +348,7 @@ export function TablePagination({
   onPageChange,
   onPageSizeChange,
   showPageSize = true,
+  isPhone = false,
 }) {
   const pages = useMemo(() => {
     if (totalPages <= 1) return [];
@@ -335,6 +391,7 @@ export function TablePagination({
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
+            aria-label="Rows per page"
             style={{
               padding: "6px 10px",
               background: "var(--surface2)",
@@ -359,7 +416,8 @@ export function TablePagination({
           onClick={() => onPageChange?.(1)}
           disabled={currentPage === 1}
           aria-label="First page"
-          style={paginationButtonStyle(currentPage === 1)}
+          title="First page"
+          style={paginationButtonStyle(currentPage === 1, isPhone)}
         >
           ««
         </button>
@@ -367,7 +425,8 @@ export function TablePagination({
           onClick={() => onPageChange?.(currentPage - 1)}
           disabled={currentPage === 1}
           aria-label="Previous page"
-          style={paginationButtonStyle(currentPage === 1)}
+          title="Previous page"
+          style={paginationButtonStyle(currentPage === 1, isPhone)}
         >
           «
         </button>
@@ -378,7 +437,7 @@ export function TablePagination({
             aria-label={page === currentPage ? `Page ${page}, current` : `Page ${page}`}
             aria-current={page === currentPage ? "page" : undefined}
             style={{
-              ...paginationButtonStyle(),
+              ...paginationButtonStyle(false, isPhone),
               ...(page === currentPage ? { background: C.red, color: "#FFFFFF", borderColor: C.red } : {}),
             }}
           >
@@ -389,7 +448,8 @@ export function TablePagination({
           onClick={() => onPageChange?.(currentPage + 1)}
           disabled={currentPage === totalPages}
           aria-label="Next page"
-          style={paginationButtonStyle(currentPage === totalPages)}
+          title="Next page"
+          style={paginationButtonStyle(currentPage === totalPages, isPhone)}
         >
           »
         </button>
@@ -397,7 +457,8 @@ export function TablePagination({
           onClick={() => onPageChange?.(totalPages)}
           disabled={currentPage === totalPages}
           aria-label="Last page"
-          style={paginationButtonStyle(currentPage === totalPages)}
+          title="Last page"
+          style={paginationButtonStyle(currentPage === totalPages, isPhone)}
         >
           »»
         </button>
@@ -406,7 +467,8 @@ export function TablePagination({
   );
 }
 
-function paginationButtonStyle(disabled) {
+function paginationButtonStyle(disabled, isPhone = false) {
+  const hitSize = isPhone ? 36 : 32;
   return {
     padding: "6px 10px",
     background: disabled ? "var(--control)" : "var(--surface2)",
@@ -416,7 +478,8 @@ function paginationButtonStyle(disabled) {
     fontSize: 12,
     fontWeight: 600,
     cursor: disabled ? "not-allowed" : "pointer",
-    minWidth: 32,
+    minWidth: hitSize,
+    minHeight: hitSize,
     transition: "all .15s",
   };
 }

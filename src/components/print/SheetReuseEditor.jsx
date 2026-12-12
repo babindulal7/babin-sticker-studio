@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { C } from "../../config/tokens.js";
 import { storeLoad, storeSave } from "../../utils/storage.js";
 import { MIN_PIECE_MM } from "../../utils/jobPlanner.js";
@@ -9,6 +9,9 @@ import { MIN_PIECE_MM } from "../../utils/jobPlanner.js";
 export const SAVED_SHEETS_KEY = "babin_sticker_saved_sheets";
 const CELL_MM = 15;
 const CELL_PX = 18;
+// Phone sizes: touch targets at least 32 px, and larger grid cells that scroll sideways.
+const CELL_PX_PHONE = 32;
+const TOUCH_MIN_PX = 32;
 
 /** Grid cells (row-major booleans) to rectangles in mm: one rectangle per run of used cells in a row. */
 export function cellsToRects(cells, cols, rows, pageW, pageH, cellMm = CELL_MM) {
@@ -93,14 +96,26 @@ export function savedSheetsFor(saved, paperSize, orientation = "portrait") {
  *        { mode: "trimmed", pageW, pageH, confirmedSafe }.
  * pageW and pageH are the sheet as it is laid (a landscape sheet is wider than it is tall).
  */
-export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, orientation = "portrait", showToast }) {
+export function SheetReuseEditor({
+  value,
+  onChange,
+  pageW,
+  pageH,
+  paperSize,
+  orientation = "portrait",
+  showToast,
+  isPhone = false,
+}) {
   const cols = Math.ceil(pageW / CELL_MM);
   const rows = Math.ceil(pageH / CELL_MM);
+  const cellPx = isPhone ? CELL_PX_PHONE : CELL_PX;
   const [saved, setSaved] = useState([]);
   const [name, setName] = useState("");
   const [dragValue, setDragValue] = useState(null);
   const [start, setStart] = useState({ row: "", col: "" });
   const [startError, setStartError] = useState("");
+  const baseId = useId();
+  const pieceHelpId = `${baseId}-piece-help`;
 
   useEffect(() => {
     let alive = true;
@@ -110,9 +125,17 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, ori
     };
   }, []);
 
+  // A drag ends when the mouse button is released anywhere, not only over the grid.
+  useEffect(() => {
+    const endDrag = () => setDragValue(null);
+    window.addEventListener("mouseup", endDrag);
+    return () => window.removeEventListener("mouseup", endDrag);
+  }, []);
+
   const on = Boolean(value);
   const mode = value?.mode || "refeed";
   const cells = rectsToCells(value?.used || [], cols, rows);
+  const anyMarked = cells.some(Boolean);
 
   const setCells = (next) => onChange({ ...value, mode: "refeed", used: cellsToRects(next, cols, rows, pageW, pageH) });
   const toggleCell = (i, to) => {
@@ -120,7 +143,8 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, ori
     next[i] = to;
     setCells(next);
   };
-  const preset = (fn) => setCells(cells.map((_, i) => fn(Math.floor(i / cols), i % cols)));
+  // Presets add to the cells already marked, so hand-marked cells are never overwritten.
+  const preset = (fn) => setCells(cells.map((used, i) => used || fn(Math.floor(i / cols), i % cols)));
   // Printing starts at the given square: everything before it (reading across each row, from the top) is used.
   const markBeforeStart = () => {
     const next = cellsBeforeStart(cols, rows, start.row, start.col, cells);
@@ -131,11 +155,57 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, ori
     setStartError("");
     setCells(next);
   };
+  const clearCells = () => {
+    if (!anyMarked) return;
+    if (!window.confirm("Clear every marked cell on this sheet?")) return;
+    setCells(cells.map(() => false));
+  };
   const saveList = (list) => {
     setSaved(list);
     storeSave(SAVED_SHEETS_KEY, list);
   };
+  const toggleOn = (checked) => {
+    if (checked) {
+      onChange({ mode: "refeed", used: [], confirmedSafe: false });
+      return;
+    }
+    const hasEntry =
+      (value?.used?.length ?? 0) > 0 || (value?.mode === "trimmed" && Boolean(value.pageW || value.pageH));
+    if (hasEntry && !window.confirm("Untick this? The marked cells or trimmed piece size will be cleared.")) return;
+    onChange(null);
+  };
+  const nextFreeName = () => {
+    const taken = new Set(saved.map((s) => s.name));
+    let n = saved.length + 1;
+    while (taken.has(`Sheet ${n}`)) n++;
+    return `Sheet ${n}`;
+  };
+  const saveCurrent = () => {
+    const label = name.trim() || nextFreeName();
+    const replacing = savedSheetsFor(saved, paperSize, orientation).some((s) => s.name === label);
+    if (replacing && !window.confirm(`A saved sheet named "${label}" already exists. Replace it?`)) return;
+    const { confirmedSafe: _confirmedSafe, ...shape } = value;
+    saveList([
+      ...sheetsKeptWhenSaving(saved, label, paperSize, orientation),
+      { name: label, paperSize, orientation, ...shape, savedAt: new Date().toISOString() },
+    ]);
+    setName("");
+    showToast?.(replacing ? `Replaced "${label}"` : `Saved "${label}"`);
+  };
+  const loadSaved = (s) =>
+    onChange({
+      mode: s.mode,
+      used: s.used,
+      pageW: s.pageW,
+      pageH: s.pageH,
+      confirmedSafe: false,
+    });
+  const deleteSaved = (s) => {
+    if (!window.confirm(`Delete the saved sheet "${s.name}"? This cannot be undone.`)) return;
+    saveList(saved.filter((x) => x !== s));
+  };
 
+  const touch = isPhone ? { minHeight: TOUCH_MIN_PX } : null;
   const box = { fontSize: 11, color: C.white, lineHeight: 1.45 };
   const btn = {
     padding: "4px 8px",
@@ -145,6 +215,7 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, ori
     color: C.white,
     fontSize: 11,
     cursor: "pointer",
+    ...touch,
   };
   const input = { ...btn, cursor: "text", width: 70 };
 
@@ -159,11 +230,7 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, ori
       }}
     >
       <label style={{ ...box, display: "flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
-        <input
-          type="checkbox"
-          checked={on}
-          onChange={(e) => onChange(e.target.checked ? { mode: "refeed", used: [], confirmedSafe: false } : null)}
-        />
+        <input type="checkbox" checked={on} onChange={(e) => toggleOn(e.target.checked)} />
         First sheet is partly used
       </label>
       {on && (
@@ -194,50 +261,50 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, ori
               <div style={{ ...box, color: C.muted }}>
                 Click or drag over the parts already used or peeled. Each square is {CELL_MM} mm. Top of the grid is the
                 top of the sheet.
+                {isPhone ? " On a narrow screen, the grid scrolls sideways." : ""}
               </div>
-              <div
-                role="grid"
-                aria-label="Used areas of the sheet"
-                tabIndex={0}
-                onMouseLeave={() => setDragValue(null)}
-                onMouseUp={() => setDragValue(null)}
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: `repeat(${cols}, ${CELL_PX}px)`,
-                  gap: 1,
-                  width: "fit-content",
-                  background: C.border,
-                  border: `1px solid ${C.border}`,
-                  userSelect: "none",
-                }}
-              >
-                {cells.map((used, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    aria-label={`Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}: ${used ? "used" : "free"}`}
-                    aria-pressed={used}
-                    onMouseDown={() => {
-                      setDragValue(!used);
-                      toggleCell(i, !used);
-                    }}
-                    onMouseEnter={() => dragValue !== null && used !== dragValue && toggleCell(i, dragValue)}
-                    onKeyDown={(e) => {
-                      if (e.key === " " || e.key === "Enter") {
-                        e.preventDefault();
+              <div style={{ maxWidth: "100%", overflowX: "auto" }}>
+                <div
+                  role="group"
+                  aria-label="Used areas of the sheet"
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: `repeat(${cols}, ${cellPx}px)`,
+                    gap: 1,
+                    width: "fit-content",
+                    background: C.border,
+                    border: `1px solid ${C.border}`,
+                    userSelect: "none",
+                  }}
+                >
+                  {cells.map((used, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={`Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}: ${used ? "used" : "free"}`}
+                      aria-pressed={used}
+                      onMouseDown={() => {
+                        setDragValue(!used);
                         toggleCell(i, !used);
-                      }
-                    }}
-                    style={{
-                      width: CELL_PX,
-                      height: CELL_PX,
-                      padding: 0,
-                      border: "none",
-                      cursor: "pointer",
-                      background: used ? "repeating-linear-gradient(45deg, #555 0 3px, #999 3px 6px)" : "#FFFFFF",
-                    }}
-                  />
-                ))}
+                      }}
+                      onMouseEnter={() => dragValue !== null && used !== dragValue && toggleCell(i, dragValue)}
+                      onKeyDown={(e) => {
+                        if (e.key === " " || e.key === "Enter") {
+                          e.preventDefault();
+                          toggleCell(i, !used);
+                        }
+                      }}
+                      style={{
+                        width: cellPx,
+                        height: cellPx,
+                        padding: 0,
+                        border: "none",
+                        cursor: "pointer",
+                        background: used ? "repeating-linear-gradient(45deg, #555 0 3px, #999 3px 6px)" : "#FFFFFF",
+                      }}
+                    />
+                  ))}
+                </div>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
                 <button type="button" style={btn} onClick={() => preset((r) => r < Math.round(rows / 2))}>
@@ -249,7 +316,7 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, ori
                 <button type="button" style={btn} onClick={() => preset((_, c) => c < Math.round(cols / 2))}>
                   Left half used
                 </button>
-                <button type="button" style={btn} onClick={() => preset(() => false)}>
+                <button type="button" style={btn} onClick={clearCells}>
                   Clear
                 </button>
               </div>
@@ -295,6 +362,7 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, ori
               Piece size
               <input
                 aria-label="Piece width in mm"
+                aria-describedby={pieceHelpId}
                 type="number"
                 min={MIN_PIECE_MM.w}
                 max={pageW}
@@ -305,6 +373,7 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, ori
               x
               <input
                 aria-label="Piece height in mm"
+                aria-describedby={pieceHelpId}
                 type="number"
                 min={MIN_PIECE_MM.h}
                 max={pageH}
@@ -316,7 +385,7 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, ori
             </div>
           )}
 
-          <div style={{ ...box, color: C.muted }}>
+          <div id={pieceHelpId} style={{ ...box, color: C.muted }}>
             {mode === "refeed"
               ? "Only the inkjet can take a used sheet, and only if the backing lies flat. Never feed used sheets through the thermal printer."
               : `Set the printer's paper size to the piece size, and feed it straight against the guide. The printer needs at least ${MIN_PIECE_MM.w} x ${MIN_PIECE_MM.h} mm.`}
@@ -338,42 +407,17 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, ori
               onChange={(e) => setName(e.target.value)}
               style={{ ...input, width: "auto", flex: 1 }}
             />
-            <button
-              type="button"
-              style={btn}
-              onClick={() => {
-                const label = name.trim() || `Sheet ${saved.length + 1}`;
-                const { confirmedSafe: _confirmedSafe, ...shape } = value;
-                saveList([
-                  ...sheetsKeptWhenSaving(saved, label, paperSize, orientation),
-                  { name: label, paperSize, orientation, ...shape, savedAt: new Date().toISOString() },
-                ]);
-                setName("");
-                showToast?.(`Saved "${label}"`);
-              }}
-            >
+            <button type="button" style={btn} onClick={saveCurrent}>
               Save sheet
             </button>
           </div>
           {savedSheetsFor(saved, paperSize, orientation).map((s) => (
             <div key={s.name} style={{ display: "flex", alignItems: "center", gap: 4, ...box }}>
               <span style={{ flex: 1 }}>{s.name}</span>
-              <button
-                type="button"
-                style={btn}
-                onClick={() =>
-                  onChange({
-                    mode: s.mode,
-                    used: s.used,
-                    pageW: s.pageW,
-                    pageH: s.pageH,
-                    confirmedSafe: false,
-                  })
-                }
-              >
+              <button type="button" style={btn} aria-label={`Load ${s.name}`} onClick={() => loadSaved(s)}>
                 Load
               </button>
-              <button type="button" style={btn} onClick={() => saveList(saved.filter((x) => x.name !== s.name))}>
+              <button type="button" style={btn} aria-label={`Delete ${s.name}`} onClick={() => deleteSaved(s)}>
                 Delete
               </button>
             </div>
