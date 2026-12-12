@@ -7,6 +7,7 @@ import { rollPageName } from "../../utils/printUtils.js";
 import { PlacedSticker } from "../print/PlacedSticker.jsx";
 import { CutterMarks } from "../print/CutterMarks.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
+import { InlineAlert, StatusChip } from "../common/index.js";
 export function CustomGeometryProof({ size, paper }) {
   const [mixed, Mixed] = useState(true),
     [cut, Cut] = useState(false);
@@ -33,39 +34,52 @@ export function CustomGeometryProof({ size, paper }) {
     }
   }, [shape, w, h, radius, paper, mixed, cut]);
   return (
-    <section style={{ borderTop: "1px solid #888", marginTop: 14, paddingTop: 12 }}>
-      <h3>Shared geometry proof</h3>
-      <p>Illustrative synthetic labels only. No print, cutter download, PDF export or queue action.</p>
+    <section className="prod-proof">
+      <h4 className="ui-card-title">Shared geometry proof</h4>
+      <p className="prod-note">
+        Illustrative synthetic labels only. No print, cutter download, PDF export or queue action.
+      </p>
       {paper !== "Roll" && (
-        <div>
-          <label>
-            <input type="checkbox" checked={mixed} onChange={(e) => Mixed(e.target.checked)} /> Mix with standard 51 ×
-            25 mm label
+        <div className="prod-stack">
+          <label className="ui-check">
+            <input type="checkbox" checked={mixed} onChange={(e) => Mixed(e.target.checked)} />
+            <span>Mix with standard 51 × 25 mm label</span>
           </label>
-          <label style={{ display: "block" }}>
-            <input type="checkbox" checked={cut} onChange={(e) => Cut(e.target.checked)} /> Reserve vinyl cutter marks
+          <label className="ui-check">
+            <input type="checkbox" checked={cut} onChange={(e) => Cut(e.target.checked)} />
+            <span>Reserve vinyl cutter marks</span>
           </label>
         </div>
       )}
       {result.error ? (
-        <p role="status">{result.error}</p>
+        <InlineAlert tone="error">{result.error}</InlineAlert>
       ) : (
         <>
-          <p data-testid="custom-geometry-status">
-            {result.plan.ok ? "Geometry checks passed" : "Geometry checks blocked"} · {result.plan.counts.placed}/
-            {result.plan.counts.requested} labels placed
-          </p>
-          {result.plan.errors.map((e) => (
-            <p key={e} role="status">
-              {e}
-            </p>
-          ))}
-          {result.plan.unplaced.map((e, i) => (
-            <p key={i}>
-              {e.sku}: {e.reason}
-            </p>
-          ))}
-          <div style={{ maxWidth: "100%", overflowX: "auto", margin: "12px 0" }}>
+          <div className="prod-stack" data-testid="custom-geometry-status">
+            <StatusChip tone={result.plan.ok ? "green" : "red"}>
+              {result.plan.ok ? "Geometry checks passed" : "Geometry checks blocked"} · {result.plan.counts.placed}/
+              {result.plan.counts.requested} labels placed
+            </StatusChip>
+          </div>
+          {result.plan.errors.length > 0 && (
+            <InlineAlert tone={result.plan.ok ? "warn" : "error"}>
+              <ul className="prod-list">
+                {result.plan.errors.map((e) => (
+                  <li key={e}>{e}</li>
+                ))}
+              </ul>
+            </InlineAlert>
+          )}
+          {result.plan.unplaced.length > 0 && (
+            <ul className="prod-list">
+              {result.plan.unplaced.map((e, i) => (
+                <li key={i}>
+                  {e.sku}: {e.reason}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="prod-proof-preview">
             <StickerRender
               templateId={result.id}
               item={{ sku: "DEMO-CUSTOM", name: "Synthetic geometry sample", category: "Camera" }}
@@ -136,33 +150,37 @@ export function CustomGeometryProof({ size, paper }) {
               )}
             </div>
           )}
+          <div className="prod-legend">
+            <span>
+              <span className="prod-swatch prod-swatch--box" aria-hidden="true" />
+              Grey box = label
+            </span>
+            <span>
+              <span className="prod-swatch prod-swatch--cut" aria-hidden="true" />
+              Red line = cut path
+            </span>
+          </div>
           {result.sheets.map((sheet) => (
-            <div key={sheet.pageId} style={{ marginBottom: 12 }}>
-              <p>
+            <div key={sheet.pageId} className="prod-stack">
+              <p className="prod-note">
                 Page {sheet.index}: {sheet.widthMm} × {sheet.heightMm} mm
               </p>
               <svg
+                className="prod-proof-svg"
                 viewBox={`0 0 ${sheet.widthMm} ${sheet.heightMm}`}
-                style={{
-                  width: "100%",
-                  maxWidth: 330,
-                  background: "#fff",
-                  border: "1px solid #888",
-                }}
                 aria-label="Read-only planned label positions"
               >
                 {sheet.placements.map((pl, i) => (
                   <g key={i}>
-                    <rect x={pl.x} y={pl.y} width={pl.w} height={pl.h} fill="#eee" stroke="#333" strokeWidth=".4" />
+                    <rect className="prod-proof-rect" x={pl.x} y={pl.y} width={pl.w} height={pl.h} strokeWidth=".4" />
                     <polyline
+                      className="prod-proof-cut"
                       points={expectedCutPath(pl, 0)
                         .map((p) => p.x + "," + p.y)
                         .join(" ")}
-                      fill="none"
-                      stroke="#c22"
                       strokeWidth=".5"
                     />
-                    <text x={pl.x + 2} y={pl.y + 6} fontSize="3" fill="#111">
+                    <text className="prod-proof-text" x={pl.x + 2} y={pl.y + 6} fontSize="3">
                       {pl.sku}
                     </text>
                   </g>
