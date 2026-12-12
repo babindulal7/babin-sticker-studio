@@ -850,7 +850,6 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                   borderRadius: 5,
                   color: C.white,
                   fontSize: 11,
-                  outline: "none",
                 }}
               >
                 <option value="A4">A4 Sheet (Sheet Packing)</option>
@@ -889,7 +888,6 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                   borderRadius: 5,
                   color: C.white,
                   fontSize: 11,
-                  outline: "none",
                 }}
               >
                 <option value="auto">Per-item Theme</option>
@@ -1042,7 +1040,6 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                           borderRadius: 5,
                           color: C.white,
                           fontSize: 11,
-                          outline: "none",
                         }}
                       >
                         {Object.entries(ORIGIN_CORNERS).map(([key, label]) => (
@@ -1141,7 +1138,6 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
                     borderRadius: 5,
                     color: C.white,
                     fontSize: 11,
-                    outline: "none",
                   }}
                 >
                   <option value="queue">Queue order</option>

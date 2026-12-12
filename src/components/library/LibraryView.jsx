@@ -264,7 +264,6 @@ export function LibraryView({
                 borderRadius: 6,
                 color: C.white,
                 fontSize: 13,
-                outline: "none",
                 boxSizing: "border-box",
               }}
             />
@@ -390,7 +389,6 @@ export function LibraryView({
                 borderRadius: 6,
                 color: C.white,
                 fontSize: 11,
-                outline: "none",
               }}
             >
               <option value="all">All Print States</option>
@@ -817,7 +815,6 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
     borderRadius: 6,
     color: C.white,
     fontSize: 13,
-    outline: "none",
     boxSizing: "border-box",
   };
 

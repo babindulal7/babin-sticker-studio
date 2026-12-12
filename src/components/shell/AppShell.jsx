@@ -1,0 +1,209 @@
+import React from "react";
+import { CheckCircle2, MoreHorizontal, Moon, ScanLine, Settings as SettingsIcon, Sun } from "lucide-react";
+import { Button, IconButton } from "../common/Button.jsx";
+import { StatusChip } from "../common/StatusChip.jsx";
+import { ICON_SIZE } from "../common/Icon.jsx";
+import { MoreSheet } from "./MoreSheet.jsx";
+import { MORE_ITEMS, NAV_ITEMS, navTitle } from "./navItems.js";
+
+/** "14:02" in the computer's own time zone, or "" when there is no time. */
+export function formatClock(ms) {
+  if (!ms) return "";
+  try {
+    return new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
+}
+
+/** The save status the header shows: nothing before the first load, a gray "Saved 14:02", or a red "Not saved". */
+function SaveStatus({ saveState }) {
+  const status = saveState?.status;
+  if (status === "error") {
+    return (
+      <StatusChip tone="red" className="app-save" data-testid="save-status">
+        Not saved
+      </StatusChip>
+    );
+  }
+  if (status !== "saved") return null;
+  const time = formatClock(saveState.at);
+  return (
+    <StatusChip tone="gray" icon={CheckCircle2} className="app-save" data-testid="save-status">
+      {time ? `Saved ${time}` : "Saved"}
+    </StatusChip>
+  );
+}
+
+/**
+ * The application shell (DESIGN_PLAN C): a labelled sidebar (>= 1280), an icon + label rail (768-1279) or a bottom
+ * tab bar with a More sheet (< 768), the page header, and the <main> region the views fill.
+ * It is presentational: all state lives in the App. The layout mode comes in as `navMode` and is written to
+ * `data-nav`, and the shell CSS keys off that attribute only.
+ *
+ * Landmarks the browser tests rely on: exactly one <nav aria-label="Main navigation"> (the brand button and the
+ * More sheet are outside it), one <main tabIndex={-1}> labelled by the page title.
+ *
+ * @param {Object} props
+ * @param {"full"|"rail"|"bar"} props.navMode
+ * @param {"floor"} [props.density]
+ * @param {string} props.page current page id
+ * @param {string} props.title
+ * @param {string} [props.subtitle]
+ * @param {{ library?: number, print?: number }} [props.counts] badge counts, hidden at 0
+ * @param {{ name: string, logoSrc: string, custom?: boolean }} props.brand
+ * @param {"light"|"dark"} props.theme
+ * @param {() => void} props.onToggleTheme
+ * @param {() => void} props.onOpenSearch
+ * @param {() => void} props.onOpenSettings
+ * @param {() => void} props.onGoHome the brand button
+ * @param {(pageId: string) => void} props.onNavigate
+ * @param {(sectionId: string) => void} props.onOpenSection Job history and Verify
+ * @param {boolean} props.moreOpen
+ * @param {(open: boolean) => void} props.onMoreOpenChange
+ * @param {{ status: "idle"|"saved"|"error", at?: number }} [props.saveState]
+ * @param {React.ReactNode} [props.banner] shown between the header and the page (storage-save failure only)
+ * @param {React.Ref<HTMLElement>} [props.mainRef]
+ * @param {React.ReactNode} props.children the page
+ * @param {React.ReactNode} [props.extras] dialogs, the toast region and offscreen staging (all out of flow)
+ */
+export function AppShell({
+  navMode,
+  density,
+  page,
+  title,
+  subtitle,
+  counts = {},
+  brand,
+  theme,
+  onToggleTheme,
+  onOpenSearch,
+  onOpenSettings,
+  onGoHome,
+  onNavigate,
+  onOpenSection,
+  moreOpen,
+  onMoreOpenChange,
+  saveState,
+  banner,
+  mainRef,
+  children,
+  extras,
+}) {
+  const select = (item) => {
+    onMoreOpenChange(false);
+    if (item.section) onOpenSection(item.id);
+    else onNavigate(item.id);
+  };
+  // The More button looks current when the page is one the bar does not list.
+  const moreIsCurrent = MORE_ITEMS.some((item) => item.id === page);
+  const themeLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+
+  return (
+    <div className="app" data-nav={navMode} data-density={density}>
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          mainRef?.current?.focus();
+        }}
+      >
+        Skip to main content
+      </a>
+      <aside className="app-side" aria-label="Sidebar">
+        <button type="button" className="app-brand" aria-label="Go to Library" onClick={onGoHome}>
+          <img className={`app-logo${brand.custom ? " app-logo--custom" : ""}`} src={brand.logoSrc} alt={brand.name} />
+          <span className="app-brand-word">Sticker Studio</span>
+        </button>
+        <nav className="app-nav" aria-label="Main navigation">
+          {NAV_ITEMS.map((item) => {
+            const Glyph = item.icon;
+            const count = item.count ? counts[item.count] || 0 : 0;
+            const countId = `nav-count-${item.id}`;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`app-nav-item${item.child ? " app-nav-item--child" : ""}`}
+                data-bar={item.bar === false ? "hide" : undefined}
+                aria-label={item.label}
+                title={navTitle(item)}
+                aria-current={page === item.id ? "page" : undefined}
+                aria-describedby={count > 0 ? countId : undefined}
+                onClick={() => select(item)}
+              >
+                <Glyph size={ICON_SIZE.nav} strokeWidth={1.5} aria-hidden="true" focusable="false" />
+                <span className="app-nav-label">{item.label}</span>
+                {count > 0 && (
+                  <span id={countId} className="app-nav-count" data-tone={item.tone}>
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="app-nav-more"
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            data-current={moreIsCurrent ? "true" : undefined}
+            onClick={() => onMoreOpenChange(true)}
+          >
+            <MoreHorizontal size={ICON_SIZE.nav} strokeWidth={1.5} aria-hidden="true" focusable="false" />
+            <span className="app-nav-label">More</span>
+          </button>
+        </nav>
+      </aside>
+
+      <div className="app-body">
+        <header className="app-header">
+          <div className="app-titles">
+            <h1 id="page-title" className="app-title">
+              {title}
+            </h1>
+            {subtitle && <p className="app-subtitle">{subtitle}</p>}
+          </div>
+          <div className="app-tools">
+            <SaveStatus saveState={saveState} />
+            <Button
+              variant="selector"
+              className="app-quickscan"
+              ariaLabel="Quick Scan"
+              aria-keyshortcuts="/"
+              title="Scan barcode or press '/' to quickly find and print"
+              onClick={onOpenSearch}
+              leftIcon={<ScanLine size={ICON_SIZE.md + 2} />}
+            >
+              <span className="app-quickscan-label">Quick Scan</span>
+              <kbd className="ui-kbd" aria-hidden="true">
+                /
+              </kbd>
+            </Button>
+            <IconButton ariaLabel={themeLabel} onClick={onToggleTheme}>
+              {theme === "dark" ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+            </IconButton>
+            <IconButton
+              ariaLabel="App settings and branding"
+              title="App Settings & Branding"
+              aria-haspopup="dialog"
+              onClick={onOpenSettings}
+            >
+              <SettingsIcon size={18} aria-hidden="true" />
+            </IconButton>
+          </div>
+        </header>
+        {banner && <div className="app-banner">{banner}</div>}
+        <main id="main" ref={mainRef} tabIndex={-1} aria-labelledby="page-title" className="app-main">
+          {children}
+        </main>
+      </div>
+
+      <MoreSheet isOpen={moreOpen} onClose={() => onMoreOpenChange(false)} page={page} onSelect={select} />
+      {extras}
+    </div>
+  );
+}
+
+export default AppShell;

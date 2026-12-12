@@ -311,7 +311,6 @@ export function ImportView({
                           borderRadius: 6,
                           padding: "6px 12px",
                           fontSize: 12,
-                          outline: "none",
                           width: "100%",
                           maxWidth: 320,
                         }}

@@ -29,7 +29,6 @@ const fieldStyle = {
   borderRadius: 5,
   color: C.white,
   fontSize: 11,
-  outline: "none",
   boxSizing: "border-box",
 };
 const buttonStyle = {

@@ -37,7 +37,6 @@ const box = {
   color: C.white,
   fontSize: 12,
   padding: "6px 8px",
-  outline: "none",
 };
 const label = {
   fontSize: 10,

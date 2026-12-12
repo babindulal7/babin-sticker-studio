@@ -2,7 +2,8 @@
 // Latin subset embedded so the app screens work offline. Stickers use Atkinson Hyperlegible (stickerFont.js).
 import { STICKER_FONT_FACE_CSS } from "./stickerFont.js";
 
-export const FONT_FAMILY = "'BR Inter', Arial, sans-serif";
+export const FONT_FAMILY =
+  "'BR Inter', system-ui, -apple-system, 'Segoe UI', 'Nirmala UI', 'Noto Sans Devanagari', 'Kohinoor Devanagari', Arial, sans-serif";
 export const STICKER_FONT_FAMILY = "'BR Atkinson', Arial, sans-serif";
 // Digits of one width, so numbered SKUs line up. Atkinson already tells 0/O and 1/I/l apart.
 export const SKU_FEATURES = '"tnum" 1, "calt" 0';

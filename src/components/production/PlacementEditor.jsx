@@ -399,7 +399,7 @@ export function PlacementEditor({ items = [], history }) {
             </>
           )}
           <p>
-            Photos are resized and saved on this device and included in backup. Avoid people and customer details in
+            Photos are resized and saved on this device and included in backup. Avoid people and client details in
             photos.
           </p>
           <button

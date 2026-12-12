@@ -46,7 +46,7 @@ function createWindow() {
     minWidth: 1200,
     minHeight: 720,
     autoHideMenuBar: true,
-    backgroundColor: "#0F0F0F",
+    backgroundColor: "#F7F7F8",
     webPreferences: {
       ...MAIN_WINDOW_WEB_PREFERENCES,
       preload: path.join(__dirname, "preload.cjs"),

@@ -272,7 +272,7 @@ function LayoutEditor() {
             }}
           />
         </div>
-        <div style={{ background: "var(--canvas)", padding: 16, minWidth: 0, borderRadius: 8 }}>
+        <div style={{ background: "var(--preview-bg)", padding: 16, minWidth: 0, borderRadius: 8 }}>
           {" "}
           <div
             ref={canvas}

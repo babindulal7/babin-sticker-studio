@@ -40,7 +40,6 @@ const field = {
   borderRadius: 5,
   color: C.white,
   fontSize: 11,
-  outline: "none",
 };
 const line = { fontSize: 11, lineHeight: 1.45, color: C.white, margin: "2px 0" };
 const muted = { ...line, color: C.muted };

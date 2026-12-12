@@ -172,7 +172,6 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
               flex: 1,
               background: "transparent",
               border: "none",
-              outline: "none",
               color: C.white,
               fontSize: 16,
               fontWeight: 500,
@@ -184,7 +183,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
           <span
             id="search-hint"
             style={{
-              fontSize: 11,
+              fontSize: 12,
               padding: "2px 6px",
               background: "var(--control2)",
               borderRadius: 4,
@@ -307,7 +306,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                           display: "flex",
                           alignItems: "center",
                           gap: 6,
-                          fontSize: 11,
+                          fontSize: 12,
                           color: C.muted,
                         }}
                       >
@@ -331,7 +330,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                         border: `1px solid ${C.border}`,
                         borderRadius: 6,
                         color: C.white,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 600,
                         cursor: "pointer",
                         display: "flex",
@@ -355,7 +354,7 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                         border: "none",
                         borderRadius: 6,
                         color: "#FFFFFF",
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 600,
                         cursor: "pointer",
                         display: "flex",

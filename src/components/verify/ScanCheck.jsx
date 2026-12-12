@@ -40,7 +40,6 @@ const box = {
   color: C.white,
   fontSize: 12,
   padding: "6px 8px",
-  outline: "none",
 };
 const button = { ...box, cursor: "pointer", fontWeight: 700, fontSize: 11, padding: "5px 8px" };
 const line = { fontSize: 11, lineHeight: 1.4, color: C.white, margin: "2px 0" };

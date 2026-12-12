@@ -188,7 +188,7 @@ export function SettingsModal({
 
   const labelStyle = {
     display: "block",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 700,
     color: C.muted,
     textTransform: "uppercase",

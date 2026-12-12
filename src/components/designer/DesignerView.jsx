@@ -34,7 +34,6 @@ const control = {
   borderRadius: 6,
   color: C.white,
   fontSize: 11,
-  outline: "none",
 };
 
 export function DesignerView({
@@ -460,7 +459,6 @@ export function DesignerView({
                       color: C.white,
                       fontWeight: 700,
                       fontSize: 13,
-                      outline: "none",
                     }}
                   />
                   <button
