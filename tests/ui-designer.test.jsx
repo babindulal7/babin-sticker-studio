@@ -1,0 +1,218 @@
+// Static-markup checks for the restyled Designer and Settings (DESIGN_PLAN D2). Interaction is covered by
+// tests-e2e/ui-designer.spec.js; these pin the DOM contract and the rules that must not move.
+
+import { describe, it, expect } from "vitest";
+import React from "react";
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { DesignerView } from "../src/components/designer/DesignerView.jsx";
+import { SettingsModal } from "../src/components/common/SettingsModal.jsx";
+import { QrCodeSvg } from "../src/components/sticker/QrCodeSvg.jsx";
+import { BarcodeSvg } from "../src/components/sticker/BarcodeSvg.jsx";
+import { DEFAULT_SETTINGS, TEMPLATES } from "../src/config/tokens.js";
+import { DESIGNER_CSS } from "../src/config/css/designer.js";
+
+const items = [
+  { id: "a", sku: "CAM-A", name: "Camera A", category: "Camera" },
+  { id: "b", sku: "LNS-B", name: "Lens B", category: "Lens" },
+];
+
+function renderDesigner(props = {}) {
+  return renderToStaticMarkup(
+    <DesignerView
+      items={items}
+      selectedItem={items[0]}
+      batch={[]}
+      templateId="t3"
+      setTemplateId={() => {}}
+      setSelectedItem={() => {}}
+      onAddToQueue={() => {}}
+      settings={DEFAULT_SETTINGS}
+      {...props}
+    />
+  );
+}
+
+// The markup of one element, from its opening tag to the next closing tag of the same name.
+function sectionOf(html, testId, tag = "section") {
+  const start = html.indexOf(`data-testid="${testId}"`);
+  if (start < 0) return "";
+  const end = html.indexOf(`</${tag}>`, start);
+  return html.slice(start, end + tag.length + 3);
+}
+
+describe("Designer: empty library", () => {
+  it("shows an empty state instead of a demo item, and no primary action", () => {
+    const html = renderDesigner({ items: [], selectedItem: undefined });
+    expect(html).toContain("No equipment yet");
+    expect(html).toContain("Nothing to preview");
+    expect(html).not.toContain("Sony FX3");
+    expect(html).not.toContain("Add 1 to Print Queue");
+    expect(html).not.toContain('data-testid="designer-action-bar"');
+  });
+
+  it("offers Import items only when the app can open the Import page", () => {
+    expect(renderDesigner({ items: [], selectedItem: undefined })).not.toContain("Import items");
+    expect(renderDesigner({ items: [], selectedItem: undefined, onOpenImport: () => {} })).toContain("Import items");
+  });
+});
+
+describe("Designer: layout and buttons", () => {
+  it("keeps the testids the e2e specs use", () => {
+    const html = renderDesigner();
+    for (const id of [
+      "designer-workspace",
+      "designer-controls",
+      "designer-controls-scroll",
+      "designer-action-bar",
+      "designer-preview",
+    ]) {
+      expect(html).toContain(`data-testid="${id}"`);
+    }
+  });
+
+  it("has one ink primary: the queue action at 56 px", () => {
+    const html = renderDesigner();
+    const bar = sectionOf(html, "designer-action-bar", "div");
+    expect(bar).toContain('class="ui-btn ui-btn-primary ui-btn--tall"');
+    expect(bar).toContain("Add 1 to Print Queue");
+    expect(bar.match(/ui-btn-primary/g)).toHaveLength(1);
+    expect(bar).toContain("Print Now (1)");
+  });
+
+  it("keeps the preview free of buttons", () => {
+    const preview = sectionOf(renderDesigner(), "designer-preview");
+    expect(preview).toContain("Live preview");
+    expect(preview).not.toContain("<button");
+  });
+
+  it("names the sticker and its caption without duplicating the dimension text", () => {
+    const html = renderDesigner();
+    const t = TEMPLATES.t3;
+    expect(html).toContain(`${t.name} · ${t.w} × ${t.h} mm`);
+    expect(html).toContain(`role="img" aria-label="Camera A, ${t.w} × ${t.h} mm`);
+    expect(html).toContain("SKU CAM-A");
+  });
+
+  it("uses the Settings default colour for the colour radio group", () => {
+    const html = renderDesigner();
+    expect(html).toContain('role="radiogroup" aria-label="Sticker colour"');
+    const group = html.slice(html.indexOf('aria-label="Sticker colour"'));
+    expect(group.slice(0, group.indexOf("</div>")).match(/role="radio"/g)).toHaveLength(3);
+    expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>/);
+  });
+});
+
+describe("Designer: quantity, sizes and status", () => {
+  it("labels the quantity stepper with the item count it changes", () => {
+    const html = renderDesigner();
+    expect(html).toContain('aria-label="Decrease quantity of stickers"');
+    expect(html).toContain('aria-label="Increase quantity of stickers"');
+    expect(html).toContain('aria-label="Quantity of stickers"');
+  });
+
+  it("offers the multiple-size choice with its exact label", () => {
+    const html = renderDesigner();
+    expect(html).toContain("<span>Select multiple sticker sizes</span>");
+  });
+
+  it("keeps the lens size name unique so the e2e role query matches one button", () => {
+    const html = renderDesigner();
+    expect(html.match(/Lens \/ monitor/g)).toHaveLength(1);
+  });
+
+  it("renders the suggested size with an icon and a word, not a star glyph", () => {
+    const html = renderDesigner();
+    expect(html).not.toContain("★");
+    expect(html).toContain("Suggested");
+  });
+
+  it("raises no alert when nothing has failed", () => {
+    expect(renderDesigner()).not.toContain('role="alert"');
+  });
+
+  it("keeps the appearance choices inside a labelled Appearance section", () => {
+    const html = renderDesigner();
+    expect(html).toContain("Appearance");
+    expect(html).toContain(">Code type</label>");
+  });
+});
+
+describe("Designer: source rules", () => {
+  const source = readFileSync(new URL("../src/components/designer/DesignerView.jsx", import.meta.url), "utf8");
+
+  it("has no colour literals or inline colour style", () => {
+    expect(source).not.toMatch(/#[0-9A-Fa-f]{6}\b/);
+    expect(source).not.toMatch(/rgba\(/);
+  });
+
+  it("never uses window.confirm or alert", () => {
+    expect(source).not.toMatch(/window\.confirm|\balert\(/);
+  });
+
+  it("does not repeat the queue toast the App already shows", () => {
+    expect(source).not.toContain("showToast(");
+  });
+
+  it("ships its CSS under the dsg- prefix", () => {
+    expect(DESIGNER_CSS).toContain(".dsg-stack");
+    expect(DESIGNER_CSS).not.toMatch(/#[0-9A-Fa-f]{6}\b/);
+  });
+});
+
+describe("SettingsModal", () => {
+  const settingsSource = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
+
+  it("renders nothing while closed", () => {
+    const html = renderToStaticMarkup(<SettingsModal isOpen={false} onClose={() => {}} />);
+    expect(html).toBe("");
+  });
+
+  it("opens on four tabs, with one tab list and the Brand tab selected", () => {
+    const html = renderToStaticMarkup(
+      <SettingsModal isOpen onClose={() => {}} settings={DEFAULT_SETTINGS} onSaveSettings={() => {}} />
+    );
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html.match(/role="tablist"/g)).toHaveLength(1);
+    expect(html.match(/role="tab"/g)).toHaveLength(4);
+    for (const label of ["Brand", "Printing", "Calibration", "Backup"]) {
+      expect(html).toContain(`>${label}</button>`);
+    }
+    expect(html).toMatch(/aria-selected="true"[^>]*id="tab-brand"|id="tab-brand"[^>]*aria-selected="true"/);
+  });
+
+  it("does not mount an alert until something fails", () => {
+    const html = renderToStaticMarkup(
+      <SettingsModal isOpen onClose={() => {}} settings={DEFAULT_SETTINGS} onSaveSettings={() => {}} />
+    );
+    expect(html).not.toContain('role="alert"');
+    expect(html).not.toContain("Saved</span>");
+  });
+
+  it("keeps the snapshot-before-restore order the safety test pins", () => {
+    expect(settingsSource).toContain("canSafelyRestore({ mode, snapshotResult })");
+    expect(settingsSource.indexOf("await createPreRestoreSnapshot(")).toBeLessThan(
+      settingsSource.indexOf("canSafelyRestore({")
+    );
+  });
+
+  it("uses no window.confirm or alert, and no inline layout style", () => {
+    expect(settingsSource).not.toMatch(/window\.confirm|\balert\(/);
+    expect(settingsSource).not.toMatch(/style=\{\{\s*display:\s*"flex"/);
+  });
+});
+
+describe("code graphics keep their print styles and gain names", () => {
+  it("names the QR code while keeping the Scan QR label", () => {
+    const html = renderToStaticMarkup(<QrCodeSvg value="CAM-FX3-01" size={60} />);
+    expect(html).toMatch(/<svg[^>]*role="img"[^>]*aria-label="Scan QR"/);
+    expect(html).toContain("shape-rendering:crispEdges");
+  });
+
+  it("gives the barcode a name from its value", () => {
+    const html = renderToStaticMarkup(<BarcodeSvg value="CAM-FX3-01" />);
+    expect(html).toContain('role="img"');
+    expect(html).toContain('aria-label="Barcode for CAM-FX3-01"');
+  });
+});

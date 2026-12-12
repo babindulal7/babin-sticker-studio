@@ -1,40 +1,113 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Search, ZoomIn, ZoomOut, Eye, EyeOff, Plus, Minus, Printer } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Palette, Plus, Printer, Search, Star, X, ZoomIn, ZoomOut } from "lucide-react";
 import {
-  C,
   TEMPLATES,
   SIZE_GROUPS,
   MORE_TEMPLATE_IDS,
   STICKER_COLOURS,
+  blackOnThermal,
   makeSequencedSku,
   parseSkuSeed,
+  resolveCodeType,
   suggestTemplate,
 } from "../../config/tokens.js";
+import { Button, IconButton } from "../common/Button.jsx";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
+import { EmptyState } from "../common/EmptyState.jsx";
+import { InlineAlert } from "../common/InlineAlert.jsx";
+import { QuantityStepper } from "../common/QuantityStepper.jsx";
+import { Select } from "../common/Input.jsx";
+import { StatusChip } from "../common/StatusChip.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { reservePrintWindow } from "../../utils/printUtils.js";
 import { batchKey } from "../../utils/designerBatch.js";
 
-const chip = (active) => ({
-  padding: "5px 10px",
-  background: active ? C.red : "var(--control)",
-  border: `1px solid ${active ? C.red : C.border}`,
-  borderRadius: 6,
-  color: active ? "#FFFFFF" : C.muted,
-  fontSize: 11,
-  fontWeight: active ? 700 : 500,
-  cursor: "pointer",
-  whiteSpace: "nowrap",
-});
+// Appearance choices survive a trip to another page (sessionStorage, read in an effect). Quantity and the
+// numbering sequence are not stored (DESIGN_PLAN G10).
+const PREFS_KEY = "bsa.ui.designer";
+const THEME_IDS = STICKER_COLOURS.map((colour) => colour.id);
+const CODE_TYPES = ["qr", "barcode", "none"];
+const LOGO_PLACEMENTS = ["left", "header", "hidden"];
+const FONT_SCALES = ["compact", "standard", "large"];
+const ZOOM_MIN = 0.6;
+const ZOOM_MAX = 2.5;
+const ZOOM_STEP = 0.1;
+const MM_TO_PX = 3.78;
+const PHONE_SCALE = 0.55;
+const STAGE_GAP_PX = 24;
+const MAX_QTY = 9999;
+const MIXED_MAX_QTY = 500;
+const MINI_LONG_EDGE_PX = 28;
 
-const control = {
-  padding: "5px 10px",
-  background: "var(--control)",
-  border: `1px solid ${C.border}`,
-  borderRadius: 6,
-  color: C.white,
-  fontSize: 11,
-};
+const COLOUR_WORDS = { light: "white", dark: "black", warning: "yellow" };
+const COLOUR_NAMES = { light: "White", dark: "Black", warning: "Yellow" };
+const CODE_WORDS = { qr: "QR code", barcode: "barcode", none: "no code" };
+
+function clampZoom(value) {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value));
+}
+
+function roundZoom(value) {
+  return Math.round(value * 10) / 10;
+}
+
+function readPrefs() {
+  try {
+    const raw = window.sessionStorage.getItem(PREFS_KEY);
+    if (!raw) return {};
+    const data = JSON.parse(raw);
+    const prefs = {};
+    if (THEME_IDS.includes(data.theme)) prefs.theme = data.theme;
+    if (CODE_TYPES.includes(data.codeType)) prefs.codeType = data.codeType;
+    if (LOGO_PLACEMENTS.includes(data.logoPlacement)) prefs.logoPlacement = data.logoPlacement;
+    if (FONT_SCALES.includes(data.fontScale)) prefs.fontScale = data.fontScale;
+    if (typeof data.zoom === "number" && data.zoom >= ZOOM_MIN && data.zoom <= ZOOM_MAX) prefs.zoom = data.zoom;
+    return prefs;
+  } catch (_) {
+    return {};
+  }
+}
+
+function writePrefs(prefs) {
+  try {
+    window.sessionStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch (_) {
+    // Storage can be full or blocked; the choices then last only for this visit.
+  }
+}
+
+// App handlers answer `true` / `{ ok: false, message }` (and older ones `false`). Returns the failure text, or null.
+function failureMessage(result, fallback) {
+  if (result === false) return fallback;
+  if (result && typeof result === "object" && result.ok === false) return result.message || fallback;
+  return null;
+}
+
+// Moves a roving selection with the arrow keys (APG radio group): +1 or -1, wrapping; null for other keys.
+function stepFor(key, index, count) {
+  if (key === "ArrowRight" || key === "ArrowDown") return (index + 1) % count;
+  if (key === "ArrowLeft" || key === "ArrowUp") return (index - 1 + count) % count;
+  return null;
+}
+
+// The size of a size card's mini rectangle: the longest edge is always MINI_LONG_EDGE_PX.
+function miniSize(template) {
+  const scale = MINI_LONG_EDGE_PX / Math.max(template.w, template.h);
+  return {
+    width: Math.max(4, Math.round(template.w * scale)),
+    height: Math.max(4, Math.round(template.h * scale)),
+  };
+}
+
+function sequenceFor(sku) {
+  const seed = parseSkuSeed(sku);
+  return {
+    enabled: false,
+    prefix: seed?.prefix ?? (sku ? `${sku}-` : "SKU-"),
+    start: seed?.start ?? 1,
+    pad: seed?.pad ?? 2,
+  };
+}
 
 export function DesignerView({
   items = [],
@@ -46,57 +119,145 @@ export function DesignerView({
   onAddToQueue,
   onAddSizesToQueue,
   onDirectPrintItem,
-  showToast,
+  onOpenImport,
   isPhone,
   settings,
 }) {
-  const currentItem = selectedItem ||
-    items[0] || {
-      id: "demo",
-      name: "Sony FX3 Cinema Line Camera Kit",
-      sku: "CAM-FX3-01",
-      category: "Camera",
-    };
+  // No demo fallback: an empty Library shows an empty state (DESIGN_PLAN D2 task 4).
+  const currentItem = selectedItem || items[0] || null;
+  const currentSku = currentItem?.sku;
 
-  const [theme, setTheme] = useState(() => settings?.defaultTheme || "light");
-  const [codeType, setCodeType] = useState(() => settings?.defaultCodeType || "qr");
-  const [logoPlacement, setLogoPlacement] = useState(() => settings?.logoPlacement || "left");
-  const [fontScale, setFontScale] = useState(() => settings?.fontScale || "standard");
+  // Appearance preferences. Initial values come from Settings; a stored choice from this session replaces them.
+  const [prefs, setPrefs] = useState(() => ({
+    theme: settings?.defaultTheme || "light",
+    codeType: settings?.defaultCodeType || "qr",
+    logoPlacement: settings?.logoPlacement || "left",
+    fontScale: settings?.fontScale || "standard",
+    zoom: 1.3,
+  }));
+  const prefsRef = useRef(prefs);
+  const { theme, codeType, logoPlacement, fontScale, zoom } = prefs;
+
   const [showDielines, setShowDielines] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showCutMarks, setShowCutMarks] = useState(false);
-  const [zoom, setZoom] = useState(1.3);
   const [qty, setQty] = useState(1);
   const [multiSize, setMultiSize] = useState(false);
   const [pickedSizes, setPickedSizes] = useState([]);
+  const [moreOpen, setMoreOpen] = useState(() => MORE_TEMPLATE_IDS.includes(templateId));
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [search, setSearch] = useState("");
+
   const selectedSizes = multiSize && pickedSizes.length ? pickedSizes : [templateId];
   const mixed = selectedSizes.length > 1;
 
-  const [search, setSearch] = useState("");
+  const [sequenceConfig, setSequenceConfig] = useState(() => sequenceFor(currentSku));
+  const prevSkuRef = useRef(currentSku);
+  const previewRef = useRef(null);
+  const colourRefs = useRef([]);
+  const sizeGroupRef = useRef(null);
 
-  // Sequencing state
-  const seed = parseSkuSeed(currentItem.sku);
-  const [sequenceConfig, setSequenceConfig] = useState({
-    enabled: false,
-    prefix: seed?.prefix ?? (currentItem.sku ? `${currentItem.sku}-` : "SKU-"),
-    start: seed?.start ?? 1,
-    pad: seed?.pad ?? 2,
+  useEffect(() => {
+    prefsRef.current = prefs;
   });
 
-  // Synchronize sequence config when currentItem changes
-  const prevSkuRef = useRef(currentItem.sku);
+  // Restore the stored appearance once the page has mounted (never during render: SSR-safe).
   useEffect(() => {
-    if (prevSkuRef.current !== currentItem.sku) {
-      prevSkuRef.current = currentItem.sku;
-      const newSeed = parseSkuSeed(currentItem.sku);
-      setSequenceConfig({
-        enabled: false,
-        prefix: newSeed?.prefix ?? (currentItem.sku ? `${currentItem.sku}-` : "SKU-"),
-        start: newSeed?.start ?? 1,
-        pad: newSeed?.pad ?? 2,
-      });
+    const saved = readPrefs();
+    if (!Object.keys(saved).length) return;
+    const next = { ...prefsRef.current, ...saved };
+    prefsRef.current = next;
+    setPrefs(next);
+  }, []);
+
+  // Ctrl plus wheel zooms the preview. A native listener is needed to call preventDefault on the wheel.
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!el) return undefined;
+    function onWheel(e) {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP;
+      savePrefs({ zoom: clampZoom(roundZoom(prefsRef.current.zoom + delta)) });
     }
-  }, [currentItem.sku]);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+    // savePrefs only reads refs and stable setters, so registering once is correct.
+  }, []);
+
+  // A new item starts with numbering off and the sequence the SKU implies.
+  useEffect(() => {
+    if (prevSkuRef.current !== currentSku) {
+      prevSkuRef.current = currentSku;
+      setSequenceConfig(sequenceFor(currentSku));
+    }
+  }, [currentSku]);
+
+  function savePrefs(patch) {
+    const next = { ...prefsRef.current, ...patch };
+    prefsRef.current = next;
+    setPrefs(next);
+    writePrefs(next);
+  }
+
+  const setTheme = (value) => savePrefs({ theme: value });
+  const setCodeType = (value) => savePrefs({ codeType: value });
+  const setLogoPlacement = (value) => savePrefs({ logoPlacement: value });
+  const setFontScale = (value) => savePrefs({ fontScale: value });
+  const setZoomTo = (value) => savePrefs({ zoom: clampZoom(roundZoom(value)) });
+  const zoomBy = (delta) => setZoomTo(zoom + delta);
+
+  function fitToPreview() {
+    const el = previewRef.current;
+    if (!el) return;
+    const style = window.getComputedStyle(el);
+    const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const available = el.clientWidth - padding;
+    const widthMm = selectedSizes.reduce((sum, id) => sum + (TEMPLATES[id] || TEMPLATES.t3).w, 0);
+    const gaps = STAGE_GAP_PX * Math.max(0, selectedSizes.length - 1);
+    const pxPerZoom = widthMm * MM_TO_PX * (isPhone ? PHONE_SCALE : 1);
+    if (available <= gaps || pxPerZoom <= 0) return;
+    // Rounded down to a tenth, so the artwork never overflows by rounding.
+    setZoomTo(Math.floor(((available - gaps) / pxPerZoom) * 10) / 10);
+  }
+
+  function onPreviewKeyDown(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      zoomBy(ZOOM_STEP);
+    } else if (e.key === "-" || e.key === "_") {
+      e.preventDefault();
+      zoomBy(-ZOOM_STEP);
+    } else if (e.key === "0") {
+      e.preventDefault();
+      setZoomTo(1);
+    }
+  }
+
+  function onColourKeyDown(e, index) {
+    const next = stepFor(e.key, index, STICKER_COLOURS.length);
+    if (next === null) return;
+    e.preventDefault();
+    setTheme(STICKER_COLOURS[next].id);
+    colourRefs.current[next]?.focus();
+  }
+
+  // Size cards in single-choice mode are radios: the arrow keys move and select, as in a radio group.
+  function onSizeKeyDown(e) {
+    const radios = Array.from(sizeGroupRef.current?.querySelectorAll('[role="radio"]') || []).filter((el) => {
+      const details = el.closest("details");
+      return !details || details.open;
+    });
+    const index = radios.indexOf(document.activeElement);
+    const next = stepFor(e.key, index < 0 ? 0 : index, radios.length);
+    if (next === null || !radios.length) return;
+    e.preventDefault();
+    const target = radios[next];
+    target.focus();
+    chooseSize(target.dataset.sizeId);
+  }
 
   const filteredItems = items.filter((i) => {
     const q = search.trim().toLowerCase();
@@ -104,7 +265,7 @@ export function DesignerView({
   });
 
   const tpl = TEMPLATES[templateId] || TEMPLATES.t3;
-  const suggestedId = suggestTemplate(currentItem.category, currentItem.name);
+  const suggestedId = currentItem ? suggestTemplate(currentItem.category, currentItem.name) : null;
 
   const chooseSize = (id) => {
     if (!multiSize) {
@@ -116,530 +277,513 @@ export function DesignerView({
     setPickedSizes(next);
     setTemplateId(next.includes(id) ? id : next[next.length - 1]);
   };
+
   const totalQty = qty * selectedSizes.length;
-  const blocked = mixed && (Boolean(sequenceConfig.enabled) || qty > 500);
+  const blocked = mixed && (Boolean(sequenceConfig.enabled) || qty > MIXED_MAX_QTY);
+  const blockReason = blocked ? "Turn off numbering and use at most 500 copies per size." : null;
+  const appearance = { theme, codeType, logoPlacement, fontScale };
+
   const handleQueueStickers = () => {
+    if (!currentItem) return;
+    setNotice(null);
     if (mixed) {
-      if (!blocked)
-        onAddSizesToQueue?.(currentItem, selectedSizes, qty, {
-          theme,
-          codeType,
-          logoPlacement,
-          fontScale,
-        });
+      if (blocked || !onAddSizesToQueue) return;
+      const result = onAddSizesToQueue(currentItem, selectedSizes, qty, appearance, { quiet: true });
+      const message = failureMessage(result, "These sticker sizes could not be added to the queue.");
+      if (message) setNotice(message);
       return;
     }
-    onAddToQueue(currentItem, templateId, qty, sequenceConfig, {
-      theme,
-      codeType,
-      logoPlacement,
-      fontScale,
-    });
-    showToast(`Added ${qty} sticker(s) of "${currentItem.name}" to print queue`);
+    // The App confirms the add (and says when the item was already queued): no second toast here.
+    onAddToQueue(currentItem, templateId, qty, sequenceConfig, appearance);
   };
 
   const handleInstantPrint = () => {
+    if (!currentItem) return;
     if (mixed) {
       handleQueueStickers();
       return;
     }
     if (onDirectPrintItem) {
+      setNotice(null);
       // Synchronously reserve print window inside click gesture to prevent browser popup blocking
       const reservedWindow = reservePrintWindow();
-      onDirectPrintItem(
-        currentItem,
-        templateId,
-        qty,
-        sequenceConfig,
-        { theme, codeType, logoPlacement, fontScale },
-        reservedWindow
-      );
+      const result = onDirectPrintItem(currentItem, templateId, qty, sequenceConfig, appearance, reservedWindow, {
+        quiet: true,
+      });
+      const message = failureMessage(result, "The stickers could not be sent to the printer.");
+      if (message) setNotice(message);
     } else {
       handleQueueStickers();
     }
   };
 
+  const pickItem = (item) => {
+    setSelectedItem(item);
+    const newSeed = parseSkuSeed(item.sku);
+    if (newSeed) {
+      setSequenceConfig((prev) => ({ ...prev, prefix: newSeed.prefix, start: newSeed.start, pad: newSeed.pad }));
+    }
+    setPickerOpen(false);
+  };
+
+  const renderSizeCard = (id, label, suggested) => {
+    const t = TEMPLATES[id];
+    const picked = selectedSizes.includes(id);
+    const mini = miniSize(t);
+    const shared = {
+      type: "button",
+      className: "ui-choice dsg-size",
+      title: `${t.name}: ${t.desc}`,
+      "data-size-id": id,
+      onClick: () => chooseSize(id),
+    };
+    const choiceState = multiSize
+      ? { "aria-pressed": picked }
+      : { role: "radio", "aria-checked": picked, tabIndex: picked ? 0 : -1 };
+    return (
+      <button key={id} {...shared} {...choiceState}>
+        <span className="dsg-size-mini" aria-hidden="true" style={{ width: mini.width, height: mini.height }} />
+        <span className="dsg-size-name">{label}</span>
+        {suggested && (
+          <StatusChip tone="blue" icon={Star}>
+            Suggested
+          </StatusChip>
+        )}
+      </button>
+    );
+  };
+
+  const colourName = COLOUR_NAMES[theme] || "White";
+  const colourWord = COLOUR_WORDS[theme] || "white";
+  const previewSizesWord = `${selectedSizes.length} ${selectedSizes.length === 1 ? "size" : "sizes"}`;
+
   return (
     <div className="studio-workspace" data-testid="designer-workspace">
       <aside className="studio-controls" data-testid="designer-controls" aria-label="Designer controls">
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
-          <section className="studio-section">
-            <h2 className="studio-section-title">Equipment</h2>
-            {batch.length > 1 && (
-              <div
-                role="group"
-                aria-label="Items opened together from the Library"
-                style={{ display: "grid", gap: 4, marginBottom: 8 }}
+          <section className="dsg-section">
+            <h2 className="dsg-title">Equipment</h2>
+            {!currentItem && (
+              <EmptyState
+                icon={Palette}
+                title="No equipment yet"
+                actions={
+                  onOpenImport ? (
+                    <Button variant="secondary" onClick={onOpenImport}>
+                      Import items
+                    </Button>
+                  ) : null
+                }
               >
-                {batch.map((item) => {
-                  const active = batchKey(item) === batchKey(currentItem);
-                  return (
-                    <button
-                      key={batchKey(item)}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setSelectedItem(item)}
-                      style={{ ...chip(active), textAlign: "left", whiteSpace: "normal", minHeight: 40 }}
-                    >
-                      {item.name}
-                      <span style={{ display: "block", fontSize: 11, opacity: 0.8 }}>{item.sku}</span>
-                    </button>
-                  );
-                })}
+                Add items in the Library or import a spreadsheet, then choose one to design.
+              </EmptyState>
+            )}
+            {currentItem && (
+              <div className="dsg-stack">
+                {batch.length > 1 && (
+                  <div role="group" aria-label="Items opened together from the Library" className="dsg-stack">
+                    {batch.map((item) => {
+                      const active = batchKey(item) === batchKey(currentItem);
+                      return (
+                        <button
+                          key={batchKey(item)}
+                          type="button"
+                          className="ui-choice dsg-stack-choice"
+                          aria-pressed={active}
+                          onClick={() => setSelectedItem(item)}
+                        >
+                          {item.name}
+                          <span className="ui-choice-sub">{item.sku}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <div>
+                  <p className="dsg-item-name">{currentItem.name}</p>
+                  <div className="dsg-item-meta">
+                    <span>{currentItem.sku}</span>
+                    <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
+                  </div>
+                </div>
+                <details
+                  className="dsg-disclosure"
+                  open={pickerOpen}
+                  onToggle={(e) => setPickerOpen(e.currentTarget.open)}
+                >
+                  <summary>Change equipment</summary>
+                  <div className="dsg-stack">
+                    <div className="ui-search">
+                      <Search size={16} aria-hidden="true" focusable="false" />
+                      <input
+                        type="text"
+                        className="ui-input"
+                        aria-label="Search equipment"
+                        placeholder="Search equipment..."
+                        autoComplete="off"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
+                      {search && (
+                        <button
+                          type="button"
+                          className="ui-search-clear"
+                          aria-label="Clear equipment search"
+                          onClick={() => setSearch("")}
+                        >
+                          <X size={16} aria-hidden="true" focusable="false" />
+                        </button>
+                      )}
+                    </div>
+                    <p className="dsg-count">
+                      {search.trim()
+                        ? `${filteredItems.length} of ${items.length} items`
+                        : `${items.length} ${items.length === 1 ? "item" : "items"}`}
+                    </p>
+                    <div className="dsg-list">
+                      {filteredItems.map((item) => {
+                        const key = item.id || item.sku;
+                        const active = key === (currentItem.id || currentItem.sku);
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            className="ui-choice dsg-stack-choice"
+                            aria-pressed={active}
+                            onClick={() => pickItem(item)}
+                          >
+                            {item.name}
+                            <span className="ui-choice-sub">{item.sku}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {!filteredItems.length && <p className="ui-help">No matching equipment.</p>}
+                  </div>
+                </details>
               </div>
             )}
-            <div style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}>{currentItem.name}</div>
-            <div style={{ fontSize: 12, color: C.muted, margin: "4px 0 8px" }}>
-              {currentItem.sku} · <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
-            </div>
-            <details>
-              <summary style={{ fontSize: 12, color: C.blue, fontWeight: 650 }}>Change equipment</summary>
-              <div style={{ position: "relative", marginTop: 8 }}>
-                <Search
-                  size={14}
-                  color={C.muted}
-                  style={{ position: "absolute", left: 10, top: 12, pointerEvents: "none" }}
-                />
-                <input
-                  aria-label="Search equipment"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search equipment..."
-                  style={{ ...control, width: "100%", minHeight: 36, paddingLeft: 30 }}
-                />
-              </div>
-              <div style={{ maxHeight: 180, overflowY: "auto", marginTop: 6, display: "grid", gap: 4 }}>
-                {filteredItems.map((item) => (
-                  <button
-                    key={item.id || item.sku}
-                    type="button"
-                    aria-pressed={(item.id || item.sku) === (currentItem.id || currentItem.sku)}
-                    onClick={() => {
-                      setSelectedItem(item);
-                      const newSeed = parseSkuSeed(item.sku);
-                      if (newSeed)
-                        setSequenceConfig((prev) => ({
-                          ...prev,
-                          prefix: newSeed.prefix,
-                          start: newSeed.start,
-                          pad: newSeed.pad,
-                        }));
-                    }}
-                    style={{
-                      ...chip((item.id || item.sku) === (currentItem.id || currentItem.sku)),
-                      textAlign: "left",
-                      whiteSpace: "normal",
-                      minHeight: 40,
-                    }}
-                  >
-                    {item.name}
-                    <span style={{ display: "block", fontSize: 11, opacity: 0.8 }}>{item.sku}</span>
-                  </button>
-                ))}
-                {!filteredItems.length && <p style={{ fontSize: 12, color: C.muted }}>No matching equipment.</p>}
-              </div>
-            </details>
           </section>
-          <section className="studio-section">
-            <h2 className="studio-section-title">Sticker size & appearance</h2>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1, minWidth: 0 }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}>
-                <input
-                  type="checkbox"
-                  checked={multiSize}
-                  onChange={(e) => {
-                    setMultiSize(e.target.checked);
-                    setPickedSizes([templateId]);
-                  }}
-                />{" "}
-                Select multiple sticker sizes
-              </label>
-              <div className="studio-size-grid">
-                {SIZE_GROUPS.map((g) => {
-                  const t = TEMPLATES[g.templateId];
-                  const isSuggested = suggestedId === g.templateId;
-                  return (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => chooseSize(g.templateId)}
-                      aria-pressed={selectedSizes.includes(g.templateId)}
-                      title={`${t.name}: ${t.desc}`}
-                      style={chip(selectedSizes.includes(g.templateId))}
-                    >
-                      {g.label} · {t.w}×{t.h} mm{isSuggested ? " ★" : ""}
-                    </button>
-                  );
-                })}
-                {!multiSize && (
-                  <select
-                    value={MORE_TEMPLATE_IDS.includes(templateId) ? templateId : ""}
-                    onChange={(e) => {
-                      if (e.target.value) setTemplateId(e.target.value);
-                    }}
-                    style={{
-                      ...control,
-                      borderColor: MORE_TEMPLATE_IDS.includes(templateId) ? C.red : C.border,
-                    }}
-                    aria-label="More sticker sizes"
-                  >
-                    <option value="">More sizes…</option>
-                    {MORE_TEMPLATE_IDS.map((id) => (
-                      <option key={id} value={id}>
-                        {TEMPLATES[id].name} ({TEMPLATES[id].size})
-                      </option>
-                    ))}
-                  </select>
-                )}
-                {multiSize &&
-                  MORE_TEMPLATE_IDS.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={selectedSizes.includes(id)}
-                      style={chip(selectedSizes.includes(id))}
-                      onClick={() => chooseSize(id)}
-                    >
-                      {TEMPLATES[id].name} · {TEMPLATES[id].w}×{TEMPLATES[id].h} mm
-                    </button>
-                  ))}
-                <span style={{ fontSize: 11, color: C.muted }}>★ suggested for this item</span>
-                {mixed && (
-                  <span role="status" style={{ fontSize: 12, color: C.white }}>
-                    {selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview: {tpl.size}.
-                    Mixed sizes use the print queue; use A4/Letter or separate thermal stock.{" "}
-                    {blocked ? "Turn off numbering and use at most 500 copies per size." : ""}
-                  </span>
-                )}
-              </div>
 
-              {/* Everyday choices: colour, code, and the advanced toggle */}
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <div
-                  role="radiogroup"
-                  aria-label="Sticker colour"
-                  style={{ display: "flex", gap: 4, flexWrap: "wrap" }}
-                >
-                  {STICKER_COLOURS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={theme === c.id}
-                      onClick={() => setTheme(c.id)}
-                      style={{
-                        ...chip(theme === c.id),
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                      }}
-                    >
-                      <span
-                        aria-hidden="true"
-                        style={{
-                          width: 12,
-                          height: 12,
-                          borderRadius: 3,
-                          background: c.swatch,
-                          border: "1px solid #888",
-                        }}
-                      />
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
-                <select
-                  value={codeType}
-                  onChange={(e) => setCodeType(e.target.value)}
-                  style={control}
-                  aria-label="Code type"
-                >
-                  <option value="qr">QR code</option>
-                  <option value="barcode">Barcode</option>
-                  <option value="none">Text only</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setShowAdvanced(!showAdvanced)}
-                  aria-expanded={showAdvanced}
-                  style={chip(showAdvanced)}
-                >
-                  Advanced {showAdvanced ? "▴" : "▾"}
-                </button>
-              </div>
-
-              {showAdvanced && (
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <select
-                    value={logoPlacement}
-                    onChange={(e) => setLogoPlacement(e.target.value)}
-                    style={control}
-                    title="Logo position inside the sticker"
-                  >
-                    <option value="left">Logo: Left column</option>
-                    <option value="header">Logo: Top bar</option>
-                    <option value="hidden">Logo: Hidden</option>
-                  </select>
-                  <select
-                    value={fontScale}
-                    onChange={(e) => setFontScale(e.target.value)}
-                    style={control}
-                    title="Text size"
-                  >
-                    <option value="standard">Text: Standard</option>
-                    <option value="large">Text: Large</option>
-                    <option value="compact">Text: Compact</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setShowDielines(!showDielines)}
-                    title="Show bleed and safe-area guides"
-                    style={{
-                      ...control,
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 5,
-                      cursor: "pointer",
-                      background: showDielines ? "var(--tint-blue)" : "var(--control)",
-                      borderColor: showDielines ? C.cyan : C.border,
-                      color: showDielines ? C.cyan : C.muted,
-                    }}
-                  >
-                    {showDielines ? <Eye size={13} /> : <EyeOff size={13} />}
-                    <span>Guides</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </section>
-          <section className="studio-section">
-            <h2 className="studio-section-title">Quantity</h2>
-            {/* Quantity & Sequencing */}
-            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: C.muted,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Quantity:
-                </span>
-                <div style={{ display: "flex", alignItems: "center" }}>
-                  <button
-                    onClick={() => setQty((q) => Math.max(1, q - 1))}
-                    style={{
-                      padding: "6px 8px",
-                      background: "var(--control)",
-                      border: `1px solid ${C.border}`,
-                      borderRight: "none",
-                      borderRadius: "6px 0 0 6px",
-                      color: C.white,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                    }}
-                    title="Decrease quantity"
-                  >
-                    <Minus size={14} />
-                  </button>
-                  <input
-                    type="number"
-                    min="1"
-                    value={qty}
-                    onChange={(e) => setQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                    style={{
-                      width: 50,
-                      textAlign: "center",
-                      padding: "6px 0",
-                      background: "var(--surface2)",
-                      border: `1px solid ${C.border}`,
-                      color: C.white,
-                      fontWeight: 700,
-                      fontSize: 13,
-                    }}
-                  />
-                  <button
-                    onClick={() => setQty((q) => q + 1)}
-                    style={{
-                      padding: "6px 8px",
-                      background: "var(--control)",
-                      border: `1px solid ${C.border}`,
-                      borderLeft: "none",
-                      borderRadius: "0 6px 6px 0",
-                      color: C.white,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                    }}
-                    title="Increase quantity"
-                  >
-                    <Plus size={14} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Optional numbering for several copies */}
-              {qty > 1 && (
-                <label
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    fontSize: 12,
-                    color: C.muted,
-                    cursor: "pointer",
-                  }}
-                >
+          {currentItem && (
+            <section className="dsg-section">
+              <h2 className="dsg-title">Sticker size</h2>
+              <div className="dsg-stack">
+                <label className="ui-check">
                   <input
                     type="checkbox"
-                    checked={Boolean(sequenceConfig.enabled)}
-                    onChange={(e) => setSequenceConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
+                    checked={multiSize}
+                    onChange={(e) => {
+                      setMultiSize(e.target.checked);
+                      setPickedSizes([templateId]);
+                    }}
                   />
-                  <span>Number each copy</span>
-                  {sequenceConfig.enabled && (
-                    <span style={{ color: C.yellow, fontWeight: 700 }}>
-                      {makeSequencedSku(currentItem.sku, sequenceConfig, 0)} →{" "}
-                      {makeSequencedSku(currentItem.sku, sequenceConfig, qty - 1)}
-                    </span>
-                  )}
+                  <span>Select multiple sticker sizes</span>
                 </label>
+                <div
+                  ref={sizeGroupRef}
+                  role={multiSize ? "group" : "radiogroup"}
+                  aria-label={multiSize ? "Sticker sizes" : "Sticker size"}
+                  className="dsg-stack"
+                  onKeyDown={multiSize ? undefined : onSizeKeyDown}
+                >
+                  <div className="dsg-sizes">
+                    {SIZE_GROUPS.map((g) =>
+                      renderSizeCard(
+                        g.templateId,
+                        `${g.label} · ${TEMPLATES[g.templateId].w}×${TEMPLATES[g.templateId].h} mm`,
+                        suggestedId === g.templateId
+                      )
+                    )}
+                  </div>
+                  <details
+                    className="dsg-disclosure"
+                    open={moreOpen}
+                    onToggle={(e) => setMoreOpen(e.currentTarget.open)}
+                  >
+                    <summary>More sizes ({MORE_TEMPLATE_IDS.length})</summary>
+                    <div className="dsg-stack">
+                      <div className="dsg-sizes">
+                        {MORE_TEMPLATE_IDS.map((id) =>
+                          renderSizeCard(
+                            id,
+                            `${TEMPLATES[id].name} · ${TEMPLATES[id].w}×${TEMPLATES[id].h} mm`,
+                            suggestedId === id
+                          )
+                        )}
+                      </div>
+                    </div>
+                  </details>
+                </div>
+                {mixed && (
+                  <p role="status" className="ui-help">
+                    {selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview: {tpl.size}.
+                    Mixed sizes use the print queue; use A4/Letter or separate thermal stock.
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
+
+          {currentItem && (
+            <section className="dsg-section">
+              <h2 className="dsg-title">Appearance</h2>
+              <div className="dsg-stack">
+                <div role="radiogroup" aria-label="Sticker colour" className="dsg-colours">
+                  {STICKER_COLOURS.map((c, index) => {
+                    const picked = theme === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        ref={(el) => {
+                          colourRefs.current[index] = el;
+                        }}
+                        type="button"
+                        role="radio"
+                        aria-checked={picked}
+                        tabIndex={picked ? 0 : -1}
+                        className="ui-choice dsg-colour"
+                        onClick={() => setTheme(c.id)}
+                        onKeyDown={(e) => onColourKeyDown(e, index)}
+                      >
+                        <span className="dsg-swatch" aria-hidden="true" style={{ background: c.swatch }} />
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <Select
+                  label="Code type"
+                  name="code-type"
+                  value={codeType}
+                  onChange={setCodeType}
+                  options={[
+                    { value: "qr", label: "QR code" },
+                    { value: "barcode", label: "Barcode" },
+                    { value: "none", label: "Text only" },
+                  ]}
+                />
+                <details
+                  className="dsg-disclosure"
+                  open={showAdvanced}
+                  onToggle={(e) => setShowAdvanced(e.currentTarget.open)}
+                >
+                  <summary>Logo, text and guides</summary>
+                  <div className="dsg-stack">
+                    <Select
+                      label="Logo position"
+                      name="logo-placement"
+                      value={logoPlacement}
+                      onChange={setLogoPlacement}
+                      options={[
+                        { value: "left", label: "Left column" },
+                        { value: "header", label: "Top bar" },
+                        { value: "hidden", label: "Hidden" },
+                      ]}
+                    />
+                    <Select
+                      label="Text size"
+                      name="font-scale"
+                      value={fontScale}
+                      onChange={setFontScale}
+                      options={[
+                        { value: "standard", label: "Standard" },
+                        { value: "large", label: "Large" },
+                        { value: "compact", label: "Compact" },
+                      ]}
+                    />
+                    <label className="ui-check" title="Show bleed and safe-area guides">
+                      <input
+                        type="checkbox"
+                        checked={showDielines}
+                        onChange={(e) => setShowDielines(e.target.checked)}
+                      />
+                      <span>Show guides</span>
+                    </label>
+                  </div>
+                </details>
+                {codeType !== "none" && resolveCodeType({ templateId, requested: codeType, settings }) === "none" && (
+                  <InlineAlert tone="info">
+                    This size prints without a code. Small labels need Codes on small labels turned on in Settings.
+                  </InlineAlert>
+                )}
+                {blackOnThermal(settings?.paperSize, [theme]) && (
+                  <InlineAlert tone="warn">
+                    A full black sticker on a roll printer prints patchy and wears the print head.
+                  </InlineAlert>
+                )}
+              </div>
+            </section>
+          )}
+
+          {currentItem && (
+            <section className="dsg-section">
+              <h2 className="dsg-title">Quantity</h2>
+              <div className="dsg-stack">
+                <div className="dsg-row">
+                  <QuantityStepper value={qty} onChange={setQty} min={1} max={MAX_QTY} label="stickers" />
+                </div>
+                {qty >= MAX_QTY && <p className="ui-help">Up to {MAX_QTY} stickers per size.</p>}
+                {qty > 1 && (
+                  <label className="ui-check">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(sequenceConfig.enabled)}
+                      onChange={(e) => setSequenceConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
+                    />
+                    <span>
+                      Number each copy
+                      {sequenceConfig.enabled && (
+                        <>
+                          {" "}
+                          <span className="dsg-seq">
+                            {makeSequencedSku(currentItem.sku, sequenceConfig, 0)} →{" "}
+                            {makeSequencedSku(currentItem.sku, sequenceConfig, qty - 1)}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </label>
+                )}
+              </div>
+            </section>
+          )}
+
+          {currentItem && (
+            <section className="dsg-section">
+              <h2 className="dsg-title">Preview controls</h2>
+              <div className="dsg-stack">
+                <div className="dsg-zoom" role="group" aria-label="Zoom">
+                  <IconButton ariaLabel="Zoom out" onClick={() => zoomBy(-ZOOM_STEP)}>
+                    <ZoomOut size={18} aria-hidden="true" focusable="false" />
+                  </IconButton>
+                  <span className="dsg-zoom-read" aria-live="polite">
+                    {Math.round(zoom * 100)}%
+                  </span>
+                  <IconButton ariaLabel="Zoom in" onClick={() => zoomBy(ZOOM_STEP)}>
+                    <ZoomIn size={18} aria-hidden="true" focusable="false" />
+                  </IconButton>
+                  <Button variant="secondary" size="sm" onClick={() => setZoomTo(1)}>
+                    Actual size
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={fitToPreview}>
+                    Fit
+                  </Button>
+                </div>
+                <label className="ui-check">
+                  <input type="checkbox" checked={showCutMarks} onChange={(e) => setShowCutMarks(e.target.checked)} />
+                  <span>Cut marks</span>
+                </label>
+              </div>
+            </section>
+          )}
+        </div>
+
+        {currentItem && (
+          <div className="ui-actionbar" data-testid="designer-action-bar">
+            <p className="ui-actionbar-info" aria-live="polite">
+              {selectedSizes.length} {selectedSizes.length === 1 ? "size" : "sizes"} · {totalQty}{" "}
+              {totalQty === 1 ? "sticker" : "stickers"}
+            </p>
+            {blockReason && (
+              <p id="designer-block-reason" className="dsg-reason">
+                {blockReason}
+              </p>
+            )}
+            {notice && (
+              <InlineAlert data-testid="designer-notice" tone="error" onDismiss={() => setNotice(null)}>
+                {notice}
+              </InlineAlert>
+            )}
+            <div className={`dsg-actions${mixed ? " dsg-actions--solo" : ""}`}>
+              <Button
+                tall
+                onClick={handleQueueStickers}
+                disabled={blocked}
+                leftIcon={<Plus size={18} strokeWidth={2.5} />}
+                aria-describedby={blockReason ? "designer-block-reason" : undefined}
+              >
+                Add {totalQty} to Print Queue
+              </Button>
+              {!mixed && (
+                <Button
+                  variant="secondary"
+                  onClick={handleInstantPrint}
+                  disabled={blocked}
+                  leftIcon={<Printer size={16} />}
+                  title="Print directly to roll label printer or single sheet without going to queue"
+                  aria-describedby={blockReason ? "designer-block-reason" : undefined}
+                >
+                  Print Now ({qty})
+                </Button>
               )}
             </div>
-          </section>
-          <section className="studio-section">
-            <h2 className="studio-section-title">Preview controls</h2>
-            <div className="studio-control-group">
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}
-                style={chip(false)}
-                aria-label="Zoom out"
-              >
-                <ZoomOut size={14} />
-              </button>
-              <span style={{ fontSize: 12, fontWeight: 650 }}>{Math.round(zoom * 100)}%</span>
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.min(2.5, z + 0.2))}
-                style={chip(false)}
-                aria-label="Zoom in"
-              >
-                <ZoomIn size={14} />
-              </button>
-              <button type="button" onClick={() => setZoom(1)} style={chip(false)}>
-                100%
-              </button>
-              <label style={{ fontSize: 12 }}>
-                <input type="checkbox" checked={showCutMarks} onChange={(e) => setShowCutMarks(e.target.checked)} /> Cut
-                marks
-              </label>
-            </div>
-          </section>
-        </div>
-        <div className="studio-action-bar" data-testid="designer-action-bar">
-          <div style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>
-            {selectedSizes.length} {selectedSizes.length === 1 ? "size" : "sizes"} · {totalQty}{" "}
-            {totalQty === 1 ? "sticker" : "stickers"}
           </div>
-          {/* Action Buttons */}
-          <div style={{ display: "grid", gap: 8 }}>
-            <button
-              onClick={handleInstantPrint}
-              disabled={blocked}
-              style={{
-                padding: "10px 16px",
-                background: "var(--tint-blue)",
-                border: `1px solid color-mix(in srgb, ${C.blue} 33%, transparent)`,
-                borderRadius: 8,
-                color: C.blue,
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: 44,
-                gap: 6,
-              }}
-              title="Print directly to roll label printer or single sheet without going to queue"
-            >
-              <Printer size={15} /> {mixed ? `Queue ${totalQty} for printing` : `Print Now (${qty})`}
-            </button>
-
-            <button
-              onClick={handleQueueStickers}
-              disabled={blocked}
-              style={{
-                padding: "10px 22px",
-                background: C.red,
-                border: "none",
-                borderRadius: 8,
-                color: "#FFFFFF",
-                fontSize: 13,
-                fontWeight: 800,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: 44,
-                gap: 6,
-                boxShadow: "none",
-              }}
-            >
-              <Plus size={16} strokeWidth={2.5} /> Add {totalQty} to Print Queue
-            </button>
-          </div>
-        </div>
+        )}
       </aside>
-      <section className="studio-preview" data-testid="designer-preview" aria-label="Sticker preview">
+
+      <section
+        className="studio-preview studio-preview--dots"
+        data-testid="designer-preview"
+        aria-label="Sticker preview"
+      >
         <div className="studio-preview-head">
           <span>Live preview</span>
           <span>
-            {selectedSizes.length} {selectedSizes.length === 1 ? "size" : "sizes"} ·{" "}
-            {theme === "dark" ? "Black" : theme === "warning" ? "Yellow" : "White"}
+            {previewSizesWord} · {colourName}
           </span>
         </div>
-        <div className="studio-preview-scroll">
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 24,
-              alignItems: "center",
-              justifyContent: "center",
-              margin: "auto",
-              minWidth: 0,
-            }}
-          >
-            {selectedSizes.map((id) => {
-              const t = TEMPLATES[id] || TEMPLATES.t3;
-              return (
-                <div key={id} style={{ display: "grid", gap: 8, justifyItems: "center", flexShrink: 0 }}>
-                  <div style={{ fontSize: 11, color: C.muted, fontWeight: 650 }}>
-                    {t.name} · {t.w} × {t.h} mm
+        {/* The preview is a focusable scroll region; its keys are a shortcut, and the zoom buttons are the accessible control. */}
+        {/* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
+        <div
+          ref={previewRef}
+          className="studio-preview-scroll"
+          role="region"
+          aria-label="Sticker artwork. Plus and minus zoom, zero resets."
+          aria-keyshortcuts="+ - 0"
+          tabIndex={0}
+          onKeyDown={onPreviewKeyDown}
+        >
+          {!currentItem && (
+            <EmptyState icon={Palette} title="Nothing to preview" className="dsg-empty">
+              Choose equipment from the Library to see its stickers here.
+            </EmptyState>
+          )}
+          {currentItem && (
+            <div className="dsg-stage">
+              {selectedSizes.map((id) => {
+                const t = TEMPLATES[id] || TEMPLATES.t3;
+                const code = resolveCodeType({ templateId: id, requested: codeType, settings });
+                return (
+                  <div key={id} className="dsg-piece">
+                    <p className="dsg-caption">
+                      {t.name} · {t.w} × {t.h} mm
+                    </p>
+                    <div
+                      className="dsg-sticker"
+                      role="img"
+                      aria-label={`${currentItem.name}, ${t.w} × ${t.h} mm, ${colourWord}, ${CODE_WORDS[code] || "no code"}, SKU ${currentItem.sku}`}
+                    >
+                      <StickerRender
+                        templateId={id}
+                        item={currentItem}
+                        scale={MM_TO_PX * zoom * (isPhone ? PHONE_SCALE : 1)}
+                        showDielines={showDielines}
+                        showCutMarks={showCutMarks}
+                        theme={theme}
+                        codeType={codeType}
+                        logoPlacement={logoPlacement}
+                        fontScale={fontScale}
+                        settings={settings}
+                      />
+                    </div>
                   </div>
-                  <div style={{ boxShadow: "0 4px 16px rgba(0,0,0,.14)" }}>
-                    <StickerRender
-                      templateId={id}
-                      item={currentItem}
-                      scale={3.78 * zoom * (isPhone ? 0.55 : 1)}
-                      showDielines={showDielines}
-                      showCutMarks={showCutMarks}
-                      theme={theme}
-                      codeType={codeType}
-                      logoPlacement={logoPlacement}
-                      fontScale={fontScale}
-                      settings={settings}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
+        {/* eslint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
       </section>
     </div>
   );

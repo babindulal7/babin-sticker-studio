@@ -34,9 +34,12 @@ export function BarcodeSvg({
     }
   }, [value, width, height, lineColor, displayValue]);
 
+  // The inline styles stay: the print path copies this markup out of the DOM, where the app CSS does not apply.
   const barcodeElement = (
     <svg
       ref={svgRef}
+      role="img"
+      aria-label={`Barcode for ${String(value ?? "")}`}
       style={{
         display: "block",
         maxWidth: "100%",
