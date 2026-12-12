@@ -1,22 +1,85 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  Search,
-  FileSpreadsheet,
-  Download,
-  Plus,
-  Palette,
-  Edit3,
+  Boxes,
   CheckCircle2,
   Clock,
+  Download,
+  Edit3,
+  FileSpreadsheet,
+  Palette,
+  Plus,
+  Search,
   Trash2,
   X,
-  AlertTriangle,
 } from "lucide-react";
-import { C, CATEGORIES, suggestTemplate, TEMPLATES, uid, labelCountFor } from "../../config/tokens.js";
-import { CategoryTypeBadge } from "../common/Icons.jsx";
+import { CATEGORIES, suggestTemplate, TEMPLATES, labelCountFor } from "../../config/tokens.js";
+import {
+  Button,
+  CategoryTypeBadge,
+  ConfirmDialog,
+  EmptyState,
+  IconButton,
+  Menu,
+  Skeleton,
+  StatusChip,
+  Tabs,
+} from "../common/index.js";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import { batchFromSelection } from "../../utils/designerBatch.js";
+import { ItemModal } from "./ItemModal.jsx";
 
+const STORAGE_KEY = "bsa.ui.library";
+const STATUS_TABS = [
+  { id: "all", label: "All" },
+  { id: "unprinted", label: "Not printed" },
+  { id: "printed", label: "Printed" },
+  { id: "reprint", label: "Needs reprint" },
+];
+const STATUS_IDS = STATUS_TABS.map((tab) => tab.id);
+const NO_QUEUED_KEYS = new Set();
+const XLSX_NAME = "BabinRentals-Inventory.xlsx";
+const CSV_NAME = "BabinRentals-Inventory.csv";
+
+// Selection is keyed by id, or by SKU for items that have no id (as before).
+const keyOf = (item) => item.id || item.sku;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+const matchesStatus = (item, status) =>
+  status === "all" ||
+  (status === "printed" && item.isPrinted) ||
+  (status === "unprinted" && !item.isPrinted) ||
+  (status === "reprint" && item.needsReprint);
+
+const matchesSearch = (item, query) =>
+  !query ||
+  (item.name && item.name.toLowerCase().includes(query)) ||
+  (item.sku && item.sku.toLowerCase().includes(query)) ||
+  (item.category && item.category.toLowerCase().includes(query));
+
+// Search, category and print state survive a trip to the Designer. sessionStorage only: UI preference, not data.
+// Every access is in an effect, so server rendering never touches window.
+function readSavedView() {
+  try {
+    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    const value = raw ? JSON.parse(raw) : null;
+    return value && typeof value === "object" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedView(patch) {
+  try {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...(readSavedView() || {}), ...patch }));
+  } catch {
+    // Storage can be blocked; the view still works without remembering its filters.
+  }
+}
+
+/**
+ * The item library: search, filter by category and print state, select rows and act on them together.
+ * Selection never reaches rows the filters hide, so a bulk action can only touch what is on screen.
+ */
 export function LibraryView({
   items,
   setItems,
@@ -25,1087 +88,656 @@ export function LibraryView({
   onAddToQueue,
   showToast,
   isPhone,
-  settings,
   onOpenPrintQueue,
+  loaded = true,
+  queuedKeys = NO_QUEUED_KEYS,
+  onOpenImport,
 }) {
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
-  const [statusFilter, setStatusFilter] = useState("all"); // "all" | "printed" | "unprinted"
-  const [selectedIds, setSelectedIds] = useState(new Set());
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [editingItem, setEditingItem] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [itemModal, setItemModal] = useState(null); // null when closed, otherwise { item: null | item }
+  const [confirm, setConfirm] = useState(null); // null, or { kind: "delete", keys, count } | { kind: "queue" }
+  const [hydrated, setHydrated] = useState(false);
+  const scrollRef = useRef(null);
+  const scrollPosRef = useRef(null);
+  const pendingScrollRef = useRef(0);
+  const headerCheckRef = useRef(null);
 
-  // Filter items
-  const filtered = items.filter((item) => {
-    const matchCat = catFilter === "All" || item.category === catFilter;
-    const matchStatus =
-      statusFilter === "all" ||
-      (statusFilter === "printed" && item.isPrinted) ||
-      (statusFilter === "unprinted" && !item.isPrinted) ||
-      (statusFilter === "reprint" && item.needsReprint);
-    const q = search.trim().toLowerCase();
-    const matchSearch =
-      !q ||
-      (item.name && item.name.toLowerCase().includes(q)) ||
-      (item.sku && item.sku.toLowerCase().includes(q)) ||
-      (item.category && item.category.toLowerCase().includes(q));
-    return matchCat && matchStatus && matchSearch;
+  const query = search.trim().toLowerCase();
+  const inCategory = items.filter((item) => catFilter === "All" || item.category === catFilter);
+  const filtered = inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query));
+  const tabCounts = {
+    all: inCategory.length,
+    unprinted: inCategory.filter((item) => !item.isPrinted).length,
+    printed: inCategory.filter((item) => item.isPrinted).length,
+    reprint: inCategory.filter((item) => item.needsReprint).length,
+  };
+  const categoryCounts = items.reduce((counts, item) => {
+    counts[item.category] = (counts[item.category] || 0) + 1;
+    return counts;
+  }, {});
+
+  const selectedVisible = filtered.filter((item) => selectedIds.has(keyOf(item)));
+  const selectedCount = selectedVisible.length;
+  const allVisibleSelected = filtered.length > 0 && selectedCount === filtered.length;
+  const someVisibleSelected = selectedCount > 0 && !allVisibleSelected;
+  const hasRows = filtered.length > 0;
+
+  // Labels still to print: never printed, or marked worn.
+  const toPrintItems = items.filter((item) => item.needsReprint || !item.isPrinted);
+  const toPrintLabels = toPrintItems.reduce((sum, item) => sum + labelCountFor(item), 0);
+
+  const activeFilters = [
+    catFilter !== "All" && { key: "cat", label: catFilter, kind: "category", clear: () => setCatFilter("All") },
+    query && { key: "search", label: search.trim(), kind: "search", clear: () => setSearch("") },
+    statusFilter !== "all" && {
+      key: "status",
+      label: STATUS_TABS.find((tab) => tab.id === statusFilter)?.label,
+      kind: "print state",
+      clear: () => setStatusFilter("all"),
+    },
+  ].filter(Boolean);
+
+  // Selection follows the visible rows: when a filter hides a selected item, it is dropped from the selection.
+  const visibleSignature = JSON.stringify(filtered.map(keyOf));
+  useEffect(() => {
+    const visible = new Set(JSON.parse(visibleSignature));
+    setSelectedIds((prev) => {
+      let changed = false;
+      const next = new Set();
+      for (const key of prev) {
+        if (visible.has(key)) next.add(key);
+        else changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [visibleSignature]);
+
+  // Restore the saved view once, in an effect. The save below waits for hydrated, so the defaults never overwrite it.
+  useEffect(() => {
+    const saved = readSavedView();
+    if (saved) {
+      if (typeof saved.search === "string") setSearch(saved.search);
+      if (CATEGORIES.includes(saved.category)) setCatFilter(saved.category);
+      if (STATUS_IDS.includes(saved.status)) setStatusFilter(saved.status);
+      if (typeof saved.scrollTop === "number") pendingScrollRef.current = saved.scrollTop;
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    writeSavedView({ search, category: catFilter, status: statusFilter });
+  }, [hydrated, search, catFilter, statusFilter]);
+
+  // Once the rows exist and the filters are applied, return to the scroll position the user left.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!hydrated || !loaded || !el || !pendingScrollRef.current) return;
+    el.scrollTop = pendingScrollRef.current;
+    pendingScrollRef.current = 0;
+  }, [hydrated, loaded, hasRows]);
+
+  // Remember the scroll position when the user leaves the Library. Only a real scroll is saved.
+  useEffect(
+    () => () => {
+      if (scrollPosRef.current !== null) writeSavedView({ scrollTop: scrollPosRef.current });
+    },
+    []
+  );
+
+  // Indeterminate state cannot be set in markup; it is set on the element after each render.
+  useEffect(() => {
+    if (headerCheckRef.current) headerCheckRef.current.indeterminate = someVisibleSelected;
   });
 
-  const allSelected = filtered.length > 0 && filtered.every((i) => selectedIds.has(i.id || i.sku));
-
-  const toggleSelectAll = () => {
-    if (allSelected) {
+  // Escape clears the selection, unless a dialog is open (the dialog owns Escape then).
+  useEffect(() => {
+    if (selectedCount === 0 || itemModal || confirm) return undefined;
+    function onKeyDown(event) {
+      if (event.key !== "Escape" || document.querySelector('[aria-modal="true"]')) return;
       setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filtered.map((i) => i.id || i.sku)));
     }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [selectedCount, itemModal, confirm]);
+
+  const onScroll = (event) => {
+    scrollPosRef.current = event.currentTarget.scrollTop;
   };
 
-  const toggleSelect = (id) => {
-    const next = new Set(selectedIds);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setSelectedIds(next);
+  const isQueued = (item) =>
+    (item.id != null && queuedKeys.has(String(item.id))) || (item.sku != null && queuedKeys.has(String(item.sku)));
+
+  const toggleSelect = (key) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  const toggleSelectAll = () => setSelectedIds(allVisibleSelected ? new Set() : new Set(filtered.map(keyOf)));
+
+  const clearFilters = () => {
+    setSearch("");
+    setCatFilter("All");
+    setStatusFilter("all");
   };
 
   // One numbered label per unit owned: a quantity of 3 queues CAM-FX3-01, -02 and -03.
+  // The App shows the success or "already queued" message itself, so this does not toast.
   const queueItem = (item) => {
     const count = labelCountFor(item);
     const sequence = count > 1 ? { enabled: true } : null;
-    return onAddToQueue(item, suggestTemplate(item.category, item.name), count, sequence, null, { wholeSet: true });
-  };
-
-  const handleQueueOne = (item) => {
-    const added = queueItem(item);
-    if (!added) showToast(`${item.name} is already in the print queue`);
-    else showToast(added > 1 ? `Added ${added} numbered labels of ${item.name}` : `Added ${item.name} to print queue`);
+    return (
+      Number(
+        onAddToQueue(item, suggestTemplate(item.category, item.name), count, sequence, null, { wholeSet: true })
+      ) || 0
+    );
   };
 
   // Opens every selected item in the Designer together. The selection is cleared, as the queue actions do.
   const handleBulkDesign = () => {
-    const batch = batchFromSelection(items, selectedIds);
+    const batch = batchFromSelection(items, new Set(selectedVisible.map(keyOf)));
     if (batch.length === 0) return;
     setSelectedIds(new Set());
     onOpenDesignerBatch(batch, suggestTemplate(batch[0].category, batch[0].name));
   };
 
   const handleBulkQueue = (openPrint) => {
-    const toQueue = items.filter((i) => selectedIds.has(i.id || i.sku));
-    if (toQueue.length === 0) return;
-    const labels = toQueue.reduce((sum, item) => sum + queueItem(item), 0);
+    if (selectedVisible.length === 0) return;
+    const labels = selectedVisible.reduce((sum, item) => sum + queueItem(item), 0);
     showToast(labels ? `Added ${labels} label(s) to print queue` : "Those labels are already in the print queue");
     setSelectedIds(new Set());
     if (openPrint === true && onOpenPrintQueue) onOpenPrintQueue();
   };
 
-  // Labels still to print: never printed, or marked worn. One button queues them all.
-  const toPrintItems = items.filter((i) => i.needsReprint || !i.isPrinted);
-  const handleQueueToPrint = () => {
-    if (toPrintItems.length === 0) return;
+  const confirmQueueUnprinted = () => {
     const labels = toPrintItems.reduce((sum, item) => sum + queueItem(item), 0);
     showToast(
       labels
         ? `Added ${labels} label(s) for unprinted or worn items to print queue`
         : "Those labels are already in the print queue"
     );
+    setConfirm(null);
   };
 
   const handleBulkMarkPrinted = (printed) => {
+    const keys = new Set(selectedVisible.map(keyOf));
     setItems((prev) =>
       prev.map((i) =>
-        selectedIds.has(i.id || i.sku) ? { ...i, isPrinted: printed, ...(printed ? { needsReprint: false } : {}) } : i
+        keys.has(keyOf(i)) ? { ...i, isPrinted: printed, ...(printed ? { needsReprint: false } : {}) } : i
       )
     );
-    showToast(`Marked ${selectedIds.size} items as ${printed ? "printed" : "unprinted"}`);
+    showToast(`Marked ${keys.size} items as ${printed ? "printed" : "unprinted"}`);
     setSelectedIds(new Set());
   };
 
-  const cardButton = {
-    flex: 1,
-    padding: 10,
-    background: "var(--control)",
-    color: C.white,
-    border: `1px solid ${C.border}`,
-    borderRadius: 6,
-    fontSize: 13,
-    cursor: "pointer",
+  const confirmDelete = () => {
+    const keys = new Set(confirm.keys);
+    setItems((prev) => prev.filter((i) => !keys.has(keyOf(i))));
+    showToast(`Deleted ${keys.size} items`);
+    setSelectedIds(new Set());
+    setConfirm(null);
+  };
+
+  const exportRows = (kind) => {
+    const done = kind === "excel" ? exportItemsToExcel(filtered) : exportItemsToCsv(filtered);
+    if (done)
+      showToast(`Exported ${plural(filtered.length, "item", "items")} to ${kind === "excel" ? XLSX_NAME : CSV_NAME}`);
+  };
+
+  const openAdd = () => setItemModal({ item: null });
+  const openEdit = (item) => setItemModal({ item });
+
+  const exportItems = [
+    {
+      id: "excel",
+      label: hasRows ? "Export to Excel" : "Export to Excel (no rows)",
+      icon: FileSpreadsheet,
+      disabled: !hasRows,
+      onSelect: () => exportRows("excel"),
+    },
+    {
+      id: "csv",
+      label: hasRows ? "Export to CSV" : "Export to CSV (no rows)",
+      icon: Download,
+      disabled: !hasRows,
+      onSelect: () => exportRows("csv"),
+    },
+  ];
+
+  const statusChips = (item, queued) => {
+    const chips = [];
+    if (item.needsReprint)
+      chips.push(
+        <StatusChip key="print" tone="amber">
+          Needs reprint
+        </StatusChip>
+      );
+    else if (item.isPrinted)
+      chips.push(
+        <StatusChip key="print" tone="green">
+          Printed
+        </StatusChip>
+      );
+    else
+      chips.push(
+        <StatusChip key="print" tone="gray">
+          Not printed
+        </StatusChip>
+      );
+    if (queued)
+      chips.push(
+        <StatusChip key="queue" tone="blue">
+          In queue
+        </StatusChip>
+      );
+    return <div className="lib-chips">{chips}</div>;
+  };
+
+  // Phones give the queue action 56 px (the page's main verb there); tables keep the compact 44 px form.
+  const queueButton = (item, queued, { tall = false, className } = {}) => (
+    <Button
+      data-testid="queue-item"
+      variant="secondary"
+      size={tall ? "md" : "sm"}
+      tall={tall}
+      className={className}
+      disabled={queued}
+      leftIcon={queued ? <CheckCircle2 size={16} /> : <Plus size={16} />}
+      onClick={() => queueItem(item)}
+    >
+      {queued ? "Added" : "Add to queue"}
+    </Button>
+  );
+
+  const renderRow = (item) => {
+    const key = keyOf(item);
+    const checked = selectedIds.has(key);
+    const suggested = suggestTemplate(item.category, item.name);
+    const tpl = TEMPLATES[suggested];
+    const queued = isQueued(item);
+    return (
+      <tr key={key} data-selected={checked ? "true" : undefined}>
+        <td className="lib-col-check">
+          <label className="lib-hit">
+            <span className="sr-only">Select {item.name}</span>
+            <input type="checkbox" checked={checked} onChange={() => toggleSelect(key)} />
+          </label>
+        </td>
+        <td className="lib-sku">{item.sku}</td>
+        <td>
+          <div className="lib-name" title={item.name}>
+            {item.name}
+          </div>
+          <div className="lib-cat-inline">
+            <CategoryTypeBadge category={item.category} name={item.name} compact neutral />
+          </div>
+        </td>
+        <td className="lib-col-cat">
+          <CategoryTypeBadge category={item.category} name={item.name} compact />
+        </td>
+        <td className="lib-col-size">
+          {tpl ? (
+            <>
+              {tpl.name} · {tpl.size}
+            </>
+          ) : null}
+        </td>
+        <td>{statusChips(item, queued)}</td>
+        <td className="lib-col-actions">
+          <div className="lib-row-actions">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="lib-wide-only"
+              leftIcon={<Palette size={16} />}
+              onClick={() => onOpenDesigner(item, suggested)}
+            >
+              Design
+            </Button>
+            {queueButton(item, queued)}
+            <IconButton ariaLabel={`Edit ${item.name}`} className="lib-wide-only" onClick={() => openEdit(item)}>
+              <Edit3 size={16} aria-hidden="true" focusable="false" />
+            </IconButton>
+            <div className="lib-narrow-only">
+              <Menu
+                label="More"
+                ariaLabel={`More actions for ${item.name}`}
+                items={[
+                  { id: "design", label: "Design", icon: Palette, onSelect: () => onOpenDesigner(item, suggested) },
+                  { id: "edit", label: "Edit", icon: Edit3, onSelect: () => openEdit(item) },
+                ]}
+              />
+            </div>
+          </div>
+        </td>
+      </tr>
+    );
   };
 
   const renderCard = (item) => {
-    const idKey = item.id || item.sku;
-    const checked = selectedIds.has(idKey);
+    const key = keyOf(item);
+    const checked = selectedIds.has(key);
     const suggested = suggestTemplate(item.category, item.name);
     const tpl = TEMPLATES[suggested];
-    const status = item.needsReprint ? "Reprint needed" : item.isPrinted ? "Printed" : "Not printed";
+    const queued = isQueued(item);
     return (
-      <div
-        key={idKey}
-        style={{
-          background: checked ? "var(--wash)" : "var(--surface)",
-          border: `1px solid ${C.border}`,
-          borderRadius: 8,
-          padding: 12,
-          display: "flex",
-          flexDirection: "column",
-          gap: 8,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-          <input
-            type="checkbox"
-            checked={checked}
-            onChange={() => toggleSelect(idKey)}
-            aria-label={`Select ${item.name}`}
-            style={{ marginTop: 4 }}
-          />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: C.white }}>{item.name}</div>
-            <div style={{ fontSize: 12, color: C.yellow, fontWeight: 600, marginTop: 2 }}>{item.sku}</div>
+      <div key={key} className="ui-rowcard lib-card" data-selected={checked ? "true" : undefined}>
+        <label className="lib-hit">
+          <span className="sr-only">Select {item.name}</span>
+          <input type="checkbox" checked={checked} onChange={() => toggleSelect(key)} />
+        </label>
+        <div className="lib-card-main">
+          <div className="lib-card-name" title={item.name}>
+            {item.name}
           </div>
-          <CategoryTypeBadge category={item.category} name={item.name} compact />
-        </div>
-        <div style={{ fontSize: 12, color: C.muted }}>
-          {tpl?.name} ({tpl?.size}) · {status}
-          {labelCountFor(item) > 1 ? ` · ${labelCountFor(item)} units` : ""}
-        </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button
-            data-testid="queue-item"
-            onClick={() => handleQueueOne(item)}
-            style={{
-              ...cardButton,
-              background: C.red,
-              border: "none",
-              color: "#FFFFFF",
-              fontWeight: 700,
-            }}
-          >
-            + Queue
-          </button>
-          <button onClick={() => onOpenDesigner(item, suggested)} style={cardButton}>
-            Design
-          </button>
-          <button
-            onClick={() => {
-              setEditingItem(item);
-              setShowAddModal(true);
-            }}
-            style={cardButton}
-          >
-            Edit
-          </button>
+          <div className="lib-sku">{item.sku}</div>
+          {tpl && (
+            <div className="lib-card-meta">
+              {tpl.name} · {tpl.size}
+            </div>
+          )}
+          {statusChips(item, queued)}
+          <div className="lib-card-actions">
+            {queueButton(item, queued, { tall: true, className: "lib-card-queue" })}
+            <Button
+              variant="secondary"
+              leftIcon={<Palette size={16} />}
+              onClick={() => onOpenDesigner(item, suggested)}
+            >
+              Design
+            </Button>
+            <IconButton ariaLabel={`Edit ${item.name}`} onClick={() => openEdit(item)}>
+              <Edit3 size={18} aria-hidden="true" focusable="false" />
+            </IconButton>
+          </div>
         </div>
       </div>
     );
   };
 
-  const handleBulkDelete = () => {
-    if (!window.confirm(`Delete ${selectedIds.size} selected items from inventory?`)) return;
-    setItems((prev) => prev.filter((i) => !selectedIds.has(i.id || i.sku)));
-    showToast(`Deleted ${selectedIds.size} items`);
-    setSelectedIds(new Set());
-  };
+  const bulkBar = (
+    <div className="lib-bulk" role="region" aria-label="Selection actions">
+      <p className="lib-bulk-count" role="status">
+        {selectedCount} selected
+      </p>
+      <div className="lib-bulk-actions">
+        <Button variant="secondary" onClick={() => setSelectedIds(new Set())}>
+          Clear
+        </Button>
+        <Button variant="secondary" leftIcon={<Palette size={16} />} onClick={handleBulkDesign}>
+          Design {selectedCount} selected
+        </Button>
+        <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => handleBulkQueue(false)}>
+          Add to Print Queue
+        </Button>
+        <Menu
+          label="More"
+          ariaLabel="More selection actions"
+          items={[
+            { id: "add-open", label: "Add and open Print Queue", icon: Plus, onSelect: () => handleBulkQueue(true) },
+            {
+              id: "mark-printed",
+              label: "Mark printed",
+              icon: CheckCircle2,
+              group: "Print state",
+              onSelect: () => handleBulkMarkPrinted(true),
+            },
+            {
+              id: "mark-unprinted",
+              label: "Mark unprinted",
+              icon: Clock,
+              group: "Print state",
+              onSelect: () => handleBulkMarkPrinted(false),
+            },
+          ]}
+        />
+        <span className="lib-bulk-sep" aria-hidden="true" />
+        <Button
+          variant="danger"
+          leftIcon={<Trash2 size={16} />}
+          onClick={() =>
+            setConfirm({ kind: "delete", keys: selectedVisible.map(keyOf), count: selectedVisible.length })
+          }
+        >
+          Delete
+        </Button>
+      </div>
+    </div>
+  );
+
+  const addPrimary = !(isPhone && selectedCount > 0);
+
+  let body;
+  if (!loaded) {
+    body = <Skeleton height={56} count={6} gap={8} />;
+  } else if (!hasRows) {
+    body = (
+      <div role="status">
+        {items.length === 0 ? (
+          <EmptyState
+            icon={Boxes}
+            title="No items yet."
+            actions={
+              <>
+                <Button variant="primary" leftIcon={<Plus size={16} />} onClick={openAdd}>
+                  Add item
+                </Button>
+                {onOpenImport && (
+                  <Button variant="secondary" onClick={onOpenImport}>
+                    Import a spreadsheet
+                  </Button>
+                )}
+              </>
+            }
+          >
+            Add an item by hand, or import a spreadsheet to fill the library.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            icon={Search}
+            title={query ? `No items match "${search.trim()}".` : "No items match these filters."}
+            actions={
+              <Button variant="secondary" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            }
+          />
+        )}
+      </div>
+    );
+  } else if (isPhone) {
+    body = (
+      <div className="lib-cards" ref={scrollRef} onScroll={onScroll}>
+        {filtered.map(renderCard)}
+      </div>
+    );
+  } else {
+    body = (
+      <div className="ui-table-wrap" ref={scrollRef} onScroll={onScroll}>
+        <table className="ui-table lib-table">
+          <caption className="sr-only">Equipment library, {plural(filtered.length, "item", "items")} shown</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="lib-col-check">
+                <label className="lib-hit">
+                  <span className="sr-only">Select all {filtered.length} shown</span>
+                  <input ref={headerCheckRef} type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll} />
+                </label>
+              </th>
+              <th scope="col">SKU</th>
+              <th scope="col">Item</th>
+              <th scope="col" className="lib-col-cat">
+                Category
+              </th>
+              <th scope="col" className="lib-col-size">
+                Recommended size
+              </th>
+              <th scope="col">Status</th>
+              <th scope="col" className="lib-col-actions">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody>{filtered.map(renderRow)}</tbody>
+        </table>
+      </div>
+    );
+  }
 
   return (
-    <div
-      style={{
-        flex: 1,
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-        background: C.bg,
-      }}
-    >
-      {/* Top Filter and Search Bar */}
-      <div
-        style={{
-          padding: isPhone ? 12 : 16,
-          borderBottom: `1px solid ${C.border}`,
-          background: "var(--surface)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 12,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
-        >
-          {/* Search box */}
-          <div style={{ position: "relative", flex: 1, minWidth: 220, maxWidth: 400 }}>
-            <span
-              style={{
-                position: "absolute",
-                left: 10,
-                top: "50%",
-                transform: "translateY(-50%)",
-                color: C.muted,
-                display: "flex",
-                alignItems: "center",
-              }}
-            >
-              <Search size={14} />
-            </span>
+    <div className="lib">
+      <div className="lib-head">
+        {selectedCount > 0 && !isPhone ? (
+          bulkBar
+        ) : (
+          <div className="lib-row">
+            <p className="lib-count">
+              Showing {filtered.length} of {plural(items.length, "item", "items")}
+            </p>
+            <div className="lib-actions">
+              <Menu label="Export" icon={Download} items={exportItems} />
+              <Menu
+                label="More"
+                items={[
+                  {
+                    id: "queue-unprinted",
+                    label: `Queue unprinted & worn (${toPrintItems.length})`,
+                    icon: Plus,
+                    disabled: toPrintItems.length === 0,
+                    onSelect: () => setConfirm({ kind: "queue" }),
+                  },
+                ]}
+              />
+              <Button
+                data-testid="add-item"
+                variant={addPrimary ? "primary" : "secondary"}
+                leftIcon={<Plus size={16} />}
+                onClick={openAdd}
+              >
+                Add item
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <Tabs
+          ariaLabel="Print state"
+          items={STATUS_TABS.map((tab) => ({ ...tab, count: tabCounts[tab.id] }))}
+          value={statusFilter}
+          onChange={setStatusFilter}
+        />
+
+        <div className="lib-tools">
+          <div className="ui-search lib-search">
+            <Search size={18} aria-hidden="true" focusable="false" />
             <input
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
+              className="ui-input"
+              aria-label="Search library"
+              placeholder="Search name, SKU or category"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search equipment by SKU or name..."
-              style={{
-                width: "100%",
-                padding: "8px 12px 8px 32px",
-                background: "var(--control)",
-                border: `1px solid ${C.border}`,
-                borderRadius: 6,
-                color: C.white,
-                fontSize: 13,
-                boxSizing: "border-box",
-              }}
             />
-          </div>
-
-          {/* Action buttons */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <button
-              onClick={() => exportItemsToExcel(filtered)}
-              style={{
-                padding: "8px 12px",
-                background: "var(--tint-green)",
-                border: `1px solid color-mix(in srgb, ${C.green} 27%, transparent)`,
-                color: C.green,
-                borderRadius: 6,
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-              title="Export filtered equipment to Excel spreadsheet"
-            >
-              <FileSpreadsheet size={14} />
-              Export Excel
-            </button>
-            <button
-              onClick={() => exportItemsToCsv(filtered)}
-              style={{
-                padding: "8px 12px",
-                background: "var(--control)",
-                border: `1px solid ${C.border}`,
-                color: C.white,
-                borderRadius: 6,
-                fontSize: 12,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-              title="Export filtered equipment to CSV"
-            >
-              <Download size={14} />
-              Export CSV
-            </button>
-            <button
-              data-testid="add-item"
-              onClick={() => {
-                setEditingItem(null);
-                setShowAddModal(true);
-              }}
-              style={{
-                padding: "8px 16px",
-                background: C.red,
-                border: "none",
-                color: "#FFFFFF",
-                borderRadius: 6,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
-              <Plus size={15} />
-              Add Item
-            </button>
-          </div>
-        </div>
-
-        {/* Categories Bar */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            overflowX: "auto",
-            paddingBottom: 2,
-          }}
-        >
-          {CATEGORIES.map((cat) => {
-            const active = catFilter === cat;
-            return (
-              <button
-                key={cat}
-                onClick={() => setCatFilter(cat)}
-                style={{
-                  padding: "4px 12px",
-                  borderRadius: 20,
-                  fontSize: 12,
-                  fontWeight: active ? 700 : 500,
-                  background: active ? C.red : "var(--control)",
-                  color: active ? "#FFFFFF" : C.muted,
-                  border: `1px solid ${active ? C.red : C.border}`,
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                  flexShrink: 0,
-                }}
-              >
-                {cat}
+            {search && (
+              <button type="button" className="ui-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
+                <X size={18} aria-hidden="true" focusable="false" />
               </button>
-            );
-          })}
-
-          <div
-            style={{
-              marginLeft: "auto",
-              display: "flex",
-              alignItems: "center",
-              gap: 4,
-              flexShrink: 0,
-            }}
-          >
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              style={{
-                padding: "4px 8px",
-                background: "var(--control)",
-                border: `1px solid ${C.border}`,
-                borderRadius: 6,
-                color: C.white,
-                fontSize: 11,
-              }}
-            >
-              <option value="all">All Print States</option>
-              <option value="unprinted">⏳ Not Printed Yet</option>
-              <option value="printed">✓ Printed</option>
-              <option value="reprint">⚠ Needs reprint</option>
-            </select>
-            <button
-              onClick={handleQueueToPrint}
-              disabled={toPrintItems.length === 0}
-              title="Add every item not printed yet or marked as needing a reprint to the print queue"
-              style={{
-                padding: "4px 10px",
-                background: "var(--control)",
-                border: `1px solid ${C.border}`,
-                borderRadius: 6,
-                color: toPrintItems.length ? C.white : C.muted,
-                fontSize: 11,
-                fontWeight: 700,
-                cursor: toPrintItems.length ? "pointer" : "default",
-                whiteSpace: "nowrap",
-              }}
-            >
-              Queue unprinted & worn ({toPrintItems.length})
-            </button>
+            )}
           </div>
+          <select
+            className="ui-select lib-cat"
+            aria-label="Category"
+            value={catFilter}
+            onChange={(e) => setCatFilter(e.target.value)}
+          >
+            <option value="All">All categories ({items.length})</option>
+            {CATEGORIES.filter((c) => c !== "All").map((c) => (
+              <option key={c} value={c}>
+                {c} ({categoryCounts[c] || 0})
+              </option>
+            ))}
+          </select>
         </div>
+
+        {activeFilters.length > 0 && (
+          <div className="lib-active">
+            <span>{plural(activeFilters.length, "filter", "filters")} applied</span>
+            {activeFilters.map((filter) => (
+              <button
+                key={filter.key}
+                type="button"
+                className="ui-chip"
+                aria-label={`Remove ${filter.kind} filter: ${filter.label}`}
+                onClick={filter.clear}
+              >
+                {filter.label}
+                <X size={14} aria-hidden="true" focusable="false" />
+              </button>
+            ))}
+            <Button variant="ghost" size="sm" onClick={clearFilters}>
+              Clear all
+            </Button>
+          </div>
+        )}
       </div>
 
-      {/* Selected Action Floating Banner */}
-      {selectedIds.size > 0 && (
-        <div
-          style={{
-            background: "var(--tint-blue)",
-            borderBottom: `1px solid color-mix(in srgb, ${C.blue} 27%, transparent)`,
-            padding: "8px 16px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div style={{ fontSize: 13, color: C.white, fontWeight: 600 }}>
-            {selectedIds.size} item{selectedIds.size > 1 ? "s" : ""} selected
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <button
-              onClick={handleBulkDesign}
-              style={{
-                padding: "6px 12px",
-                background: "var(--control2)",
-                color: C.white,
-                border: `1px solid ${C.border}`,
-                borderRadius: 6,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              Design {selectedIds.size} selected
-            </button>
-            <button
-              onClick={() => handleBulkQueue(false)}
-              style={{
-                padding: "6px 12px",
-                background: C.red,
-                color: "#FFFFFF",
-                border: "none",
-                borderRadius: 6,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 5,
-              }}
-            >
-              <Plus size={13} />
-              Add to Print Queue
-            </button>
-            <button
-              onClick={() => handleBulkQueue(true)}
-              style={{
-                padding: "6px 12px",
-                background: "var(--control2)",
-                color: C.white,
-                border: `1px solid ${C.border}`,
-                borderRadius: 6,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              Add & Open Print Queue
-            </button>
-            <button
-              onClick={() => handleBulkMarkPrinted(true)}
-              style={{
-                padding: "6px 10px",
-                background: "rgba(50,208,116,0.15)",
-                border: `1px solid color-mix(in srgb, ${C.green} 27%, transparent)`,
-                color: C.green,
-                borderRadius: 6,
-                fontSize: 11,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 4,
-              }}
-            >
-              <CheckCircle2 size={12} />
-              Mark Printed
-            </button>
-            <button
-              onClick={() => handleBulkMarkPrinted(false)}
-              style={{
-                padding: "6px 10px",
-                background: "var(--wash)",
-                border: `1px solid ${C.border}`,
-                color: C.muted,
-                borderRadius: 6,
-                fontSize: 11,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 4,
-              }}
-            >
-              <Clock size={12} />
-              Mark Unprinted
-            </button>
-            <button
-              onClick={handleBulkDelete}
-              style={{
-                padding: "6px 10px",
-                background: "rgba(215,25,32,0.1)",
-                border: `1px solid color-mix(in srgb, ${C.red} 27%, transparent)`,
-                color: C.red,
-                borderRadius: 6,
-                fontSize: 11,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 4,
-              }}
-            >
-              <Trash2 size={12} />
-              Delete
-            </button>
-          </div>
-        </div>
-      )}
+      <div className="lib-scroll">{body}</div>
 
-      {/* Phones get cards; desktop keeps the table */}
-      {isPhone ? (
-        <div
-          style={{
-            flex: 1,
-            overflowY: "auto",
-            padding: 10,
-            display: "flex",
-            flexDirection: "column",
-            gap: 8,
-          }}
-        >
-          {filtered.length === 0 && (
-            <div style={{ padding: 40, textAlign: "center", color: C.muted, fontSize: 13 }}>No equipment found.</div>
-          )}
-          {filtered.map(renderCard)}
-        </div>
-      ) : (
-        <div style={{ flex: 1, overflowY: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr
-                style={{
-                  borderBottom: `1px solid ${C.border}`,
-                  background: "var(--surface)",
-                  position: "sticky",
-                  top: 0,
-                  zIndex: 5,
-                }}
-              >
-                <th style={{ padding: "12px 14px", width: 36, textAlign: "center" }}>
-                  <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} />
-                </th>
-                {["SKU", "Equipment Name", "Category", "Recommended Size", "Status", "Actions"].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      padding: "12px 14px",
-                      textAlign: "left",
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: C.muted,
-                      textTransform: "uppercase",
-                      letterSpacing: ".06em",
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={7} style={{ padding: 60, textAlign: "center", color: C.muted, fontSize: 13 }}>
-                    No equipment found matching criteria. Click "+ Add Item" or import a spreadsheet.
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((item) => {
-                  const idKey = item.id || item.sku;
-                  const isChecked = selectedIds.has(idKey);
-                  const suggested = suggestTemplate(item.category, item.name);
-                  const tpl = TEMPLATES[suggested];
+      {selectedCount > 0 && isPhone && <div className="lib-dock">{bulkBar}</div>}
 
-                  return (
-                    <tr
-                      key={idKey}
-                      style={{
-                        borderBottom: `1px solid ${C.border}`,
-                        background: isChecked ? "var(--wash)" : "transparent",
-                      }}
-                    >
-                      <td style={{ padding: "10px 14px", textAlign: "center" }}>
-                        <input type="checkbox" checked={isChecked} onChange={() => toggleSelect(idKey)} />
-                      </td>
-                      <td
-                        style={{
-                          padding: "10px 14px",
-                          fontSize: 12,
-                          fontFamily: "'BR Inter', sans-serif",
-                          color: C.yellow,
-                          fontWeight: 600,
-                        }}
-                      >
-                        {item.sku}
-                      </td>
-                      <td
-                        style={{
-                          padding: "10px 14px",
-                          fontSize: 13,
-                          fontWeight: 600,
-                          color: C.white,
-                        }}
-                      >
-                        {item.name}
-                      </td>
-                      <td style={{ padding: "10px 14px" }}>
-                        <CategoryTypeBadge category={item.category} name={item.name} />
-                      </td>
-                      <td style={{ padding: "10px 14px", fontSize: 12, color: C.muted }}>
-                        <span style={{ color: C.white, fontWeight: 500 }}>{tpl?.name}</span> ({tpl?.size})
-                      </td>
-                      <td style={{ padding: "10px 14px" }}>
-                        {item.needsReprint ? (
-                          <span
-                            style={{
-                              fontSize: 11,
-                              color: C.yellow,
-                              background: "var(--tint-amber)",
-                              padding: "2px 8px",
-                              borderRadius: 4,
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 4,
-                            }}
-                          >
-                            <AlertTriangle size={11} /> Reprint needed
-                          </span>
-                        ) : item.isPrinted ? (
-                          <span
-                            style={{
-                              fontSize: 11,
-                              color: C.green,
-                              background: "rgba(50,208,116,0.1)",
-                              padding: "2px 8px",
-                              borderRadius: 4,
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 4,
-                            }}
-                          >
-                            <CheckCircle2 size={11} /> Printed
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              fontSize: 11,
-                              color: C.muted,
-                              background: "var(--wash)",
-                              padding: "2px 8px",
-                              borderRadius: 4,
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 4,
-                            }}
-                          >
-                            <Clock size={11} /> Not Printed
-                          </span>
-                        )}
-                      </td>
-                      <td style={{ padding: "10px 14px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <button
-                            data-testid="queue-item"
-                            onClick={() => handleQueueOne(item)}
-                            style={{
-                              padding: "4px 10px",
-                              background: C.red,
-                              color: "#FFFFFF",
-                              border: "none",
-                              borderRadius: 4,
-                              fontSize: 11,
-                              fontWeight: 700,
-                              cursor: "pointer",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 4,
-                            }}
-                          >
-                            <Plus size={11} /> Queue
-                          </button>
-                          <button
-                            onClick={() => onOpenDesigner(item, suggested)}
-                            style={{
-                              padding: "4px 8px",
-                              background: "var(--control)",
-                              color: C.white,
-                              border: `1px solid ${C.border}`,
-                              borderRadius: 4,
-                              fontSize: 11,
-                              cursor: "pointer",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 4,
-                            }}
-                          >
-                            <Palette size={11} /> Design
-                          </button>
-                          <button
-                            onClick={() => {
-                              setEditingItem(item);
-                              setShowAddModal(true);
-                            }}
-                            style={{
-                              padding: "4px 8px",
-                              background: "none",
-                              color: C.muted,
-                              border: `1px solid ${C.border}`,
-                              borderRadius: 4,
-                              fontSize: 11,
-                              cursor: "pointer",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 4,
-                            }}
-                          >
-                            <Edit3 size={11} /> Edit
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Add / Edit Modal */}
-      {showAddModal && (
+      {itemModal && (
         <ItemModal
-          isOpen={showAddModal}
-          onClose={() => setShowAddModal(false)}
-          item={editingItem}
+          isOpen
+          onClose={() => setItemModal(null)}
+          item={itemModal.item}
           existingItems={items}
           onSave={(savedItem) => {
-            if (editingItem) {
-              setItems((prev) =>
-                prev.map((i) => ((i.id || i.sku) === (editingItem.id || editingItem.sku) ? savedItem : i))
-              );
+            const editing = itemModal.item;
+            if (editing) {
+              setItems((prev) => prev.map((i) => (keyOf(i) === keyOf(editing) ? savedItem : i)));
               showToast("Item updated successfully");
             } else {
               setItems((prev) => [savedItem, ...prev]);
               showToast("New item created successfully");
             }
-            setShowAddModal(false);
+            setItemModal(null);
           }}
-          settings={settings}
         />
       )}
-    </div>
-  );
-}
 
-function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
-  const [formData, setFormData] = useState(() => {
-    if (item) return { ...item };
-    return {
-      id: uid(),
-      name: "",
-      sku: "ITEM-" + Math.floor(100 + Math.random() * 900),
-      category: "Camera",
-      quantity: 1,
-      notes: "",
-      contents: "",
-      needsReprint: false,
-      isPrinted: false,
-    };
-  });
+      {confirm?.kind === "delete" && (
+        <ConfirmDialog
+          isOpen
+          onClose={() => setConfirm(null)}
+          onConfirm={confirmDelete}
+          title={`Delete ${plural(confirm.count, "item", "items")}?`}
+          message="This cannot be undone. Printed history is kept."
+          cancelText="Keep items"
+          confirmText={`Delete ${plural(confirm.count, "item", "items")}`}
+          variant="danger"
+        />
+      )}
 
-  if (!isOpen) return null;
-
-  const suggestedSize = suggestTemplate(formData.category, formData.name);
-
-  const inputStyle = {
-    width: "100%",
-    padding: "8px 12px",
-    background: "var(--surface2)",
-    border: `1px solid ${C.border}`,
-    borderRadius: 6,
-    color: C.white,
-    fontSize: 13,
-    boxSizing: "border-box",
-  };
-
-  const labelStyle = {
-    display: "block",
-    fontSize: 11,
-    fontWeight: 700,
-    color: C.muted,
-    textTransform: "uppercase",
-    marginBottom: 4,
-  };
-
-  return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundColor: "rgba(0,0,0,0.75)",
-        backdropFilter: "blur(4px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 9999,
-        padding: 16,
-      }}
-    >
-      <button
-        type="button"
-        aria-label="Close item dialog"
-        onClick={onClose}
-        style={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          padding: 0,
-          border: "none",
-          background: "transparent",
-          cursor: "default",
-        }}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="item-modal-title"
-        style={{
-          position: "relative",
-          zIndex: 1,
-          width: "100%",
-          maxWidth: 520,
-          maxHeight: "92vh",
-          overflowY: "auto",
-          backgroundColor: "var(--surface)",
-          border: `1px solid ${C.border}`,
-          borderRadius: 12,
-          padding: 24,
-          boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 16,
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div id="item-modal-title" style={{ fontSize: 16, fontWeight: 700, color: C.white }}>
-            {item ? "Edit Equipment Item" : "Create New Equipment Item"}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close item dialog"
-            style={{
-              background: "none",
-              border: "none",
-              color: C.muted,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-            }}
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div>
-          <label style={labelStyle} htmlFor="itemNameInput">
-            Equipment Name *
-          </label>
-          <input
-            id="itemNameInput"
-            style={inputStyle}
-            value={formData.name}
-            data-testid="item-name-input"
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            placeholder="e.g. Sony FX3 Cinema Line Camera Kit"
-            // The item form is a modal data-entry surface: focusing the name field
-            // on open lets keyboard users start typing straight away.
-            // eslint-disable-next-line jsx-a11y/no-autofocus
-            autoFocus
-          />
-        </div>
-
-        <div>
-          <label style={labelStyle} htmlFor="itemShortNameInput">
-            Short Name (optional)
-          </label>
-          <input
-            id="itemShortNameInput"
-            style={inputStyle}
-            value={formData.shortName || ""}
-            onChange={(e) => setFormData({ ...formData, shortName: e.target.value })}
-            placeholder="e.g. FX3 Camera Kit"
-          />
-          <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
-            Printed instead of the name only when the full name would be cut off on the label.
-          </div>
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <div>
-            <label style={labelStyle} htmlFor="itemSkuInput">
-              SKU Code *
-            </label>
-            <input
-              id="itemSkuInput"
-              style={{ ...inputStyle, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}
-              value={formData.sku}
-              data-testid="item-sku-input"
-              onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-            />
-          </div>
-          <div>
-            <label style={labelStyle} htmlFor="itemCategoryInput">
-              Category
-            </label>
-            <select
-              id="itemCategoryInput"
-              style={inputStyle}
-              value={formData.category}
-              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-            >
-              {CATEGORIES.filter((c) => c !== "All").map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <div>
-            <label style={labelStyle} htmlFor="itemQuantityInput">
-              Quantity
-            </label>
-            <input
-              id="itemQuantityInput"
-              type="number"
-              min="1"
-              style={inputStyle}
-              value={formData.quantity}
-              onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value, 10) || 1 })}
-            />
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
-              Each unit gets its own numbered label (e.g. CAM-FX3-01, -02) when queued.
-            </div>
-          </div>
-          <div>
-            <span style={labelStyle}>Suggested Sticker Size</span>
-            <div
-              style={{
-                ...inputStyle,
-                background: "var(--surface)",
-                color: C.white,
-                fontWeight: 600,
-                display: "flex",
-                alignItems: "center",
-              }}
-            >
-              {TEMPLATES[suggestedSize]?.name} ({TEMPLATES[suggestedSize]?.size})
-            </div>
-          </div>
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <div>
-            <label style={labelStyle} htmlFor="itemSerialInput">
-              Serial Number (optional)
-            </label>
-            <input
-              id="itemSerialInput"
-              style={inputStyle}
-              value={formData.serial_number || ""}
-              onChange={(e) => setFormData({ ...formData, serial_number: e.target.value })}
-              placeholder="e.g. 5012345"
-            />
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
-              Printed on labels 29 mm tall and up, for one unit only. Numbered units leave it off.
-            </div>
-          </div>
-          <div>
-            <label style={labelStyle} htmlFor="itemCableLengthInput">
-              Cable Length (optional)
-            </label>
-            <input
-              id="itemCableLengthInput"
-              style={inputStyle}
-              value={formData.cableLength || ""}
-              onChange={(e) => setFormData({ ...formData, cableLength: e.target.value })}
-              placeholder="e.g. 10 m"
-            />
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Printed large on cable flags.</div>
-          </div>
-        </div>
-
-        <div>
-          <label style={labelStyle} htmlFor="itemContentsInput">
-            Case contents (optional, one line each)
-          </label>
-          <textarea
-            id="itemContentsInput"
-            style={{ ...inputStyle, minHeight: 64, resize: "vertical", fontFamily: "inherit" }}
-            value={formData.contents || ""}
-            onChange={(e) => setFormData({ ...formData, contents: e.target.value })}
-            placeholder={"2 x V-Mount battery\n1 x charger\n1 x cable kit"}
-          />
-          <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
-            Printed on Flight Case labels (100 x 45 mm) in place of the property line, with the total item count ("2 x"
-            counts as 2).
-          </div>
-        </div>
-
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: C.white }}>
-          <input
-            type="checkbox"
-            checked={Boolean(formData.needsReprint)}
-            onChange={(e) => setFormData({ ...formData, needsReprint: e.target.checked })}
-          />
-          Label is worn or damaged, needs reprint
-        </label>
-
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
-          <button
-            onClick={onClose}
-            style={{
-              padding: "8px 16px",
-              background: "none",
-              border: `1px solid ${C.border}`,
-              borderRadius: 6,
-              color: C.white,
-              cursor: "pointer",
-            }}
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => {
-              const name = String(formData.name ?? "").trim();
-              const sku = String(formData.sku ?? "").trim();
-              if (!name || !sku) {
-                alert("Please provide both name and SKU.");
-                return;
-              }
-              // Every label's code is its SKU, so two items with one SKU would scan as the same item.
-              const selfKey = item ? item.id || item.sku : null;
-              const clash = existingItems.find(
-                (other) =>
-                  (other.id || other.sku) !== selfKey &&
-                  String(other.sku ?? "")
-                    .trim()
-                    .toUpperCase() === sku.toUpperCase()
-              );
-              if (clash) {
-                alert(`SKU ${sku} is already used by "${clash.name}". Give this item its own SKU.`);
-                return;
-              }
-              onSave({ ...formData, name, sku });
-            }}
-            style={{
-              padding: "8px 20px",
-              background: C.red,
-              border: "none",
-              borderRadius: 6,
-              color: "#FFFFFF",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-          >
-            Save Item
-          </button>
-        </div>
-      </div>
+      {confirm?.kind === "queue" && (
+        <ConfirmDialog
+          isOpen
+          onClose={() => setConfirm(null)}
+          onConfirm={confirmQueueUnprinted}
+          title="Add to Print Queue?"
+          message={`Add ${plural(toPrintItems.length, "item", "items")} (about ${plural(toPrintLabels, "label", "labels")}) to the Print Queue? Scope: whole library.`}
+          cancelText="Cancel"
+          confirmText="Add to Print Queue"
+          variant="primary"
+        />
+      )}
     </div>
   );
 }
