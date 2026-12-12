@@ -5,7 +5,7 @@
 
 import { codeQuietZoneMm, labelPadMm, QR_FRAME_MM } from "../config/tokens.js";
 import { LABEL_LENGTH_LIMIT_MM, ROLL_WIDTH_LIMIT_MM } from "./mediaProfiles.js";
-import { MIN_QR_MODULE_MM, qrVersionFor } from "./jobPlanner.js";
+import { minQrModuleMm, qrVersionFor } from "./jobPlanner.js";
 
 export const CUSTOM_SHAPES = ["rect", "rounded", "cable"];
 
@@ -99,7 +99,8 @@ export function safeAreaMm({ w, h, shape = "rect", radius = 0 }) {
 }
 
 // Whether a code of this text prints large enough at this size. Each square of the code (a module) must
-// be at least MIN_QR_MODULE_MM wide, and a roll uses its own, stricter minimum. Pass the real code text:
+// be at least the minimum for its paper (minQrModuleMm), and a roll uses its own, stricter minimum that
+// follows the roll's print resolution when it is known (dpi). Pass the real code text:
 // its length sets the code's version and so its number of squares. Call this on a size that has passed
 // validateCustomSize.
 export function codeSizeCheck({
@@ -110,11 +111,12 @@ export function codeSizeCheck({
   hasContents = false,
   text = "",
   paperSize = "A4",
+  dpi = null,
 }) {
   const qrMm = customQrSizeMm({ w, h, shape, theme, hasContents });
   const version = qrVersionFor(text);
   const moduleMm = qrMm / (17 + 4 * version);
-  const minModuleMm = paperSize === "Roll" ? MIN_QR_MODULE_MM.Roll : MIN_QR_MODULE_MM.sheet;
+  const minModuleMm = minQrModuleMm({ roll: paperSize === "Roll", dpi });
   const warnings = [];
   if (qrMm <= 0) warnings.push("There is no room for a code at this size.");
   else if (moduleMm < minModuleMm - EPS) {

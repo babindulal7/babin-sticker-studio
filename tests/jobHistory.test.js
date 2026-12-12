@@ -19,6 +19,7 @@ import {
   storedEvents,
 } from "../src/utils/jobHistory.js";
 import { planJob } from "../src/utils/jobPlanner.js";
+import { repairMixedSizeQueue } from "../src/utils/multiSizeQueue.js";
 import { cutterSpacing } from "../src/utils/cutterUtils.js";
 
 // Every fixture is synthetic: plans come from the real planner, and nothing is printed.
@@ -114,15 +115,46 @@ describe("job history: label keys", () => {
     expect(found.keys.map((k) => parseLabelKey(k).copy).sort()).toEqual([1, 2, 3]);
   });
 
-  it("two labels with the same SKU and copy are not refused; each keeps its own key", () => {
+  it("same local asset copies have unique history keys, not unique scanned codes", () => {
     const queue = [line(fx3, TEMPLATE, 1), line(fx3, TEMPLATE, 1)];
     const found = labelKeysOfPlan(planA4(queue, { cutter: null }));
     expect(found.ok).toBe(true);
-    expect(found.keys).toHaveLength(2);
-    expect(new Set(found.keys).size).toBe(2);
-    expect(found.keys[0]).toBe(labelKeyOf(fx3.sku, 1));
+    expect(found.keys).toEqual([labelKeyOf(fx3.sku, 1), labelKeyOf(fx3.sku, 1) + ".2"]);
     expect(parseLabelKey(found.keys[1])).toEqual({ sku: fx3.sku, copy: 1 });
-    expect(found.warnings.length).toBeGreaterThan(0);
+    expect(found.warnings).toHaveLength(1);
+    const selected = reprintEntriesFor(queue, [found.keys[1]]);
+    expect(selected.ok).toBe(true);
+    expect(labelKeysOfPlan(planA4(selected.entries, { cutter: null })).keys).toEqual([found.keys[1]]);
+  });
+
+  it("keeps occurrence keys across print batches and refuses distinct owners", () => {
+    const queue = [line(fx3, TEMPLATE, 1), line(fx3, TEMPLATE, 1)];
+    const second = planA4(queue, { cutter: null, maxLabels: 1, batch: 1 });
+    expect(labelKeysOfPlan(second).keys).toEqual([labelKeyOf(fx3.sku, 1) + ".2"]);
+    expect(planA4([queue[0], { ...queue[1], item: { ...fx3, id: "different" } }]).ok).toBe(false);
+    // One asset at two sizes as plain lines is a legacy queue, refused until it is repaired into multi-size lines.
+    const mixed = [queue[0], { ...queue[1], templateId: "t3" }];
+    const mixedPlan = planA4(mixed, { cutter: null });
+    expect(mixedPlan.ok).toBe(false);
+    expect(mixedPlan.errors.join(" ")).toMatch(/more than one size/);
+    // A reprint of the legacy copy keeps its size and its occurrence key: reprinting plans one copy, not the queue.
+    const legacyPicked = reprintEntriesFor(mixed, [labelKeyOf(fx3.sku, 1) + ".2"]);
+    expect(legacyPicked.ok).toBe(true);
+    expect(legacyPicked.entries[0].templateId).toBe("t3");
+    expect(labelKeysOfPlan(planA4(legacyPicked.entries, { cutter: null })).keys).toEqual([
+      labelKeyOf(fx3.sku, 1) + ".2",
+    ]);
+    // Repaired, each size keeps its own copy range, and a reprint picks the size it was printed at.
+    const repaired = repairMixedSizeQueue(mixed).queue;
+    expect(repaired.map((e) => e.copyOffset)).toEqual([4000, 8000]);
+    const repairedPlan = planA4(repaired, { cutter: null });
+    expect(repairedPlan.ok).toBe(true);
+    // The planner orders the two sizes its own way, so the two keys are compared as a set: each size keeps its key.
+    expect(labelKeysOfPlan(repairedPlan).keys.sort()).toEqual([labelKeyOf(fx3.sku, 4001), labelKeyOf(fx3.sku, 8001)]);
+    const picked = reprintEntriesFor(repaired, [labelKeyOf(fx3.sku, 8001)]);
+    expect(picked.ok).toBe(true);
+    expect(picked.entries[0].templateId).toBe("t3");
+    expect(labelKeysOfPlan(planA4(picked.entries, { cutter: null })).keys).toEqual([labelKeyOf(fx3.sku, 8001)]);
   });
 });
 
@@ -419,11 +451,16 @@ describe("job history: revisions", () => {
     expect(draft.data.queue[0].templateId).toBe(TEMPLATE);
   });
 
-  it("a plan with two labels under one SKU and copy still becomes a revision, with a key for each label", () => {
+  it("records two repeated local stickers separately and can reprint the second saved copy", () => {
     const queue = [line(fx3, TEMPLATE, 1), line(fx3, TEMPLATE, 1)];
-    const r = revisionDraft({ plan: planA4(queue, { cutter: null }), geometryHash: H1, queue });
-    expect(r.ok).toBe(true);
-    expect(new Set(r.draft.labels).size).toBe(2);
+    const job = printedJob({ queue });
+    expect(deriveHistory(job.events).totals.goodLabels).toBe(2);
+    const selected = reprintEntriesFor(job.queue, [job.keys[1]]);
+    expect(selected.ok).toBe(true);
+    expect(keysOf(planA4(selected.entries, { cutter: null }))).toEqual([job.keys[1]]);
+    const forged = selected.entries.map((entry) => ({ ...entry, item: { ...fx3, id: "foreign" } }));
+    const revision = revise(planA4(forged, { cutter: null }), forged, { geometryHash: H2 });
+    expect(refusal(job.events, revision)).toMatch(/already confirmed|conflicting/);
   });
 
   it("a later revision that leaves out an unprinted label does not count that label", () => {

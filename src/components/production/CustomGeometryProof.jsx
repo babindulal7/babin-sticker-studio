@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { customTemplateId } from "../../utils/customTemplate.js";
 import { planJob } from "../../utils/jobPlanner.js";
 import { cutterSpacing } from "../../utils/cutterUtils.js";
@@ -7,11 +7,7 @@ import { rollPageName } from "../../utils/printUtils.js";
 import { PlacedSticker } from "../print/PlacedSticker.jsx";
 import { CutterMarks } from "../print/CutterMarks.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
-export function CustomGeometryProof({ size, paper }) {
-  const [mixed, Mixed] = useState(true),
-    [cut, Cut] = useState(false);
-  // The parent rebuilds the size object on every render, so keep the memo keyed on the
-  // primitive geometry values instead of the object identity.
+export function CustomGeometryProof({ size, paper, mixed = true, cut = false, rollDpi = null }) {
   const { shape, w, h, radius } = size;
   const result = useMemo(() => {
     try {
@@ -25,28 +21,19 @@ export function CustomGeometryProof({ size, paper }) {
       });
       const queue = [line("DEMO-CUSTOM", id), ...(mixed && paper !== "Roll" ? [line("DEMO-STANDARD", "t2x")] : [])];
       const cutter = cut && paper !== "Roll" ? cutterSpacing({}) : null;
-      const plan = planJob(queue, { paperSize: paper, customGeometryProof: true, cutter });
+      // A roll is checked at the loaded roll stock's resolution, as the size check above it is.
+      const plan = planJob(queue, { paperSize: paper, customGeometryProof: true, cutter, rollDpi });
       const sheets = planSheets(plan);
       return { id, plan, sheets, cutter };
     } catch (e) {
       return { error: e.message };
     }
-  }, [shape, w, h, radius, paper, mixed, cut]);
+  }, [shape, w, h, radius, paper, mixed, cut, rollDpi]);
   return (
-    <section style={{ borderTop: "1px solid #888", marginTop: 14, paddingTop: 12 }}>
+    <section style={{ borderTop: "1px solid var(--border)", marginTop: 14, paddingTop: 12 }}>
       <h3>Shared geometry proof</h3>
       <p>Illustrative synthetic labels only. No print, cutter download, PDF export or queue action.</p>
-      {paper !== "Roll" && (
-        <div>
-          <label>
-            <input type="checkbox" checked={mixed} onChange={(e) => Mixed(e.target.checked)} /> Mix with standard 51 ×
-            25 mm label
-          </label>
-          <label style={{ display: "block" }}>
-            <input type="checkbox" checked={cut} onChange={(e) => Cut(e.target.checked)} /> Reserve vinyl cutter marks
-          </label>
-        </div>
-      )}
+
       {result.error ? (
         <p role="status">{result.error}</p>
       ) : (

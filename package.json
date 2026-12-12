@@ -23,9 +23,9 @@
     "verify": "npm run lint:ci && npm run format:check && npm run typecheck && npm test && npm run build && npm run check:bundle && npm run check:security",
     "prepare": "husky",
     "desktop:start": "npm run build && electron .",
-    "desktop:mac": "npm run build && electron-builder --mac --dir",
-    "desktop:mac:dmg": "npm run build && electron-builder --mac dmg",
-    "desktop:win": "npm run build && electron-builder --win nsis",
+    "desktop:mac": "npm run build && electron-builder --mac --dir --publish never",
+    "desktop:mac:dmg": "npm run build && electron-builder --mac dmg --publish never",
+    "desktop:win": "npm run build && electron-builder --win nsis --publish never",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -37,7 +37,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "vite": "^7.0.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "lint-staged": {
     "*.{js,jsx,mjs,cjs,json,md,css,yml,yaml}": "node scripts/lint-staged.mjs"
@@ -54,8 +54,8 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.0",
-    "electron": "^31.7.7",
-    "electron-builder": "^24.13.3",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
     "eslint": "^9.39.5",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react": "^7.37.5",

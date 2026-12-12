@@ -13,9 +13,8 @@ const MAX_PRINT_HTML_LENGTH = 200 * 1024 * 1024; // every label carries its logo
 const MAIN_WINDOW_WEB_PREFERENCES = Object.freeze({
   contextIsolation: true,
   nodeIntegration: false,
-  // The preload script only uses contextBridge and ipcRenderer, which also work sandboxed.
-  // Left off for now to keep behaviour the same; see docs/DEPENDENCY-ASSESSMENT.md.
-  sandbox: false,
+  // The preload uses only sandbox-compatible Electron IPC and contextBridge APIs.
+  sandbox: true,
   webSecurity: true,
   allowRunningInsecureContent: false,
 });
@@ -125,6 +124,9 @@ function checkPrintPayload(payload) {
   const { html } = payload;
   if (typeof html !== "string" || !html.trim()) return "Invalid print payload: HTML content required";
   if (html.length > MAX_PRINT_HTML_LENGTH) return "Print job is too large. Print fewer labels at a time.";
+  // Optional: a landscape sheet asks the print dialog for landscape. Anything else than yes or no is refused.
+  if (payload.landscape !== undefined && typeof payload.landscape !== "boolean")
+    return "Invalid print payload: landscape must be yes or no";
   return null;
 }
 

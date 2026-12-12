@@ -51,15 +51,56 @@ export function rectsToCells(rects, cols, rows, cellMm = CELL_MM) {
 }
 
 /**
+ * Where printing starts on a partly used sheet: the square in `row` and `col`, both counted from 1 at the
+ * top left. Returns { ok, index } (the square's place in reading order) or { ok: false, error }.
+ */
+export function startSquare(row, col, cols, rows) {
+  const r = Number(row);
+  const c = Number(col);
+  if (!Number.isInteger(r) || r < 1 || r > rows)
+    return { ok: false, error: `Row must be a whole number from 1 to ${rows}.` };
+  if (!Number.isInteger(c) || c < 1 || c > cols)
+    return { ok: false, error: `Column must be a whole number from 1 to ${cols}.` };
+  return { ok: true, index: (r - 1) * cols + (c - 1) };
+}
+
+/** Grid cells (row-major booleans) with every square before the start square marked used, or null when the start is off the grid. */
+export function cellsBeforeStart(cols, rows, row, col, existing = []) {
+  const start = startSquare(row, col, cols, rows);
+  if (!start.ok) return null;
+  return Array.from({ length: cols * rows }, (_, i) => Boolean(existing[i]) || i < start.index);
+}
+
+/**
+ * The saved sheets that stay when a sheet is saved: every one except a sheet of the same name, paper and orientation.
+ * A sheet of the same name for another paper or orientation is a different sheet, so it is kept.
+ */
+export function sheetsKeptWhenSaving(saved, name, paperSize, orientation = "portrait") {
+  return (Array.isArray(saved) ? saved : []).filter(
+    (s) => !(s?.name === name && s?.paperSize === paperSize && (s.orientation || "portrait") === orientation)
+  );
+}
+
+/** The saved sheets for this paper and orientation. A sheet saved before orientations existed is a portrait one. */
+export function savedSheetsFor(saved, paperSize, orientation = "portrait") {
+  return (Array.isArray(saved) ? saved : []).filter(
+    (s) => s?.paperSize === paperSize && (s.orientation || "portrait") === orientation
+  );
+}
+
+/**
  * value: null (fresh sheets) or { mode: "refeed", used, confirmedSafe } or
  *        { mode: "trimmed", pageW, pageH, confirmedSafe }.
+ * pageW and pageH are the sheet as it is laid (a landscape sheet is wider than it is tall).
  */
-export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, showToast }) {
+export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, orientation = "portrait", showToast }) {
   const cols = Math.ceil(pageW / CELL_MM);
   const rows = Math.ceil(pageH / CELL_MM);
   const [saved, setSaved] = useState([]);
   const [name, setName] = useState("");
   const [dragValue, setDragValue] = useState(null);
+  const [start, setStart] = useState({ row: "", col: "" });
+  const [startError, setStartError] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -80,6 +121,16 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, sho
     setCells(next);
   };
   const preset = (fn) => setCells(cells.map((_, i) => fn(Math.floor(i / cols), i % cols)));
+  // Printing starts at the given square: everything before it (reading across each row, from the top) is used.
+  const markBeforeStart = () => {
+    const next = cellsBeforeStart(cols, rows, start.row, start.col, cells);
+    if (!next) {
+      setStartError(startSquare(start.row, start.col, cols, rows).error);
+      return;
+    }
+    setStartError("");
+    setCells(next);
+  };
   const saveList = (list) => {
     setSaved(list);
     storeSave(SAVED_SHEETS_KEY, list);
@@ -202,6 +253,42 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, sho
                   Clear
                 </button>
               </div>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, ...box }}>
+                <span>Start printing at row</span>
+                <input
+                  aria-label="Start row"
+                  type="number"
+                  min={1}
+                  max={rows}
+                  value={start.row}
+                  onChange={(e) => {
+                    setStart((s) => ({ ...s, row: e.target.value }));
+                    setStartError("");
+                  }}
+                  style={input}
+                />
+                <span>column</span>
+                <input
+                  aria-label="Start column"
+                  type="number"
+                  min={1}
+                  max={cols}
+                  value={start.col}
+                  onChange={(e) => {
+                    setStart((s) => ({ ...s, col: e.target.value }));
+                    setStartError("");
+                  }}
+                  style={input}
+                />
+                <button type="button" style={btn} onClick={markBeforeStart}>
+                  Mark squares before this as used
+                </button>
+              </div>
+              {startError && (
+                <div role="alert" style={{ ...box, color: C.red }}>
+                  {startError}
+                </div>
+              )}
             </>
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: 6, ...box }}>
@@ -258,8 +345,8 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, sho
                 const label = name.trim() || `Sheet ${saved.length + 1}`;
                 const { confirmedSafe: _confirmedSafe, ...shape } = value;
                 saveList([
-                  ...saved.filter((s) => s.name !== label),
-                  { name: label, paperSize, ...shape, savedAt: new Date().toISOString() },
+                  ...sheetsKeptWhenSaving(saved, label, paperSize, orientation),
+                  { name: label, paperSize, orientation, ...shape, savedAt: new Date().toISOString() },
                 ]);
                 setName("");
                 showToast?.(`Saved "${label}"`);
@@ -268,31 +355,29 @@ export function SheetReuseEditor({ value, onChange, pageW, pageH, paperSize, sho
               Save sheet
             </button>
           </div>
-          {saved
-            .filter((s) => s.paperSize === paperSize)
-            .map((s) => (
-              <div key={s.name} style={{ display: "flex", alignItems: "center", gap: 4, ...box }}>
-                <span style={{ flex: 1 }}>{s.name}</span>
-                <button
-                  type="button"
-                  style={btn}
-                  onClick={() =>
-                    onChange({
-                      mode: s.mode,
-                      used: s.used,
-                      pageW: s.pageW,
-                      pageH: s.pageH,
-                      confirmedSafe: false,
-                    })
-                  }
-                >
-                  Load
-                </button>
-                <button type="button" style={btn} onClick={() => saveList(saved.filter((x) => x.name !== s.name))}>
-                  Delete
-                </button>
-              </div>
-            ))}
+          {savedSheetsFor(saved, paperSize, orientation).map((s) => (
+            <div key={s.name} style={{ display: "flex", alignItems: "center", gap: 4, ...box }}>
+              <span style={{ flex: 1 }}>{s.name}</span>
+              <button
+                type="button"
+                style={btn}
+                onClick={() =>
+                  onChange({
+                    mode: s.mode,
+                    used: s.used,
+                    pageW: s.pageW,
+                    pageH: s.pageH,
+                    confirmedSafe: false,
+                  })
+                }
+              >
+                Load
+              </button>
+              <button type="button" style={btn} onClick={() => saveList(saved.filter((x) => x.name !== s.name))}>
+                Delete
+              </button>
+            </div>
+          ))}
         </>
       )}
     </div>

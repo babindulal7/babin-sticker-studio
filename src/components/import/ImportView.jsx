@@ -1,11 +1,23 @@
 import React, { useState, useRef } from "react";
 import { UploadCloud, ArrowRight, ArrowLeft, Check, AlertTriangle } from "lucide-react";
 import Papa from "papaparse";
-import * as XLSX from "xlsx";
 import { C } from "../../config/tokens.js";
 import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
-import { APP_FIELDS, autoMapHeaders, analyzeImport, mergeImportedItems } from "../../utils/importUtils.js";
+import { ImportLabelPreview } from "./ImportLabelPreview.jsx";
+import { LegacyMigration } from "./LegacyMigration.jsx";
+import {
+  APP_FIELDS,
+  COPIES_FIELD,
+  MAX_IMPORT_COPIES,
+  autoMapHeaders,
+  analyzeImport,
+  mergeImportedItems,
+  rowsToImport,
+} from "../../utils/importUtils.js";
+import { copiesLabelTotal, copiesRowsToQueue, queueImportedCopies } from "../../utils/importCopies.js";
+import { mappingProblems, parsePastedRows, sampleValues, workbookRows } from "../../utils/importRows.js";
+import { PREVIEW_FILTERS, countPreviewFilters, visiblePreviewRows } from "../../utils/previewFilter.js";
 
 export function ImportView({
   queue,
@@ -27,7 +39,36 @@ export function ImportView({
   const [preview, setPreview] = useState([]);
   const [acknowledgedDuplicates, setAcknowledgedDuplicates] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const [queueCopies, setQueueCopies] = useState(true);
+  const [previewFilter, setPreviewFilter] = useState("all");
+  const [previewSearch, setPreviewSearch] = useState("");
+  // The row drawn as a label, by its index in the preview. Null when no label is open.
+  const [labelIndex, setLabelIndex] = useState(null);
   const fileRef = useRef(null);
+  // The copies column is optional and sets labels to print; it is not an item field.
+  const mapFields = [...APP_FIELDS, COPIES_FIELD];
+  const copiesMapped = Boolean(mapping.copies);
+  const issues = mappingProblems(mapping, headers, mapFields);
+  const copyRows = copiesMapped ? copiesRowsToQueue(preview) : [];
+  const copyLabels = copiesLabelTotal(copyRows);
+  // The rows the import adds. The preview lists the rows that the filter and the search pass; selection still covers every row.
+  const importRows = rowsToImport(preview);
+  const importable = new Set(importRows);
+  const filterCounts = countPreviewFilters(preview, importable);
+  const shownRows = visiblePreviewRows(preview, previewFilter, previewSearch, importable);
+  const shownSelectable = shownRows.filter(({ row }) => row._changeType !== "invalid");
+  const allShownSelected = shownSelectable.length > 0 && shownSelectable.every(({ row }) => row._selected);
+  const setShownSelected = (selected) => {
+    const shownIndexes = new Set(shownSelectable.map(({ index }) => index));
+    setPreview((current) => current.map((r, j) => (shownIndexes.has(j) ? { ...r, _selected: selected } : r)));
+  };
+  // The label steps to the nearest rows the filter lists on each side of it, even when its own row is hidden.
+  const labelRow = labelIndex === null ? null : preview[labelIndex] || null;
+  const labelAt = shownRows.findIndex(({ index }) => index === labelIndex);
+  const previousLabel =
+    labelIndex === null ? undefined : [...shownRows].reverse().find(({ index }) => index < labelIndex);
+  const nextLabel = labelIndex === null ? undefined : shownRows.find(({ index }) => index > labelIndex);
 
   const parseFile = (file) => {
     const ext = file.name.split(".").pop().toLowerCase();
@@ -56,27 +97,18 @@ export function ImportView({
       });
     } else if (ext === "xlsx" || ext === "xls") {
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
-          const wb = XLSX.read(e.target.result, { type: "array" });
-          if (!wb.SheetNames || wb.SheetNames.length === 0) {
-            showToast("Excel workbook has no sheets.", "error");
+          // Loaded when a workbook is opened, so the spreadsheet library is not part of the first download.
+          const XLSX = await import("xlsx");
+          const sheet = workbookRows(XLSX, e.target.result);
+          if (sheet.error) {
+            showToast(sheet.error, "error");
             return;
           }
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          const data = XLSX.utils.sheet_to_json(ws);
-          if (!data || data.length === 0) {
-            showToast("Excel sheet contains no data rows.", "error");
-            return;
-          }
-          const hdrs = Object.keys(data[0] || {});
-          if (hdrs.length === 0) {
-            showToast("Excel sheet contains no valid column headers.", "error");
-            return;
-          }
-          setRawData(data);
-          setHeaders(hdrs);
-          setMapping(autoMapHeaders(hdrs));
+          setRawData(sheet.rows);
+          setHeaders(sheet.headers);
+          setMapping(autoMapHeaders(sheet.headers));
           setStep("map");
         } catch (err) {
           showToast("Failed to parse Excel file: " + err.message, "error");
@@ -88,6 +120,19 @@ export function ImportView({
     }
   };
 
+  // Pasted rows go through the same mapping step as a file.
+  const usePasted = () => {
+    const pasted = parsePastedRows(pasteText);
+    if (pasted.error) {
+      showToast(pasted.error, "error");
+      return;
+    }
+    setRawData(pasted.rows);
+    setHeaders(pasted.headers);
+    setMapping(autoMapHeaders(pasted.headers));
+    setStep("map");
+  };
+
   const buildPreview = () => {
     const result = analyzeImport({
       rawData: rawData || [],
@@ -97,6 +142,11 @@ export function ImportView({
     });
     setAnalysis(result);
     setPreview(result.preparedRows);
+    setPreviewFilter("all");
+    setPreviewSearch("");
+    // The acknowledgement covers the duplicates in one file, so a new file starts unacknowledged.
+    setAcknowledgedDuplicates(false);
+    setLabelIndex(null);
     setStep("preview");
   };
 
@@ -105,9 +155,26 @@ export function ImportView({
       existingItems: items,
       preparedRows: preview,
     });
+    // The copies join the print queue in the same step, so a batch the queue refuses imports nothing.
+    let queued = null;
+    if (copiesMapped && queueCopies && copyRows.length) {
+      try {
+        queued = queueImportedCopies(queue, preview, merged, settings);
+      } catch (err) {
+        showToast(`Nothing was imported. The copies cannot go to the print queue: ${err.message}`, "error");
+        return;
+      }
+    }
     setItems(merged);
-    const validCount = preview.filter((r) => r._selected && r._changeType !== "invalid").length;
-    showToast(`Successfully processed ${validCount} equipment item(s)`);
+    if (queued) setQueue(queued.queue);
+    const validCount = importRows.length;
+    let queueNote = "";
+    if (queued) {
+      queueNote = queued.added
+        ? ` Added ${queued.added} label(s) to the print queue.`
+        : " The print queue already has these copies.";
+    }
+    showToast(`Successfully processed ${validCount} equipment item(s).${queueNote}`);
     setStep("done");
     if (onDone) onDone();
   };
@@ -145,115 +212,172 @@ export function ImportView({
   return (
     <div style={{ flex: 1, overflowY: "auto", padding: isPhone ? 12 : isMobile ? 16 : 32 }}>
       {step === "upload" && (
-        <div style={{ maxWidth: 720, margin: "0 auto" }}>
-          <SectionTitle n="1" t="Import Equipment Data" />
-          <p style={{ color: C.muted, fontSize: 13, marginBottom: 24, lineHeight: 1.6 }}>
-            Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects existing
-            items: unique IDs, print history, and custom notes are strictly preserved.
-          </p>
-
-          <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
-          <p style={{ color: C.muted, fontSize: 12 }}>
-            CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON handoff
-            above for individual Rental OS assets.
-          </p>
-          <LabelCatalogPreview />
-          {/* Drop Zone */}
-          <div
-            role="button"
-            tabIndex={0}
-            aria-label="Drop CSV or Excel spreadsheet here, or press Enter to browse"
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={handleDrop}
-            onClick={() => fileRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                fileRef.current?.click();
-              }
-            }}
-            style={{
-              border: `2px dashed ${dragging ? C.red : C.border}`,
-              borderRadius: 12,
-              padding: isPhone ? "36px 14px" : isMobile ? "46px 20px" : "60px 32px",
-              textAlign: "center",
-              cursor: "pointer",
-              transition: "all .2s",
-              background: dragging ? "rgba(215,25,32,.08)" : C.card,
-            }}
-          >
-            <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}>
-              <UploadCloud size={48} color={dragging ? C.red : C.muted} />
-            </div>
-            <div
-              style={{
-                fontSize: 15,
-                fontWeight: 700,
-                color: dragging ? C.red : C.white,
-                marginBottom: 8,
-              }}
-            >
-              Drop CSV or Excel spreadsheet here
-            </div>
-            <div style={{ fontSize: 12, color: C.muted }}>or click to browse from your Mac (.csv, .xlsx, .xls)</div>
-            <input
-              data-testid="inventory-file-input"
-              ref={fileRef}
-              type="file"
-              accept=".csv,.xlsx,.xls"
-              style={{ display: "none" }}
-              onChange={(e) => e.target.files?.[0] && parseFile(e.target.files[0])}
+        <div className="studio-import-layout" data-testid="import-workspace">
+          <aside className="studio-import-methods" data-testid="import-controls">
+            <h2 className="studio-import-title">Import sources</h2>
+            <p style={{ fontSize: 12, color: C.muted }}>Choose the workflow that matches your source data.</p>
+            <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
+            <LabelCatalogPreview />
+            <LegacyMigration
+              items={items}
+              queue={queue}
+              setItems={setItems}
+              setQueue={setQueue}
+              settings={settings}
+              showToast={showToast}
             />
-          </div>
+          </aside>
+          <div className="studio-import-content" data-testid="import-content">
+            <SectionTitle n="1" t="Import Equipment Data" />
+            <p style={{ color: C.muted, fontSize: 13, marginBottom: 24, lineHeight: 1.6 }}>
+              Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects
+              existing items: unique IDs, print history, and custom notes are strictly preserved.
+            </p>
 
-          {items.length > 0 && (
+            <p style={{ color: C.muted, fontSize: 12 }}>
+              CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON handoff
+              in Import sources for individual Rental OS assets.
+            </p>
+            {/* Drop Zone */}
             <div
+              role="button"
+              tabIndex={0}
+              aria-label="Drop CSV or Excel spreadsheet here, or press Enter to browse"
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  fileRef.current?.click();
+                }
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={handleDrop}
+              onClick={() => fileRef.current?.click()}
               style={{
-                marginTop: 24,
-                background: C.card,
-                border: `1px solid ${C.border}`,
-                borderRadius: 8,
-                padding: 16,
-                display: "flex",
-                alignItems: isMobile ? "flex-start" : "center",
-                justifyContent: "space-between",
-                gap: 10,
-                flexDirection: isMobile ? "column" : "row",
+                border: `2px dashed ${dragging ? C.red : C.border}`,
+                borderRadius: 12,
+                padding: isPhone ? "24px 12px" : "32px 20px",
+                textAlign: "center",
+                cursor: "pointer",
+                transition: "all .2s",
+                background: dragging ? "rgba(215,25,32,.08)" : C.card,
               }}
             >
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: C.white }}>
-                  {items.length} items currently in your library
-                </div>
-                <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>
-                  Reimporting will safely merge by SKU without erasing print status or custom attributes.
-                </div>
+              <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}>
+                <UploadCloud size={48} color={dragging ? C.red : C.muted} />
               </div>
-              <button
-                onClick={onDone}
+              <div style={{ fontSize: 15, fontWeight: 700, color: dragging ? C.red : C.white, marginBottom: 8 }}>
+                Drop CSV or Excel spreadsheet here
+              </div>
+              <div style={{ fontSize: 12, color: C.muted }}>or click to browse your computer (.csv, .xlsx, .xls)</div>
+              <input
+                data-testid="inventory-file-input"
+                ref={fileRef}
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                style={{ display: "none" }}
+                onChange={(e) => e.target.files?.[0] && parseFile(e.target.files[0])}
+              />
+            </div>
+
+            <div style={{ marginTop: 20 }}>
+              <label
+                htmlFor="paste-rows"
+                style={{ display: "block", fontSize: 13, fontWeight: 700, color: C.white, marginBottom: 6 }}
+              >
+                Or paste rows from a spreadsheet
+              </label>
+              <p style={{ fontSize: 12, color: C.muted, margin: "0 0 8px", lineHeight: 1.5 }}>
+                Copy the header row and the data rows from Excel or Sheets, then paste them here. The first line must
+                hold the column headers.
+              </p>
+              <textarea
+                id="paste-rows"
+                value={pasteText}
+                onChange={(e) => setPasteText(e.target.value)}
+                rows={6}
+                spellCheck={false}
+                placeholder={"Item Name\tSKU\tCategory"}
                 style={{
-                  background: "var(--control2)",
+                  width: "100%",
+                  boxSizing: "border-box",
+                  background: "var(--surface2)",
                   color: C.white,
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 6,
+                  padding: 10,
+                  fontSize: 12,
+                  fontFamily: "monospace",
+                }}
+              />
+              <button
+                type="button"
+                onClick={usePasted}
+                disabled={!pasteText.trim()}
+                style={{
+                  marginTop: 10,
+                  padding: "8px 16px",
+                  background: pasteText.trim() ? C.red : "var(--control2)",
+                  color: pasteText.trim() ? "#FFFFFF" : C.muted,
                   border: "none",
                   borderRadius: 6,
-                  padding: "8px 16px",
-                  cursor: "pointer",
                   fontSize: 12,
-                  fontWeight: 600,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
+                  fontWeight: 700,
+                  cursor: pasteText.trim() ? "pointer" : "not-allowed",
                 }}
               >
-                <span>View Library</span>
-                <ArrowRight size={14} />
+                Use pasted rows
               </button>
             </div>
-          )}
+
+            {items.length > 0 && (
+              <div
+                style={{
+                  marginTop: 24,
+                  background: C.card,
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 8,
+                  padding: 16,
+                  display: "flex",
+                  alignItems: isMobile ? "flex-start" : "center",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  flexDirection: isMobile ? "column" : "row",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: C.white }}>
+                    {items.length} items currently in your library
+                  </div>
+                  <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>
+                    Reimporting will safely merge by SKU without erasing print status or custom attributes.
+                  </div>
+                </div>
+                <button
+                  onClick={onDone}
+                  style={{
+                    background: "var(--control2)",
+                    color: C.white,
+                    border: "none",
+                    borderRadius: 6,
+                    padding: "8px 16px",
+                    cursor: "pointer",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <span>View Library</span>
+                  <ArrowRight size={14} />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -263,6 +387,26 @@ export function ImportView({
           <p style={{ color: C.muted, fontSize: 12, marginBottom: 20 }}>
             Match your spreadsheet columns to sticker fields. Detected from {headers.length} spreadsheet columns.
           </p>
+          {issues.length > 0 && (
+            <div
+              role="alert"
+              style={{
+                background: "var(--tint-red)",
+                border: `1px solid ${C.red}`,
+                borderRadius: 8,
+                padding: "10px 14px",
+                color: C.white,
+                fontSize: 12,
+                marginBottom: 16,
+                display: "grid",
+                gap: 4,
+              }}
+            >
+              {issues.map((message) => (
+                <div key={message}>{message}</div>
+              ))}
+            </div>
+          )}
           <div
             style={{
               background: C.card,
@@ -294,11 +438,16 @@ export function ImportView({
                 </tr>
               </thead>
               <tbody>
-                {APP_FIELDS.map((f) => (
+                {mapFields.map((f) => (
                   <tr key={f.key} style={{ borderBottom: `1px solid ${C.border}` }}>
                     <td style={{ padding: "10px 16px", fontSize: 13, color: C.white }}>
                       <span style={{ fontWeight: 600 }}>{f.label}</span>
                       {f.required && <span style={{ color: C.red, marginLeft: 4 }}>*</span>}
+                      {f.key === "copies" && (
+                        <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>
+                          Whole numbers 1 to {MAX_IMPORT_COPIES}. A blank cell prints one label.
+                        </div>
+                      )}
                     </td>
                     <td style={{ padding: "10px 16px" }}>
                       <select
@@ -323,6 +472,11 @@ export function ImportView({
                           </option>
                         ))}
                       </select>
+                      {mapping[f.key] && (
+                        <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
+                          e.g. {sampleValues(rawData, mapping[f.key]).join(" · ") || "no values yet"}
+                        </div>
+                      )}
                     </td>
                     <td style={{ padding: "10px 16px", fontSize: 11 }}>
                       {f.required ? (
@@ -371,14 +525,14 @@ export function ImportView({
             </button>
             <button
               onClick={buildPreview}
-              disabled={!mapping.name || !mapping.sku}
+              disabled={!mapping.name || !mapping.sku || issues.length > 0}
               style={{
-                background: mapping.name && mapping.sku ? C.red : "var(--control2)",
+                background: mapping.name && mapping.sku && issues.length === 0 ? C.red : "var(--control2)",
                 color: "#FFFFFF",
                 border: "none",
                 padding: "8px 24px",
                 borderRadius: 6,
-                cursor: mapping.name && mapping.sku ? "pointer" : "not-allowed",
+                cursor: mapping.name && mapping.sku && issues.length === 0 ? "pointer" : "not-allowed",
                 fontSize: 12,
                 fontWeight: 700,
                 display: "flex",
@@ -574,6 +728,47 @@ export function ImportView({
             </div>
           )}
 
+          {labelRow && (
+            <ImportLabelPreview
+              key={labelIndex}
+              row={labelRow}
+              settings={settings}
+              position={labelAt === -1 ? "Not in the rows listed" : `${labelAt + 1} of ${shownRows.length}`}
+              onPrevious={previousLabel ? () => setLabelIndex(previousLabel.index) : null}
+              onNext={nextLabel ? () => setLabelIndex(nextLabel.index) : null}
+              onClose={() => setLabelIndex(null)}
+            />
+          )}
+
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginBottom: 10 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: C.muted }}>
+              Show
+              <select
+                aria-label="Show rows"
+                value={previewFilter}
+                onChange={(e) => setPreviewFilter(e.target.value)}
+                style={{ fontSize: 12, padding: "6px 8px", minHeight: 36 }}
+              >
+                {PREVIEW_FILTERS.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label} ({filterCounts[f.id]})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <input
+              type="search"
+              aria-label="Search SKU or item name"
+              placeholder="Search SKU or name"
+              value={previewSearch}
+              onChange={(e) => setPreviewSearch(e.target.value)}
+              style={{ fontSize: 12, padding: "6px 8px", minHeight: 36, minWidth: 220 }}
+            />
+            <span role="status" style={{ fontSize: 11, color: C.muted }}>
+              Showing {shownRows.length} of {preview.length} rows
+            </span>
+          </div>
+
           <div
             style={{
               background: C.card,
@@ -590,11 +785,22 @@ export function ImportView({
                   <th style={{ padding: "10px 14px", width: 40, textAlign: "center" }}>
                     <input
                       type="checkbox"
-                      checked={preview.every((r) => r._selected)}
-                      onChange={(e) => setPreview(preview.map((r) => ({ ...r, _selected: e.target.checked })))}
+                      aria-label="Select all shown rows"
+                      disabled={shownSelectable.length === 0}
+                      checked={allShownSelected}
+                      onChange={(e) => setShownSelected(e.target.checked)}
                     />
                   </th>
-                  {["Action", "SKU", "Item Name", "Category", "Print Status", "Changes / Note"].map((h) => (
+                  {[
+                    "Action",
+                    "SKU",
+                    "Item Name",
+                    "Category",
+                    ...(copiesMapped ? ["Copies"] : []),
+                    "Print Status",
+                    "Changes / Note",
+                    "Label",
+                  ].map((h) => (
                     <th
                       key={h}
                       style={{
@@ -612,7 +818,7 @@ export function ImportView({
                 </tr>
               </thead>
               <tbody>
-                {preview.map((r, i) => {
+                {shownRows.map(({ row: r, index: i }) => {
                   const isNew = r._changeType === "new";
                   const isUpdate = r._changeType === "update";
                   const isUnchanged = r._changeType === "unchanged";
@@ -623,7 +829,7 @@ export function ImportView({
                       key={i}
                       style={{
                         borderBottom: `1px solid ${C.border}`,
-                        background: !r._selected ? "rgba(0,0,0,0.3)" : "transparent",
+                        background: !r._selected ? "var(--wash)" : "transparent",
                         opacity: isInvalid ? 0.6 : 1,
                       }}
                     >
@@ -633,9 +839,10 @@ export function ImportView({
                           disabled={isInvalid}
                           checked={r._selected}
                           onChange={(e) => {
-                            const updated = [...preview];
-                            updated[i]._selected = e.target.checked;
-                            setPreview(updated);
+                            const selected = e.target.checked;
+                            setPreview((current) =>
+                              current.map((item, j) => (j === i ? { ...item, _selected: selected } : item))
+                            );
                           }}
                         />
                       </td>
@@ -731,6 +938,13 @@ export function ImportView({
                       {/* Category */}
                       <td style={{ padding: "8px 14px", fontSize: 11, color: C.muted }}>{r.category}</td>
 
+                      {/* Copies to print from the spreadsheet; a bad value shows as typed */}
+                      {copiesMapped && (
+                        <td style={{ padding: "8px 14px", fontSize: 12, color: isInvalid ? C.red : C.white }}>
+                          {isInvalid ? String(r.raw?.[mapping.copies] ?? "") : r._copies}
+                        </td>
+                      )}
+
                       {/* Print Status Preservation */}
                       <td style={{ padding: "8px 14px", fontSize: 11 }}>
                         {r.isPrinted ? (
@@ -769,12 +983,70 @@ export function ImportView({
                           <span>Identity & data identical</span>
                         )}
                       </td>
+
+                      {/* Draws the row as the label it would print */}
+                      <td style={{ padding: "8px 14px" }}>
+                        <button
+                          type="button"
+                          aria-label={`Show label for ${r.sku || `row ${i + 1}`}`}
+                          onClick={() => setLabelIndex(i)}
+                          style={{
+                            minHeight: 32,
+                            padding: "4px 10px",
+                            fontSize: 11,
+                            background: "none",
+                            border: `1px solid ${C.border}`,
+                            color: C.white,
+                            borderRadius: 6,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Show label
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
+                {shownRows.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={copiesMapped ? 9 : 8}
+                      style={{ padding: "16px 14px", textAlign: "center", fontSize: 12, color: C.muted }}
+                    >
+                      No rows match this filter.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
+
+          {copiesMapped && (
+            <label
+              data-testid="copies-queue-option"
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 8,
+                marginBottom: 16,
+                fontSize: 12,
+                color: C.white,
+                lineHeight: 1.5,
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={queueCopies && copyRows.length > 0}
+                disabled={copyRows.length === 0}
+                onChange={(e) => setQueueCopies(e.target.checked)}
+                style={{ marginTop: 3 }}
+              />
+              <span>
+                Also add the copies to the print queue: {copyLabels} label(s) for {copyRows.length} item(s). Each prints
+                at its saved size, or its suggested size when none is saved.
+              </span>
+            </label>
+          )}
 
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <button
@@ -798,13 +1070,11 @@ export function ImportView({
             <button
               onClick={confirmImport}
               disabled={
-                preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
+                importRows.length === 0 || (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
               }
               style={{
                 background:
-                  preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                  (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
+                  importRows.length === 0 || (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
                     ? "var(--control2)"
                     : C.red,
                 color: C.white,
@@ -812,8 +1082,7 @@ export function ImportView({
                 padding: "8px 24px",
                 borderRadius: 6,
                 cursor:
-                  preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                  (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
+                  importRows.length === 0 || (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
                     ? "not-allowed"
                     : "pointer",
                 fontSize: 12,
@@ -824,9 +1093,7 @@ export function ImportView({
               }}
             >
               <Check size={14} strokeWidth={2.5} />
-              <span>
-                Confirm Safe Merge ({preview.filter((r) => r._selected && r._changeType !== "invalid").length} items)
-              </span>
+              <span>Confirm Safe Merge ({importRows.length} items)</span>
             </button>
           </div>
         </div>

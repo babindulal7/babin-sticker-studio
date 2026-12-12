@@ -16,7 +16,9 @@ import {
 import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
-import { addToQueue } from "./src/utils/queueAdd.js";
+import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
+import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
+import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
 
@@ -28,16 +30,24 @@ import { PrintView } from "./src/components/print/PrintView.jsx";
 import { SettingsModal } from "./src/components/common/SettingsModal.jsx";
 import { QuickSearchModal } from "./src/components/common/QuickSearchModal.jsx";
 import { StickerRender } from "./src/components/sticker/StickerRender.jsx";
-import { buildPrintDocumentHtml, executePrintHtml, getPaperDimensions, rollPageName } from "./src/utils/printUtils.js";
+import {
+  buildPrintDocumentHtml,
+  executePrintHtml,
+  rollPageName,
+  savedSheetOrientation,
+  sheetDimensions,
+} from "./src/utils/printUtils.js";
 import { planJob, planBlockReason } from "./src/utils/jobPlanner.js";
 import { PlacedSticker } from "./src/components/print/PlacedSticker.jsx";
 import { mergeBackupData } from "./src/utils/backupUtils.js";
 import { activePrinterProfile, loadPrinterProfiles } from "./src/utils/calibration.js";
 import { applyProfileBackup } from "./src/utils/profileBackup.js";
 import { announceMediaChange, useMediaStore } from "./src/components/print/useMediaProfiles.js";
-import { activeMediaFor, slotFor } from "./src/utils/mediaProfiles.js";
+import { activeMediaFor, loadedRollDpi, slotFor } from "./src/utils/mediaProfiles.js";
 import { announceCalibrationChange } from "./src/components/calibration/useCalibrationProfiles.js";
-import { announceJobHistoryChange } from "./src/components/print/useJobHistory.js";
+import { announceJobHistoryChange, useJobHistory } from "./src/components/print/useJobHistory.js";
+import { printDrafts, printEndDrafts } from "./src/utils/jobHistoryActions.js";
+import { directPrintContext } from "./src/utils/directPrintHistory.js";
 import { PLACEMENT_CHANGED } from "./src/utils/placementRecords.js";
 
 // Sheet layout for "Print Now" on A4 or Letter: the Print page's default margin and gap.
@@ -250,14 +260,18 @@ export default function App() {
     (item, templateId, qty = 1, sequenceConfig = null, options = null, { wholeSet = false } = {}) => {
       const resolved = resolveTemplateId(templateId);
       // Fill in the defaults first, so a second add of the same item matches the entry the first one made.
-      const opts = options || {
-        theme: settings.defaultTheme || "light",
-        codeType: settings.defaultCodeType || "qr",
-      };
+      const opts = options || defaultQueueOptions(settings);
       const seq = sequenceConfig || { enabled: false };
       const count = Math.max(1, parseInt(qty, 10) || 1);
       const line = { item, templateId: resolved, count, sequenceConfig: seq, options: opts, wholeSet };
-      const { added } = addToQueue(queue, line);
+      let added;
+      try {
+        ({ added } = addToQueue(queue, line));
+      } catch (error) {
+        // A refused add says why here, and returns false so the caller shows no success message.
+        showToast(error.message, "error");
+        return false;
+      }
       setQueue((prev) => addToQueue(prev, line).queue);
       showToast(
         added
@@ -288,8 +302,50 @@ export default function App() {
     [queue, showToast]
   );
 
+  const handleSmartQueue = useCallback(
+    (request, reviewedKey) => {
+      try {
+        const live = items.find((item) => item.id === request.item.id && item.sku === request.item.sku);
+        if (!live || JSON.stringify(live) !== JSON.stringify(request.item)) {
+          throw Error("Equipment changed; reopen the Designer and review again.");
+        }
+        const result = appendReviewedSmartQueue(queue, { ...request, item: live }, reviewedKey, items);
+        setQueue(result.queue);
+        showToast(
+          result.added ? `Added ${result.added} reviewed smart-size copies` : "These exact sizes are already queued."
+        );
+        return true;
+      } catch (error) {
+        showToast(error.message, "error");
+        return false;
+      }
+    },
+    [queue, items, showToast]
+  );
+
+  const handleLibraryBatch = useCallback(
+    // Returns { added } on success and false on error. quiet leaves the success message to the caller.
+    (requests, { quiet = false } = {}) => {
+      try {
+        const result = appendLibraryBatch(queue, requests, defaultQueueOptions(settings), items);
+        setQueue(result.queue);
+        if (!quiet) {
+          showToast(
+            result.added ? `Added ${result.added} stickers to print queue` : "Selected stickers are already queued."
+          );
+        }
+        return { added: result.added };
+      } catch (error) {
+        showToast(error.message, "error");
+        return false;
+      }
+    },
+    [queue, settings, items, showToast]
+  );
+
   // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
   const { store: mediaStore } = useMediaStore();
+  const { recordAll: recordHistory } = useJobHistory();
 
   // Instant Single Print Handler (direct label print - independent from print queue)
   const handleDirectPrintItem = useCallback(
@@ -310,26 +366,28 @@ export default function App() {
       const seq = sequenceConfig || { enabled: false };
       // ST-09: the stock loaded for this paper sets the margin and gap, and decides which labels may go on it.
       const media = mediaStore ? activeMediaFor(mediaStore, slotFor(paperSize, false)) : null;
-      const plan = planJob(
-        [
-          {
-            item,
-            templateId,
-            qty: count,
-            sequenceConfig: seq,
-            options,
-            copies: !seq.enabled && count > 1,
-          },
-        ],
+      // Print Now follows the orientation chosen on the Print page; a roll is never turned.
+      const orientation = paperSize === "Roll" ? "portrait" : savedSheetOrientation();
+      // The one line Print Now sends. Its history is recorded from this queue, as the Print page records its own.
+      const queue = [
         {
-          paperSize,
-          sheetMargin: media?.marginMm ?? DIRECT_SHEET_MARGIN_MM,
-          sheetGap: media?.gapMm ?? DIRECT_SHEET_GAP_MM,
-          media,
-          settings,
-          items,
-        }
-      );
+          item,
+          templateId,
+          qty: count,
+          sequenceConfig: seq,
+          options,
+          copies: !seq.enabled && count > 1,
+        },
+      ];
+      const plan = planJob(queue, {
+        paperSize,
+        orientation,
+        sheetMargin: media?.marginMm ?? DIRECT_SHEET_MARGIN_MM,
+        sheetGap: media?.gapMm ?? DIRECT_SHEET_GAP_MM,
+        media,
+        settings,
+        items,
+      });
       if (!plan.ok) {
         if (reservedWindow && !reservedWindow.closed) {
           try {
@@ -350,7 +408,10 @@ export default function App() {
         templateId,
         options,
         paperSize,
+        orientation,
         reservedWindow,
+        plan,
+        queue,
       });
     },
     [settings, showToast, items, mediaStore]
@@ -378,14 +439,18 @@ export default function App() {
     if (!directPrintJob || !directPrintRef.current) return;
 
     const timer = setTimeout(async () => {
+      let dispatched = false; // true once the print dialog is opened
       try {
         if (!directPrintRef.current) return;
         const contentHtml = directPrintRef.current.innerHTML;
         const paperSize = directPrintJob.paperSize || "Roll";
-        const paperDims = getPaperDimensions(paperSize, directPrintJob.templateId);
+        // A landscape sheet is turned round, and its print dialog is set to landscape, as on the Print page.
+        const landscape = paperSize !== "Roll" && directPrintJob.orientation === "landscape";
+        const paperDims = sheetDimensions(paperSize, landscape ? "landscape" : "portrait", directPrintJob.templateId);
         const isElectron = Boolean(typeof window !== "undefined" && window.desktopPrint?.isElectron);
         // ST-04: the saved printer calibration for this paper size, read at print time (same as the Print page).
-        const printerProfile = activePrinterProfile(await loadPrinterProfiles(), paperSize);
+        // A landscape sheet has none: the calibration is measured for portrait sheets.
+        const printerProfile = landscape ? null : activePrinterProfile(await loadPrinterProfiles(), paperSize);
 
         const html = buildPrintDocumentHtml({
           contentHtml,
@@ -400,20 +465,46 @@ export default function App() {
           calibration: printerProfile,
         });
 
+        // The job history records this print before the dialog opens, as the Print page does, so a crash after this
+        // point never loses it. A print that is cancelled or does not open is recorded as such, and counts nothing.
+        const context = directPrintContext({
+          plan: directPrintJob.plan,
+          queue: directPrintJob.queue,
+          settings,
+          printerProfile,
+        });
+        if (!context.ok) throw Error(context.error);
+        const recorded = await recordHistory((view) => printDrafts(view, context.ctx));
+        if (!recorded.ok) throw Error(recorded.errors[0]);
+
+        dispatched = true;
         const res = await executePrintHtml(
           html,
           `Direct Print - ${directPrintJob.labels[0]?.item?.name || "Sticker"}`,
-          directPrintJob.reservedWindow
+          directPrintJob.reservedWindow,
+          { landscape }
         );
 
-        if (!res.ok) {
-          showToast(res.error || "Failed to open print dialog", "error");
-        } else if (res.cancelled) {
-          showToast("Print cancelled");
+        if (res.ok && !res.cancelled) {
+          showToast(
+            `Sent ${directPrintJob.labels.length} sticker(s) to printer. Confirm them in Job history once they are out.`
+          );
         } else {
-          showToast(`Sent ${directPrintJob.labels.length} sticker(s) to printer`);
+          const outcome = res.cancelled ? "print_cancelled" : "print_failed";
+          const ended = await recordHistory(() =>
+            printEndDrafts(context.ctx.plan.jobId, recorded.result.revisionId, context.ctx.keys, outcome)
+          );
+          if (!ended.ok) showToast(`The print result could not be recorded: ${ended.errors[0]}`, "error");
+          if (!res.ok) showToast(res.error || "Failed to open print dialog", "error");
+          else if (ended.ok) showToast("Print cancelled. Nothing was counted.");
         }
       } catch (err) {
+        const reserved = directPrintJob.reservedWindow;
+        if (!dispatched && reserved && !reserved.closed) {
+          try {
+            reserved.close();
+          } catch (_) {}
+        }
         showToast("Print error: " + (err.message || "Failed to print"), "error");
       } finally {
         isPrintingRef.current = false;
@@ -422,7 +513,7 @@ export default function App() {
     }, 80);
 
     return () => clearTimeout(timer);
-  }, [directPrintJob, settings, showToast]);
+  }, [directPrintJob, settings, showToast, recordHistory]);
 
   // Open item in Designer
   // Opens several Library items together in the Designer, showing the first one.
@@ -583,7 +674,7 @@ export default function App() {
                 }}
               >
                 <span>{tab.icon}</span>
-                {viewportWidth > 760 && <span style={{ whiteSpace: "nowrap" }}>{tab.label}</span>}
+                <span className="studio-nav-label">{isPhone && tab.id === "print" ? "Print" : tab.label}</span>
                 {tab.count != null && tab.count > 0 && (
                   <span
                     style={{
@@ -620,6 +711,7 @@ export default function App() {
               alignItems: "center",
               gap: 6,
             }}
+            aria-label="Quick Scan"
             title="Scan barcode or press '/' to quickly find and print"
           >
             <ScanLine size={14} color={C.red} />
@@ -673,6 +765,7 @@ export default function App() {
               alignItems: "center",
               justifyContent: "center",
             }}
+            aria-label="App Settings & Branding"
             title="App Settings & Branding"
           >
             <SettingsIcon size={16} />
@@ -699,6 +792,7 @@ export default function App() {
             onOpenDesigner={handleOpenDesigner}
             onOpenDesignerBatch={handleOpenDesignerBatch}
             onAddToQueue={handleAddToQueue}
+            onAddLibraryBatch={handleLibraryBatch}
             showToast={showToast}
             isMobile={isMobile}
             isPhone={isPhone}
@@ -716,6 +810,7 @@ export default function App() {
             setTemplateId={setDesignerTemplate}
             onAddToQueue={handleAddToQueue}
             onAddSizesToQueue={handleAddSizesToQueue}
+            onAddSmartToQueue={handleSmartQueue}
             onDirectPrintItem={handleDirectPrintItem}
             showToast={showToast}
             isMobile={isMobile}
@@ -736,7 +831,9 @@ export default function App() {
           />
         )}
 
-        {page === "production" && <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} />}
+        {page === "production" && (
+          <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} rollDpi={loadedRollDpi(mediaStore)} />
+        )}
 
         {page === "import" && (
           <ImportView
