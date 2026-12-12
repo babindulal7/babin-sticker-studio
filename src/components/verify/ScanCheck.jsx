@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { Download } from "lucide-react";
 import { C, TEMPLATES } from "../../config/tokens.js";
+import { Button } from "../common/Button.jsx";
+import { CONCEPT_ICONS, Icon } from "../common/Icon.jsx";
 import {
   createScanSession,
   recordScan,
@@ -40,9 +41,7 @@ const box = {
   color: C.white,
   fontSize: 12,
   padding: "6px 8px",
-  outline: "none",
 };
-const button = { ...box, cursor: "pointer", fontWeight: 700, fontSize: 11, padding: "5px 8px" };
 const line = { fontSize: 11, lineHeight: 1.4, color: C.white, margin: "2px 0" };
 const cell = {
   fontSize: 11,
@@ -51,6 +50,15 @@ const cell = {
   color: C.white,
   textAlign: "left",
   whiteSpace: "nowrap",
+};
+const headCell = {
+  ...cell,
+  color: C.muted,
+  fontWeight: 700,
+  position: "sticky",
+  top: 0,
+  zIndex: 1,
+  background: "var(--control)",
 };
 
 function statusColour(status) {
@@ -72,6 +80,7 @@ export function ScanCheck({ manifest }) {
   const toReprint = reprintList(session);
 
   const readInput = () => {
+    setClearArmed(false);
     const value = input.trim();
     if (!value) {
       setNote("Scan a label or type its SKU first.");
@@ -85,6 +94,7 @@ export function ScanCheck({ manifest }) {
   };
 
   const typedSku = () => {
+    setClearArmed(false);
     const value = input.trim();
     if (!value) {
       setNote("Type the SKU of the label first.");
@@ -117,6 +127,7 @@ export function ScanCheck({ manifest }) {
   };
 
   const undo = () => {
+    setClearArmed(false);
     setSession(undoLastScan(session));
     setLast(null);
     setNote("Last read removed.");
@@ -152,6 +163,10 @@ export function ScanCheck({ manifest }) {
     downloadTextFile(`${session.jobId || "scan"}-scan-check.csv`, csv, "text/csv");
   };
 
+  const lastText = last
+    ? `${STATUS_TEXT[last.status]}: ${last.value || "(empty read)"}${last.warning ? ` (${last.warning})` : ""}`
+    : "";
+
   return (
     <div style={{ display: "grid", gap: 8, fontSize: 11 }}>
       <div style={{ fontSize: 11, fontWeight: 800, color: summary.allPass ? C.green : C.white }}>
@@ -177,71 +192,80 @@ export function ScanCheck({ manifest }) {
           placeholder="SKU from the label"
           style={{ ...box, flex: 1, minWidth: 0 }}
         />
-        <button type="button" onClick={readInput} style={button}>
+        <Button variant="primary" size="sm" onClick={readInput}>
           Record
-        </button>
+        </Button>
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={recordWontScan}
-          style={button}
           title="Type the SKU first. The label is marked for reprint."
         >
           Would not scan
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={markBad}
-          style={button}
           title="Type the SKU first. Use for a label that scans but is smudged or misprinted."
         >
           Mark bad
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={retest}
-          style={button}
           title="Type the SKU first. Forgets its reads so the labels can be scanned again."
         >
           Retest SKU
-        </button>
-        <button type="button" onClick={undo} style={button} disabled={!session.scans.length}>
+        </Button>
+        <Button variant="secondary" size="sm" onClick={undo} disabled={!session.scans.length}>
           Undo last read
-        </button>
-        <button type="button" onClick={clearAll} style={button} disabled={!session.scans.length}>
+        </Button>
+        <Button variant="secondary" size="sm" onClick={clearAll} disabled={!session.scans.length}>
           {clearArmed ? "Clear all (confirm)" : "Clear all"}
-        </button>
+        </Button>
       </div>
 
-      {note && (
-        <div role="status" aria-live="polite" style={{ ...line, color: C.muted }}>
-          {note}
-        </div>
-      )}
-      {last && (
-        <div
-          role="status"
-          aria-live="polite"
-          style={{
-            ...line,
-            fontWeight: 700,
-            color: last.status === SCAN_STATUS.pass ? C.green : C.red,
-          }}
-        >
-          {STATUS_TEXT[last.status]}: {last.value || "(empty read)"}
-          {last.warning ? ` (${last.warning})` : ""}
-        </div>
-      )}
+      <div style={{ ...line, color: C.muted }}>
+        Would not scan, Mark bad and Retest SKU each need the SKU typed first. Retest SKU forgets every read for that
+        SKU and cannot be undone.
+      </div>
+
+      <div role="status" aria-live="polite" style={{ ...line, color: C.muted }}>
+        {last && (
+          <span
+            style={{
+              fontWeight: 700,
+              color: last.status === SCAN_STATUS.pass ? C.green : C.red,
+            }}
+          >
+            {lastText}
+          </span>
+        )}
+        {last && note ? " " : null}
+        {note}
+      </div>
 
       {rows.length > 0 && (
-        <div style={{ overflowX: "auto", maxHeight: 220, overflowY: "auto" }}>
+        <div
+          role="region"
+          aria-label="Scan results"
+          style={{
+            overflowX: "auto",
+            maxHeight: 220,
+            overflowY: "auto",
+            boxShadow: "inset -10px 0 8px -8px rgba(0, 0, 0, 0.5)",
+          }}
+        >
           <table style={{ borderCollapse: "collapse", width: "100%" }}>
             <thead>
               <tr>
                 {["SKU", "Size", "Expected", "Passed", "Extra", "No scan", "Bad", "Missing", "Status"].map((h) => (
-                  <th key={h} style={{ ...cell, color: C.muted, fontWeight: 700 }}>
+                  <th key={h} style={headCell}>
                     {h}
                   </th>
                 ))}
@@ -251,7 +275,9 @@ export function ScanCheck({ manifest }) {
               {rows.map((r) => (
                 <tr key={r.sku}>
                   <td style={cell}>{r.sku}</td>
-                  <td style={cell}>{r.sizes.map((s) => sizeName(s.templateId)).join(", ")}</td>
+                  <td style={{ ...cell, whiteSpace: "normal" }}>
+                    {r.sizes.map((s) => sizeName(s.templateId)).join(", ")}
+                  </td>
                   <td style={cell}>{r.expected}</td>
                   <td style={cell}>{r.passed}</td>
                   <td style={cell}>{r.duplicates}</td>
@@ -304,19 +330,14 @@ export function ScanCheck({ manifest }) {
         </details>
       )}
 
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         onClick={saveReport}
-        style={{
-          ...button,
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          justifyContent: "center",
-        }}
+        leftIcon={<Icon as={CONCEPT_ICONS.exportCsv} size="xs" />}
       >
-        <Download size={12} /> Save scan report (.csv)
-      </button>
+        Save scan report (.csv)
+      </Button>
     </div>
   );
 }

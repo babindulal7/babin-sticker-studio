@@ -45,6 +45,7 @@ const CHECKBOX_ROW_STYLE = {
   fontSize: 12,
   color: C.white,
   cursor: "pointer",
+  minHeight: 32,
 };
 
 export function SettingsModal({
@@ -56,6 +57,7 @@ export function SettingsModal({
   allItems = [],
   allQueue = [],
   onRestoreBackup,
+  isPhone = false,
 }) {
   const fileInputRef = useRef(null);
   const backupInputRef = useRef(null);
@@ -209,12 +211,12 @@ export function SettingsModal({
   const handleRollbackSnapshot = async () => {
     const snapshot = await getPreRestoreSnapshot();
     if (!snapshot) {
-      alert("No pre-restore snapshot found.");
+      showToast?.("No pre-restore snapshot found.", "error");
       return;
     }
     if (window.confirm(`Roll back to snapshot from ${new Date(snapshot.snapshotTimestamp).toLocaleString()}?`)) {
       onRestoreBackup(snapshot, "replace");
-      alert("Rolled back to previous snapshot successfully.");
+      showToast?.("Rolled back to previous snapshot successfully.", "success");
     }
   };
 
@@ -477,7 +479,7 @@ export function SettingsModal({
         </div>
         <CalibrationPanel settings={currentSettings} showToast={showToast} paperSize={currentSettings.paperSize} />
         <div style={{ marginTop: 18, borderTop: `1px solid ${C.border}`, paddingTop: 14 }}>
-          <CutterCalibration showToast={showToast} />
+          <CutterCalibration showToast={showToast} isPhone={isPhone} />
         </div>
       </fieldset>
     </div>

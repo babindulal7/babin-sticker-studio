@@ -1,9 +1,24 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from "react";
-import { CheckCircle2, AlertTriangle, Info, AlertCircle, X } from "lucide-react";
 import { C } from "../../config/tokens.js";
+import { Icon, CONCEPT_ICONS } from "./Icon.jsx";
 
 // Toast Context for global access
 const ToastContext = createContext(null);
+
+// Text that only screen readers hear: names the toast type, since colour and icon alone do not say it.
+const VISUALLY_HIDDEN = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  padding: 0,
+  margin: -1,
+  overflow: "hidden",
+  clip: "rect(0, 0, 0, 0)",
+  whiteSpace: "nowrap",
+  border: 0,
+};
+
+const TYPE_LABELS = { success: "Success:", error: "Error:", info: "Info:", warning: "Warning:" };
 
 /**
  * Toast provider - wrap your app with this to use toast globally.
@@ -60,6 +75,8 @@ export function useToast() {
  */
 function ToastItem({ toast, onDismiss }) {
   const [visible, setVisible] = useState(true);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const timerRef = useRef(null);
   const dismissRef = useRef(onDismiss);
 
@@ -72,8 +89,13 @@ function ToastItem({ toast, onDismiss }) {
 
   const { id, duration } = toast;
 
+  // The countdown stops while the pointer is over the toast or focus is inside it, so a
+  // reader or keyboard user is not cut off mid-task. It restarts from the full duration
+  // once both have left.
+  const paused = hovered || focused;
+
   useEffect(() => {
-    if (duration > 0) {
+    if (duration > 0 && !paused) {
       timerRef.current = setTimeout(() => {
         setVisible(false);
         setTimeout(() => dismissRef.current(id), 200);
@@ -82,18 +104,12 @@ function ToastItem({ toast, onDismiss }) {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [id, duration]);
-
-  const icons = {
-    success: <CheckCircle2 size={16} />,
-    error: <AlertTriangle size={16} />,
-    info: <Info size={16} />,
-    warning: <AlertCircle size={16} />,
-  };
+  }, [id, duration, paused]);
 
   const colors = {
     success: { bg: "var(--tint-green)", border: C.green, icon: C.green, text: C.green },
-    error: { bg: "var(--tint-red)", border: C.red, icon: C.red, text: "#FFFFFF" },
+    // Solid red pair, as .app-toast-error in src/config/theme.js. White text on the light red tint was nearly unreadable.
+    error: { bg: "var(--red)", border: "var(--red-dim)", icon: "#FFFFFF", text: "#FFFFFF" },
     info: { bg: "var(--tint-blue)", border: C.blue, icon: C.blue, text: C.blue },
     warning: {
       bg: "var(--tint-amber)",
@@ -103,13 +119,20 @@ function ToastItem({ toast, onDismiss }) {
     },
   };
 
-  const style = colors[toast.type] || colors.success;
-
-  if (!visible) return null;
+  const kind = colors[toast.type] ? toast.type : "success";
+  const style = colors[kind];
 
   return (
     <div
+      role="group"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+      }}
       style={{
+        position: "relative",
         display: "flex",
         alignItems: "flex-start",
         gap: 10,
@@ -119,12 +142,17 @@ function ToastItem({ toast, onDismiss }) {
         borderRadius: 8,
         color: style.text,
         boxShadow: "0 10px 30px rgba(0,0,0,0.3)",
-        animation: "slideIn 0.3s ease, fadeOut 0.3s ease 2.7s forwards",
+        animation: "slideIn 0.3s ease",
+        opacity: visible ? 1 : 0,
+        transition: "opacity 0.2s ease",
         minWidth: 280,
         maxWidth: 420,
       }}
     >
-      <span style={{ flexShrink: 0, marginTop: 1 }}>{icons[toast.type]}</span>
+      <span aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }}>
+        <Icon as={CONCEPT_ICONS[kind]} size="sm" />
+      </span>
+      <span style={VISUALLY_HIDDEN}>{TYPE_LABELS[kind]}</span>
       <span style={{ flex: 1, fontSize: 13, fontWeight: 500, lineHeight: 1.5 }}>{toast.message}</span>
       <button
         type="button"
@@ -133,20 +161,25 @@ function ToastItem({ toast, onDismiss }) {
           setTimeout(() => onDismiss(toast.id), 200);
         }}
         aria-label="Dismiss notification"
+        title="Dismiss notification"
         style={{
-          padding: 2,
+          width: 32,
+          height: 32,
+          marginTop: -8,
+          marginRight: -8,
+          padding: 0,
           background: "transparent",
           border: "none",
           color: style.icon,
           cursor: "pointer",
-          opacity: 0.7,
+          opacity: 1,
           flexShrink: 0,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <X size={14} />
+        <Icon as={CONCEPT_ICONS.close} size="sm" />
       </button>
     </div>
   );
@@ -189,10 +222,6 @@ function ToastContainer({ toasts, onDismiss }) {
             @keyframes slideIn {
               from { opacity: 0; transform: translateX(100%); }
               to { opacity: 1; transform: translateX(0); }
-            }
-            @keyframes fadeOut {
-              from { opacity: 1; transform: translateX(0); }
-              to { opacity: 0; transform: translateX(100%); }
             }
           `,
         }}

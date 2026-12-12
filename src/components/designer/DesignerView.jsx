@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
-import { Search, ZoomIn, ZoomOut, Eye, EyeOff, Plus, Minus, Printer } from "lucide-react";
+import { ZoomIn, ZoomOut, Eye, EyeOff, Plus, Minus } from "lucide-react";
+import { Icon, CONCEPT_ICONS } from "../common/Icon.jsx";
 import {
   C,
   TEMPLATES,
@@ -45,6 +46,10 @@ const control = {
   outline: "none",
 };
 
+// Used only when the Library has no equipment. It keeps the code below type-safe;
+// hasItem gates every control that would print or queue it.
+const NO_ITEM = { id: null, name: "", sku: "", category: "" };
+
 export function DesignerView({
   items = [],
   selectedItem,
@@ -60,18 +65,13 @@ export function DesignerView({
   isPhone,
   settings,
 }) {
-  // The fallback item is kept between renders, so the preview is only redrawn when something it shows changes.
-  const currentItem = useMemo(
-    () =>
-      selectedItem ||
-      items[0] || {
-        id: "demo",
-        name: "Sony FX3 Cinema Line Camera Kit",
-        sku: "CAM-FX3-01",
-        category: "Camera",
-      },
-    [selectedItem, items]
-  );
+  const realItem = selectedItem || items[0] || null;
+  const hasItem = Boolean(realItem);
+  // The empty item is kept between renders, so the preview is only redrawn when something it shows changes.
+  const currentItem = useMemo(() => realItem || NO_ITEM, [realItem]);
+  // Touch targets: phones get at least 36px tall controls (the size-chip minimum).
+  const phoneMinHeight = isPhone ? { minHeight: 36 } : null;
+  const phoneTouch = isPhone ? { minHeight: 36, padding: "8px 12px" } : null;
 
   const [theme, setTheme] = useState(() => settings?.defaultTheme || "light");
   const [codeType, setCodeType] = useState(() => settings?.defaultCodeType || "qr");
@@ -83,6 +83,8 @@ export function DesignerView({
   const [zoom, setZoom] = useState(1.3);
   const previewViewport = useRef(null);
   const [qty, setQty] = useState(1);
+  // Raw text while the quantity field is being typed in; null when not editing.
+  const [qtyDraft, setQtyDraft] = useState(null);
   const [multiSize, setMultiSize] = useState(false);
   const [pickedSizes, setPickedSizes] = useState([]);
   const [smartSize, setSmartSize] = useState(false);
@@ -225,7 +227,9 @@ export function DesignerView({
   const blocked = smartSize
     ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue
     : mixedBlocked || Boolean(serialRefusal);
+  const actionsDisabled = blocked || !hasItem;
   const handleQueueStickers = () => {
+    if (!hasItem) return;
     if (smartSize) {
       if (!blocked && onAddSmartToQueue(smartRequest, reviewedSmart)) setReviewedSmart("");
       return;
@@ -252,6 +256,7 @@ export function DesignerView({
   };
 
   const handleInstantPrint = () => {
+    if (!hasItem) return;
     // Smart sizes and mixed sizes always go through the reviewed print queue, never straight to a printer.
     if (smartSize || mixed) {
       handleQueueStickers();
@@ -302,77 +307,87 @@ export function DesignerView({
                 })}
               </div>
             )}
-            <div
-              data-testid="designer-equipment-name"
-              style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}
-            >
-              {currentItem.name}
-            </div>
-            <div style={{ fontSize: 12, color: C.muted, margin: "4px 0 8px" }}>
-              {currentItem.sku} · <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
-              <button
-                type="button"
-                aria-label="Previous equipment record"
-                disabled={!previousRecord}
-                onClick={() => previousRecord && chooseEquipment(previousRecord)}
-                style={{ ...control, minHeight: 32, opacity: previousRecord ? 1 : 0.5 }}
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                aria-label="Next equipment record"
-                disabled={!nextRecord}
-                onClick={() => nextRecord && chooseEquipment(nextRecord)}
-                style={{ ...control, minHeight: 32, opacity: nextRecord ? 1 : 0.5 }}
-              >
-                Next
-              </button>
-              {recordLabel && (
-                <span data-testid="record-position" style={{ fontSize: 11, color: C.muted }}>
-                  {recordLabel}
-                </span>
-              )}
-            </div>
-            <details>
-              <summary style={{ fontSize: 12, color: C.blue, fontWeight: 650 }}>Change equipment</summary>
-              <div style={{ position: "relative", marginTop: 8 }}>
-                <Search
-                  size={14}
-                  color={C.muted}
-                  style={{ position: "absolute", left: 10, top: 12, pointerEvents: "none" }}
-                />
-                <input
-                  aria-label="Search equipment"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search equipment..."
-                  style={{ ...control, width: "100%", minHeight: 36, paddingLeft: 30 }}
-                />
-              </div>
-              <div style={{ maxHeight: 180, overflowY: "auto", marginTop: 6, display: "grid", gap: 4 }}>
-                {filteredItems.map((item) => (
+            {!hasItem && (
+              <p style={{ fontSize: 12, color: C.muted, margin: "4px 0 8px" }}>
+                No equipment yet. Add items in the Library.
+              </p>
+            )}
+            {hasItem && (
+              <>
+                <div
+                  data-testid="designer-equipment-name"
+                  style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}
+                >
+                  {currentItem.name}
+                </div>
+                <div style={{ fontSize: 12, color: C.muted, margin: "4px 0 8px" }}>
+                  {currentItem.sku} ·{" "}
+                  <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
                   <button
-                    key={item.id || item.sku}
                     type="button"
-                    aria-pressed={(item.id || item.sku) === (currentItem.id || currentItem.sku)}
-                    onClick={() => chooseEquipment(item)}
-                    style={{
-                      ...chip((item.id || item.sku) === (currentItem.id || currentItem.sku)),
-                      textAlign: "left",
-                      whiteSpace: "normal",
-                      minHeight: 40,
-                    }}
+                    aria-label="Previous equipment record"
+                    disabled={!previousRecord}
+                    onClick={() => previousRecord && chooseEquipment(previousRecord)}
+                    style={{ ...control, minHeight: 32, opacity: previousRecord ? 1 : 0.5 }}
                   >
-                    {item.name}
-                    <span style={{ display: "block", fontSize: 11, opacity: 0.8 }}>{item.sku}</span>
+                    Previous
                   </button>
-                ))}
-                {!filteredItems.length && <p style={{ fontSize: 12, color: C.muted }}>No matching equipment.</p>}
-              </div>
-            </details>
+                  <button
+                    type="button"
+                    aria-label="Next equipment record"
+                    disabled={!nextRecord}
+                    onClick={() => nextRecord && chooseEquipment(nextRecord)}
+                    style={{ ...control, minHeight: 32, opacity: nextRecord ? 1 : 0.5 }}
+                  >
+                    Next
+                  </button>
+                  {recordLabel && (
+                    <span data-testid="record-position" style={{ fontSize: 11, color: C.muted }}>
+                      {recordLabel}
+                    </span>
+                  )}
+                </div>
+                <details>
+                  <summary style={{ fontSize: 12, color: C.blue, fontWeight: 650 }}>Change equipment</summary>
+                  <div style={{ position: "relative", marginTop: 8 }}>
+                    <Icon
+                      as={CONCEPT_ICONS.search}
+                      color={C.muted}
+                      style={{ position: "absolute", left: 10, top: 12, pointerEvents: "none" }}
+                    />
+                    <input
+                      aria-label="Search equipment"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search equipment..."
+                      style={{ ...control, width: "100%", minHeight: 36, paddingLeft: 30 }}
+                    />
+                  </div>
+                  <div style={{ maxHeight: 180, overflowY: "auto", marginTop: 6, display: "grid", gap: 4 }}>
+                    {filteredItems.map((item) => (
+                      <button
+                        key={item.id || item.sku}
+                        type="button"
+                        aria-pressed={(item.id || item.sku) === (currentItem.id || currentItem.sku)}
+                        onClick={() => chooseEquipment(item)}
+                        style={{
+                          ...chip((item.id || item.sku) === (currentItem.id || currentItem.sku)),
+                          textAlign: "left",
+                          whiteSpace: "normal",
+                          minHeight: 40,
+                        }}
+                      >
+                        {item.name}
+                        <span style={{ display: "block", fontSize: 11, opacity: 0.8 }}>{item.sku}</span>
+                      </button>
+                    ))}
+                    {!filteredItems.length && <p style={{ fontSize: 12, color: C.muted }}>No matching equipment.</p>}
+                  </div>
+                </details>
+              </>
+            )}
           </section>
           <section className="studio-section">
             <h2 className="studio-section-title">Sticker size & appearance</h2>
@@ -450,23 +465,19 @@ export function DesignerView({
 
               {/* Everyday choices: colour, code, and the advanced toggle */}
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <div
-                  role="radiogroup"
-                  aria-label="Sticker colour"
-                  style={{ display: "flex", gap: 4, flexWrap: "wrap" }}
-                >
+                <div role="group" aria-label="Sticker colour" style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                   {STICKER_COLOURS.map((c) => (
                     <button
                       key={c.id}
                       type="button"
-                      role="radio"
-                      aria-checked={theme === c.id}
+                      aria-pressed={theme === c.id}
                       onClick={() => setTheme(c.id)}
                       style={{
                         ...chip(theme === c.id),
                         display: "inline-flex",
                         alignItems: "center",
                         gap: 6,
+                        ...phoneTouch,
                       }}
                     >
                       <span
@@ -486,7 +497,7 @@ export function DesignerView({
                 <select
                   value={codeType}
                   onChange={(e) => setCodeType(e.target.value)}
-                  style={control}
+                  style={{ ...control, ...phoneTouch }}
                   aria-label="Code type"
                 >
                   <option value="qr">QR code</option>
@@ -497,7 +508,7 @@ export function DesignerView({
                   type="button"
                   onClick={() => setShowAdvanced(!showAdvanced)}
                   aria-expanded={showAdvanced}
-                  style={chip(showAdvanced)}
+                  style={{ ...chip(showAdvanced), ...phoneTouch }}
                 >
                   Advanced {showAdvanced ? "▴" : "▾"}
                 </button>
@@ -541,7 +552,7 @@ export function DesignerView({
                       color: showDielines ? C.cyan : C.muted,
                     }}
                   >
-                    {showDielines ? <Eye size={13} /> : <EyeOff size={13} />}
+                    <Icon as={showDielines ? Eye : EyeOff} />
                     <span>Guides</span>
                   </button>
                 </div>
@@ -575,6 +586,7 @@ export function DesignerView({
                 </span>
                 <div style={{ display: "flex", alignItems: "center" }}>
                   <button
+                    type="button"
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
                     style={{
                       padding: "6px 8px",
@@ -586,17 +598,25 @@ export function DesignerView({
                       cursor: "pointer",
                       display: "flex",
                       alignItems: "center",
+                      ...phoneMinHeight,
                     }}
+                    aria-label="Decrease quantity"
                     title="Decrease quantity"
                   >
-                    <Minus size={14} />
+                    <Icon as={Minus} />
                   </button>
                   <input
                     type="number"
                     aria-label="Sticker quantity"
                     min="1"
-                    value={qty}
-                    onChange={(e) => setQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                    value={qtyDraft ?? qty}
+                    onChange={(e) => {
+                      // Keep the typed text as-is so a cleared field can be retyped; only valid numbers update qty.
+                      setQtyDraft(e.target.value);
+                      const n = parseInt(e.target.value, 10);
+                      if (Number.isFinite(n)) setQty(Math.max(1, n));
+                    }}
+                    onBlur={() => setQtyDraft(null)}
                     style={{
                       width: 50,
                       textAlign: "center",
@@ -607,9 +627,11 @@ export function DesignerView({
                       fontWeight: 700,
                       fontSize: 13,
                       outline: "none",
+                      ...phoneMinHeight,
                     }}
                   />
                   <button
+                    type="button"
                     onClick={() => setQty((q) => q + 1)}
                     style={{
                       padding: "6px 8px",
@@ -621,10 +643,12 @@ export function DesignerView({
                       cursor: "pointer",
                       display: "flex",
                       alignItems: "center",
+                      ...phoneMinHeight,
                     }}
+                    aria-label="Increase quantity"
                     title="Increase quantity"
                   >
-                    <Plus size={14} />
+                    <Icon as={Plus} />
                   </button>
                 </div>
               </div>
@@ -735,10 +759,11 @@ export function DesignerView({
               <button
                 type="button"
                 onClick={() => navigation.manualZoom((z) => z - 0.2)}
-                style={chip(false)}
+                style={{ ...chip(false), ...phoneMinHeight }}
                 aria-label="Zoom out"
+                title="Zoom out"
               >
-                <ZoomOut size={14} />
+                <Icon as={ZoomOut} />
               </button>
               <span data-testid="designer-zoom" style={{ fontSize: 12, fontWeight: 650 }}>
                 {Math.round(zoom * 100)}%
@@ -746,15 +771,16 @@ export function DesignerView({
               <button
                 type="button"
                 onClick={() => navigation.manualZoom((z) => z + 0.2)}
-                style={chip(false)}
+                style={{ ...chip(false), ...phoneMinHeight }}
                 aria-label="Zoom in"
+                title="Zoom in"
               >
-                <ZoomIn size={14} />
+                <Icon as={ZoomIn} />
               </button>
-              <button type="button" onClick={navigation.reset} style={chip(false)}>
+              <button type="button" onClick={navigation.reset} style={{ ...chip(false), ...phoneMinHeight }}>
                 100%
               </button>
-              <button type="button" onClick={navigation.fitNow} style={chip(false)}>
+              <button type="button" onClick={navigation.fitNow} style={{ ...chip(false), ...phoneMinHeight }}>
                 Fit preview
               </button>
               <label style={{ fontSize: 12 }}>
@@ -780,55 +806,72 @@ export function DesignerView({
           </div>
           {/* Action Buttons */}
           <div style={{ display: "grid", gap: 8 }}>
-            <button
-              onClick={handleInstantPrint}
-              disabled={blocked}
-              style={{
-                padding: "10px 16px",
-                background: "var(--tint-blue)",
-                border: `1px solid color-mix(in srgb, ${C.blue} 33%, transparent)`,
-                borderRadius: 8,
-                color: C.blue,
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: 44,
-                gap: 6,
-              }}
-              title={
-                smartSize || mixed
-                  ? "Add the reviewed labels to the print queue"
-                  : "Print directly to roll label printer or single sheet without going to queue"
-              }
-            >
-              <Printer size={15} /> {smartSize || mixed ? `Queue ${totalQty} for printing` : `Print Now (${qty})`}
-            </button>
+            <div style={{ display: "grid", gap: 4 }}>
+              <button
+                type="button"
+                onClick={handleInstantPrint}
+                disabled={actionsDisabled}
+                aria-describedby="designer-print-now-help"
+                style={{
+                  padding: "10px 16px",
+                  background: "var(--tint-blue)",
+                  border: `1px solid color-mix(in srgb, ${C.blue} 33%, transparent)`,
+                  borderRadius: 8,
+                  color: C.blue,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: actionsDisabled ? "not-allowed" : "pointer",
+                  opacity: actionsDisabled ? 0.6 : 1,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: 44,
+                  gap: 6,
+                }}
+                title={
+                  smartSize || mixed
+                    ? "Add the reviewed labels to the print queue"
+                    : "Print directly to roll label printer or single sheet without going to queue"
+                }
+              >
+                <Icon as={CONCEPT_ICONS.printQueue} />{" "}
+                {smartSize || mixed ? `Queue ${totalQty} for printing` : `Print Now (${qty})`}
+              </button>
+              <p id="designer-print-now-help" style={{ fontSize: 11, color: C.muted, margin: 0, textAlign: "center" }}>
+                {smartSize || mixed ? "These sizes go to the queue for review" : "Prints now, skips the queue"}
+              </p>
+            </div>
 
-            <button
-              onClick={handleQueueStickers}
-              disabled={blocked}
-              style={{
-                padding: "10px 22px",
-                background: C.red,
-                border: "none",
-                borderRadius: 8,
-                color: "#FFFFFF",
-                fontSize: 13,
-                fontWeight: 800,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: 44,
-                gap: 6,
-                boxShadow: "none",
-              }}
-            >
-              <Plus size={16} strokeWidth={2.5} /> Add {totalQty} to Print Queue
-            </button>
+            <div style={{ display: "grid", gap: 4 }}>
+              <button
+                type="button"
+                onClick={handleQueueStickers}
+                disabled={actionsDisabled}
+                aria-describedby="designer-queue-help"
+                style={{
+                  padding: "10px 22px",
+                  background: C.red,
+                  border: "none",
+                  borderRadius: 8,
+                  color: "#FFFFFF",
+                  fontSize: 13,
+                  fontWeight: 800,
+                  cursor: actionsDisabled ? "not-allowed" : "pointer",
+                  opacity: actionsDisabled ? 0.6 : 1,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: 44,
+                  gap: 6,
+                  boxShadow: "none",
+                }}
+              >
+                <Icon as={CONCEPT_ICONS.queue} /> Add {totalQty} to Print Queue
+              </button>
+              <p id="designer-queue-help" style={{ fontSize: 11, color: C.muted, margin: 0, textAlign: "center" }}>
+                Saves for the Print page
+              </p>
+            </div>
           </div>
         </div>
       </aside>
@@ -898,31 +941,37 @@ export function DesignerView({
               minWidth: 0,
             }}
           >
-            {selectedSizes.map((id) => {
-              const t = TEMPLATES[id] || TEMPLATES.t3;
-              const copies = smartSize ? smartRows.find((row) => row.templateId === id)?.qty : undefined;
-              return (
-                <div key={id} style={{ display: "grid", gap: 8, justifyItems: "center", flexShrink: 0 }}>
-                  <div style={{ fontSize: 11, color: C.muted, fontWeight: 650 }}>
-                    {t.name} · {t.w} × {t.h} mm{copies ? ` · ${copies} copies` : ""}
+            {!hasItem && (
+              <p style={{ fontSize: 13, color: C.muted, textAlign: "center" }}>
+                No equipment yet. Add items in the Library.
+              </p>
+            )}
+            {hasItem &&
+              selectedSizes.map((id) => {
+                const t = TEMPLATES[id] || TEMPLATES.t3;
+                const copies = smartSize ? smartRows.find((row) => row.templateId === id)?.qty : undefined;
+                return (
+                  <div key={id} style={{ display: "grid", gap: 8, justifyItems: "center", flexShrink: 0 }}>
+                    <div style={{ fontSize: 11, color: C.muted, fontWeight: 650 }}>
+                      {t.name} · {t.w} × {t.h} mm{copies ? ` · ${copies} copies` : ""}
+                    </div>
+                    <div style={{ boxShadow: "0 4px 16px rgba(0,0,0,.14)" }}>
+                      <StickerRender
+                        templateId={id}
+                        item={previewItem}
+                        scale={3.78 * zoom * (isPhone ? 0.55 : 1)}
+                        showDielines={showDielines}
+                        showCutMarks={showCutMarks}
+                        theme={theme}
+                        codeType={codeType}
+                        logoPlacement={logoPlacement}
+                        fontScale={fontScale}
+                        settings={settings}
+                      />
+                    </div>
                   </div>
-                  <div style={{ boxShadow: "0 4px 16px rgba(0,0,0,.14)" }}>
-                    <StickerRender
-                      templateId={id}
-                      item={previewItem}
-                      scale={3.78 * zoom * (isPhone ? 0.55 : 1)}
-                      showDielines={showDielines}
-                      showCutMarks={showCutMarks}
-                      theme={theme}
-                      codeType={codeType}
-                      logoPlacement={logoPlacement}
-                      fontScale={fontScale}
-                      settings={settings}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
           </div>
         </div>
       </section>

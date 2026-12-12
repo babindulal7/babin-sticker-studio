@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Download, Printer, RotateCcw, Save } from "lucide-react";
+import { Download, RotateCcw, Save } from "lucide-react";
 import { C, TEMPLATES, TEMPLATE_IDS } from "../../config/tokens.js";
 import {
   PRINTER_KINDS,
@@ -18,6 +18,7 @@ import { buildCalibrationSheetHtml, calibrationSheetLayout } from "../../utils/c
 import { executePrintHtml, reservePrintWindow, getPaperDimensions } from "../../utils/printUtils.js";
 import { downloadTextFile } from "../../utils/cutterUtils.js";
 import { announceCalibrationChange } from "./useCalibrationProfiles.js";
+import { CONCEPT_ICONS, Icon } from "../common/Icon.jsx";
 
 // Printer calibration wizard (ST-04): choose a printer profile, print the test sheet, type in
 // what the ruler measured, check the corrected geometry, then save or reset.
@@ -30,6 +31,8 @@ const KIND_LABEL = {
   thermal: "Thermal roll printer",
 };
 const PAPER_FOR_KIND = { a4: "A4", a3: "A3", letter: "Letter", thermal: "Roll" };
+const EMPTY_MEASUREMENTS = { rulerX: "", rulerY: "", edgeX: "", edgeY: "" };
+const EMPTY_BOUNDS = { top: "", right: "", bottom: "", left: "" };
 
 const box = {
   background: "var(--control)",
@@ -57,19 +60,28 @@ const button = {
 };
 const note = { fontSize: 11, lineHeight: 1.5, color: C.muted };
 
-function Field({ id, title, hint, value, onChange, width = 110 }) {
+function Field({ id, title, hint, value, onChange, width = 110, invalid = false }) {
+  const hintId = hint ? `${id}-hint` : undefined;
   return (
-    <label htmlFor={id} style={{ display: "grid", gap: 4 }}>
-      <span style={label}>{title}</span>
+    <div style={{ display: "grid", gap: 4 }}>
+      <label htmlFor={id} style={label}>
+        {title}
+      </label>
       <input
         id={id}
         inputMode="decimal"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        aria-describedby={hintId}
+        aria-invalid={invalid ? "true" : undefined}
         style={{ ...box, width }}
       />
-      {hint && <span style={{ ...note, fontSize: 10 }}>{hint}</span>}
-    </label>
+      {hint && (
+        <span id={hintId} style={{ ...note, fontSize: 10 }}>
+          {hint}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -79,12 +91,12 @@ function Problems({ errors = [], warnings = [] }) {
     <div role="alert" style={{ display: "grid", gap: 4 }}>
       {errors.map((e) => (
         <div key={e} style={{ ...note, color: C.red, display: "flex", gap: 6 }}>
-          <AlertTriangle size={13} style={{ flexShrink: 0, marginTop: 2 }} /> {e}
+          <Icon as={CONCEPT_ICONS.error} size="sm" style={{ marginTop: 2 }} /> {e}
         </div>
       ))}
       {warnings.map((w) => (
         <div key={w} style={{ ...note, color: C.orange, display: "flex", gap: 6 }}>
-          <AlertTriangle size={13} style={{ flexShrink: 0, marginTop: 2 }} /> {w}
+          <Icon as={CONCEPT_ICONS.warning} size="sm" style={{ marginTop: 2 }} /> {w}
         </div>
       ))}
     </div>
@@ -93,7 +105,7 @@ function Problems({ errors = [], warnings = [] }) {
 
 const DRIVER_WARNING = (
   <div style={{ ...note, color: C.orange, display: "flex", gap: 6 }}>
-    <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+    <Icon as={CONCEPT_ICONS.warning} size="sm" style={{ marginTop: 2 }} />
     <span>
       In the print dialog choose <strong>100% / Actual size</strong>. Turn <strong>off</strong> "Fit to page", "Shrink
       to fit", "Scale to fit" and borderless printing, in both the browser dialog and the printer driver. Driver scaling
@@ -135,9 +147,11 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
   const [kind, setKind] = useState(() => kindForPaperSize(paperSize || settings?.paperSize));
   const [profileId, setProfileId] = useState("");
   const [draft, setDraft] = useState(() => defaultPrinterProfile(kindForPaperSize(paperSize || settings?.paperSize)));
+  const [dirty, setDirty] = useState(false);
+  const [pendingChange, setPendingChange] = useState(null);
   const [rollTemplate, setRollTemplate] = useState("t2x");
-  const [m, setM] = useState({ rulerX: "", rulerY: "", edgeX: "", edgeY: "" });
-  const [bounds, setBounds] = useState({ top: "", right: "", bottom: "", left: "" });
+  const [m, setM] = useState(EMPTY_MEASUREMENTS);
+  const [bounds, setBounds] = useState(EMPTY_BOUNDS);
 
   useEffect(() => {
     let live = true;
@@ -154,6 +168,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
     const p = active || defaultPrinterProfile(kind);
     setProfileId(active ? active.id : "");
     setDraft(p);
+    setDirty(false);
   }, [store, kind]);
 
   const paperDims = useMemo(() => {
@@ -177,8 +192,43 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
     [m, draft, layout.rulerX, layout.rulerY, layout.expectedEdge]
   );
   const boundsResult = readPrintableBounds(bounds);
+  const canSave = Boolean(result.correction) && result.ok && boundsResult.ok;
+  const saveBlockers = [...(result.ok ? [] : result.errors), ...boundsResult.errors];
+  const hasResultError = (text) => result.errors.some((e) => e.includes(text));
 
   const profilesOfKind = (store?.profiles || []).filter((p) => p.kind === kind);
+  const hasUnsaved = dirty || Object.values(m).some(Boolean) || Object.values(bounds).some(Boolean);
+
+  const editDraft = (next) => {
+    setDraft(next);
+    setDirty(true);
+  };
+
+  // Switching profile or printer type replaces the draft, so measurements taken for one
+  // profile are cleared rather than applied to another.
+  const applyProfileChange = (change) => {
+    setPendingChange(null);
+    setM(EMPTY_MEASUREMENTS);
+    setBounds(EMPTY_BOUNDS);
+    if (change.kind) {
+      setKind(change.kind); // the effect above loads that kind's profile and clears dirty
+      return;
+    }
+    const p = profilesOfKind.find((x) => x.id === change.profileId);
+    setProfileId(p ? p.id : "");
+    setDraft(p || defaultPrinterProfile(kind));
+    setDirty(false);
+  };
+
+  const requestProfileChange = (change) => {
+    const same = change.kind ? change.kind === kind : change.profileId === profileId;
+    if (same) return;
+    if (hasUnsaved) {
+      setPendingChange(change);
+      return;
+    }
+    applyProfileChange(change);
+  };
 
   const sheetHtml = (forDesktop) =>
     buildCalibrationSheetHtml(
@@ -200,6 +250,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
       setStore(next);
       setProfileId(profile.id);
       setDraft(profile);
+      setDirty(false);
       announceCalibrationChange();
       showToast(message);
     } catch (err) {
@@ -276,7 +327,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
         <div style={{ display: "grid", gap: 10 }}>
           <label style={{ display: "grid", gap: 4 }}>
             <span style={label}>Printer type</span>
-            <select value={kind} onChange={(e) => setKind(e.target.value)} style={box}>
+            <select value={kind} onChange={(e) => requestProfileChange({ kind: e.target.value })} style={box}>
               {PRINTER_KINDS.map((k) => (
                 <option key={k} value={k}>
                   {KIND_LABEL[k]}
@@ -286,15 +337,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
           </label>
           <label style={{ display: "grid", gap: 4 }}>
             <span style={label}>Profile</span>
-            <select
-              value={profileId}
-              onChange={(e) => {
-                const p = profilesOfKind.find((x) => x.id === e.target.value);
-                setProfileId(p ? p.id : "");
-                setDraft(p || defaultPrinterProfile(kind));
-              }}
-              style={box}
-            >
+            <select value={profileId} onChange={(e) => requestProfileChange({ profileId: e.target.value })} style={box}>
               <option value="">New profile (not saved yet)</option>
               {profilesOfKind.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -303,16 +346,31 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
               ))}
             </select>
           </label>
+          {pendingChange && (
+            <div
+              role="alert"
+              style={{ ...note, color: C.orange, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}
+            >
+              <Icon as={CONCEPT_ICONS.warning} size="sm" />
+              <span>Discard unsaved changes?</span>
+              <button onClick={() => applyProfileChange(pendingChange)} style={button}>
+                Discard changes
+              </button>
+              <button onClick={() => setPendingChange(null)} style={button}>
+                Keep editing
+              </button>
+            </div>
+          )}
           <label style={{ display: "grid", gap: 4 }}>
             <span style={label}>Profile name</span>
-            <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} style={box} />
+            <input value={draft.name} onChange={(e) => editDraft({ ...draft, name: e.target.value })} style={box} />
           </label>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Field
               id="cal-dpi"
               title="Printer dpi"
               value={String(draft.dpi ?? "")}
-              onChange={(v) => setDraft({ ...draft, dpi: Number(v) || null })}
+              onChange={(v) => editDraft({ ...draft, dpi: Number(v) || null })}
               width={80}
             />
             {kind === "thermal" && (
@@ -331,7 +389,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                   id="cal-gap"
                   title="Gap between labels (mm)"
                   value={String(draft.gapMm ?? "")}
-                  onChange={(v) => setDraft({ ...draft, gapMm: Number(v) || 0 })}
+                  onChange={(v) => editDraft({ ...draft, gapMm: Number(v) || 0 })}
                   width={80}
                 />
               </>
@@ -341,7 +399,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
             <span style={label}>Notes (paper, driver settings, media)</span>
             <textarea
               value={draft.notes}
-              onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+              onChange={(e) => editDraft({ ...draft, notes: e.target.value })}
               rows={2}
               style={{ ...box, resize: "vertical" }}
             />
@@ -366,13 +424,13 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button onClick={printSheet} style={button}>
-              <Printer size={13} /> Print test sheet
+              <Icon as={CONCEPT_ICONS.printQueue} size="sm" /> Print test sheet
             </button>
             <button
               onClick={() => downloadTextFile(`babin-printer-calibration-${kind}.html`, sheetHtml(true), "text/html")}
               style={button}
             >
-              <Download size={13} /> Save test sheet (.html)
+              <Icon as={Download} size="sm" /> Save test sheet (.html)
             </button>
           </div>
         </div>
@@ -393,6 +451,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
               hint={`should be ${layout.rulerX}`}
               value={m.rulerX}
               onChange={(v) => setM({ ...m, rulerX: v })}
+              invalid={m.rulerX !== "" && hasResultError("across (X)")}
             />
             {layout.rulerY ? (
               <Field
@@ -401,6 +460,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                 hint={`should be ${layout.rulerY}`}
                 value={m.rulerY}
                 onChange={(v) => setM({ ...m, rulerY: v })}
+                invalid={m.rulerY !== "" && hasResultError("down (Y)")}
               />
             ) : null}
             <Field
@@ -432,6 +492,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                     value={bounds[side]}
                     onChange={(v) => setBounds({ ...bounds, [side]: v })}
                     width={70}
+                    invalid={boundsResult.errors.some((e) => e.includes(`Unprintable ${side} margin`))}
                   />
                 ))}
               </div>
@@ -466,7 +527,12 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                     ["Down shift", draft.offsetY, c.offsetY, " mm"],
                   ].map(([name, a, b, unit]) => (
                     <tr key={name}>
-                      <td style={{ padding: "3px 10px 3px 0", color: C.muted }}>{name}</td>
+                      <th
+                        scope="row"
+                        style={{ padding: "3px 10px 3px 0", color: C.muted, fontWeight: 400, textAlign: "left" }}
+                      >
+                        {name}
+                      </th>
                       <td style={{ padding: "3px 10px 3px 0" }}>
                         {a}
                         {unit}
@@ -485,10 +551,15 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                 can see it.
               </div>
               <CorrectionDiagram pageW={paperDims.w} pageH={paperDims.h} correction={c} />
-              <Problems warnings={result.warnings} />
+              <Problems errors={boundsResult.errors} warnings={result.warnings} />
             </>
           ) : (
-            <Problems errors={result.errors.length ? result.errors : ["Type the measurements first."]} />
+            <Problems
+              errors={[
+                ...(result.errors.length ? result.errors : ["Type the measurements first."]),
+                ...boundsResult.errors,
+              ]}
+            />
           )}
         </div>
       )}
@@ -500,22 +571,19 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
             print. Then print the test sheet again: both rulers should measure within ±0.5 mm of their length. Reset
             sets the profile back to 100% with no shift.
           </div>
+          {!canSave && <Problems errors={saveBlockers} />}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button
-              onClick={save}
-              disabled={!c || !boundsResult.ok}
-              style={{ ...button, opacity: c && boundsResult.ok ? 1 : 0.5 }}
-            >
-              <Save size={13} /> Save correction
+            <button onClick={save} disabled={!canSave} style={{ ...button, opacity: canSave ? 1 : 0.5 }}>
+              <Icon as={Save} size="sm" /> Save correction
             </button>
             <button onClick={reset} style={button}>
-              <RotateCcw size={13} /> Reset to no correction
+              <Icon as={RotateCcw} size="sm" /> Reset to no correction
             </button>
           </div>
           {profileId && (
             <div style={{ ...note, display: "flex", gap: 6 }}>
-              <CheckCircle2 size={13} style={{ marginTop: 2 }} /> In use for {PAPER_FOR_KIND[kind]}: {draft.name},
-              version {draft.version}
+              <Icon as={CONCEPT_ICONS.success} size="sm" style={{ marginTop: 2 }} /> In use for {PAPER_FOR_KIND[kind]}:{" "}
+              {draft.name}, version {draft.version}
               {draft.updatedAt ? `, saved ${new Date(draft.updatedAt).toLocaleString()}` : ""}.
             </div>
           )}

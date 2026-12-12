@@ -88,6 +88,7 @@ export function JobHistoryPanel({
   orientation = "portrait",
   reprintBlocked = false,
   onStartReprint,
+  isPhone = false,
 }) {
   if (history.status === "loading") return <div style={line}>Loading the job history…</div>;
   if (history.status === "error") {
@@ -135,6 +136,7 @@ export function JobHistoryPanel({
           orientation={orientation}
           reprintBlocked={reprintBlocked}
           onStartReprint={onStartReprint}
+          isPhone={isPhone}
         />
       ))}
       {view.jobs.length > shown.length && (
@@ -143,6 +145,10 @@ export function JobHistoryPanel({
     </div>
   );
 }
+
+// Phones get taller tap targets; desktop keeps the compact sizes.
+const tapSize = (isPhone) => (isPhone ? { minHeight: 44 } : null);
+const tapRow = (isPhone) => (isPhone ? { minHeight: 44, display: "flex", alignItems: "center", gap: 6 } : null);
 
 function JobCard({
   job,
@@ -155,8 +161,12 @@ function JobCard({
   orientation = "portrait",
   reprintBlocked,
   onStartReprint,
+  isPhone,
 }) {
   const [form, setForm] = useState(null); // "reprint", "note" or null
+  const tap = tapSize(isPhone);
+  const reprintFormId = `job-${job.jobId}-reprint-form`.replace(/[^A-Za-z0-9_-]/g, "-");
+  const noteFormId = `job-${job.jobId}-note-form`.replace(/[^A-Za-z0-9_-]/g, "-");
   const [picked, setPicked] = useState([]);
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
@@ -233,7 +243,7 @@ function JobCard({
   return (
     <div style={card}>
       <div>
-        <div style={{ fontSize: 12, fontWeight: 800, color: C.white }}>{job.jobId}</div>
+        <h3 style={{ margin: 0, fontSize: 12, fontWeight: 800, color: C.white }}>{job.jobId}</h3>
         <div style={line}>
           {job.stage} · {count(job.counts.labels, "label")} · {count(job.revisions.length, "revision")}
           {job.parentJobId ? ` · reprint of ${job.parentJobId}` : ""}
@@ -282,7 +292,7 @@ function JobCard({
           return (
             <button
               key={step}
-              style={button}
+              style={{ ...button, ...tap }}
               onClick={() => record((v) => stepDrafts(v, job.jobId, step), `${text}: ${count(n, "label")}`)}
             >
               {text} ({n})
@@ -291,9 +301,11 @@ function JobCard({
         })}
         {printed.length > 0 && (
           <button
-            style={blocked ? buttonOff : button}
+            style={blocked ? { ...buttonOff, ...tap } : { ...button, ...tap }}
             disabled={blocked}
             title={blocked ? blockReason : "Print printed labels again, with a reason"}
+            aria-expanded={form === "reprint"}
+            aria-controls={form === "reprint" ? reprintFormId : undefined}
             onClick={() => setForm(form === "reprint" ? null : "reprint")}
           >
             Reprint…
@@ -301,7 +313,7 @@ function JobCard({
         )}
         {spoiled.length > 0 && (
           <button
-            style={blocked ? buttonOff : button}
+            style={blocked ? { ...buttonOff, ...tap } : { ...button, ...tap }}
             disabled={blocked}
             title={blocked ? blockReason : "Print the spoiled labels again. Their reasons stay in the history."}
             onClick={reprintSpoiled}
@@ -309,15 +321,21 @@ function JobCard({
             Print {spoiled.length} spoiled again
           </button>
         )}
-        <button style={button} onClick={() => setForm(form === "note" ? null : "note")}>
+        <button
+          style={{ ...button, ...tap }}
+          aria-expanded={form === "note"}
+          aria-controls={form === "note" ? noteFormId : undefined}
+          onClick={() => setForm(form === "note" ? null : "note")}
+        >
           Add note
         </button>
       </div>
+      {blocked && <div style={muted}>{blockReason}</div>}
       {form === "reprint" && (
-        <div style={{ display: "grid", gap: 6 }}>
-          <div style={heading}>Labels to print again</div>
+        <div id={reprintFormId} style={{ display: "grid", gap: 6 }}>
+          <h4 style={{ margin: 0, ...heading }}>Labels to print again</h4>
           {printed.map((k) => (
-            <label key={k} style={line}>
+            <label key={k} style={{ ...line, ...tapRow(isPhone) }}>
               <input type="checkbox" checked={picked.includes(k)} onChange={() => toggle(k)} /> {labelText(k)}
             </label>
           ))}
@@ -330,18 +348,23 @@ function JobCard({
             style={field}
           />
           {!paperMatches && <div style={{ ...line, color: C.yellow }}>{mismatch}</div>}
+          {!canConfirm && !blocked && <div style={muted}>Tick the labels and give a reason to continue.</div>}
           <div style={{ display: "flex", gap: 6 }}>
-            <button style={canConfirm ? button : buttonOff} disabled={!canConfirm} onClick={reprintPicked}>
+            <button
+              style={canConfirm ? { ...button, ...tap } : { ...buttonOff, ...tap }}
+              disabled={!canConfirm}
+              onClick={reprintPicked}
+            >
               Reprint {count(picked.length, "label")}
             </button>
-            <button style={button} onClick={() => setForm(null)}>
+            <button style={{ ...button, ...tap }} onClick={() => setForm(null)}>
               Cancel
             </button>
           </div>
         </div>
       )}
       {form === "note" && (
-        <div style={{ display: "flex", gap: 6 }}>
+        <div id={noteFormId} style={{ display: "flex", gap: 6 }}>
           <input
             aria-label="Note for this job"
             placeholder="A note on this job"
@@ -350,7 +373,7 @@ function JobCard({
             onChange={(e) => setNote(e.target.value)}
             style={{ ...field, flex: 1 }}
           />
-          <button style={button} onClick={addNote}>
+          <button style={{ ...button, ...tap }} onClick={addNote}>
             Save note
           </button>
         </div>
@@ -365,6 +388,7 @@ function JobCard({
           {when(n.at)} · {n.text}
         </div>
       ))}
+      {job.notes.length > 3 && <div style={muted}>and {count(job.notes.length - 3, "older note")}</div>}
     </div>
   );
 }
@@ -373,7 +397,8 @@ function JobCard({
  * The prints sent to the printer that the operator has not decided yet. Every label starts ticked as printed;
  * the operator unticks any that did not come out. Nothing is counted until one of the two buttons records it.
  */
-export function AwaitingPrints({ history, showToast }) {
+export function AwaitingPrints({ history, showToast, isPhone = false }) {
+  const tap = tapSize(isPhone);
   const [missed, setMissed] = useState(() => new Set());
   const groups = history.view ? awaitingGroups(history.view) : [];
   if (groups.length === 0) return null;
@@ -412,8 +437,6 @@ export function AwaitingPrints({ history, showToast }) {
         background: "var(--surface2)",
         display: "grid",
         gap: 4,
-        maxHeight: 220,
-        overflowY: "auto",
       }}
     >
       <div style={{ fontSize: 12, fontWeight: 800, color: C.white }}>
@@ -422,26 +445,28 @@ export function AwaitingPrints({ history, showToast }) {
       <div style={{ fontSize: 10, color: C.muted }}>
         Untick any label that did not print. Nothing is counted until you confirm it.
       </div>
-      {groups.map((g) => (
-        <div key={`${g.jobId}|${g.revisionId}`} style={{ display: "grid", gap: 2 }}>
-          <div style={heading}>Job {g.jobId}</div>
-          {g.labels.map((k) => (
-            <label key={k} style={line}>
-              <input type="checkbox" checked={!missed.has(k)} onChange={() => toggle(k)} /> {labelText(k)}
-            </label>
-          ))}
-        </div>
-      ))}
+      <div style={{ display: "grid", gap: 4, maxHeight: 220, overflowY: "auto" }}>
+        {groups.map((g) => (
+          <div key={`${g.jobId}|${g.revisionId}`} style={{ display: "grid", gap: 2 }}>
+            <h4 style={{ margin: 0, ...heading }}>Job {g.jobId}</h4>
+            {g.labels.map((k) => (
+              <label key={k} style={{ ...line, ...tapRow(isPhone) }}>
+                <input type="checkbox" checked={!missed.has(k)} onChange={() => toggle(k)} /> {labelText(k)}
+              </label>
+            ))}
+          </div>
+        ))}
+      </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
         <button
-          style={printedKeys.length ? button : buttonOff}
+          style={printedKeys.length ? { ...button, ...tap } : { ...buttonOff, ...tap }}
           disabled={!printedKeys.length}
           onClick={() => decide("printed", printedKeys)}
         >
           Confirm printed ({printedKeys.length})
         </button>
         <button
-          style={missedKeys.length ? button : buttonOff}
+          style={missedKeys.length ? { ...button, ...tap } : { ...buttonOff, ...tap }}
           disabled={!missedKeys.length}
           onClick={() => decide("print_failed", missedKeys)}
         >
