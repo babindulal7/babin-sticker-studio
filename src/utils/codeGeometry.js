@@ -4,7 +4,10 @@
 // text beside the code reads as part of it and the scan fails. The zones here are counted in the code's own
 // squares or bars (modules), because that is how scanners measure them:
 // - QR: 4 modules on labels 25 mm and taller (the QR standard), 2 on smaller labels, where 4 would make the
-//   squares too small to print.
+//   squares too small to print. The 2-module zone is a deliberate, nonstandard compromise: ISO/IEC 18004 asks
+//   for 4. Most phone and handheld scanners read 2, but that is not guaranteed. The decode tests here only show
+//   that the drawn code is correct and unclipped; whether a printed small label scans on Babin's own scanners
+//   is a separate check done with the printed test sheet in the printer test kit.
 // - Code 128: 10 modules at each end (the barcode standard).
 import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";

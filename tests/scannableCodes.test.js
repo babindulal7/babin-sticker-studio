@@ -31,6 +31,22 @@ const SKUS = ["CAM-FX3-01", "LEN-2470-01", "GRP-10-10-SKM-KIT", "VID-TX-RX-CVSDI
 const THEMES = ["light", "dark", "warning"];
 const ALL_CODES = { ...DEFAULT_SETTINGS, codeOnSmallLabels: true };
 
+function luminance(color) {
+  const named = { white: "#ffffff", black: "#000000" };
+  let hex = (named[String(color).toLowerCase()] ?? String(color)).replace("#", "");
+  if (hex.length === 3) hex = [...hex].map((c) => c + c).join("");
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 function qrSvgFrom(markup) {
   const m = markup.match(/<svg[^>]*aria-label="Scan QR"[^>]*>[\s\S]*?<\/svg>/);
   return m ? m[0] : null;
@@ -88,6 +104,48 @@ describe("QR quiet zone", () => {
           expect(text).toBe(content);
           expect(normalizeScan(text)).toBe(sku);
           expect(qrSvgMarginModules(svg)).toBe(labelQrGeometry(templateId, content, { theme }).marginModules);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+  });
+
+  it("no QR square falls outside its drawing, and the squares are dark on a light panel on every label", () => {
+    // What a test can check before printing: nothing is clipped and the contrast is high. Whether the printed
+    // label scans on the shop's own scanners is checked separately with the printer test kit.
+    let checked = 0;
+    for (const templateId of TEMPLATE_IDS) {
+      if (resolveCodeType({ templateId, requested: "qr", settings: ALL_CODES }) !== "qr") continue;
+      for (const theme of THEMES) {
+        for (const sku of SKUS) {
+          const markup = renderToStaticMarkup(
+            React.createElement(StickerRender, {
+              templateId,
+              item: { sku, name: "Sony FX3 Camera Body with a long name", category: "Camera" },
+              theme,
+              codeType: "qr",
+              settings: ALL_CODES,
+            })
+          );
+          const label = `${templateId} ${theme} ${sku}`;
+          const svg = qrSvgFrom(markup);
+          expect(svg, label).not.toBeNull();
+          const total = Number(svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/)[1]);
+          const d = svg.match(/<path[^>]*\sd="([^"]*)"/)[1];
+          for (const m of d.matchAll(/M([\d.-]+),([\d.-]+)h1v1h-1z/g)) {
+            const x = Number(m[1]);
+            const y = Number(m[2]);
+            expect(x >= 0 && y >= 0 && x + 1 <= total && y + 1 <= total, `${label} square at ${x},${y}`).toBe(true);
+          }
+          const fill = svg.match(/<path[^>]*\sfill="([^"]+)"/)?.[1] ?? "#000000";
+          const before = markup.slice(0, markup.indexOf(svg));
+          const panel =
+            svg.match(/<rect[^>]*\sfill="([^"]+)"/)?.[1] ??
+            [...before.matchAll(/background(?:-color)?:\s*(#[0-9a-fA-F]{3,8}|white|black)\b/g)].pop()?.[1];
+          expect(panel, label).toBeTruthy();
+          expect(contrastRatio(fill, panel), `${label} ${fill} on ${panel}`).toBeGreaterThanOrEqual(7);
+          expect(luminance(fill), label).toBeLessThan(luminance(panel));
           checked++;
         }
       }
