@@ -1,12 +1,14 @@
 import { uid, getEquipmentType } from "../config/tokens.js";
 import { serializedCopiesError } from "./serialUnits.js";
+import { makeSku } from "./skuGenerator.js";
 
 export const APP_FIELDS = [
   { key: "name", label: "Item Name", required: true },
   { key: "shortName", label: "Short Name", required: false },
   { key: "category", label: "Category", required: true },
   { key: "subcategory", label: "Subcategory", required: false },
-  { key: "sku", label: "SKU / Item Code", required: true },
+  // Optional: a row with no SKU gets one made by the app (see skuGenerator.js).
+  { key: "sku", label: "SKU / Item Code", required: false },
   { key: "quantity", label: "Quantity", required: false },
   { key: "serial_number", label: "Serial Number", required: false },
   { key: "cableLength", label: "Cable Length", required: false },
@@ -145,6 +147,40 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     }
   });
 
+  // Rows with no SKU. Each is matched to an existing item by name (and serial, when mapped) if exactly one
+  // item fits, so importing the same file again updates that item instead of adding a copy. Otherwise the
+  // app makes a new SKU, unique against the library and every SKU in the file.
+  const nameKey = (name, serial) =>
+    `${String(name ?? "")
+      .trim()
+      .toLowerCase()}\u0000${String(serial ?? "").trim()}`;
+  const existingByName = new Map();
+  existingItems.forEach((item) => {
+    const key = nameKey(item.name, mapping.serial_number ? item.serial_number : "");
+    existingByName.set(key, existingByName.has(key) ? null : item);
+  });
+  const skusInFile = new Set();
+  rawData.forEach((row) => {
+    const norm = mapping.sku ? normalizeSku(row[mapping.sku]) : "";
+    if (norm) skusInFile.add(norm);
+  });
+  const takenSkus = new Set([...existingMap.keys(), ...skusInFile]);
+  const matchedByName = new Set();
+  const skuForBlankRow = (row) => {
+    const name = String(row[mapping.name] ?? "").trim();
+    const serial = mapping.serial_number ? row[mapping.serial_number] : "";
+    const match = existingByName.get(nameKey(name, serial));
+    // A row that names this item's SKU already updates it, so a blank row is a different unit.
+    if (match && !matchedByName.has(match) && !skusInFile.has(normalizeSku(match.sku))) {
+      matchedByName.add(match);
+      return { sku: String(match.sku).trim(), generated: false };
+    }
+    const category = mapping.category ? String(row[mapping.category] ?? "").trim() : "";
+    const sku = makeSku({ name, category }, takenSkus);
+    takenSkus.add(normalizeSku(sku));
+    return { sku, generated: true };
+  };
+
   const preparedRows = [];
   const invalidRows = [];
   const duplicateRows = [];
@@ -166,6 +202,12 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
 
     // Check required fields
     const missingName = !incoming.name;
+    let skuGenerated = false;
+    if (!incoming.sku && !missingName) {
+      const made = skuForBlankRow(row);
+      incoming.sku = made.sku;
+      skuGenerated = made.generated;
+    }
     const rawSku = incoming.sku;
     const normSku = normalizeSku(rawSku);
     const copiesCell = mapping.copies ? parseCopies(row[mapping.copies]) : { copies: null };
@@ -219,6 +261,7 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
         _fieldChanges: {},
         _rowNum: rowNum,
         _copies: copiesCell.copies,
+        ...(skuGenerated ? { skuGenerated: true } : {}),
       };
       preparedRows.push(newItem);
     } else {

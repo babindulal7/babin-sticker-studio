@@ -192,7 +192,7 @@ describe("importUtils - Inventory Reimport Integrity & Idempotence", () => {
     expect(merged.find((i) => i.sku === "DUPLICATE-SKU-01").name).toBe("Camera Unit 1");
   });
 
-  it("flags rows missing required fields as invalid", () => {
+  it("flags a row with no name as invalid, and makes a SKU for a row with none", () => {
     const rawRows = [
       { name: "", sku: "SKU-WITHOUT-NAME" },
       { name: "Name Without SKU", sku: "" },
@@ -206,9 +206,12 @@ describe("importUtils - Inventory Reimport Integrity & Idempotence", () => {
       existingItems: [],
     });
 
-    expect(analysis.summary.invalidCount).toBe(2);
+    expect(analysis.summary.invalidCount).toBe(1);
     expect(analysis.invalidRows[0]._error).toContain("Missing Item Name");
-    expect(analysis.invalidRows[1]._error).toContain("Missing SKU");
+    const made = analysis.preparedRows[1];
+    expect(made._changeType).toBe("new");
+    expect(made.sku).toMatch(/^[A-Z]{3}-/);
+    expect(made.skuGenerated).toBe(true);
   });
 });
 
