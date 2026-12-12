@@ -14,7 +14,8 @@ import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";
 import { QrCodeSvg } from "../src/components/sticker/QrCodeSvg.jsx";
 import { StickerRender } from "../src/components/sticker/StickerRender.jsx";
-import { DEFAULT_SETTINGS, labelQrValue } from "../src/config/tokens.js";
+import { DEFAULT_SETTINGS, labelQrContent, labelQrValue } from "../src/config/tokens.js";
+import { normalizeScan } from "../src/utils/scanSession.js";
 import {
   decodeQrMatrix,
   matrixFromQrModel,
@@ -89,7 +90,7 @@ describe("QR codes scan back to the bare SKU (real qrcode package)", () => {
     }
   });
 
-  it("the QR on rendered white, black and yellow labels decodes to the SKU", () => {
+  it("the QR on rendered white, black and yellow labels decodes to its content, which gives back the SKU", () => {
     for (const theme of THEMES) {
       for (const templateId of QR_TEMPLATES) {
         for (const sku of ["CAM-FX3-01", "LNS-SIG-2470-01", "MON-ATOMOS-NINJA-V-PLUS1"]) {
@@ -105,7 +106,10 @@ describe("QR codes scan back to the bare SKU (real qrcode package)", () => {
           const svg = qrSvgFrom(markup);
           // Dark modules are always drawn in black on the white code panel.
           expect(svg).toContain('fill="#000000"');
-          expect(decodeQrMatrix(matrixFromQrSvg(svg)).text).toBe(sku);
+          const text = decodeQrMatrix(matrixFromQrSvg(svg)).text;
+          const item = { sku, name: "Test item", category: "Camera" };
+          expect(text).toBe(labelQrContent(item, templateId, { website: DEFAULT_SETTINGS.website }));
+          expect(normalizeScan(text)).toBe(sku);
         }
       }
     }

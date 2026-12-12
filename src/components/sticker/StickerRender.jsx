@@ -6,7 +6,7 @@ import {
   getEquipmentType,
   parseContents,
   contentsCount,
-  labelQrValue,
+  labelQrContent,
   labelName,
   codeQuietZoneMm,
   qrOuterMm,
@@ -55,7 +55,8 @@ export function StickerRender({
   const serial = String(item?.serial_number ?? "").trim();
   const cableLength = String(item?.cableLength ?? "").trim();
   const website = (settings?.website || "babinrentals.com").replace(/^https?:\/\//, "");
-  const qrValue = labelQrValue(sku);
+  // The shop link with the SKU on labels 25 mm tall and up, the bare SKU below that (RULING 2026-12-13).
+  const qrValue = item?.sku ? labelQrContent(item, id, { website: settings?.website }) : sku;
   // Blank squares drawn around the QR inside its box, so its quiet zone is wide enough to scan.
   const qrMargin = (hasContents = false) => labelQrGeometry(id, qrValue, { theme, hasContents })?.marginModules ?? 0;
   const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9712052571" : "";

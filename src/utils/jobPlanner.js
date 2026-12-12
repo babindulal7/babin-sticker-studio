@@ -14,6 +14,7 @@ import {
   unitItem,
   resolveCodeType,
   labelQrValue,
+  labelQrContent,
   qrSizeMm,
 } from "../config/tokens.js";
 import { isCustomTemplateId, parseCustomTemplate } from "./customTemplate.js";
@@ -570,10 +571,11 @@ export function planJob(queue = [], opts = {}) {
     }
     if (code !== "qr") return;
     const qrMm = qrSizeMm(label.templateId, { theme: label.options?.theme, hasContents });
-    const version = qrVersionFor(labelQrValue(label.sku));
+    const qrText = labelQrContent({ ...label.item, sku: label.sku }, label.templateId, { website: settings?.website });
+    const version = qrVersionFor(qrText);
     // The real size of a square, after the blank margin drawn for the quiet zone. The byte-mode estimate is
     // the fallback for text the encoder refuses.
-    const geometry = labelQrGeometry(label.templateId, labelQrValue(label.sku), {
+    const geometry = labelQrGeometry(label.templateId, qrText, {
       theme: label.options?.theme,
       hasContents,
     });

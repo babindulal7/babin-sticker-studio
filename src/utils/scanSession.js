@@ -12,11 +12,22 @@ export const SCAN_STATUS = {
   unreadable: "unreadable", // empty read, or the operator marked a label as not scanning
 };
 
-/** Cleans one scanner read: drops CR, LF, tab and other control characters, then trims spaces. */
+/**
+ * Cleans one scanner read: drops CR, LF, tab and other control characters, then trims spaces. A label QR on a
+ * label 25 mm tall or more holds the shop link with the SKU as ?sku= (RULING 2026-12-13), so a read that is a
+ * web link with a sku value gives that SKU.
+ */
 export function normalizeScan(raw) {
-  return String(raw ?? "")
+  const value = String(raw ?? "")
     .replace(/[\u0000-\u001f\u007f]/g, "")
     .trim();
+  if (!/^https?:\/\//i.test(value)) return value;
+  try {
+    const sku = new URL(value).searchParams.get("sku");
+    return sku ? sku.trim() : value;
+  } catch {
+    return value;
+  }
 }
 
 /**

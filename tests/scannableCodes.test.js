@@ -6,7 +6,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import JsBarcode from "jsbarcode";
 import { StickerRender } from "../src/components/sticker/StickerRender.jsx";
 import { barcodeOptions, barcodeValue } from "../src/components/sticker/BarcodeSvg.jsx";
-import { DEFAULT_SETTINGS, TEMPLATE_IDS, layoutTemplate, resolveCodeType } from "../src/config/tokens.js";
+import {
+  DEFAULT_SETTINGS,
+  TEMPLATE_IDS,
+  labelQrContent,
+  layoutTemplate,
+  resolveCodeType,
+} from "../src/config/tokens.js";
+import { normalizeScan } from "../src/utils/scanSession.js";
 import {
   BARCODE_QUIET_MODULES,
   code128Modules,
@@ -59,7 +66,7 @@ describe("QR quiet zone", () => {
     }
   });
 
-  it("the QR drawn on every label scans to the SKU and carries the margin the geometry asks for", () => {
+  it("the QR drawn on every label scans to the SKU (or its shop link) and carries the margin the geometry asks for", () => {
     let checked = 0;
     for (const templateId of TEMPLATE_IDS) {
       if (resolveCodeType({ templateId, requested: "qr", settings: ALL_CODES }) !== "qr") continue;
@@ -76,8 +83,11 @@ describe("QR quiet zone", () => {
           );
           const svg = qrSvgFrom(markup);
           expect(svg, `${templateId} ${theme}`).not.toBeNull();
-          expect(decodeQrMatrix(matrixFromQrSvg(svg)).text).toBe(sku);
-          expect(qrSvgMarginModules(svg)).toBe(labelQrGeometry(templateId, sku, { theme }).marginModules);
+          const content = labelQrContent({ sku, name: "Test item" }, templateId, { website: ALL_CODES.website });
+          const text = decodeQrMatrix(matrixFromQrSvg(svg)).text;
+          expect(text).toBe(content);
+          expect(normalizeScan(text)).toBe(sku);
+          expect(qrSvgMarginModules(svg)).toBe(labelQrGeometry(templateId, content, { theme }).marginModules);
           checked++;
         }
       }
