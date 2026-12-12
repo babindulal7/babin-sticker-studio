@@ -19,10 +19,11 @@ export const LIBRARY_CSS = `
 .lib-scroll{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 24px 24px}
 .lib-scroll>.ui-table-wrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .lib-table{min-width:760px}
+.lib-table th,.lib-table td{padding-left:12px;padding-right:12px}
 .lib-table .lib-col-check{width:44px;padding:0 0 0 8px;text-align:center}
 .lib-table .lib-col-actions{text-align:right}
 .lib-sku{font-weight:600;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
-.lib-name{font-weight:600;color:var(--text);overflow-wrap:anywhere}
+.lib-name{font-weight:600;color:var(--text);overflow-wrap:break-word}
 .lib-cat-inline{display:none;margin-top:4px}
 .lib-chips{display:flex;flex-wrap:wrap;gap:6px}
 .lib-row-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap}
