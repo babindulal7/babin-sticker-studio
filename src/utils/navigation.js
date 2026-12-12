@@ -35,6 +35,14 @@ export function isEditableTarget(element) {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || element.isContentEditable === true;
 }
 
+/**
+ * True while any modal dialog is on screen (every dialog in the app sets aria-modal). Shortcuts must not act
+ * then: switching pages would unmount the dialog's owner and drop unsaved input without asking.
+ */
+export function isDialogOpen(root) {
+  return Boolean(root?.querySelector('[aria-modal="true"]'));
+}
+
 /** Short hint shown in a tooltip, e.g. "Alt+2". */
 export function shortcutHint(page) {
   const entry = Object.entries(SHORTCUT_PAGES).find(([, id]) => id === page);

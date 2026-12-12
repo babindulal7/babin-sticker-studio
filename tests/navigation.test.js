@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   PRINT_SECTIONS,
   SHORTCUT_PAGES,
+  isDialogOpen,
   isEditableTarget,
   isSettingsShortcut,
   pageForShortcut,
@@ -72,6 +73,15 @@ describe("isEditableTarget", () => {
     expect(isEditableTarget({ tagName: "BUTTON", isContentEditable: false })).toBe(false);
     expect(isEditableTarget({ tagName: "MAIN" })).toBe(false);
     expect(isEditableTarget(null)).toBe(false);
+  });
+});
+
+describe("isDialogOpen", () => {
+  it("is true only while a modal dialog is in the document", () => {
+    const found = { querySelector: (selector) => (selector === '[aria-modal="true"]' ? {} : null) };
+    expect(isDialogOpen(found)).toBe(true);
+    expect(isDialogOpen({ querySelector: () => null })).toBe(false);
+    expect(isDialogOpen(null)).toBe(false);
   });
 });
 

@@ -3,6 +3,7 @@ import { EMPTY_TOASTS, SUCCESS_TOAST_MS, makeToast, toastReducer } from "./src/u
 import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
 import {
   PRINT_SECTIONS,
+  isDialogOpen,
   isEditableTarget,
   isSettingsShortcut,
   pageForShortcut,
@@ -259,11 +260,11 @@ export default function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isSettingsOpen, isSearchOpen]);
 
-  // ST-20: Alt+1 to Alt+5 switch pages, Ctrl+, opens App Settings. Ignored while a dialog is open, so a dialog's
-  // own keys (Tab trap, Escape) are never overridden.
+  // ST-20: Alt+1 to Alt+5 switch pages, Ctrl+, opens App Settings. Ignored while any dialog is open, including
+  // ones a page owns (the item editor), so a shortcut never discards what is being typed there.
   useEffect(() => {
     const handleNavShortcut = (e) => {
-      if (isSettingsOpen || isSearchOpen) return;
+      if (isDialogOpen(document)) return;
       // Page shortcuts never steal keys from a text field (Option+digit types a character on a Mac).
       const target = isEditableTarget(e.target) ? null : pageForShortcut(e);
       if (target) {
@@ -278,7 +279,7 @@ export default function App() {
     };
     window.addEventListener("keydown", handleNavShortcut);
     return () => window.removeEventListener("keydown", handleNavShortcut);
-  }, [isSettingsOpen, isSearchOpen]);
+  }, []);
 
   // ST-20: the header's Job history and Verify entries open the print page with that section expanded. The
   // sequence number makes a repeat click open it again. The request is cleared when another page is shown, so a

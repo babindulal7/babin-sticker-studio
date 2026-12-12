@@ -63,3 +63,20 @@ test("Alt+digit does not switch pages while a text field has focus", async ({ pa
   await expect(nav(page, /Designer/)).not.toHaveAttribute("aria-current", "page");
   await expect(field).toBeFocused();
 });
+
+test("page and settings shortcuts are ignored while the item dialog is open", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "Add Item" }).click();
+  const dialog = page.getByRole("dialog");
+  const name = dialog.getByRole("textbox").first();
+  await name.fill("Unsaved draft");
+  // A button, not a text field: the text-field rule alone would not stop the shortcut here.
+  await dialog.getByRole("button", { name: "Cancel" }).focus();
+
+  await page.keyboard.press("Alt+2");
+  await page.keyboard.press("Control+,");
+
+  await expect(nav(page, /Library/)).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(name).toHaveValue("Unsaved draft");
+});
