@@ -627,6 +627,7 @@ export default function App() {
               items={items}
               onAddToQueue={handleAddToQueue}
               onOpenInDesigner={handleOpenDesigner}
+              onOpenImport={() => setPage("import")}
               settings={settings}
             />
 

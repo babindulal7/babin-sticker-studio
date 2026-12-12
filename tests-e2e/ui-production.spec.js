@@ -198,8 +198,8 @@ test.describe("calibration wizard", () => {
   }) => {
     await openApp(page);
     await page.getByRole("button", { name: "App settings and branding" }).click();
-    // Hardware calibration lives on the Printing tab of App settings.
-    await page.getByRole("tab", { name: "Printing" }).click();
+    // Hardware calibration lives on its own Calibration tab of App settings (moved out of Printing).
+    await page.getByRole("tab", { name: "Calibration", exact: true }).click();
     const panel = page.getByRole("region", { name: "Printer calibration" });
     await panel.scrollIntoViewIfNeeded();
     await expect(panel.getByRole("button", { name: "Save or reset" })).toBeEnabled();
