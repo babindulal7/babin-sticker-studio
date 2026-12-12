@@ -21,6 +21,7 @@ import { packSheets, packingStats } from "./sheetPacking.js";
 import { getPaperDimensions, sheetDimensions, SHEET_ORIENTATIONS } from "./printUtils.js";
 import { cutterKeepClear } from "./cutterUtils.js";
 import { checkJobIdentities } from "./assetIdentity.js";
+import { labelBarcodeGeometry, labelQrGeometry, minBarMm } from "./codeGeometry.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { checkLabelsForStock } from "./mediaProfiles.js";
 import { validateSizeVariants } from "./multiSizeQueue.js";
@@ -543,6 +544,8 @@ export function planJob(queue = [], opts = {}) {
     : null;
   const moduleMin = minQrModuleMm({ roll: isRoll, dpi: rollDpi });
   const smallQr = new Map();
+  const barMin = minBarMm({ roll: isRoll, dpi: rollDpi ?? ASSUMED_ROLL_DPI });
+  const thinBarcode = new Map();
   labels.forEach((label) => {
     if (!labelQrValue(label.sku))
       errors.push(`A ${sizeText(layoutTemplate(label.templateId))} label has no SKU, so its code would be empty.`);
@@ -551,11 +554,30 @@ export function planJob(queue = [], opts = {}) {
       requested: label.options?.codeType,
       settings,
     });
-    if (code !== "qr") return;
     const hasContents = String(label.item?.contents || "").trim().length > 0;
+    if (code === "barcode") {
+      const placement =
+        label.options?.logoPlacement && label.options.logoPlacement !== "auto"
+          ? label.options.logoPlacement
+          : settings?.logoPlacement;
+      const bar = labelBarcodeGeometry(label.templateId, label.sku, {
+        hasContents,
+        logoHidden: placement === "hidden",
+      });
+      if (bar && bar.barMm < barMin - EPS)
+        thinBarcode.set(`${label.templateId}|${label.sku}`, { label, barMm: bar.barMm });
+      return;
+    }
+    if (code !== "qr") return;
     const qrMm = qrSizeMm(label.templateId, { theme: label.options?.theme, hasContents });
     const version = qrVersionFor(labelQrValue(label.sku));
-    const moduleMm = qrMm / (17 + 4 * version);
+    // The real size of a square, after the blank margin drawn for the quiet zone. The byte-mode estimate is
+    // the fallback for text the encoder refuses.
+    const geometry = labelQrGeometry(label.templateId, labelQrValue(label.sku), {
+      theme: label.options?.theme,
+      hasContents,
+    });
+    const moduleMm = geometry ? geometry.moduleMm : qrMm / (17 + 4 * version);
     if (layoutTemplate(label.templateId).custom && (version > 10 || moduleMm < moduleMin - EPS))
       errors.push("Custom QR is too dense for this paper size. Use a larger label or shorter identifier.");
     if (moduleMm < moduleMin - EPS) smallQr.set(`${label.templateId}|${label.sku}`, { label, moduleMm });
@@ -574,6 +596,19 @@ export function planJob(queue = [], opts = {}) {
         : ` on a ${ASSUMED_ROLL_DPI} dpi thermal printer (resolution not set for this stock)`;
     warnings.push(
       `${smallQr.size} QR ${smallQr.size === 1 ? "code is" : "codes are"} below the ${moduleMin} mm per dot that scans reliably${printer}: ${sample.join("; ")}. Test-scan them, use a shorter SKU, or a bigger label.`
+    );
+  }
+
+  if (thinBarcode.size) {
+    const sample = [...thinBarcode.values()]
+      .slice(0, 3)
+      .map(
+        ({ label, barMm }) =>
+          `${label.sku} on ${sizeText(layoutTemplate(label.templateId))} (${barMm.toFixed(2)} mm bars)`
+      );
+    const printer = !isRoll ? "" : ` on a ${rollDpi || ASSUMED_ROLL_DPI} dpi thermal printer`;
+    warnings.push(
+      `${thinBarcode.size} ${thinBarcode.size === 1 ? "barcode has" : "barcodes have"} bars thinner than the ${barMin} mm that scans reliably${printer}: ${sample.join("; ")}. Use a QR code, a shorter SKU, or a wider label.`
     );
   }
 

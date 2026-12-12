@@ -1,0 +1,175 @@
+// The codes on a label must scan: they decode back to the SKU, and each keeps its blank quiet zone.
+// QR: 4 modules of white on labels 25 mm and taller, 2 on smaller ones. Code 128: 10 bars at each end.
+import { describe, it, expect } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import JsBarcode from "jsbarcode";
+import { StickerRender } from "../src/components/sticker/StickerRender.jsx";
+import { barcodeOptions, barcodeValue } from "../src/components/sticker/BarcodeSvg.jsx";
+import { DEFAULT_SETTINGS, TEMPLATE_IDS, layoutTemplate, resolveCodeType } from "../src/config/tokens.js";
+import {
+  BARCODE_QUIET_MODULES,
+  code128Modules,
+  labelBarcodeGeometry,
+  labelQrGeometry,
+  minBarMm,
+  qrMarginModules,
+  qrQuietTarget,
+} from "../src/utils/codeGeometry.js";
+import { decodeCode128Svg, decodeQrMatrix, matrixFromQrSvg, qrSvgMarginModules } from "../src/utils/codeDecode.js";
+import { planJob } from "../src/utils/jobPlanner.js";
+import { fakeSvgDocument } from "./helpers/fakeSvgDocument.js";
+
+const SKUS = ["CAM-FX3-01", "LEN-2470-01", "GRP-10-10-SKM-KIT", "VID-TX-RX-CVSDI2-ACC", "aud-rode-ntg5_03", "0007"];
+const THEMES = ["light", "dark", "warning"];
+const ALL_CODES = { ...DEFAULT_SETTINGS, codeOnSmallLabels: true };
+
+function qrSvgFrom(markup) {
+  const m = markup.match(/<svg[^>]*aria-label="Scan QR"[^>]*>[\s\S]*?<\/svg>/);
+  return m ? m[0] : null;
+}
+
+describe("QR quiet zone", () => {
+  it("asks for 4 modules on labels 25 mm and taller, 2 below", () => {
+    expect(qrQuietTarget(25)).toBe(4);
+    expect(qrQuietTarget(45)).toBe(4);
+    expect(qrQuietTarget(19)).toBe(2);
+    expect(qrQuietTarget(10)).toBe(2);
+  });
+
+  it("adds the smallest margin that reaches the target", () => {
+    // No white gap: the margin itself is the whole quiet zone.
+    expect(qrMarginModules({ drawMm: 20, gapMm: 0, modules: 21, target: 4 })).toBe(4);
+    // A wide white gap already does it.
+    expect(qrMarginModules({ drawMm: 20, gapMm: 5, modules: 21, target: 4 })).toBe(0);
+    // 1.2 mm of white is about 1.3 squares of a 21-square code in 20 mm, so 3 more are drawn.
+    expect(qrMarginModules({ drawMm: 20, gapMm: 1.2, modules: 21, target: 4 })).toBe(3);
+    expect(qrMarginModules({ drawMm: 0, gapMm: 0, modules: 21, target: 4 })).toBe(0);
+  });
+
+  it("every label size and colour keeps its target quiet zone", () => {
+    for (const id of TEMPLATE_IDS) {
+      for (const theme of THEMES) {
+        for (const sku of SKUS) {
+          const g = labelQrGeometry(id, sku, { theme });
+          if (!g) continue;
+          expect(g.quietModules).toBeGreaterThanOrEqual(qrQuietTarget(layoutTemplate(id).h) - 1e-9);
+        }
+      }
+    }
+  });
+
+  it("the QR drawn on every label scans to the SKU and carries the margin the geometry asks for", () => {
+    let checked = 0;
+    for (const templateId of TEMPLATE_IDS) {
+      if (resolveCodeType({ templateId, requested: "qr", settings: ALL_CODES }) !== "qr") continue;
+      for (const theme of THEMES) {
+        for (const sku of SKUS) {
+          const markup = renderToStaticMarkup(
+            React.createElement(StickerRender, {
+              templateId,
+              item: { sku, name: "Test item", category: "Camera" },
+              theme,
+              codeType: "qr",
+              settings: ALL_CODES,
+            })
+          );
+          const svg = qrSvgFrom(markup);
+          expect(svg, `${templateId} ${theme}`).not.toBeNull();
+          expect(decodeQrMatrix(matrixFromQrSvg(svg)).text).toBe(sku);
+          expect(qrSvgMarginModules(svg)).toBe(labelQrGeometry(templateId, sku, { theme }).marginModules);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+  });
+
+  it("big labels no longer press the frame against the code", () => {
+    // Before: 0.7 modules of white inside the frame on a 100 x 45 label.
+    const g = labelQrGeometry("t4", "CAM-FX3-01", { theme: "light" });
+    expect(g.marginModules).toBeGreaterThan(0);
+    expect(g.quietModules).toBeGreaterThanOrEqual(4);
+  });
+});
+
+// Bars drawn by JsBarcode with BarcodeSvg's own options, as markup.
+function drawBarcode(sku, width = 1.2) {
+  const { doc, svg, serialize } = fakeSvgDocument();
+  JsBarcode(svg, barcodeValue(sku), { ...barcodeOptions({ width, height: 24 }), xmlDocument: doc });
+  return serialize(svg);
+}
+
+function barExtents(markup) {
+  const width = Number(markup.match(/<svg[^>]*\swidth="([\d.]+)/)[1]);
+  // JsBarcode moves the bars right by the left margin with a group transform.
+  const shift = Number(markup.match(/<g[^>]*translate\(\s*([\d.]+)/)?.[1] ?? 0);
+  let first = Infinity;
+  let last = -Infinity;
+  for (const m of markup.matchAll(/<rect\b([^>]*)>/g)) {
+    const a = m[1];
+    if (/fill="(transparent|#fff|#ffffff|white)"/i.test(a) || /fill:\s*(transparent|#fff\b|#ffffff|white)/i.test(a))
+      continue;
+    const x = Number(a.match(/\sx="([\d.-]+)"/)?.[1] ?? 0);
+    const w = Number(a.match(/\swidth="([\d.]+)"/)?.[1] ?? 0);
+    if (!w) continue;
+    first = Math.min(first, shift + x);
+    last = Math.max(last, shift + x + w);
+  }
+  return { width, first, last };
+}
+
+describe("Code 128 quiet zone", () => {
+  it("keeps 10 blank bars at each end and still scans to the SKU", () => {
+    for (const sku of SKUS) {
+      for (const width of [1, 1.2]) {
+        const markup = drawBarcode(sku, width);
+        expect(decodeCode128Svg(markup).text).toBe(sku);
+        const { width: total, first, last } = barExtents(markup);
+        expect(first).toBeGreaterThanOrEqual(BARCODE_QUIET_MODULES * width - 1e-6);
+        expect(total - last).toBeGreaterThanOrEqual(BARCODE_QUIET_MODULES * width - 1e-6);
+        // The whole symbol is the code plus both quiet zones (JsBarcode rounds the SVG width up to a whole px).
+        const expected = (code128Modules(sku) + 2 * BARCODE_QUIET_MODULES) * width;
+        expect(total).toBeGreaterThanOrEqual(expected - 1e-6);
+        expect(total).toBeLessThan(expected + 1);
+      }
+    }
+  });
+
+  it("measures bar width per label: short SKUs scan on everyday labels, long ones on small labels do not", () => {
+    expect(labelBarcodeGeometry("t3", "CAM-FX3-01").barMm).toBeGreaterThanOrEqual(minBarMm());
+    expect(labelBarcodeGeometry("t2x", "CAM-FX3-01").barMm).toBeGreaterThanOrEqual(minBarMm());
+    expect(labelBarcodeGeometry("t1l", "VID-TX-RX-CVSDI2-ACC").barMm).toBeLessThan(minBarMm());
+    const g = labelBarcodeGeometry("t3", "CAM-FX3-01");
+    expect(g.quietMm).toBeCloseTo(g.barMm * BARCODE_QUIET_MODULES, 9);
+  });
+
+  it("a thermal bar is at least two printer dots", () => {
+    expect(minBarMm()).toBe(0.19);
+    expect(minBarMm({ roll: true, dpi: 203 })).toBe(0.25);
+    expect(minBarMm({ roll: true, dpi: 300 })).toBe(0.169);
+  });
+});
+
+describe("print check warns about barcodes too thin to scan", () => {
+  const now = new Date(2026, 11, 12);
+  const plan = (sku, templateId, paperSize = "A4") => {
+    const item = { id: "x", sku, name: "Test", category: "Audio" };
+    return planJob([{ item, templateId, qty: 1, options: { codeType: "barcode" } }], {
+      paperSize,
+      settings: ALL_CODES,
+      items: [item],
+      now,
+    });
+  };
+
+  it("passes a short SKU on a 70 x 30 label", () => {
+    expect(plan("CAM-FX3-01", "t3").warnings.filter((w) => w.includes("bars thinner"))).toEqual([]);
+  });
+
+  it("warns for a long SKU on a 45 x 15 label, naming the SKU", () => {
+    const w = plan("VID-TX-RX-CVSDI2-ACC", "t1l").warnings.find((x) => x.includes("bars thinner"));
+    expect(w).toContain("VID-TX-RX-CVSDI2-ACC on 45 x 15 mm");
+    expect(w).toContain("0.19 mm");
+  });
+});
