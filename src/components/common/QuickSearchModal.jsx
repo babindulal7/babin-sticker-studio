@@ -1,16 +1,40 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Search, Plus, Palette } from "lucide-react";
-import { C, suggestTemplate, TEMPLATES } from "../../config/tokens.js";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Check, Palette, Plus, Search } from "lucide-react";
+import { suggestTemplate, TEMPLATES } from "../../config/tokens.js";
 import { CategoryTypeBadge } from "./Icons.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
-import { useFocusTrap } from "./Modal.jsx";
+import { Button } from "./Button.jsx";
+import { EmptyState } from "./EmptyState.jsx";
+import { Modal } from "./Modal.jsx";
+import { StatusChip } from "./StatusChip.jsx";
 
-export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, onOpenInDesigner, settings }) {
+// Preview scale: the sticker is drawn at this scale once. The size of its box is the same scale applied to the template.
+const PREVIEW_SCALE = 3.78 * 0.55;
+
+/**
+ * Quick Search and barcode scan: type or scan a SKU or name, then Enter adds the highlighted (or exact) match
+ * to the print queue. Built on the shared Modal, so it traps focus, closes on Escape and returns focus.
+ * @param {Object} props
+ * @param {boolean} props.isOpen
+ * @param {() => void} props.onClose
+ * @param {Array<Object>} [props.items]
+ * @param {(item: Object, templateId: string, count: number) => any} props.onAddToQueue
+ * @param {(item: Object, templateId: string) => void} props.onOpenInDesigner
+ * @param {() => void} [props.onOpenImport] when given, the no-match state offers "Import items"
+ * @param {Object} [props.settings]
+ */
+export function QuickSearchModal({
+  isOpen,
+  onClose,
+  items = [],
+  onAddToQueue,
+  onOpenInDesigner,
+  onOpenImport,
+  settings,
+}) {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const inputRef = useRef(null);
-  const resultsRef = useRef(null);
-  const containerRef = useFocusTrap(isOpen);
 
   // The matched list is needed by the keyboard handler below, so it has to be
   // computed before the effect that lists it as a dependency.
@@ -36,7 +60,6 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
       setSelectedIndex(-1);
     } else {
       setQuery("");
@@ -44,8 +67,15 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
     }
   }, [isOpen]);
 
+  // Keep the highlighted row on screen while the arrow keys move through a long list.
   useEffect(() => {
-    if (!isOpen) return;
+    if (selectedIndex < 0) return;
+    const row = document.getElementById(`quick-search-option-${selectedIndex}`);
+    row?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedIndex]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
 
     function handleKeyDown(e) {
       if (e.key === "Escape") {
@@ -83,156 +113,77 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
 
   if (!isOpen) return null;
 
+  const hasMatches = matchedItems.length > 0;
   const activeOptionId =
     selectedIndex >= 0 && matchedItems[selectedIndex] ? `quick-search-option-${selectedIndex}` : undefined;
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundColor: "rgba(0,0,0,0.75)",
-        backdropFilter: "blur(5px)",
-        display: "flex",
-        alignItems: "flex-start",
-        justifyContent: "center",
-        zIndex: 9999,
-        paddingTop: "10vh",
-      }}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabel="Quick search"
+      size="lg"
+      showCloseButton={false}
+      initialFocus={inputRef}
     >
-      <button
-        type="button"
-        aria-label="Close quick search"
-        onClick={onClose}
-        style={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          padding: 0,
-          border: "none",
-          background: "transparent",
-          cursor: "default",
-        }}
-      />
-      <div
-        ref={containerRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="quick-search-heading"
-        tabIndex={-1}
-        style={{
-          position: "relative",
-          zIndex: 1,
-          width: "100%",
-          maxWidth: 640,
-          backgroundColor: "var(--surface)",
-          border: `1px solid ${C.border}`,
-          borderRadius: 12,
-          boxShadow: "0 25px 50px rgba(0,0,0,0.25)",
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        {/* Search Input Bar */}
-        <div
-          style={{
-            padding: "16px 20px",
-            borderBottom: `1px solid ${C.border}`,
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            background: "var(--surface)",
-          }}
-        >
-          <Search size={18} color={C.muted} aria-hidden="true" />
-          <h2 id="quick-search-heading" className="sr-only">
-            Quick search
-          </h2>
+      <div className="lib-qs">
+        <div className="lib-qs-bar">
+          <Search size={18} aria-hidden="true" focusable="false" />
           <label htmlFor="quick-search-input" className="sr-only">
             Scan barcode or type SKU/Name
           </label>
           <input
             id="quick-search-input"
             ref={inputRef}
+            type="text"
+            className="lib-qs-input"
             value={query}
             role="combobox"
-            aria-expanded="true"
+            aria-expanded={hasMatches}
             aria-controls="quick-search-results"
             aria-autocomplete="list"
             aria-activedescendant={activeOptionId}
             aria-describedby="search-hint"
+            placeholder="Scan barcode or type SKU / Name (e.g. CAM-01, FX3)..."
+            autoComplete="off"
             onChange={(e) => {
               setQuery(e.target.value);
               setSelectedIndex(-1);
-            }}
-            placeholder="Scan barcode or type SKU / Name (e.g. CAM-01, FX3)..."
-            style={{
-              flex: 1,
-              background: "transparent",
-              border: "none",
-              color: C.white,
-              fontSize: 16,
-              fontWeight: 500,
             }}
             onKeyDown={(e) => {
               if (e.key === "Escape") onClose();
             }}
           />
-          <span
-            id="search-hint"
-            style={{
-              fontSize: 12,
-              padding: "2px 6px",
-              background: "var(--control2)",
-              borderRadius: 4,
-              color: C.muted,
-            }}
-          >
-            ESC to close, ↑↓ to navigate
-          </span>
         </div>
+        <p id="search-hint" className="lib-qs-hint">
+          Enter adds to the queue. Esc closes. Arrow keys move through the results.
+        </p>
 
-        {/* Live region for search results count */}
+        {/* Announces the result count for screen readers; the visible text below says the same. */}
         <div className="sr-only" aria-live="polite" aria-atomic="true">
-          {matchedItems.length === 0
-            ? `No inventory matching "${query}".`
-            : `${matchedItems.length} item${matchedItems.length === 1 ? "" : "s"} found.`}
+          {hasMatches
+            ? `${matchedItems.length} item${matchedItems.length === 1 ? "" : "s"} found.`
+            : trimmed
+              ? `No inventory matching "${query.trim()}".`
+              : "No inventory yet."}
         </div>
 
-        {/* Results List */}
-        <div
-          ref={resultsRef}
-          id="quick-search-results"
-          role="listbox"
-          aria-label="Search results"
-          style={{ maxHeight: 420, overflowY: "auto", padding: 8 }}
-        >
-          {matchedItems.length === 0 ? (
-            <div
-              role="option"
-              aria-selected="false"
-              aria-disabled="true"
-              style={{ padding: "30px 20px", textAlign: "center", color: C.muted, fontSize: 13 }}
-            >
-              No inventory matching "{query}". Check spelling or import the item.
-            </div>
-          ) : (
-            matchedItems.map((item, index) => {
-              const suggested = suggestTemplate(item.category, item.name);
-              const tpl = TEMPLATES[suggested];
-              const isExact = exactSkuMatch?.sku === item.sku;
-              const isSelected = index === selectedIndex;
+        <div id="quick-search-results" role="listbox" aria-label="Search results" className="lib-qs-results">
+          {matchedItems.map((item, index) => {
+            const suggested = suggestTemplate(item.category, item.name);
+            const tpl = TEMPLATES[suggested];
+            const isExact = Boolean(exactSkuMatch) && exactSkuMatch.sku === item.sku;
+            const isSelected = index === selectedIndex;
 
-              return (
+            return (
+              <div key={item.id || item.sku} className="lib-qs-row" role="presentation">
                 <div
-                  key={item.id || item.sku}
                   id={`quick-search-option-${index}`}
                   role="option"
                   aria-selected={isSelected}
                   aria-label={`${item.sku} - ${item.name} - ${item.category}`}
                   tabIndex={-1}
+                  className="lib-qs-option"
                   onClick={() => {
                     onAddToQueue(item, suggested, 1);
                     onClose();
@@ -247,38 +198,20 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                     }
                   }}
                   onMouseEnter={() => setSelectedIndex(index)}
-                  style={{
-                    padding: 10,
-                    borderRadius: 8,
-                    marginBottom: 4,
-                    background: isSelected
-                      ? "rgba(28,98,196,0.2)"
-                      : isExact
-                        ? "rgba(215,25,32,0.12)"
-                        : "var(--surface)",
-                    border: `1px solid ${isSelected ? C.blue : isExact ? C.red : C.border}`,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 12,
-                    cursor: "pointer",
-                    transition: "all .15s",
-                  }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-                    {/* Mini Sticker Preview */}
+                  <div className="lib-qs-main">
+                    {/* One scale: the sticker is drawn at PREVIEW_SCALE, and its box is sized by the same factor. */}
                     <div
+                      className="lib-qs-preview"
                       style={{
-                        transform: "scale(0.55)",
-                        transformOrigin: "left center",
-                        width: (tpl?.w || 70) * 3.78 * 0.55,
-                        height: (tpl?.h || 30) * 3.78 * 0.55,
+                        width: (tpl?.w || 70) * PREVIEW_SCALE,
+                        height: (tpl?.h || 30) * PREVIEW_SCALE,
                       }}
                     >
                       <StickerRender
                         templateId={suggested}
                         item={item}
-                        scale={3.78 * 0.55}
+                        scale={PREVIEW_SCALE}
                         theme={settings?.defaultTheme || "light"}
                         codeType={settings?.defaultCodeType || "qr"}
                         logoPlacement={settings?.logoPlacement || "left"}
@@ -288,91 +221,73 @@ export function QuickSearchModal({ isOpen, onClose, items = [], onAddToQueue, on
                         settings={settings}
                       />
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                      <div
-                        style={{
-                          fontWeight: 700,
-                          fontSize: 13,
-                          color: C.white,
-                          whiteSpace: "nowrap",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                        }}
-                      >
+                    <div className="lib-qs-text">
+                      <div className="lib-qs-name" title={item.name}>
                         {item.name}
                       </div>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 6,
-                          fontSize: 12,
-                          color: C.muted,
-                        }}
-                      >
-                        <CategoryTypeBadge type={item.category} size={10} />
-                        <span>{item.sku}</span>
-                        {isExact && <span style={{ color: C.red, fontWeight: 700 }}>Exact match</span>}
+                      <div className="lib-qs-meta">
+                        <CategoryTypeBadge category={item.category} name={item.name} compact neutral />
+                        <span className="lib-sku">{item.sku}</span>
+                        {isExact && <StatusChip tone="blue">Exact match</StatusChip>}
                       </div>
                     </div>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenInDesigner(item, suggested);
-                        onClose();
-                      }}
-                      aria-label={`Open ${item.name} in Designer`}
-                      style={{
-                        padding: "6px 10px",
-                        background: "var(--control2)",
-                        border: `1px solid ${C.border}`,
-                        borderRadius: 6,
-                        color: C.white,
-                        fontSize: 12,
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 4,
-                      }}
-                    >
-                      <Palette size={13} />
-                      <span>Design</span>
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onAddToQueue(item, suggested, 1);
-                        onClose();
-                      }}
-                      aria-label={`Add ${item.name} to print queue`}
-                      style={{
-                        padding: "6px 10px",
-                        background: C.red,
-                        border: "none",
-                        borderRadius: 6,
-                        color: "#FFFFFF",
-                        fontSize: 12,
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 4,
-                      }}
-                    >
-                      <Plus size={13} />
-                      <span>Add</span>
-                    </button>
-                  </div>
+                  <Check size={18} aria-hidden="true" focusable="false" className="lib-qs-check" />
                 </div>
-              );
-            })
-          )}
+                <div className="lib-qs-actions" role="group" aria-label={`Actions for ${item.name}`}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    ariaLabel={`Open ${item.name} in Designer`}
+                    leftIcon={<Palette size={16} />}
+                    onClick={() => {
+                      onOpenInDesigner(item, suggested);
+                      onClose();
+                    }}
+                  >
+                    Design
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    ariaLabel={`Add ${item.name} to print queue`}
+                    leftIcon={<Plus size={16} />}
+                    onClick={() => {
+                      onAddToQueue(item, suggested, 1);
+                      onClose();
+                    }}
+                  >
+                    Add
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
         </div>
+
+        {!hasMatches && (
+          <EmptyState
+            icon={Search}
+            title={trimmed ? `No inventory matching "${query.trim()}".` : "No inventory yet."}
+            actions={
+              onOpenImport ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    onOpenImport();
+                    onClose();
+                  }}
+                >
+                  Import items
+                </Button>
+              ) : null
+            }
+          >
+            Check the spelling, or import the item.
+          </EmptyState>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }
 
