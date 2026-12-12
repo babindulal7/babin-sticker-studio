@@ -7,7 +7,7 @@ import { rollPageName } from "../../utils/printUtils.js";
 import { PlacedSticker } from "../print/PlacedSticker.jsx";
 import { CutterMarks } from "../print/CutterMarks.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
-export function CustomGeometryProof({ size, paper, mixed = true, cut = false }) {
+export function CustomGeometryProof({ size, paper, mixed = true, cut = false, rollDpi = null }) {
   const { shape, w, h, radius } = size;
   const result = useMemo(() => {
     try {
@@ -21,13 +21,14 @@ export function CustomGeometryProof({ size, paper, mixed = true, cut = false }) 
       });
       const queue = [line("DEMO-CUSTOM", id), ...(mixed && paper !== "Roll" ? [line("DEMO-STANDARD", "t2x")] : [])];
       const cutter = cut && paper !== "Roll" ? cutterSpacing({}) : null;
-      const plan = planJob(queue, { paperSize: paper, customGeometryProof: true, cutter });
+      // A roll is checked at the loaded roll stock's resolution, as the size check above it is.
+      const plan = planJob(queue, { paperSize: paper, customGeometryProof: true, cutter, rollDpi });
       const sheets = planSheets(plan);
       return { id, plan, sheets, cutter };
     } catch (e) {
       return { error: e.message };
     }
-  }, [shape, w, h, radius, paper, mixed, cut]);
+  }, [shape, w, h, radius, paper, mixed, cut, rollDpi]);
   return (
     <section style={{ borderTop: "1px solid var(--border)", marginTop: 14, paddingTop: 12 }}>
       <h3>Shared geometry proof</h3>

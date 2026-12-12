@@ -21,7 +21,7 @@ import { PlacedSticker } from "./PlacedSticker.jsx";
 import { SheetReuseEditor } from "./SheetReuseEditor.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
 import { ScanCheck } from "../verify/ScanCheck.jsx";
-import { planJob, planBlockReason } from "../../utils/jobPlanner.js";
+import { planJob, planBlockReason, rollLengthText } from "../../utils/jobPlanner.js";
 import {
   ARTWORK_PX_PER_MM,
   buildJobBundle,
@@ -2090,6 +2090,12 @@ function PreflightPanel({ plan, batch, setBatch, onMarkCopies, media = null }) {
             {" · "}paper use {Math.round(plan.stats.utilization * 100)}% · waste{" "}
             {Math.round(plan.stats.wasteArea / 100)} cm²
             {plan.stats.rotated ? ` · ${plan.stats.rotated} turned` : ""}
+          </>
+        )}
+        {plan.ok && plan.paperSize === "Roll" && plan.rollLengthMm > 0 && (
+          <>
+            {" · "}about {rollLengthText(plan.rollLengthMm)} of roll{plan.batches > 1 ? " for this batch" : ""}{" "}
+            (estimate)
           </>
         )}
       </div>

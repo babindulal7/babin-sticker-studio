@@ -8,6 +8,7 @@ import { buildAssetIndex } from "../../utils/assetIdentity.js";
 import { CustomGeometryProof } from "./CustomGeometryProof.jsx";
 import { LEGACY_PROOF_CANDIDATES } from "../../utils/legacyGeometryReference.js";
 import { validateCustomSize, codeSizeCheck, safeAreaMm, geometryProofSupports } from "../../utils/customDimensions.js";
+import { ASSUMED_ROLL_DPI } from "../../utils/jobPlanner.js";
 import { estimateCost, formatNpr, lowStockWarnings } from "../../utils/costCalculator.js";
 import { PlacementEditor } from "./PlacementEditor.jsx";
 import { LayoutLibrary } from "./LayoutLibrary.jsx";
@@ -50,7 +51,7 @@ function Problems({ messages }) {
     </ul>
   ) : null;
 }
-function Dimensions() {
+function Dimensions({ rollDpi = null }) {
   const [w, W] = useState("70"),
     [h, H] = useState("30"),
     [shape, Shape] = useState("rect"),
@@ -60,7 +61,16 @@ function Dimensions() {
   const [mixed, Mixed] = useState(true),
     [cut, Cut] = useState(false);
   const size = validateCustomSize({ w, h, shape, radius: shape === "rounded" ? radius : 0 });
-  const check = size.ok && code.trim() ? codeSizeCheck({ ...size.size, text: code, paperSize: paper }) : null;
+  // A roll is checked at the resolution of the roll stock loaded now; a stock that sets none is checked at 203 dpi.
+  const check =
+    size.ok && code.trim()
+      ? codeSizeCheck({
+          ...size.size,
+          text: code,
+          paperSize: paper,
+          dpi: paper === "Roll" ? (rollDpi ?? ASSUMED_ROLL_DPI) : null,
+        })
+      : null;
   const safe = size.ok ? safeAreaMm(size.size) : null;
   return (
     <section style={panel}>
@@ -144,10 +154,17 @@ function Dimensions() {
                 QR module: {check.moduleMm.toFixed(3)} mm · {check.ok ? "Size check passed" : "Size check failed"}
               </p>
               <Problems messages={check.warnings} />
+              {paper === "Roll" && (
+                <p data-testid="roll-check-basis" style={{ fontSize: 12, color: C.muted }}>
+                  {rollDpi
+                    ? `Checked at ${rollDpi} dpi, the resolution of the loaded roll stock.`
+                    : `Checked at ${ASSUMED_ROLL_DPI} dpi, the default: no loaded roll stock sets a resolution.`}
+                </p>
+              )}
             </>
           )}
           {size.ok && geometryProofSupports(size.size.shape) && (
-            <CustomGeometryProof size={size.size} paper={paper} mixed={mixed} cut={cut} />
+            <CustomGeometryProof size={size.size} paper={paper} mixed={mixed} cut={cut} rollDpi={rollDpi} />
           )}
           {size.ok && !geometryProofSupports(size.size.shape) && (
             <p>
@@ -495,7 +512,7 @@ function ScanObservation({ label, history }) {
     </div>
   );
 }
-export function ProductionWorkspace({ items = [], onOpenPrint }) {
+export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null }) {
   const history = useJobHistory();
   const [tab, Tab] = useState("overview"),
     [scan, Scan] = useState(""),
@@ -632,7 +649,7 @@ export function ProductionWorkspace({ items = [], onOpenPrint }) {
             </button>
           </section>
         )}
-        {tab === "size" && <Dimensions />}
+        {tab === "size" && <Dimensions rollDpi={rollDpi} />}
         {tab === "cost" && <Costs />}
         {tab === "placement" && <PlacementEditor items={items} history={history} />}
         {tab === "layout" && <LayoutEditor />}

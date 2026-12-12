@@ -272,6 +272,13 @@ export function activeMediaFor(store, slot) {
   return inSlot.find((p) => p.id === s.active[slot]) || inSlot[0] || null;
 }
 
+/** The print resolution of the thermal roll stock loaded for rolls, or null when that stock does not set one. */
+export function loadedRollDpi(store) {
+  if (!store) return null;
+  const dpi = activeMediaFor(store, slotFor("Roll", false))?.dpi;
+  return Number.isFinite(dpi) ? dpi : null;
+}
+
 /** Chooses the stock for a slot. Refuses a stock that belongs to another paper or roll. */
 export function setActiveMedia(store, slot, id) {
   const s = normalizeMediaStore(store);

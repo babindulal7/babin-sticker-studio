@@ -43,7 +43,7 @@ import { mergeBackupData } from "./src/utils/backupUtils.js";
 import { activePrinterProfile, loadPrinterProfiles } from "./src/utils/calibration.js";
 import { applyProfileBackup } from "./src/utils/profileBackup.js";
 import { announceMediaChange, useMediaStore } from "./src/components/print/useMediaProfiles.js";
-import { activeMediaFor, slotFor } from "./src/utils/mediaProfiles.js";
+import { activeMediaFor, loadedRollDpi, slotFor } from "./src/utils/mediaProfiles.js";
 import { announceCalibrationChange } from "./src/components/calibration/useCalibrationProfiles.js";
 import { announceJobHistoryChange, useJobHistory } from "./src/components/print/useJobHistory.js";
 import { printDrafts, printEndDrafts } from "./src/utils/jobHistoryActions.js";
@@ -831,7 +831,9 @@ export default function App() {
           />
         )}
 
-        {page === "production" && <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} />}
+        {page === "production" && (
+          <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} rollDpi={loadedRollDpi(mediaStore)} />
+        )}
 
         {page === "import" && (
           <ImportView

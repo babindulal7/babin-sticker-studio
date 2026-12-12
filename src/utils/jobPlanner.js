@@ -48,6 +48,34 @@ export function minQrModuleMm({ roll = false, dpi = null } = {}) {
   return Math.round((3 * 25.4 * 1000) / dpi) / 1000;
 }
 
+/**
+ * An estimate of the roll a roll job uses, in mm. Each label takes its own length along the roll: a die-cut label is its
+ * stock's label length (dieLengthMm), and a continuous roll advances by the label's height. The stock's gap goes between
+ * labels, and none is counted when the stock sets no gap. It is not a measurement: the printer's feed and any liner are
+ * not counted.
+ */
+export function estimateRollLengthMm(pages = [], gapMm = null, dieLengthMm = null) {
+  const die = Number.isFinite(dieLengthMm) && dieLengthMm > 0 ? dieLengthMm : null;
+  const lengths = pages.map((page) => {
+    const items = page.items || [];
+    if (!items.length) return 0;
+    return die ?? Math.max(0, ...items.map((a) => a.h));
+  });
+  if (!lengths.length) return 0;
+  const gap = Number.isFinite(gapMm) && gapMm > 0 ? gapMm : 0;
+  const total = lengths.reduce((sum, length) => sum + length, 0) + gap * (lengths.length - 1);
+  return Math.round(total * 10) / 10;
+}
+
+/**
+ * A roll length as the print screen words it: millimetres under a metre, metres from there. The unit follows the
+ * rounded figure, so 999.6 mm reads as 1.00 m rather than as 1000 mm.
+ */
+export function rollLengthText(mm) {
+  const whole = Math.round(mm);
+  return whole < 1000 ? `${whole} mm` : `${(mm / 1000).toFixed(2)} m`;
+}
+
 const EPS = 1e-6;
 
 // Smallest trimmed sheet piece to feed through the inkjet: most printers refuse smaller paper.
@@ -269,11 +297,11 @@ const sizeText = (t) => `${t.w} x ${t.h} mm`;
  *   { bleed, gap, margin } from cutterSpacing), settings (for code rules), items (library, for
  *   identity checks), batch, maxLabels, now (Date), media (the stock profile in use, or null), jobId
  *   (optional: the id the job prints under. A reprint passes the id it reprints under; otherwise the id is made from
- *   the labels and the date).
+ *   the labels and the date), rollDpi (a roll's print resolution, used when the loaded stock sets none).
  *   A thermal stock checks each label's size against the loaded roll; a sheet stock adds nothing
  *   here, because its margin and gap are passed in as sheetMargin and sheetGap.
  * Returns { ok, jobId, createdAt, paperSize, pageW, pageH, labels, pages, unplaced, errors,
- *   warnings, identity, counts, stock, batch, batches, manifest }.
+ *   warnings, identity, counts, stock, batch, batches, manifest, previewOnly, usedAreas, rollLengthMm, rollDpi }.
  * pages: [{ pageId, items: [{ entry, t, x, y, w, h, rotated }] }] where entry is the label.
  */
 export function planJob(queue = [], opts = {}) {
@@ -292,6 +320,7 @@ export function planJob(queue = [], opts = {}) {
     now = new Date(),
     customGeometryProof = false, // Only the read-only proof may plan custom labels; normal production is blocked.
     jobId: jobIdOverride = null, // a reprint passes the job id it reprints
+    rollDpi: callerRollDpi = null, // a roll's print resolution, used when the loaded stock sets none (the production checks pass it)
   } = opts;
   const errors = [];
   const warnings = [];
@@ -504,7 +533,14 @@ export function planJob(queue = [], opts = {}) {
   }
 
   // Codes: every QR or barcode holds its label's SKU, and a QR is big enough to scan.
-  const rollDpi = isRoll && Number.isFinite(media?.dpi) ? media.dpi : null;
+  // A roll's resolution: the loaded stock's when it sets one, else the one the caller gives, else none (checked at 203 dpi).
+  const rollDpi = isRoll
+    ? Number.isFinite(media?.dpi) && media.dpi > 0
+      ? media.dpi
+      : Number.isFinite(callerRollDpi) && callerRollDpi > 0
+        ? callerRollDpi
+        : null
+    : null;
   const moduleMin = minQrModuleMm({ roll: isRoll, dpi: rollDpi });
   const smallQr = new Map();
   labels.forEach((label) => {
@@ -637,6 +673,12 @@ export function planJob(queue = [], opts = {}) {
     pageH,
     labels,
     pages,
+    // An estimate for a roll job (see estimateRollLengthMm); null for a sheet.
+    rollLengthMm: isRoll
+      ? estimateRollLengthMm(pages, media?.gapMm, media?.geometry === "die_cut" ? media?.labelLengthMm : null)
+      : null,
+    // The resolution a roll's codes are checked at (null for a sheet, or when no resolution is known).
+    rollDpi,
     unplaced,
     errors: [...new Set(errors)],
     warnings,
