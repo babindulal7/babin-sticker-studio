@@ -1,6 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { Download } from "lucide-react";
-import { C, TEMPLATES } from "../../config/tokens.js";
+import { TEMPLATES } from "../../config/tokens.js";
+import { Button } from "../common/Button.jsx";
+import { Field } from "../common/Field.jsx";
+import { InlineAlert } from "../common/InlineAlert.jsx";
+import { StatusChip } from "../common/StatusChip.jsx";
 import {
   createScanSession,
   recordScan,
@@ -33,60 +37,69 @@ const STATUS_TEXT = {
   [SCAN_STATUS.unreadable]: "Would not scan",
 };
 
-const box = {
-  background: "var(--control)",
-  border: `1px solid ${C.border}`,
-  borderRadius: 5,
-  color: C.white,
-  fontSize: 12,
-  padding: "6px 8px",
+// One meaning per tone (DESIGN_PLAN A4): green = passed, amber = still to do, red = needs action.
+const ROW_CHIPS = {
+  pass: { tone: "green", label: "Pass" },
+  missing: { tone: "amber", label: "Missing" },
+  failed: { tone: "red", label: "Bad" },
 };
-const button = { ...box, cursor: "pointer", fontWeight: 700, fontSize: 11, padding: "5px 8px" };
-const line = { fontSize: 11, lineHeight: 1.4, color: C.white, margin: "2px 0" };
-const cell = {
-  fontSize: 11,
-  padding: "3px 6px",
-  borderBottom: `1px solid ${C.border}`,
-  color: C.white,
-  textAlign: "left",
-  whiteSpace: "nowrap",
-};
+// Anything else in the table (more scans than labels) reads as Extra.
+const rowChip = (status) => ROW_CHIPS[status] || { tone: "amber", label: "Extra" };
 
-function statusColour(status) {
-  if (status === "pass") return C.green;
-  if (status === "missing" || status === "failed") return C.red;
-  return C.yellow;
+function summaryChip(summary) {
+  if (summary.allPass) return { tone: "green", label: "All labels passed" };
+  if (summary.complete) return { tone: "red", label: "Scanned, with problems" };
+  return { tone: "amber", label: "Check not complete" };
 }
+
+// A note is a message about the last action. Refusals are "error" (shown as alerts); the rest are plain status.
+const note = (text, tone) => (text ? { text, tone } : null);
 
 export function ScanCheck({ manifest }) {
   const [session, setSession] = useState(() => createScanSession(manifest));
   const [input, setInput] = useState("");
   const [last, setLast] = useState(null);
-  const [note, setNote] = useState("");
+  const [message, setMessage] = useState(null);
   const [clearArmed, setClearArmed] = useState(false);
+  const inputRef = useRef(null);
+  const messageId = useId();
+
+  // The check mounts inside <details id="scan-check">. When that opens, the scan box takes focus so a scanner
+  // user can read straight away.
+  useEffect(() => {
+    const details = inputRef.current?.closest("details");
+    if (!details) return undefined;
+    const focusWhenOpen = () => {
+      if (details.open) requestAnimationFrame(() => inputRef.current?.focus());
+    };
+    details.addEventListener("toggle", focusWhenOpen);
+    return () => details.removeEventListener("toggle", focusWhenOpen);
+  }, []);
 
   const sizeName = (id) => TEMPLATES[id]?.name ?? id ?? "";
   const rows = sessionRows(session);
   const summary = sessionSummary(session);
   const toReprint = reprintList(session);
+  const chip = summaryChip(summary);
+  const passedPercent = summary.expectedLabels ? Math.round((summary.passed / summary.expectedLabels) * 100) : 0;
 
   const readInput = () => {
     const value = input.trim();
     if (!value) {
-      setNote("Scan a label or type its SKU first.");
+      setMessage(note("Scan a label or type its SKU first.", "error"));
       return;
     }
     const out = recordScan(session, value);
     setSession(out.session);
     setLast(out.scan);
     setInput("");
-    setNote("");
+    setMessage(null);
   };
 
   const typedSku = () => {
     const value = input.trim();
     if (!value) {
-      setNote("Type the SKU of the label first.");
+      setMessage(note("Type the SKU of the label first.", "error"));
       return null;
     }
     return value;
@@ -99,7 +112,9 @@ export function ScanCheck({ manifest }) {
     setSession(out.session);
     setLast(out.scan);
     setInput("");
-    setNote(out.scan.sku ? `${out.scan.sku} marked for reprint.` : out.scan.warning || "");
+    setMessage(
+      out.scan.sku ? note(`${out.scan.sku} marked for reprint.`, "info") : note(out.scan.warning || "", "warn")
+    );
   };
 
   const markBad = () => {
@@ -107,18 +122,18 @@ export function ScanCheck({ manifest }) {
     if (!sku) return;
     const match = matchSku(session, sku);
     if (!match) {
-      setNote(`"${sku}" is not in this job, so it cannot be marked.`);
+      setMessage(note(`"${sku}" is not in this job, so it cannot be marked.`, "error"));
       return;
     }
     setSession(markFailed(session, match.sku, "Marked bad by the operator"));
     setInput("");
-    setNote(`${match.sku} marked as bad for reprint.`);
+    setMessage(note(`${match.sku} marked as bad for reprint.`, "info"));
   };
 
   const undo = () => {
     setSession(undoLastScan(session));
     setLast(null);
-    setNote("Last read removed.");
+    setMessage(note("Last read removed.", "info"));
   };
 
   const retest = () => {
@@ -126,24 +141,30 @@ export function ScanCheck({ manifest }) {
     if (!sku) return;
     const match = matchSku(session, sku);
     if (!match) {
-      setNote(`"${sku}" is not in this job.`);
+      setMessage(note(`"${sku}" is not in this job.`, "error"));
       return;
     }
     setSession(clearSku(session, match.sku));
     setInput("");
-    setNote(`${match.sku} cleared for retest.`);
+    setMessage(note(`${match.sku} cleared for retest.`, "info"));
   };
 
   const clearAll = () => {
     if (!clearArmed) {
       setClearArmed(true);
-      setNote("Press Clear all again to forget every read. Save the CSV first if you need it.");
+      setMessage(note("Press Clear all again to forget every read. Save the CSV first if you need it.", "warn"));
       return;
     }
     setSession(resetScans(session));
     setLast(null);
     setClearArmed(false);
-    setNote("All reads cleared.");
+    setMessage(note("All reads cleared.", "info"));
+  };
+
+  // A SKU in the table fills the scan box, so the action buttons below act on that label.
+  const fillSku = (sku) => {
+    setInput(sku);
+    inputRef.current?.focus();
   };
 
   const saveReport = () => {
@@ -152,170 +173,200 @@ export function ScanCheck({ manifest }) {
   };
 
   return (
-    <div style={{ display: "grid", gap: 8, fontSize: 11 }}>
-      <div style={{ fontSize: 11, fontWeight: 800, color: summary.allPass ? C.green : C.white }}>
-        {sessionReportText(session)}
+    <div className="imp-scan">
+      <div className="imp-scan-status">
+        <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
+        <p className="imp-line">{sessionReportText(session)}</p>
+        <div
+          className="imp-progress"
+          role="progressbar"
+          aria-label="Labels passed"
+          aria-valuemin={0}
+          aria-valuemax={summary.expectedLabels}
+          aria-valuenow={summary.passed}
+          aria-valuetext={`${summary.passed} of ${summary.expectedLabels} labels passed`}
+        >
+          <span className="imp-progress-bar" style={{ width: `${passedPercent}%` }} />
+        </div>
       </div>
 
-      <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-        <label htmlFor="scan-input" style={{ ...line, fontWeight: 700, whiteSpace: "nowrap" }}>
-          Scan or type
-        </label>
-        <input
-          id="scan-input"
-          value={input}
-          autoComplete="off"
-          spellCheck={false}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              readInput();
-            }
-          }}
-          placeholder="SKU from the label"
-          style={{ ...box, flex: 1, minWidth: 0 }}
-        />
-        <button type="button" onClick={readInput} style={button}>
+      <div className="imp-entry">
+        <Field label="Scan or type" id="scan-input">
+          <input
+            ref={inputRef}
+            className="ui-input"
+            data-testid="scan-input"
+            value={input}
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby={message ? messageId : undefined}
+            aria-invalid={message?.tone === "error" ? "true" : undefined}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                readInput();
+              }
+            }}
+            placeholder="SKU from the label"
+          />
+        </Field>
+        <Button variant="primary" onClick={readInput}>
           Record
-        </button>
+        </Button>
       </div>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-        <button
-          type="button"
+      {message && (
+        <InlineAlert tone={message.tone} id={messageId}>
+          {message.text}
+        </InlineAlert>
+      )}
+
+      {last && (
+        <InlineAlert
+          tone={last.status === SCAN_STATUS.pass ? "ok" : "error"}
+          className="imp-banner"
+          title={`${STATUS_TEXT[last.status]}: ${last.value || "(empty read)"}`}
+        >
+          {last.warning ? `(${last.warning})` : null}
+        </InlineAlert>
+      )}
+
+      <div className="imp-actions">
+        <Button
+          variant="secondary"
           onClick={recordWontScan}
-          style={button}
-          title="Type the SKU first. The label is marked for reprint."
+          title="Uses the SKU in the scan box. The label is marked for reprint."
         >
           Would not scan
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
           onClick={markBad}
-          style={button}
-          title="Type the SKU first. Use for a label that scans but is smudged or misprinted."
+          title="Uses the SKU in the scan box. Use for a label that scans but is smudged or misprinted."
         >
           Mark bad
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
           onClick={retest}
-          style={button}
-          title="Type the SKU first. Forgets its reads so the labels can be scanned again."
+          title="Uses the SKU in the scan box. Forgets its reads so the labels can be scanned again."
         >
           Retest SKU
-        </button>
-        <button type="button" onClick={undo} style={button} disabled={!session.scans.length}>
+        </Button>
+        <Button variant="ghost" onClick={undo} disabled={!session.scans.length}>
           Undo last read
-        </button>
-        <button type="button" onClick={clearAll} style={button} disabled={!session.scans.length}>
-          {clearArmed ? "Clear all (confirm)" : "Clear all"}
-        </button>
-      </div>
-
-      {note && (
-        <div role="status" aria-live="polite" style={{ ...line, color: C.muted }}>
-          {note}
-        </div>
-      )}
-      {last && (
-        <div
-          role="status"
-          aria-live="polite"
-          style={{
-            ...line,
-            fontWeight: 700,
-            color: last.status === SCAN_STATUS.pass ? C.green : C.red,
-          }}
+        </Button>
+        <Button
+          variant="danger"
+          onClick={clearAll}
+          disabled={!session.scans.length}
+          data-armed={clearArmed ? "true" : undefined}
         >
-          {STATUS_TEXT[last.status]}: {last.value || "(empty read)"}
-          {last.warning ? ` (${last.warning})` : ""}
-        </div>
-      )}
+          {clearArmed ? "Clear all (confirm)" : "Clear all"}
+        </Button>
+      </div>
+      {!session.scans.length && <p className="ui-help">Undo and Clear all turn on after the first read.</p>}
 
       {rows.length > 0 && (
-        <div style={{ overflowX: "auto", maxHeight: 220, overflowY: "auto" }}>
-          <table style={{ borderCollapse: "collapse", width: "100%" }}>
+        <div className="ui-table-wrap imp-table-wrap">
+          <table className="ui-table">
+            <caption className="sr-only">Expected labels for each SKU, with what has been read</caption>
             <thead>
               <tr>
-                {["SKU", "Size", "Expected", "Passed", "Extra", "No scan", "Bad", "Missing", "Status"].map((h) => (
-                  <th key={h} style={{ ...cell, color: C.muted, fontWeight: 700 }}>
-                    {h}
-                  </th>
-                ))}
+                <th scope="col">SKU</th>
+                <th scope="col">Size</th>
+                <th scope="col" className="imp-num">
+                  Expected
+                </th>
+                <th scope="col" className="imp-num">
+                  Passed
+                </th>
+                <th scope="col" className="imp-num imp-opt">
+                  Extra
+                </th>
+                <th scope="col" className="imp-num imp-opt">
+                  No scan
+                </th>
+                <th scope="col" className="imp-num imp-opt">
+                  Bad
+                </th>
+                <th scope="col" className="imp-num imp-opt">
+                  Missing
+                </th>
+                <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.sku}>
-                  <td style={cell}>{r.sku}</td>
-                  <td style={cell}>{r.sizes.map((s) => sizeName(s.templateId)).join(", ")}</td>
-                  <td style={cell}>{r.expected}</td>
-                  <td style={cell}>{r.passed}</td>
-                  <td style={cell}>{r.duplicates}</td>
-                  <td style={cell}>{r.unreadable}</td>
-                  <td style={cell}>{r.failed}</td>
-                  <td style={cell}>{r.missing}</td>
-                  <td style={{ ...cell, color: statusColour(r.status), fontWeight: 700 }}>
-                    {r.status === "pass"
-                      ? "Pass"
-                      : r.status === "missing"
-                        ? "Missing"
-                        : r.status === "failed"
-                          ? "Bad"
-                          : "Extra"}
-                  </td>
-                </tr>
-              ))}
+              {rows.map((r) => {
+                const status = rowChip(r.status);
+                return (
+                  <tr key={r.sku}>
+                    <th scope="row" className="imp-sticky">
+                      <button
+                        type="button"
+                        className="ui-link imp-sku-link"
+                        aria-label={`Use ${r.sku} in the scan box`}
+                        onClick={() => fillSku(r.sku)}
+                      >
+                        {r.sku}
+                      </button>
+                    </th>
+                    <td>{r.sizes.map((s) => sizeName(s.templateId)).join(", ")}</td>
+                    <td className="imp-num">{r.expected}</td>
+                    <td className="imp-num">{r.passed}</td>
+                    <td className="imp-num imp-opt">{r.duplicates}</td>
+                    <td className="imp-num imp-opt">{r.unreadable}</td>
+                    <td className="imp-num imp-opt">{r.failed}</td>
+                    <td className="imp-num imp-opt">{r.missing}</td>
+                    <td>
+                      <StatusChip tone={status.tone}>{status.label}</StatusChip>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
 
       {session.scans.length > 0 && toReprint.length > 0 && (
-        <details>
-          <summary style={{ ...line, cursor: "pointer", fontWeight: 700 }}>
-            Labels to print again ({toReprint.length})
-          </summary>
-          {toReprint.slice(0, 30).map((p, i) => (
-            <div key={`${p.sku}-${i}`} style={line}>
-              {p.sku} · {sizeName(p.templateId)} · {p.reason}
-            </div>
-          ))}
-          {toReprint.length > 30 && (
-            <div style={{ ...line, color: C.muted }}>and {toReprint.length - 30} more (see the CSV)</div>
-          )}
+        <details className="imp-details">
+          <summary>Labels to print again ({toReprint.length})</summary>
+          <div className="imp-details-body">
+            {toReprint.slice(0, 30).map((p, i) => (
+              <p key={`${p.sku}-${i}`} className="imp-line">
+                {p.sku} · {sizeName(p.templateId)} · {p.reason}
+              </p>
+            ))}
+            {toReprint.length > 30 && (
+              <p className="imp-line imp-line--muted">and {toReprint.length - 30} more (see the CSV)</p>
+            )}
+          </div>
         </details>
       )}
 
       {session.scans.length > 0 && (
-        <details>
-          <summary style={{ ...line, cursor: "pointer" }}>Recent reads ({session.scans.length})</summary>
-          {session.scans
-            .slice(-10)
-            .reverse()
-            .map((s) => (
-              <div key={s.id} style={line}>
-                #{s.id} {s.value || "(empty)"}: {STATUS_TEXT[s.status]}
-              </div>
-            ))}
+        <details className="imp-details">
+          <summary>Recent reads ({session.scans.length})</summary>
+          <div className="imp-details-body">
+            {session.scans
+              .slice(-10)
+              .reverse()
+              .map((s) => (
+                <p key={s.id} className="imp-line">
+                  #{s.id} {s.value || "(empty)"}: {STATUS_TEXT[s.status]}
+                </p>
+              ))}
+          </div>
         </details>
       )}
 
-      <button
-        type="button"
-        onClick={saveReport}
-        style={{
-          ...button,
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          justifyContent: "center",
-        }}
-      >
-        <Download size={12} /> Save scan report (.csv)
-      </button>
+      <div className="imp-actions">
+        <Button variant="secondary" onClick={saveReport} leftIcon={<Download size={14} />}>
+          Save scan report (.csv)
+        </Button>
+      </div>
     </div>
   );
 }
