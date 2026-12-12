@@ -1,0 +1,107 @@
+// Browser checks for the restyled Import screen (DESIGN_PLAN D4, F3): the one primary verb per step, inline file
+// errors, reasons beside a disabled primary, focus moving to each step's heading, selection in the preview, the
+// touch-target size of the controls, and no horizontal scroll on the rail width. Import is in the More sheet on
+// the phone bar, so these run at the desktop and rail widths only.
+import { test, expect } from "@playwright/test";
+
+const nav = (page, name) => page.locator("nav").getByRole("button", { name });
+
+const WIDTHS = {
+  full: { width: 1440, height: 900 },
+  rail: { width: 820, height: 1180 },
+};
+
+async function openImport(page, size = WIDTHS.full) {
+  await page.setViewportSize(size);
+  await page.goto("/");
+  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await nav(page, /Import/).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Import equipment data" })).toBeVisible();
+}
+
+async function chooseCsv(page, text, name = "ui-import.csv") {
+  await page.getByTestId("inventory-file-input").setInputFiles({
+    name,
+    mimeType: "text/csv",
+    buffer: Buffer.from(text, "utf8"),
+  });
+}
+
+test("the upload step has one 56 px primary verb and a template download", async ({ page }) => {
+  await openImport(page);
+  const choose = page.getByRole("button", { name: "Choose file", exact: true });
+  await expect(choose).toBeVisible();
+  const box = await choose.boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(56);
+  await expect(page.getByRole("button", { name: "Download CSV template" })).toBeVisible();
+  await expect(page.getByText("Other import sources", { exact: true })).toBeVisible();
+});
+
+test("an unsupported file is refused inline, not as a toast", async ({ page }) => {
+  await openImport(page);
+  await page.getByTestId("inventory-file-input").setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("not a spreadsheet", "utf8"),
+  });
+  await expect(page.getByRole("alert").filter({ hasText: "Unsupported file type" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose another file" })).toBeVisible();
+});
+
+test("the map step says why Analyze & Preview is disabled and names each select", async ({ page }) => {
+  await openImport(page);
+  await chooseCsv(page, "Item Name,Category\nE2E Map Light,Lighting\n");
+  await expect(page.getByRole("heading", { level: 2, name: "Map columns" })).toBeVisible();
+  await expect(page.getByLabel("Spreadsheet column for Item Name")).toBeVisible();
+  const analyze = page.getByRole("button", { name: /Analyze & Preview/ });
+  await expect(analyze).toBeDisabled();
+  await expect(page.getByText("Match SKU / Item Code to continue.", { exact: true })).toBeVisible();
+});
+
+test("focus moves to each step's heading and the preview selection gates Confirm", async ({ page }) => {
+  await openImport(page);
+  await chooseCsv(page, "Item Name,SKU,Category\nE2E Preview Light,E2E-PREV-01,Lighting\n");
+  await page.getByRole("button", { name: /Analyze & Preview/ }).click();
+
+  const heading = page.getByRole("heading", { level: 2, name: "Import validation and diff preview" });
+  await expect(heading).toBeFocused();
+
+  const row = page.locator("tr", { hasText: "E2E-PREV-01" });
+  await expect(row.getByText("New", { exact: true })).toBeVisible();
+
+  const confirm = page.getByRole("button", { name: /Confirm Safe Merge/ });
+  await expect(confirm).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Confirm Safe Merge (1 items)" })).toBeVisible();
+  await page.getByRole("checkbox", { name: "Import row E2E-PREV-01" }).uncheck();
+  await expect(confirm).toBeDisabled();
+  await expect(page.getByText("Select at least one valid row.", { exact: true })).toBeVisible();
+});
+
+test("the catalog preview disclosure has its text summary and its file input", async ({ page }) => {
+  await openImport(page);
+  await expect(page.getByText("Equipment & location label preview", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("label-catalog-input")).toHaveCount(1);
+});
+
+test("every visible control on the import screen is at least 44 px", async ({ page }) => {
+  await openImport(page);
+  const small = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        "main button, main select, main summary, main input:not([type=checkbox]):not([type=file]):not(.sr-only)"
+      ),
+    ]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && (r.width < 44 || r.height < 44);
+      })
+      .map((el) => (el.textContent || el.getAttribute("aria-label") || el.tagName).trim().slice(0, 40))
+  );
+  expect(small).toEqual([]);
+});
+
+test("the import screen has no horizontal scroll on the rail width", async ({ page }) => {
+  await openImport(page, WIDTHS.rail);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});

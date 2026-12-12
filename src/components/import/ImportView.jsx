@@ -1,11 +1,142 @@
-import React, { useState, useRef } from "react";
-import { UploadCloud, ArrowRight, ArrowLeft, Check, AlertTriangle } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Equal,
+  Plus,
+  RefreshCw,
+  UploadCloud,
+  XCircle,
+} from "lucide-react";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
-import { C } from "../../config/tokens.js";
+import { Button } from "../common/Button.jsx";
+import { InlineAlert } from "../common/InlineAlert.jsx";
+import { StatusChip } from "../common/StatusChip.jsx";
 import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
 import { APP_FIELDS, autoMapHeaders, analyzeImport, mergeImportedItems } from "../../utils/importUtils.js";
+import { downloadTextFile } from "../../utils/cutterUtils.js";
+
+const STEPS = [
+  ["upload", "Upload"],
+  ["map", "Map columns"],
+  ["preview", "Preview changes"],
+];
+
+// Only the column names the importer needs; the header row alone is the template.
+const TEMPLATE_HEADERS = ["Item Name", "SKU", "Category"];
+
+const CHANGE_CHIPS = {
+  new: { tone: "green", icon: Plus, label: "New" },
+  update: { tone: "blue", icon: RefreshCw, label: "Update" },
+  unchanged: { tone: "gray", icon: Equal, label: "Unchanged" },
+  invalid: { tone: "red", icon: XCircle, label: "Invalid" },
+};
+
+// Defined at module level so its identity is stable across renders (a component declared inside ImportView
+// would remount on every keystroke and drop focus).
+function ImportSteps({ step }) {
+  const current = step === "done" ? STEPS.length : STEPS.findIndex(([id]) => id === step);
+  return (
+    <ol className="ui-steps" aria-label="Import progress">
+      {STEPS.map(([id, text], i) => {
+        const done = i < current;
+        return (
+          <li key={id} data-done={done ? "true" : undefined} aria-current={i === current ? "step" : undefined}>
+            <span className="ui-step-n" aria-hidden="true">
+              {done ? <Check size={14} strokeWidth={3} aria-hidden="true" focusable="false" /> : i + 1}
+            </span>
+            <span>{text}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Tile({ label, value, tone }) {
+  return (
+    <div className="imp-tile" data-tone={tone}>
+      <div className="imp-tile-label">{label}</div>
+      <div className="imp-tile-value">{value}</div>
+    </div>
+  );
+}
+
+function sampleText(rawData, column) {
+  if (!column) return "—";
+  const value = rawData?.[0]?.[column];
+  return value == null || value === "" ? "Empty in row 1" : `Row 1: ${value}`;
+}
+
+function MappingStatus({ field, mapped, auto }) {
+  if (mapped) {
+    return auto ? <StatusChip tone="blue">Auto-matched</StatusChip> : <StatusChip tone="green">Mapped</StatusChip>;
+  }
+  return field.required ? <StatusChip tone="red">Required</StatusChip> : <StatusChip tone="gray">Optional</StatusChip>;
+}
+
+function MappingSelect({ field, value, headers, onPick }) {
+  return (
+    <select
+      className="ui-select"
+      aria-label={`Spreadsheet column for ${field.label}`}
+      value={value || ""}
+      onChange={(e) => onPick(field.key, e.target.value)}
+    >
+      <option value="">-- Don't map --</option>
+      {headers.map((h) => (
+        <option key={h} value={h}>
+          {h}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function ChangeChip({ type }) {
+  const chip = CHANGE_CHIPS[type] || CHANGE_CHIPS.unchanged;
+  return (
+    <StatusChip tone={chip.tone} icon={chip.icon}>
+      {chip.label}
+    </StatusChip>
+  );
+}
+
+function ChangeNote({ row }) {
+  if (row._changeType === "invalid") {
+    return (
+      <span className="imp-note imp-note--error">
+        <AlertTriangle size={14} aria-hidden="true" focusable="false" />
+        {row._error}
+      </span>
+    );
+  }
+  if (row._isSubsequentDuplicate) {
+    return (
+      <span className="imp-note imp-note--warn">
+        <AlertTriangle size={14} aria-hidden="true" focusable="false" />
+        Duplicate in file (unselected)
+      </span>
+    );
+  }
+  if (row._changeType === "update" && row._fieldChanges) {
+    return (
+      <div className="imp-diff">
+        {Object.entries(row._fieldChanges).map(([k, v]) => (
+          <span key={k} className="imp-diff-item">
+            {k}: {v.from || '""'} → {v.to}
+          </span>
+        ))}
+      </div>
+    );
+  }
+  if (row._changeType === "new") return <span className="imp-note imp-note--ok">Will add to library</span>;
+  return <span>Identity & data identical</span>;
+}
 
 export function ImportView({
   queue,
@@ -15,7 +146,6 @@ export function ImportView({
   setItems,
   showToast,
   onDone,
-  isMobile,
   isPhone,
   settings,
 }) {
@@ -23,68 +153,76 @@ export function ImportView({
   const [rawData, setRawData] = useState(null);
   const [headers, setHeaders] = useState([]);
   const [mapping, setMapping] = useState({});
+  const [autoMapping, setAutoMapping] = useState({});
   const [analysis, setAnalysis] = useState(null);
   const [preview, setPreview] = useState([]);
   const [acknowledgedDuplicates, setAcknowledgedDuplicates] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [readingName, setReadingName] = useState("");
+  const [fileError, setFileError] = useState("");
   const fileRef = useRef(null);
+  const headingRef = useRef(null);
+  const skipFocusOnMount = useRef(true);
+
+  // Moving between steps moves focus to the new step's heading, so keyboard and screen reader users land on it.
+  useEffect(() => {
+    if (skipFocusOnMount.current) {
+      skipFocusOnMount.current = false;
+      return;
+    }
+    headingRef.current?.focus();
+  }, [step]);
 
   const parseFile = (file) => {
     const ext = file.name.split(".").pop().toLowerCase();
+    setFileError("");
+    const fail = (message) => {
+      setReadingName("");
+      setFileError(message);
+    };
+    const loaded = (data, hdrs) => {
+      const auto = autoMapHeaders(hdrs);
+      setReadingName("");
+      setRawData(data);
+      setHeaders(hdrs);
+      setMapping(auto);
+      setAutoMapping(auto);
+      setStep("map");
+    };
     if (ext === "csv") {
+      setReadingName(file.name);
       Papa.parse(file, {
         header: true,
         skipEmptyLines: true,
         complete: (r) => {
-          if (!r.data || r.data.length === 0) {
-            showToast("CSV file contains no data rows.", "error");
-            return;
-          }
+          if (!r.data || r.data.length === 0) return fail("CSV file contains no data rows.");
           const hdrs = r.meta.fields || [];
-          if (hdrs.length === 0) {
-            showToast("CSV file contains no valid column headers.", "error");
-            return;
-          }
-          setRawData(r.data);
-          setHeaders(hdrs);
-          setMapping(autoMapHeaders(hdrs));
-          setStep("map");
+          if (hdrs.length === 0) return fail("CSV file contains no valid column headers.");
+          return loaded(r.data, hdrs);
         },
-        error: (err) => {
-          showToast("Failed to parse CSV file: " + err.message, "error");
-        },
+        error: (err) => fail("Failed to parse CSV file: " + err.message),
       });
     } else if (ext === "xlsx" || ext === "xls") {
+      setReadingName(file.name);
       const reader = new FileReader();
+      reader.onerror = () => fail("Could not read the Excel file.");
       reader.onload = (e) => {
         try {
           const wb = XLSX.read(e.target.result, { type: "array" });
-          if (!wb.SheetNames || wb.SheetNames.length === 0) {
-            showToast("Excel workbook has no sheets.", "error");
-            return;
-          }
+          if (!wb.SheetNames || wb.SheetNames.length === 0) return fail("Excel workbook has no sheets.");
           const ws = wb.Sheets[wb.SheetNames[0]];
           const data = XLSX.utils.sheet_to_json(ws);
-          if (!data || data.length === 0) {
-            showToast("Excel sheet contains no data rows.", "error");
-            return;
-          }
+          if (!data || data.length === 0) return fail("Excel sheet contains no data rows.");
           const hdrs = Object.keys(data[0] || {});
-          if (hdrs.length === 0) {
-            showToast("Excel sheet contains no valid column headers.", "error");
-            return;
-          }
-          setRawData(data);
-          setHeaders(hdrs);
-          setMapping(autoMapHeaders(hdrs));
-          setStep("map");
+          if (hdrs.length === 0) return fail("Excel sheet contains no valid column headers.");
+          return loaded(data, hdrs);
         } catch (err) {
-          showToast("Failed to parse Excel file: " + err.message, "error");
+          return fail("Failed to parse Excel file: " + err.message);
         }
       };
       reader.readAsArrayBuffer(file);
     } else {
-      showToast("Unsupported file type. Use CSV or Excel (.xlsx, .xls).", "error");
+      fail("Unsupported file type. Use CSV or Excel (.xlsx, .xls).");
     }
   };
 
@@ -119,717 +257,352 @@ export function ImportView({
     if (f) parseFile(f);
   };
 
-  const SectionTitle = ({ n, t }) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-      <span
-        style={{
-          background: C.red,
-          color: "#fff",
-          width: 26,
-          height: 26,
-          borderRadius: 5,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: 11,
-          fontWeight: 800,
-          flexShrink: 0,
-        }}
-      >
-        {n}
-      </span>
-      <h2 style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".04em", color: C.white }}>{t}</h2>
-    </div>
-  );
+  const chooseFile = () => fileRef.current?.click();
+
+  const downloadTemplate = () =>
+    downloadTextFile("babin-import-template.csv", TEMPLATE_HEADERS.join(",") + "\n", "text/csv");
+
+  const pickMapping = (key, header) => setMapping((m) => ({ ...m, [key]: header }));
+
+  // The map step's gate: Item Name and SKU are needed before the preview can be built.
+  const missingFields = [!mapping.name && "Item Name", !mapping.sku && "SKU / Item Code"].filter(Boolean);
+  const mapBlock = missingFields.length ? `Match ${missingFields.join(" and ")} to continue.` : "";
+
+  const selectedValid = preview.filter((r) => r._selected && r._changeType !== "invalid").length;
+  const duplicateCount = analysis?.summary?.duplicateInFileCount ?? 0;
+  const duplicatesBlock = duplicateCount > 0 && !acknowledgedDuplicates;
+  const confirmBlock =
+    selectedValid === 0
+      ? "Select at least one valid row."
+      : duplicatesBlock
+        ? "Tick the duplicate-SKU box to continue."
+        : "";
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", padding: isPhone ? 12 : isMobile ? 16 : 32 }}>
-      {step === "upload" && (
-        <div style={{ maxWidth: 720, margin: "0 auto" }}>
-          <SectionTitle n="1" t="Import Equipment Data" />
-          <p style={{ color: C.muted, fontSize: 13, marginBottom: 24, lineHeight: 1.6 }}>
-            Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects existing
-            items: unique IDs, print history, and custom notes are strictly preserved.
-          </p>
+    <div className="ui-page">
+      <div className="ui-page-inner imp-inner">
+        <ImportSteps step={step} />
 
-          <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
-          <p style={{ color: C.muted, fontSize: 12 }}>
-            CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON handoff
-            above for individual Rental OS assets.
-          </p>
-          <LabelCatalogPreview />
-          {/* Drop Zone */}
-          <div
-            role="button"
-            tabIndex={0}
-            aria-label="Drop CSV or Excel spreadsheet here, or press Enter to browse"
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={handleDrop}
-            onClick={() => fileRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
+        {step === "upload" && (
+          <>
+            <h2 ref={headingRef} tabIndex={-1} className="imp-title">
+              Import equipment data
+            </h2>
+            <p className="imp-lede">
+              Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects
+              existing items: unique IDs, print history, and custom notes are strictly preserved.
+            </p>
+
+            {fileError && (
+              <InlineAlert
+                title="This file was not imported"
+                actions={
+                  <Button variant="secondary" onClick={chooseFile}>
+                    Choose another file
+                  </Button>
+                }
+              >
+                {fileError}
+              </InlineAlert>
+            )}
+
+            <div
+              className="ui-dropzone imp-dropzone"
+              role="group"
+              aria-labelledby="imp-drop-title"
+              data-drag={dragging ? "true" : undefined}
+              onDragOver={(e) => {
                 e.preventDefault();
-                fileRef.current?.click();
-              }
-            }}
-            style={{
-              border: `2px dashed ${dragging ? C.red : C.border}`,
-              borderRadius: 12,
-              padding: isPhone ? "36px 14px" : isMobile ? "46px 20px" : "60px 32px",
-              textAlign: "center",
-              cursor: "pointer",
-              transition: "all .2s",
-              background: dragging ? "rgba(215,25,32,.08)" : C.card,
-            }}
-          >
-            <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}>
-              <UploadCloud size={48} color={dragging ? C.red : C.muted} />
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={handleDrop}
+            >
+              <UploadCloud size={40} className="imp-dropzone-icon" aria-hidden="true" focusable="false" />
+              <p id="imp-drop-title" className="imp-dropzone-title">
+                Drop CSV or Excel spreadsheet here
+              </p>
+              <p className="imp-dropzone-hint">or choose a file from this computer (.csv, .xlsx, .xls)</p>
+              <p className="imp-dropzone-hint">Needs an Item Name and a SKU / Item Code column.</p>
+              <div className="imp-row">
+                <Button variant="primary" tall onClick={chooseFile} disabled={Boolean(readingName)}>
+                  Choose file
+                </Button>
+                <Button variant="ghost" onClick={downloadTemplate}>
+                  Download CSV template
+                </Button>
+              </div>
+              {readingName && (
+                <p className="imp-dropzone-hint" role="status">
+                  Reading {readingName}…
+                </p>
+              )}
+              <input
+                data-testid="inventory-file-input"
+                ref={fileRef}
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(e) => {
+                  const picked = e.target.files?.[0];
+                  e.target.value = "";
+                  if (picked) parseFile(picked);
+                }}
+              />
             </div>
-            <div
-              style={{
-                fontSize: 15,
-                fontWeight: 700,
-                color: dragging ? C.red : C.white,
-                marginBottom: 8,
-              }}
-            >
-              Drop CSV or Excel spreadsheet here
-            </div>
-            <div style={{ fontSize: 12, color: C.muted }}>or click to browse from your Mac (.csv, .xlsx, .xls)</div>
-            <input
-              data-testid="inventory-file-input"
-              ref={fileRef}
-              type="file"
-              accept=".csv,.xlsx,.xls"
-              style={{ display: "none" }}
-              onChange={(e) => e.target.files?.[0] && parseFile(e.target.files[0])}
-            />
-          </div>
 
-          {items.length > 0 && (
-            <div
-              style={{
-                marginTop: 24,
-                background: C.card,
-                border: `1px solid ${C.border}`,
-                borderRadius: 8,
-                padding: 16,
-                display: "flex",
-                alignItems: isMobile ? "flex-start" : "center",
-                justifyContent: "space-between",
-                gap: 10,
-                flexDirection: isMobile ? "column" : "row",
-              }}
-            >
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: C.white }}>
-                  {items.length} items currently in your library
+            {items.length > 0 && (
+              <div className="ui-card imp-library">
+                <div className="imp-library-text">
+                  <p className="imp-line imp-line--strong">{items.length} items currently in your library</p>
+                  <p className="ui-help">
+                    Reimporting will safely merge by SKU without erasing print status or custom attributes.
+                  </p>
                 </div>
-                <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>
-                  Reimporting will safely merge by SKU without erasing print status or custom attributes.
-                </div>
+                <Button variant="secondary" onClick={onDone} rightIcon={<ArrowRight size={14} aria-hidden="true" />}>
+                  View Library
+                </Button>
               </div>
-              <button
-                onClick={onDone}
-                style={{
-                  background: "var(--control2)",
-                  color: C.white,
-                  border: "none",
-                  borderRadius: 6,
-                  padding: "8px 16px",
-                  cursor: "pointer",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <span>View Library</span>
-                <ArrowRight size={14} />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+            )}
 
-      {step === "map" && (
-        <div style={{ maxWidth: 820, margin: "0 auto" }}>
-          <SectionTitle n="2" t="Map Columns" />
-          <p style={{ color: C.muted, fontSize: 12, marginBottom: 20 }}>
-            Match your spreadsheet columns to sticker fields. Detected from {headers.length} spreadsheet columns.
-          </p>
-          <div
-            style={{
-              background: C.card,
-              border: `1px solid ${C.border}`,
-              borderRadius: 10,
-              overflow: "auto",
-              marginBottom: 24,
-            }}
-          >
-            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: isMobile ? 620 : 0 }}>
-              <thead>
-                <tr style={{ borderBottom: `1px solid ${C.border}` }}>
-                  {["App Field", "Your Spreadsheet Column", "Status"].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: "12px 16px",
-                        textAlign: "left",
-                        fontSize: 10,
-                        fontWeight: 700,
-                        letterSpacing: ".08em",
-                        color: C.muted,
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {APP_FIELDS.map((f) => (
-                  <tr key={f.key} style={{ borderBottom: `1px solid ${C.border}` }}>
-                    <td style={{ padding: "10px 16px", fontSize: 13, color: C.white }}>
-                      <span style={{ fontWeight: 600 }}>{f.label}</span>
-                      {f.required && <span style={{ color: C.red, marginLeft: 4 }}>*</span>}
-                    </td>
-                    <td style={{ padding: "10px 16px" }}>
-                      <select
-                        value={mapping[f.key] || ""}
-                        onChange={(e) => setMapping({ ...mapping, [f.key]: e.target.value })}
-                        style={{
-                          background: "var(--surface2)",
-                          border: `1px solid ${C.border}`,
-                          color: mapping[f.key] ? C.white : C.muted,
-                          borderRadius: 6,
-                          padding: "6px 12px",
-                          fontSize: 12,
-                          width: "100%",
-                          maxWidth: 320,
-                        }}
-                      >
-                        <option value="">-- Don't map --</option>
-                        {headers.map((h) => (
-                          <option key={h} value={h}>
-                            {h}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td style={{ padding: "10px 16px", fontSize: 11 }}>
-                      {f.required ? (
-                        mapping[f.key] ? (
-                          <span
-                            style={{
-                              color: C.green,
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 3,
-                            }}
-                          >
-                            <Check size={12} strokeWidth={3} /> Mapped
-                          </span>
-                        ) : (
-                          <span style={{ color: C.red, fontWeight: 700 }}>Required</span>
-                        )
-                      ) : (
-                        <span style={{ color: C.muted }}>Optional</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+            <section className="imp-group" aria-labelledby="imp-other-title">
+              <h3 id="imp-other-title" className="imp-group-title">
+                Other import sources
+              </h3>
+              <p className="ui-help">
+                CSV and Excel import is for product inventory, not authoritative physical-unit tags. Use the JSON
+                handoff below for individual Rental OS assets.
+              </p>
+              <OsUnitImport queue={queue} setQueue={setQueue} settings={settings} onOpenPrintQueue={onOpenPrintQueue} />
+              <LabelCatalogPreview />
+            </section>
+          </>
+        )}
 
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <button
-              onClick={() => setStep("upload")}
-              style={{
-                background: "none",
-                border: `1px solid ${C.border}`,
-                color: C.white,
-                padding: "8px 16px",
-                borderRadius: 6,
-                cursor: "pointer",
-                fontSize: 12,
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
-              <ArrowLeft size={13} />
-              <span>Back</span>
-            </button>
-            <button
-              onClick={buildPreview}
-              disabled={!mapping.name || !mapping.sku}
-              style={{
-                background: mapping.name && mapping.sku ? C.red : "var(--control2)",
-                color: "#FFFFFF",
-                border: "none",
-                padding: "8px 24px",
-                borderRadius: 6,
-                cursor: mapping.name && mapping.sku ? "pointer" : "not-allowed",
-                fontSize: 12,
-                fontWeight: 700,
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
-              <span>Analyze & Preview ({rawData?.length || 0} rows)</span>
-              <ArrowRight size={14} />
-            </button>
-          </div>
-        </div>
-      )}
+        {step === "map" && (
+          <>
+            <h2 ref={headingRef} tabIndex={-1} className="imp-title">
+              Map columns
+            </h2>
+            <p className="imp-lede">
+              Match your spreadsheet columns to sticker fields. Detected from {headers.length} spreadsheet columns.
+            </p>
 
-      {step === "preview" && (
-        <div style={{ maxWidth: 1040, margin: "0 auto" }}>
-          <SectionTitle n="3" t="Import Validation & Diff Preview" />
-
-          {/* Pre-import summary dashboard */}
-          {analysis && (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(5, 1fr)",
-                gap: 10,
-                marginBottom: 18,
-              }}
-            >
-              <div
-                style={{
-                  background: "var(--surface)",
-                  border: `1px solid ${C.border}`,
-                  padding: 12,
-                  borderRadius: 8,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: C.muted,
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Total Rows
-                </div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: C.white, marginTop: 4 }}>
-                  {analysis.summary.totalRows}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: "var(--tint-green)",
-                  border: `1px solid color-mix(in srgb, ${C.green} 27%, transparent)`,
-                  padding: 12,
-                  borderRadius: 8,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: C.green,
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  New Items
-                </div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: C.green, marginTop: 4 }}>
-                  +{analysis.summary.newCount}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: "var(--tint-blue)",
-                  border: `1px solid color-mix(in srgb, ${C.blue} 27%, transparent)`,
-                  padding: 12,
-                  borderRadius: 8,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: C.blue,
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Updates
-                </div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: C.blue, marginTop: 4 }}>
-                  {analysis.summary.updateCount}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: "var(--surface2)",
-                  border: `1px solid ${C.border}`,
-                  padding: 12,
-                  borderRadius: 8,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: C.muted,
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Unchanged
-                </div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: C.muted, marginTop: 4 }}>
-                  {analysis.summary.unchangedCount}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: analysis.summary.invalidCount > 0 ? "var(--tint-red)" : "var(--surface)",
-                  border: `1px solid ${analysis.summary.invalidCount > 0 ? C.red : C.border}`,
-                  padding: 12,
-                  borderRadius: 8,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: analysis.summary.invalidCount > 0 ? C.red : C.muted,
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Invalid / Skipped
-                </div>
-                <div
-                  style={{
-                    fontSize: 20,
-                    fontWeight: 800,
-                    color: analysis.summary.invalidCount > 0 ? C.red : C.muted,
-                    marginTop: 4,
-                  }}
-                >
-                  {analysis.summary.invalidCount}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Duplicate Warnings inside file */}
-          {analysis?.summary?.duplicateInFileCount > 0 && (
-            <div
-              style={{
-                marginBottom: 16,
-                padding: "12px 16px",
-                background: "var(--tint-amber)",
-                border: "1px solid var(--orange)",
-                borderRadius: 8,
-                fontSize: 12,
-                color: "var(--yellow)",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700 }}>
-                <AlertTriangle size={16} />
-                <span>Duplicate SKUs Detected ({analysis.summary.duplicateInFileCount} duplicate rows)</span>
-              </div>
-              <div style={{ marginTop: 6, color: C.white, lineHeight: 1.5, fontSize: 11 }}>
-                Multiple rows share the same SKU. To prevent accidental overwrites, only the first occurrence will be
-                imported; subsequent duplicate rows are unselected by default.
-              </div>
-              <label
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  marginTop: 10,
-                  cursor: "pointer",
-                  color: "var(--yellow)",
-                  fontWeight: 600,
-                  fontSize: 12,
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={acknowledgedDuplicates}
-                  onChange={(e) => setAcknowledgedDuplicates(e.target.checked)}
-                />
-                <span>I acknowledge duplicate SKUs exist and confirm the current row selections.</span>
-              </label>
-            </div>
-          )}
-
-          <div
-            style={{
-              background: C.card,
-              border: `1px solid ${C.border}`,
-              borderRadius: 10,
-              overflow: "auto",
-              maxHeight: 460,
-              marginBottom: 20,
-            }}
-          >
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ borderBottom: `1px solid ${C.border}` }}>
-                  <th style={{ padding: "10px 14px", width: 40, textAlign: "center" }}>
-                    <input
-                      type="checkbox"
-                      checked={preview.every((r) => r._selected)}
-                      onChange={(e) => setPreview(preview.map((r) => ({ ...r, _selected: e.target.checked })))}
-                    />
-                  </th>
-                  {["Action", "SKU", "Item Name", "Category", "Print Status", "Changes / Note"].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: "10px 14px",
-                        textAlign: "left",
-                        fontSize: 10,
-                        fontWeight: 700,
-                        color: C.muted,
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {preview.map((r, i) => {
-                  const isNew = r._changeType === "new";
-                  const isUpdate = r._changeType === "update";
-                  const isUnchanged = r._changeType === "unchanged";
-                  const isInvalid = r._changeType === "invalid";
-
+            {isPhone ? (
+              <div className="imp-map-cards">
+                {APP_FIELDS.map((f) => {
+                  const column = mapping[f.key] || "";
                   return (
-                    <tr
-                      key={i}
-                      style={{
-                        borderBottom: `1px solid ${C.border}`,
-                        background: !r._selected ? "rgba(0,0,0,0.3)" : "transparent",
-                        opacity: isInvalid ? 0.6 : 1,
-                      }}
-                    >
-                      <td style={{ padding: "8px 14px", textAlign: "center" }}>
-                        <input
-                          type="checkbox"
-                          disabled={isInvalid}
-                          checked={r._selected}
-                          onChange={(e) => {
-                            const updated = [...preview];
-                            updated[i]._selected = e.target.checked;
-                            setPreview(updated);
-                          }}
-                        />
-                      </td>
-
-                      {/* Action Badge */}
-                      <td style={{ padding: "8px 14px" }}>
-                        {isNew && (
-                          <span
-                            style={{
-                              padding: "2px 6px",
-                              borderRadius: 4,
-                              background: "var(--tint-green)",
-                              color: C.green,
-                              fontSize: 10,
-                              fontWeight: 700,
-                            }}
-                          >
-                            NEW
-                          </span>
-                        )}
-                        {isUpdate && (
-                          <span
-                            style={{
-                              padding: "2px 6px",
-                              borderRadius: 4,
-                              background: "var(--tint-blue)",
-                              color: C.blue,
-                              fontSize: 10,
-                              fontWeight: 700,
-                            }}
-                          >
-                            UPDATE
-                          </span>
-                        )}
-                        {isUnchanged && (
-                          <span
-                            style={{
-                              padding: "2px 6px",
-                              borderRadius: 4,
-                              background: "var(--control)",
-                              color: C.muted,
-                              fontSize: 10,
-                            }}
-                          >
-                            UNCHANGED
-                          </span>
-                        )}
-                        {isInvalid && (
-                          <span
-                            style={{
-                              padding: "2px 6px",
-                              borderRadius: 4,
-                              background: "var(--tint-red)",
-                              color: C.red,
-                              fontSize: 10,
-                              fontWeight: 700,
-                            }}
-                          >
-                            INVALID
-                          </span>
-                        )}
-                      </td>
-
-                      {/* SKU */}
-                      <td
-                        style={{
-                          padding: "8px 14px",
-                          fontSize: 12,
-                          fontFamily: "'BR Inter', sans-serif",
-                          color: C.yellow,
-                        }}
-                      >
-                        {r.sku}
-                        {r._isDuplicateInFile && (
-                          <span title="Duplicate SKU in file" style={{ color: "var(--orange)", marginLeft: 4 }}>
-                            ⚠️
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Name */}
-                      <td
-                        style={{
-                          padding: "8px 14px",
-                          fontSize: 12,
-                          fontWeight: 600,
-                          color: C.white,
-                        }}
-                      >
-                        {r.name}
-                      </td>
-
-                      {/* Category */}
-                      <td style={{ padding: "8px 14px", fontSize: 11, color: C.muted }}>{r.category}</td>
-
-                      {/* Print Status Preservation */}
-                      <td style={{ padding: "8px 14px", fontSize: 11 }}>
-                        {r.isPrinted ? (
-                          <span
-                            style={{
-                              color: C.green,
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 3,
-                            }}
-                          >
-                            <Check size={11} /> Printed
-                          </span>
-                        ) : (
-                          <span style={{ color: C.muted }}>Unprinted</span>
-                        )}
-                      </td>
-
-                      {/* Diff / Notes */}
-                      <td style={{ padding: "8px 14px", fontSize: 11, color: C.muted, maxWidth: 220 }}>
-                        {isInvalid ? (
-                          <span style={{ color: C.red }}>{r._error}</span>
-                        ) : r._isSubsequentDuplicate ? (
-                          <span style={{ color: "var(--orange)" }}>Duplicate in file (unselected)</span>
-                        ) : isUpdate && r._fieldChanges ? (
-                          <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                            {Object.entries(r._fieldChanges).map(([k, v]) => (
-                              <span key={k} style={{ color: C.blue, fontSize: 10 }}>
-                                {k}: {v.from || '""'} → {v.to}
-                              </span>
-                            ))}
-                          </div>
-                        ) : isNew ? (
-                          <span style={{ color: C.green }}>Will add to library</span>
-                        ) : (
-                          <span>Identity & data identical</span>
-                        )}
-                      </td>
-                    </tr>
+                    <div key={f.key} className="imp-map-card">
+                      <span className="imp-map-card-name">{f.label}</span>
+                      <MappingStatus field={f} mapped={Boolean(column)} auto={autoMapping[f.key] === column} />
+                      <MappingSelect field={f} value={column} headers={headers} onPick={pickMapping} />
+                      <span className="imp-sample">{sampleText(rawData, column)}</span>
+                    </div>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </div>
+            ) : (
+              <div className="ui-table-wrap">
+                <table className="ui-table">
+                  <caption className="sr-only">Map spreadsheet columns to sticker fields</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">App field</th>
+                      <th scope="col">Your spreadsheet column</th>
+                      <th scope="col">Sample value</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {APP_FIELDS.map((f) => {
+                      const column = mapping[f.key] || "";
+                      return (
+                        <tr key={f.key}>
+                          <td className="imp-sku">{f.label}</td>
+                          <td>
+                            <MappingSelect field={f} value={column} headers={headers} onPick={pickMapping} />
+                          </td>
+                          <td className="imp-sample">{sampleText(rawData, column)}</td>
+                          <td>
+                            <MappingStatus field={f} mapped={Boolean(column)} auto={autoMapping[f.key] === column} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <button
-              onClick={() => setStep("map")}
-              style={{
-                background: "none",
-                border: `1px solid ${C.border}`,
-                color: C.white,
-                padding: "8px 16px",
-                borderRadius: 6,
-                cursor: "pointer",
-                fontSize: 12,
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
-              <ArrowLeft size={13} />
-              <span>Back to Mapping</span>
-            </button>
-            <button
-              onClick={confirmImport}
-              disabled={
-                preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
-              }
-              style={{
-                background:
-                  preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                  (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
-                    ? "var(--control2)"
-                    : C.red,
-                color: C.white,
-                border: "none",
-                padding: "8px 24px",
-                borderRadius: 6,
-                cursor:
-                  preview.filter((r) => r._selected && r._changeType !== "invalid").length === 0 ||
-                  (analysis?.summary?.duplicateInFileCount > 0 && !acknowledgedDuplicates)
-                    ? "not-allowed"
-                    : "pointer",
-                fontSize: 12,
-                fontWeight: 700,
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
-              <Check size={14} strokeWidth={2.5} />
-              <span>
-                Confirm Safe Merge ({preview.filter((r) => r._selected && r._changeType !== "invalid").length} items)
-              </span>
-            </button>
-          </div>
-        </div>
-      )}
+            <div className="ui-actionbar ui-actionbar--page">
+              {mapBlock && (
+                <p id="imp-map-reason" className="imp-reason">
+                  {mapBlock}
+                </p>
+              )}
+              <div className="imp-footer-row">
+                <Button variant="secondary" onClick={() => setStep("upload")} leftIcon={<ArrowLeft size={14} />}>
+                  Back
+                </Button>
+                <Button
+                  variant="primary"
+                  tall
+                  disabled={Boolean(mapBlock)}
+                  aria-describedby={mapBlock ? "imp-map-reason" : undefined}
+                  onClick={buildPreview}
+                  rightIcon={<ArrowRight size={14} aria-hidden="true" />}
+                >
+                  Analyze & Preview ({rawData?.length || 0} rows)
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
+
+        {step === "preview" && (
+          <>
+            <h2 ref={headingRef} tabIndex={-1} className="imp-title">
+              Import validation and diff preview
+            </h2>
+
+            {analysis && (
+              <div className="imp-tiles">
+                <Tile label="Total Rows" value={analysis.summary.totalRows} />
+                <Tile label="New Items" value={`+${analysis.summary.newCount}`} tone="green" />
+                <Tile label="Updates" value={analysis.summary.updateCount} tone="blue" />
+                <Tile label="Unchanged" value={analysis.summary.unchangedCount} />
+                <Tile
+                  label="Invalid / Skipped"
+                  value={analysis.summary.invalidCount}
+                  tone={analysis.summary.invalidCount > 0 ? "red" : undefined}
+                />
+              </div>
+            )}
+
+            {duplicateCount > 0 && (
+              <InlineAlert tone="warn" title={`Duplicate SKUs Detected (${duplicateCount} duplicate rows)`}>
+                <p className="imp-line">
+                  Multiple rows share the same SKU. To prevent accidental overwrites, only the first occurrence will be
+                  imported; subsequent duplicate rows are unselected by default.
+                </p>
+                <label className="ui-check">
+                  <input
+                    type="checkbox"
+                    checked={acknowledgedDuplicates}
+                    onChange={(e) => setAcknowledgedDuplicates(e.target.checked)}
+                  />
+                  <span>I acknowledge duplicate SKUs exist and confirm the current row selections.</span>
+                </label>
+              </InlineAlert>
+            )}
+
+            <div className="ui-table-wrap imp-table-scroll">
+              <table className="ui-table imp-table">
+                <caption className="sr-only">Spreadsheet rows and the change each one would make</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <label className="imp-check-hit">
+                        <input
+                          type="checkbox"
+                          aria-label="Select all rows"
+                          checked={preview.every((r) => r._selected)}
+                          onChange={(e) => setPreview(preview.map((r) => ({ ...r, _selected: e.target.checked })))}
+                        />
+                      </label>
+                    </th>
+                    <th scope="col">Action</th>
+                    <th scope="col">SKU</th>
+                    <th scope="col">Item Name</th>
+                    <th scope="col" className="imp-opt">
+                      Category
+                    </th>
+                    <th scope="col" className="imp-opt">
+                      Print Status
+                    </th>
+                    <th scope="col">Changes / Note</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.map((r, i) => {
+                    const isInvalid = r._changeType === "invalid";
+                    return (
+                      <tr key={`${i}-${r.sku ?? ""}`} data-off={r._selected ? undefined : "true"}>
+                        <td>
+                          <label className="imp-check-hit">
+                            <input
+                              type="checkbox"
+                              aria-label={`Import row ${r.sku || i + 1}`}
+                              disabled={isInvalid}
+                              checked={Boolean(r._selected)}
+                              onChange={(e) =>
+                                setPreview(
+                                  preview.map((row, j) => (j === i ? { ...row, _selected: e.target.checked } : row))
+                                )
+                              }
+                            />
+                          </label>
+                        </td>
+                        <td>
+                          <ChangeChip type={r._changeType} />
+                        </td>
+                        <td>
+                          <div className="imp-row">
+                            <span className="imp-sku">{r.sku}</span>
+                            {r._isDuplicateInFile && (
+                              <StatusChip tone="amber" icon={AlertTriangle}>
+                                Duplicate SKU
+                              </StatusChip>
+                            )}
+                          </div>
+                        </td>
+                        <td>{r.name}</td>
+                        <td className="imp-opt">{r.category}</td>
+                        <td className="imp-opt">
+                          {r.isPrinted ? (
+                            <StatusChip tone="green">Printed</StatusChip>
+                          ) : (
+                            <StatusChip tone="gray">Unprinted</StatusChip>
+                          )}
+                        </td>
+                        <td>
+                          <ChangeNote row={r} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="ui-actionbar ui-actionbar--page">
+              {confirmBlock && (
+                <p id="imp-confirm-reason" className="imp-reason">
+                  {confirmBlock}
+                </p>
+              )}
+              <div className="imp-footer-row">
+                <Button variant="secondary" onClick={() => setStep("map")} leftIcon={<ArrowLeft size={14} />}>
+                  Back to Mapping
+                </Button>
+                <Button
+                  variant="primary"
+                  tall
+                  disabled={Boolean(confirmBlock)}
+                  aria-describedby={confirmBlock ? "imp-confirm-reason" : undefined}
+                  onClick={confirmImport}
+                  leftIcon={<Check size={14} strokeWidth={2.5} aria-hidden="true" />}
+                >
+                  Confirm Safe Merge ({selectedValid} items)
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
