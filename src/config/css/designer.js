@@ -22,6 +22,7 @@ export const DESIGNER_CSS = `
 .dsg-sizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
 .dsg-size{min-height:56px;gap:8px;padding-right:12px}
 .dsg-size-mini{display:block;flex-shrink:0;border:1.5px solid var(--text-2);border-radius:2px}
+.dsg-size-text{display:flex;flex-direction:column;align-items:flex-start;gap:4px;flex:1 1 auto;min-width:0}
 .dsg-size-name{min-width:0;font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .dsg-size .ui-status{height:22px;padding:0 6px;font-size:12px}
 .dsg-colours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}

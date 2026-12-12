@@ -343,12 +343,14 @@ export function DesignerView({
     return (
       <button key={id} {...shared} {...choiceState}>
         <span className="dsg-size-mini" aria-hidden="true" style={{ width: mini.width, height: mini.height }} />
-        <span className="dsg-size-name">{label}</span>
-        {suggested && (
-          <StatusChip tone="blue" icon={Star}>
-            Suggested
-          </StatusChip>
-        )}
+        <span className="dsg-size-text">
+          <span className="dsg-size-name">{label}</span>
+          {suggested && (
+            <StatusChip tone="blue" icon={Star}>
+              Suggested
+            </StatusChip>
+          )}
+        </span>
       </button>
     );
   };
