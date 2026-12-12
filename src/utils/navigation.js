@@ -28,11 +28,15 @@ export function isSettingsShortcut(event) {
   return (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key === ",";
 }
 
+// Inputs that take no typed text, so a page shortcut takes nothing away from them.
+const NON_TEXT_INPUTS = new Set(["button", "checkbox", "color", "file", "image", "radio", "range", "reset", "submit"]);
+
 /** True when the element takes typed text. Page shortcuts never steal keys from these. */
 export function isEditableTarget(element) {
   if (!element) return false;
   const tag = element.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || element.isContentEditable === true;
+  if (tag === "INPUT") return !NON_TEXT_INPUTS.has(element.type);
+  return tag === "TEXTAREA" || tag === "SELECT" || element.isContentEditable === true;
 }
 
 /**

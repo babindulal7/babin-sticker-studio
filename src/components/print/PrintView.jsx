@@ -163,25 +163,6 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
     if (focusSection.id === PRINT_SECTIONS.SCAN_CHECK) setScanCheckOpen(true);
     setPendingSection(focusSection.id);
   }, [focusSection]);
-  useEffect(() => {
-    if (!pendingSection) return;
-    if (pendingSection === PRINT_SECTIONS.SCAN_CHECK) {
-      if (!scanCheckRef.current) {
-        showToast?.("The scan check appears once a print job with labels is queued.");
-        setPendingSection(null);
-        return;
-      }
-      if (!scanCheckOpen) return;
-      scanCheckRef.current.scrollIntoView({ block: "nearest" });
-      scanCheckRef.current.querySelector("summary")?.focus();
-      setPendingSection(null);
-      return;
-    }
-    if (!jobHistoryRef.current || !jobHistoryOpen) return;
-    jobHistoryRef.current.scrollIntoView({ block: "nearest" });
-    jobHistoryRef.current.querySelector("summary")?.focus();
-    setPendingSection(null);
-  }, [pendingSection, jobHistoryOpen, scanCheckOpen, showToast]);
   const [paperSize, setPaperSize] = useState(() => settings?.paperSize || "A4"); // "A4" | "Letter" | "Roll"
   const [themeOverride, setThemeOverride] = useState("auto"); // "auto" | "dark" | "light" | "warning"
   // "auto" | "qr" | "barcode" | "none" - a fixed override until a picker is added.
@@ -304,6 +285,36 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
       selection,
     ]
   );
+  // Acts on the header's request once what sits above and inside the sections has loaded, so the scroll lands
+  // where the section ends up and the scan box is not replaced after it takes focus.
+  const historyLoading = history.status === "loading";
+  const stockLoading = !mediaStore;
+  useEffect(() => {
+    if (!pendingSection || historyLoading || stockLoading) return;
+    if (pendingSection === PRINT_SECTIONS.SCAN_CHECK) {
+      if (!scanCheckRef.current) {
+        showToast?.(
+          activeQueue.length > 0 && !plan.ok
+            ? "The scan check is not available while the print job is blocked. The reason is shown by the Print button."
+            : "The scan check appears once a print job with labels is queued.",
+          "error"
+        );
+        setPendingSection(null);
+        return;
+      }
+      if (!scanCheckOpen) return;
+      scanCheckRef.current.scrollIntoView({ block: "nearest" });
+      // The scan box, not the heading: a scanner ends each read with Enter, which would close the section.
+      scanCheckRef.current.querySelector("#scan-input")?.focus({ preventScroll: true });
+      setPendingSection(null);
+      return;
+    }
+    if (!jobHistoryRef.current || !jobHistoryOpen) return;
+    jobHistoryRef.current.scrollIntoView({ block: "nearest" });
+    jobHistoryRef.current.querySelector("summary")?.focus({ preventScroll: true });
+    setPendingSection(null);
+  }, [pendingSection, historyLoading, stockLoading, jobHistoryOpen, scanCheckOpen, activeQueue, plan, showToast]);
+
   const stickerList = plan.labels;
   // The orientation the job prints in is the planned page: a trimmed piece is turned by its own shape (see planJob).
   // A landscape sheet is turned round, so the calibration measured for portrait does not apply to it (its scale and
