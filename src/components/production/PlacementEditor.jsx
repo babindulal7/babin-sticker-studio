@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import { C, STORE_KEYS } from "../../config/tokens.js";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { STORE_KEYS } from "../../config/tokens.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { AVOID_ZONES, placementAdvice } from "../../utils/placementGuide.js";
 import { placementApplicationDrafts } from "../../utils/placementApplication.js";
@@ -10,18 +10,8 @@ import {
   MAX_PHOTO_CHARS,
   PLACEMENT_CHANGED,
 } from "../../utils/placementRecords.js";
-const control = {
-  display: "block",
-  width: "100%",
-  minHeight: 44,
-  boxSizing: "border-box",
-  marginTop: 4,
-};
-const grid = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))",
-  gap: 12,
-};
+import { Button, Field, InlineAlert, Skeleton } from "../common/index.js";
+
 const blank = () => ({
   surface: "flat",
   widthMm: "",
@@ -61,6 +51,9 @@ async function resizePhoto(file) {
     URL.revokeObjectURL(url);
   }
 }
+
+// Equipment placement guide. Five numbered sections on one card. Errors are inline alerts; the saved
+// confirmation is a status line. The disabled save button always states why it is disabled.
 export function PlacementEditor({ items = [], history }) {
   const [asset, A] = useState(""),
     [form, F] = useState(blank),
@@ -68,7 +61,8 @@ export function PlacementEditor({ items = [], history }) {
     [expected, E] = useState(null),
     [busy, B] = useState(false),
     [message, M] = useState(""),
-    [error, Err] = useState("");
+    [error, Err] = useState(""),
+    [filter, Filter] = useState("");
   const gen = useRef(0);
   // Bump the generation counter. Kept outside the effects so cleanups can invalidate every
   // in-flight request without reading the ref's current value at cleanup time.
@@ -77,6 +71,14 @@ export function PlacementEditor({ items = [], history }) {
   };
   const [copy, Copy] = useState(""),
     [confirmed, Confirm] = useState(false);
+  const ids = {
+    equipment: useId(),
+    surface: useId(),
+    protect: useId(),
+    photo: useId(),
+    save: useId(),
+    apply: useId(),
+  };
   const selected = items.find((i) => placementKey(i) === asset);
   const unique =
     selected &&
@@ -225,112 +227,167 @@ export function PlacementEditor({ items = [], history }) {
     }
   };
   const marker = (x, y) => set("marker", { x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) });
-  const field = (label, k) => (
-    <label>
-      {label}
-      <input style={control} type="number" value={form[k]} disabled={busy} onChange={(e) => set(k, e.target.value)} />
-    </label>
-  );
+  const needle = filter.trim().toLowerCase();
+  const options = items
+    .map((i, n) => ({ i, n }))
+    .filter(
+      ({ i }) => !needle || `${i.name ?? ""} ${i.sku ?? ""}`.toLowerCase().includes(needle) || placementKey(i) === asset
+    );
+  const saveBlocked = busy || (form.choice === "candidate" ? !advice.ok : !advice.alternative || !form.note.trim());
+  const saveReason = busy
+    ? "Saving…"
+    : form.choice === "candidate"
+      ? advice.ok
+        ? "Saved on this device only."
+        : "Resolve the advice in section 3 before saving."
+      : !advice.alternative
+        ? "Resolve the advice in section 3 before saving."
+        : !form.note.trim()
+          ? "Add placement instructions to save the safer alternative."
+          : "Saved on this device only.";
+  const applyBlocked = !chosen || !confirmed || busy || expected?.choice !== "candidate";
+  const applyReason = !chosen
+    ? "Choose a verified printed copy first."
+    : !confirmed
+      ? "Tick the confirmation to record the application."
+      : expected?.choice !== "candidate"
+        ? "Only a candidate clear surface can be recorded."
+        : "";
   return (
-    <section
-      style={{
-        padding: 16,
-        border: "1px solid " + C.border,
-        borderRadius: 8,
-        background: C.card,
-        minWidth: 0,
-      }}
-    >
-      <h2>Equipment placement guide</h2>
-      <p>Measure the actual clear surface. Guidance is not confirmation of safe or physical application.</p>
-      <label>
-        Equipment
-        <select
-          aria-label="Equipment"
-          style={control}
-          value={asset}
-          disabled={busy}
-          onChange={(e) => A(e.target.value)}
-        >
-          <option value="">Choose equipment (optional)</option>
-          {items.map((i, n) => (
-            <option key={n} value={placementKey(i)}>
-              {i.name} — {i.sku}
-            </option>
-          ))}
-        </select>
-      </label>
-      {selected && !unique && (
-        <p role="alert">Equipment identity is ambiguous. Resolve duplicate records before saving.</p>
-      )}
-      {selected && !loaded && (
-        <button disabled={busy} onClick={() => load(asset)}>
-          Reopen guide
-        </button>
-      )}
-      <div style={grid}>
-        <label>
-          Surface
-          <select style={control} value={form.surface} disabled={busy} onChange={(e) => set("surface", e.target.value)}>
-            <option value="flat">Flat</option>
-            <option value="curved">Curved</option>
-            <option value="tiny">Tiny</option>
-            <option value="case">Case</option>
-          </select>
-        </label>
-        {field("Clear width (mm)", "widthMm")}
-        {field("Clear height (mm)", "heightMm")}
-      </div>
-      <fieldset disabled={busy}>
-        <legend>Protected zones in the candidate area</legend>
-        {AVOID_ZONES.map((z) => (
-          <label key={z} style={{ display: "block", padding: 6 }}>
+    <div className="prod-placement" aria-busy={busy ? "true" : undefined}>
+      <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.equipment}>
+        <h3 id={ids.equipment} className="ui-card-title">
+          Equipment placement guide
+        </h3>
+        <p className="prod-note">
+          Measure the actual clear surface. Guidance is not confirmation of safe or physical application.
+        </p>
+        <div className="prod-fields">
+          <Field label="Filter equipment">
             <input
-              type="checkbox"
-              checked={form.avoid.includes(z)}
-              onChange={(e) => set("avoid", e.target.checked ? [...form.avoid, z] : form.avoid.filter((v) => v !== z))}
-            />{" "}
-            {z.replaceAll("_", " ")}
-          </label>
-        ))}
-      </fieldset>
-      <p role="status">{advice.message}</p>
-      {advice.sizeMm && <p>Suggested size: {advice.sizeMm.join(" × ")} mm</p>}
-      {advice.alternative && <p>{advice.alternative}</p>}
-      {selected && unique && loaded && (
-        <>
-          <label>
-            Placement decision
-            <select style={control} value={form.choice} disabled={busy} onChange={(e) => set("choice", e.target.value)}>
-              <option value="candidate">Candidate clear surface</option>
-              <option value="alternative">Safer alternative (not yet approved)</option>
-            </select>
-          </label>
-          <label>
-            Placement instructions
-            <textarea
-              style={control}
-              maxLength={500}
-              value={form.note}
+              className="ui-input"
+              value={filter}
+              placeholder="Name or SKU"
               disabled={busy}
-              onChange={(e) => set("note", e.target.value)}
+              onChange={(e) => Filter(e.target.value)}
             />
-          </label>
-          <label>
-            Equipment photo
+          </Field>
+          <Field label="Equipment">
+            <select
+              aria-label="Equipment"
+              className="ui-select"
+              value={asset}
+              disabled={busy}
+              onChange={(e) => A(e.target.value)}
+            >
+              <option value="">Choose equipment (optional)</option>
+              {options.map(({ i, n }) => (
+                <option key={n} value={placementKey(i)}>
+                  {i.name} — {i.sku}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        {selected && !unique && (
+          <InlineAlert>Equipment identity is ambiguous. Resolve duplicate records before saving.</InlineAlert>
+        )}
+        {selected && !loaded && error && (
+          <div className="prod-row">
+            <Button variant="secondary" disabled={busy} onClick={() => load(asset)}>
+              Reopen guide
+            </Button>
+          </div>
+        )}
+        {selected && !loaded && !error && <Skeleton height={44} count={2} />}
+      </section>
+
+      {/* Sections 2 and 3 are always shown, as before: the measurements and the advice do not need equipment. */}
+      <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.surface}>
+        <h4 id={ids.surface} className="ui-card-title">
+          2 · Clear surface
+        </h4>
+        <div className="prod-fields">
+          <Field label="Surface">
+            <select
+              className="ui-select"
+              value={form.surface}
+              disabled={busy}
+              onChange={(e) => set("surface", e.target.value)}
+            >
+              <option value="flat">Flat</option>
+              <option value="curved">Curved</option>
+              <option value="tiny">Tiny</option>
+              <option value="case">Case</option>
+            </select>
+          </Field>
+          <Field label="Clear width (mm)">
+            <input
+              className="ui-input"
+              type="number"
+              inputMode="decimal"
+              value={form.widthMm}
+              disabled={busy}
+              onChange={(e) => set("widthMm", e.target.value)}
+            />
+          </Field>
+          <Field label="Clear height (mm)">
+            <input
+              className="ui-input"
+              type="number"
+              inputMode="decimal"
+              value={form.heightMm}
+              disabled={busy}
+              onChange={(e) => set("heightMm", e.target.value)}
+            />
+          </Field>
+        </div>
+      </section>
+
+      <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.protect}>
+        <h4 id={ids.protect} className="ui-card-title">
+          3 · Protected zones
+        </h4>
+        <fieldset disabled={busy} className="prod-zones">
+          <legend>Protected zones in the candidate area</legend>
+          {AVOID_ZONES.map((z) => (
+            <label key={z} className="ui-check">
+              <input
+                type="checkbox"
+                checked={form.avoid.includes(z)}
+                onChange={(e) =>
+                  set("avoid", e.target.checked ? [...form.avoid, z] : form.avoid.filter((v) => v !== z))
+                }
+              />
+              <span>{z.replaceAll("_", " ")}</span>
+            </label>
+          ))}
+        </fieldset>
+        <InlineAlert tone={advice.ok ? "ok" : "warn"}>{advice.message}</InlineAlert>
+        {advice.sizeMm && <p className="prod-result">Suggested size: {advice.sizeMm.join(" × ")} mm</p>}
+        {advice.alternative && <p className="prod-note">{advice.alternative}</p>}
+      </section>
+
+      {selected && unique && loaded && (
+        <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.photo}>
+          <h4 id={ids.photo} className="ui-card-title">
+            4 · Photo and marker
+          </h4>
+          <Field label="Equipment photo">
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              style={control}
+              className="prod-file"
               disabled={busy}
               onChange={upload}
             />
-          </label>
+          </Field>
           {form.photo && (
             <>
-              <p>Click the photo or enter percentages to mark the intended position.</p>
+              <p className="prod-note">Click the photo or enter percentages to mark the intended position.</p>
               <button
                 type="button"
+                className="prod-photo-btn"
                 disabled={busy}
                 aria-label="Mark sticker position on photo"
                 onClick={(e) => {
@@ -339,47 +396,23 @@ export function PlacementEditor({ items = [], history }) {
                   else
                     marker(((e.clientX - rect.left) / rect.width) * 100, ((e.clientY - rect.top) / rect.height) * 100);
                 }}
-                style={{
-                  display: "block",
-                  position: "relative",
-                  padding: 0,
-                  border: 0,
-                  maxWidth: "100%",
-                  width: "fit-content",
-                  lineHeight: 0,
-                  cursor: "crosshair",
-                }}
               >
-                <img
-                  alt="Equipment placement reference"
-                  src={form.photo}
-                  style={{ display: "block", maxWidth: "100%", height: "auto" }}
-                />
+                <img className="prod-photo-img" alt="Equipment placement reference" src={form.photo} />
                 {form.marker && (
                   <span
                     aria-hidden="true"
-                    style={{
-                      position: "absolute",
-                      left: form.marker.x + "%",
-                      top: form.marker.y + "%",
-                      transform: "translate(-50%,-50%)",
-                      width: 20,
-                      height: 20,
-                      border: "3px solid #d71920",
-                      borderRadius: "50%",
-                      boxShadow: "0 0 0 2px white",
-                      pointerEvents: "none",
-                    }}
+                    className="prod-marker"
+                    style={{ left: form.marker.x + "%", top: form.marker.y + "%" }}
                   />
                 )}
               </button>
-              <div style={grid}>
+              <div className="prod-fields">
                 {["x", "y"].map((axis) => (
-                  <label key={axis}>
-                    Marker {axis.toUpperCase()} (%)
+                  <Field key={axis} label={`Marker ${axis.toUpperCase()} (%)`}>
                     <input
-                      style={control}
+                      className="ui-input"
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       max="100"
                       disabled={busy}
@@ -390,40 +423,86 @@ export function PlacementEditor({ items = [], history }) {
                           marker(axis === "x" ? v : (form.marker?.x ?? 50), axis === "y" ? v : (form.marker?.y ?? 50));
                       }}
                     />
-                  </label>
+                  </Field>
                 ))}
               </div>
-              <button disabled={busy} onClick={() => F((old) => ({ ...old, photo: null, marker: null }))}>
-                Remove photo
-              </button>
+              <div className="prod-row">
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => F((old) => ({ ...old, photo: null, marker: null }))}
+                >
+                  Remove photo
+                </Button>
+              </div>
             </>
           )}
-          <p>
+          <p className="prod-note">
             Photos are resized and saved on this device and included in backup. Avoid people and client details in
             photos.
           </p>
-          <button
-            type="button"
-            style={{ minHeight: 44, padding: "8px 12px" }}
-            disabled={busy || (form.choice === "candidate" ? !advice.ok : !advice.alternative || !form.note.trim())}
-            onClick={save}
-          >
-            Save placement guide
-          </button>
-        </>
+        </section>
       )}
+
+      {selected && unique && loaded && (
+        <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.save}>
+          <h4 id={ids.save} className="ui-card-title">
+            5 · Save
+          </h4>
+          <Field label="Placement decision">
+            <select
+              className="ui-select"
+              value={form.choice}
+              disabled={busy}
+              onChange={(e) => set("choice", e.target.value)}
+            >
+              <option value="candidate">Candidate clear surface</option>
+              <option value="alternative">Safer alternative (not yet approved)</option>
+            </select>
+          </Field>
+          <Field label="Placement instructions">
+            <textarea
+              className="ui-textarea"
+              maxLength={500}
+              value={form.note}
+              disabled={busy}
+              onChange={(e) => set("note", e.target.value)}
+            />
+          </Field>
+          {message && <InlineAlert tone="ok">{message}</InlineAlert>}
+          <div className="ui-actionbar ui-actionbar--page">
+            <p id={ids.save + "-reason"} className="ui-actionbar-info">
+              {saveReason}
+            </p>
+            <div className="ui-actionbar-row">
+              <Button
+                variant="primary"
+                tall
+                block
+                disabled={saveBlocked}
+                aria-describedby={ids.save + "-reason"}
+                onClick={save}
+              >
+                Save placement guide
+              </Button>
+            </div>
+          </div>
+        </section>
+      )}
+
       {selected && unique && loaded && expected && (
-        <div style={{ borderTop: "1px solid " + C.border, marginTop: 16, paddingTop: 12 }}>
-          <h3>Confirm application using saved guide</h3>
-          <p>
+        <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.apply}>
+          <h4 id={ids.apply} className="ui-card-title">
+            Confirm application using saved guide
+          </h4>
+          <p className="prod-note">
             Save any edits first. This explicit action requires a verified sticker, successful current scan and a
             measured clear surface. Existing manual history controls are unchanged.
           </p>
-          <label>
-            Verified sticker
+          <Field label="Verified sticker">
             <select
               aria-label="Verified sticker"
-              style={control}
+              className="ui-select"
               disabled={busy}
               value={copy}
               onChange={(ev) => {
@@ -438,29 +517,35 @@ export function PlacementEditor({ items = [], history }) {
                 </option>
               ))}
             </select>
-          </label>
-          <label>
+          </Field>
+          <label className="ui-check">
             <input
               type="checkbox"
               checked={confirmed}
               disabled={!chosen || busy}
               onChange={(ev) => Confirm(ev.target.checked)}
-            />{" "}
-            I physically applied the verified sticker in the saved clear area after checking clearance, adhesion and
-            scan.
+            />
+            <span>
+              I physically applied the verified sticker in the saved clear area after checking clearance, adhesion and
+              scan.
+            </span>
           </label>
-          <button
-            type="button"
-            style={{ minHeight: 44 }}
-            disabled={!chosen || !confirmed || busy || expected.choice !== "candidate"}
-            onClick={apply}
-          >
-            Record physical application
-          </button>
-        </div>
+          <div className="prod-row">
+            <Button
+              variant="secondary"
+              disabled={applyBlocked}
+              aria-describedby={ids.apply + "-reason"}
+              onClick={apply}
+            >
+              Record physical application
+            </Button>
+          </div>
+          <p id={ids.apply + "-reason"} className="prod-reason">
+            {applyBlocked && !busy ? applyReason : ""}
+          </p>
+        </section>
       )}
-      {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
-    </section>
+      {error && <InlineAlert>{error}</InlineAlert>}
+    </div>
   );
 }

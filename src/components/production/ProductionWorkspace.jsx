@@ -1,5 +1,23 @@
-import React, { useMemo, useRef, useState } from "react";
-import { C } from "../../config/tokens.js";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  Calculator,
+  CheckCircle2,
+  Lock,
+  ListChecks,
+  LayoutDashboard,
+  MapPin,
+  PackageSearch,
+  PenTool,
+  Printer,
+  Redo2,
+  RefreshCw,
+  Ruler,
+  ScanLine,
+  Scissors,
+  ShieldCheck,
+  Undo2,
+} from "lucide-react";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { useJobHistory } from "../print/useJobHistory.js";
 import { dashboardState, productionCounts } from "../../utils/productionCounts.js";
@@ -11,44 +29,94 @@ import { estimateCost, formatNpr, lowStockWarnings } from "../../utils/costCalcu
 import { PlacementEditor } from "./PlacementEditor.jsx";
 import { LayoutLibrary } from "./LayoutLibrary.jsx";
 import { DEFAULT_LAYOUT_DRAFT, DRAFT_SIZE, moveDraftElement, setDraftLock } from "../../utils/layoutDraft.js";
-const panel = {
-  padding: 16,
-  border: "1px solid " + C.border,
-  borderRadius: 8,
-  background: C.card,
-  minWidth: 0,
+import { Button, EmptyState, Field, InlineAlert, Skeleton, StatusChip } from "../common/index.js";
+
+// Production workspace: one page, six tools. Errors are inline (InlineAlert, role="alert") and each tool
+// keeps at most one alert, so the page's alerts never stack. Success notes stay role="status".
+// The tool selection is remembered for the browser session only (sessionStorage), never in saved data.
+
+const TOOLS = [
+  ["overview", "Overview", LayoutDashboard],
+  ["verify", "Verify / lookup", ScanLine],
+  ["size", "Dimensions", Ruler],
+  ["cost", "Costs", Calculator],
+  ["placement", "Placement", MapPin],
+  ["layout", "Layout draft", PenTool],
+];
+const TOOL_KEY = "bsa.ui.production";
+
+function readStoredTool() {
+  try {
+    if (typeof window === "undefined") return "overview";
+    const saved = window.sessionStorage.getItem(TOOL_KEY);
+    return TOOLS.some(([id]) => id === saved) ? saved : "overview";
+  } catch {
+    return "overview";
+  }
+}
+
+// Tile tone per recorded stage: failures red, reprints amber, verified and applied green, the rest grey.
+const TILE = {
+  queued: { label: "Recorded queued", tone: "gray", icon: ListChecks },
+  failed: { label: "Print failed", tone: "red", icon: AlertTriangle },
+  inPrint: { label: "In print", tone: "gray", icon: Printer },
+  printed: { label: "Printed", tone: "gray", icon: Printer },
+  cut: { label: "Cut confirmed", tone: "gray", icon: Scissors },
+  verified: { label: "Verified", tone: "green", icon: CheckCircle2 },
+  applied: { label: "Applied", tone: "green", icon: ShieldCheck },
+  awaitingReprint: { label: "Awaiting reprint", tone: "amber", icon: RefreshCw },
 };
-const control = {
-  display: "block",
-  width: "100%",
-  boxSizing: "border-box",
-  minHeight: 44,
-  marginTop: 4,
+
+// Tone for each label status in the Verify lookup. Status is shown as a chip: icon, word and tone.
+const LABEL_TONE = {
+  applied: "green",
+  verified: "green",
+  printed: "blue",
+  cut: "blue",
+  spoiled: "red",
+  failed: "red",
 };
-const button = { minHeight: 44, padding: "8px 12px", cursor: "pointer" };
-const fields = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))",
-  gap: 12,
+
+const NOT_FOUND_TEXT = {
+  clash: "More than one library item uses this asset tag. Resolve the duplicate in the Library first.",
+  no_label: "This item is in the library, but no printed label uses this asset tag yet.",
+  not_in_inventory: "No library item or printed label uses this asset tag.",
 };
+
+const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const numeric = (v) => (String(v).trim() === "" ? NaN : Number(v));
-function NumberField({ label, value, onChange, step = "1" }) {
+const filled = (v) => String(v).trim() !== "";
+
+function NumberField({ label, value, onChange, step = "1", invalid = false, describedBy }) {
   return (
-    <label>
-      {label}
-      <input style={control} type="number" step={step} value={value} onChange={(e) => onChange(e.target.value)} />
-    </label>
+    <Field label={label}>
+      <input
+        className="ui-input"
+        type="number"
+        step={step}
+        value={value}
+        aria-invalid={invalid ? "true" : undefined}
+        aria-describedby={describedBy}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </Field>
   );
 }
-function Problems({ messages }) {
-  return messages?.length > 0 ? (
-    <ul role="alert">
-      {messages.map((m, i) => (
-        <li key={i}>{m}</li>
-      ))}
-    </ul>
-  ) : null;
+
+// A list of problems in one inline alert (tone "error" is role="alert"; "warn" and "info" are status).
+function Problems({ messages = [], id, tone = "error" }) {
+  if (!messages.length) return null;
+  return (
+    <InlineAlert id={id} tone={tone}>
+      <ul className="prod-list">
+        {messages.map((m, i) => (
+          <li key={i}>{m}</li>
+        ))}
+      </ul>
+    </InlineAlert>
+  );
 }
+
 function Dimensions() {
   const [w, W] = useState("70"),
     [h, H] = useState("30"),
@@ -56,58 +124,74 @@ function Dimensions() {
     [radius, R] = useState("3"),
     [code, Code] = useState(""),
     [paper, Paper] = useState("A4");
+  const alertId = useId();
   const size = validateCustomSize({ w, h, shape, radius: shape === "rounded" ? radius : 0 });
   const check = size.ok && code.trim() ? codeSizeCheck({ ...size.size, text: code, paperSize: paper }) : null;
   const safe = size.ok ? safeAreaMm(size.size) : null;
+  const errors = size.errors || [];
+  const linked = errors.length > 0 ? alertId : undefined;
+  const invalid = errors.length > 0;
   return (
-    <section style={panel}>
-      <h2>Custom size check</h2>
-      <p>Draft preflight and geometry proof. Custom printing/export remains disabled.</p>
-      <div style={fields}>
-        <NumberField label="Width (mm)" value={w} onChange={W} step=".5" />
-        <NumberField label="Height (mm)" value={h} onChange={H} step=".5" />
-        <label>
-          Shape
-          <select aria-label="Shape" style={control} value={shape} onChange={(e) => Shape(e.target.value)}>
+    <section className="ui-card ui-card--pad prod-stack">
+      <div className="prod-stack">
+        <h3 className="ui-card-title">Custom size check</h3>
+        <p className="prod-note">Draft preflight and geometry proof. Custom printing/export remains disabled.</p>
+      </div>
+      <div className="prod-fields">
+        <NumberField label="Width (mm)" value={w} onChange={W} step=".5" invalid={invalid} describedBy={linked} />
+        <NumberField label="Height (mm)" value={h} onChange={H} step=".5" invalid={invalid} describedBy={linked} />
+        <Field label="Shape">
+          <select aria-label="Shape" className="ui-select" value={shape} onChange={(e) => Shape(e.target.value)}>
             <option value="rect">Rectangle</option>
             <option value="rounded">Rounded</option>
             <option value="cable">Cable flag</option>
           </select>
-        </label>
-        {shape === "rounded" && <NumberField label="Radius (mm)" value={radius} onChange={R} step=".5" />}
-        <label>
-          Paper
-          <select aria-label="Paper" style={control} value={paper} onChange={(e) => Paper(e.target.value)}>
+        </Field>
+        {shape === "rounded" && (
+          <NumberField
+            label="Radius (mm)"
+            value={radius}
+            onChange={R}
+            step=".5"
+            invalid={invalid}
+            describedBy={linked}
+          />
+        )}
+        <Field label="Paper">
+          <select aria-label="Paper" className="ui-select" value={paper} onChange={(e) => Paper(e.target.value)}>
             <option>A4</option>
             <option>Roll</option>
           </select>
-        </label>
-        <label>
-          Actual asset tag
-          <input style={control} value={code} onChange={(e) => Code(e.target.value)} maxLength={118} />
-        </label>
+        </Field>
+        <Field label="Actual asset tag">
+          <input className="ui-input" value={code} onChange={(e) => Code(e.target.value)} maxLength={118} />
+        </Field>
       </div>
-      <Problems messages={size.errors} />
+      <Problems id={alertId} messages={errors} />
       {safe && (
-        <p>
+        <p className="prod-result">
           Safe area: {safe.w.toFixed(1)} × {safe.h.toFixed(1)} mm
         </p>
       )}
       {check && (
-        <>
-          <p>
-            QR module: {check.moduleMm.toFixed(3)} mm · {check.ok ? "Size check passed" : "Size check failed"}
-          </p>
-          <Problems messages={check.warnings} />
-        </>
+        <div className="prod-row">
+          <p className="prod-result">QR module: {check.moduleMm.toFixed(3)} mm</p>
+          <StatusChip tone={check.ok ? "green" : "red"}>
+            {check.ok ? "Size check passed" : "Size check failed"}
+          </StatusChip>
+        </div>
       )}
+      {check && <Problems messages={check.warnings} tone="warn" />}
       {size.ok && geometryProofSupports(size.size.shape) && <CustomGeometryProof size={size.size} paper={paper} />}
       {size.ok && !geometryProofSupports(size.size.shape) && (
-        <p>Cable flag preview is not available yet. Only rectangles and rounded rectangles have a geometry proof.</p>
+        <InlineAlert tone="info">
+          Cable flag preview is not available yet. Only rectangles and rounded rectangles have a geometry proof.
+        </InlineAlert>
       )}
     </section>
   );
 }
+
 function Costs() {
   const [labels, L] = useState(""),
     [per, P] = useState(""),
@@ -116,6 +200,7 @@ function Costs() {
     [kind, K] = useState("sheet"),
     [stock, T] = useState(""),
     [reorder, R] = useState("");
+  const alertId = useId();
   const estimate = estimateCost({
     labelsRequested: numeric(labels),
     media: {
@@ -139,58 +224,108 @@ function Costs() {
         },
       ])
     : [];
+  // Problems only appear once something has been typed: an untouched form is not an error.
+  const touched = [labels, per, pack, price, stock, reorder].some(filled);
+  const problems = touched && !estimate.ok ? estimate.errors || [] : [];
+  const linked = problems.length > 0 ? alertId : undefined;
+  const badValue = (v) => problems.length > 0 && filled(v) && !Number.isFinite(numeric(v));
   return (
-    <section style={panel}>
-      <h2>Cost and stock estimate</h2>
-      <p>
-        Entered stock only; no purchases, saved inventory or deductions. Default 5% failure allowance. Ink and
-        lamination are excluded.
-      </p>
-      <div style={fields}>
-        <NumberField label="Labels needed" value={labels} onChange={L} />
-        <NumberField label="Labels per sheet / roll" value={per} onChange={P} />
-        <NumberField label="Sheets / rolls per pack" value={pack} onChange={Q} />
-        <NumberField label="Pack price (NPR)" value={price} onChange={S} step=".01" />
-        <label>
-          Stock type
-          <select style={control} value={kind} onChange={(e) => K(e.target.value)}>
+    <section className="ui-card ui-card--pad prod-stack">
+      <div className="prod-stack">
+        <h3 className="ui-card-title">Cost and stock estimate</h3>
+        <p className="prod-note">
+          Entered stock only; no purchases, saved inventory or deductions. Default 5% failure allowance. Ink and
+          lamination are excluded.
+        </p>
+      </div>
+      <div className="prod-fields">
+        <NumberField
+          label="Labels needed"
+          value={labels}
+          onChange={L}
+          invalid={badValue(labels)}
+          describedBy={linked}
+        />
+        <NumberField
+          label="Labels per sheet / roll"
+          value={per}
+          onChange={P}
+          invalid={badValue(per)}
+          describedBy={linked}
+        />
+        <NumberField
+          label="Sheets / rolls per pack"
+          value={pack}
+          onChange={Q}
+          invalid={badValue(pack)}
+          describedBy={linked}
+        />
+        <NumberField
+          label="Pack price (NPR)"
+          value={price}
+          onChange={S}
+          step=".01"
+          invalid={badValue(price)}
+          describedBy={linked}
+        />
+        <Field label="Stock type">
+          <select className="ui-select" value={kind} onChange={(e) => K(e.target.value)}>
             <option value="sheet">Sheet</option>
             <option value="roll">Roll</option>
           </select>
-        </label>
-        <NumberField label="Units on hand" value={stock} onChange={T} />
-        <NumberField label="Reorder threshold" value={reorder} onChange={R} />
+        </Field>
+        <NumberField label="Units on hand" value={stock} onChange={T} invalid={badValue(stock)} describedBy={linked} />
+        <NumberField
+          label="Reorder threshold"
+          value={reorder}
+          onChange={R}
+          invalid={badValue(reorder)}
+          describedBy={linked}
+        />
       </div>
-      {estimate.ok ? (
-        <>
-          <p>
+      {!touched && (
+        <EmptyState icon={Calculator} title="No estimate yet">
+          Enter the labels you need, the pack details and your stock to see the cost.
+        </EmptyState>
+      )}
+      {touched && estimate.ok && (
+        <div className="prod-stack">
+          <p className="prod-result">
             <strong>Estimated total: {formatNpr(estimate.totalNpr)}</strong>
           </p>
-          <p>
+          <p className="prod-result">
             Estimated stock use: {estimate.stockUse.units} {kind}(s)
           </p>
-          <p>Per printed label: {formatNpr(estimate.perPrintedLabel.totalNpr)}</p>
-        </>
-      ) : (
-        <Problems messages={estimate.errors} />
+          <p className="prod-result">Per printed label: {formatNpr(estimate.perPrintedLabel.totalNpr)}</p>
+        </div>
       )}
-      {warnings.length > 0 && <p role="status">Low stock: entered quantity is at or below reorder threshold.</p>}
+      <Problems id={alertId} messages={problems} />
+      {warnings.length > 0 && (
+        <InlineAlert tone="warn">Low stock: entered quantity is at or below reorder threshold.</InlineAlert>
+      )}
       {stockValid && estimate.ok && Number(stock) < estimate.stockUse.units && (
-        <p role="status">Not enough stock for this estimate.</p>
+        <InlineAlert tone="warn">Not enough stock for this estimate.</InlineAlert>
       )}
     </section>
   );
 }
+
+const ELEMENT_NAMES = { logo: "Logo", name: "Name", sku: "SKU", caption: "Caption", code: "Code" };
+
 function LayoutEditor() {
   const [state, Set] = useState({ past: [], present: DEFAULT_LAYOUT_DRAFT, future: [] });
   const [selected, Select] = useState("logo"),
-    [message, M] = useState("");
+    [notice, Notice] = useState({ tone: "ok", text: "" });
+  const M = (text, tone = "ok") => Notice({ text, tone });
   const canvas = useRef(null),
     drag = useRef(null);
   const current = state.present.find((e) => e.id === selected);
   const change = (result) => {
     if (!result.ok) {
-      M("Move refused: keep elements inside safe area, apart from each other and clear of the locked code zone.");
+      M(
+        "Move refused: keep elements inside safe area, apart from each other and clear of the locked code zone.",
+        "error"
+      );
       return;
     }
     Set((s) => ({ past: [...s.past, s.present].slice(-50), present: result.elements, future: [] }));
@@ -212,89 +347,25 @@ function LayoutEditor() {
       s.future.length ? { past: [...s.past, s.present], present: s.future[0], future: s.future.slice(1) } : s
     );
   return (
-    <section style={panel}>
-      <h2>Constrained layout draft</h2>
-      <p>
-        70 × 30 mm prototype. Drag elements or use arrow keys. Code footprint is locked and deliberately non-scannable;
-        saved designs are draft-only, not production templates.
-      </p>
+    <section className="ui-card ui-card--pad prod-stack">
+      <div className="prod-stack">
+        <h3 className="ui-card-title">Constrained layout draft</h3>
+        <p className="prod-note">
+          70 × 30 mm prototype. Drag elements or use arrow keys. Code footprint is locked and deliberately
+          non-scannable; saved designs are draft-only, not production templates.
+        </p>
+      </div>
       <div className="studio-draft-split">
-        <div data-testid="layout-draft-controls">
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button style={button} onClick={undo} disabled={!state.past.length}>
-              Undo
-            </button>
-            <button style={button} onClick={redo} disabled={!state.future.length}>
-              Redo
-            </button>
-            <button
-              style={button}
-              disabled={selected === "code"}
-              onClick={() => change(setDraftLock(state.present, selected, !current.locked))}
-            >
-              {current.locked ? "Unlock" : "Lock"} selected
-            </button>
-            <button
-              style={button}
-              onClick={() => {
-                Set({ past: [], present: DEFAULT_LAYOUT_DRAFT, future: [] });
-                Select("logo");
-                M("Reset draft.");
-              }}
-            >
-              Reset draft
-            </button>
-          </div>
-          <div style={fields}>
-            <NumberField
-              label="Selected X (mm)"
-              value={String(current.x)}
-              step=".5"
-              onChange={(v) => move(selected, numeric(v), current.y)}
-            />
-            <NumberField
-              label="Selected Y (mm)"
-              value={String(current.y)}
-              step=".5"
-              onChange={(v) => move(selected, current.x, numeric(v))}
-            />
-          </div>
-          <p role="status">{message}</p>
-          <LayoutLibrary
-            elements={state.present}
-            onLoad={(elements) => {
-              Set((s) => ({
-                past: [...s.past, s.present].slice(-50),
-                present: elements,
-                future: [],
-              }));
-              M("Saved draft loaded.");
-            }}
-          />
-        </div>
-        <div style={{ background: "var(--preview-bg)", padding: 16, minWidth: 0, borderRadius: 8 }}>
-          {" "}
-          <div
-            ref={canvas}
-            data-testid="draft-layout"
-            style={{
-              position: "relative",
-              width: "100%",
-              maxWidth: 560,
-              aspectRatio: "70/30",
-              background: "#fff",
-              color: "#111",
-              border: "1px solid #888",
-              overflow: "hidden",
-              marginBottom: 12,
-            }}
-          >
+        <div className="prod-stage">
+          <div ref={canvas} data-testid="draft-layout" className="prod-canvas">
             {state.present.map((e) => (
               <button
                 key={e.id}
                 type="button"
+                className="prod-canvas-el"
                 aria-label={"Layout " + e.id}
                 aria-pressed={selected === e.id}
+                data-locked={e.locked ? "true" : undefined}
                 onClick={() => Select(e.id)}
                 onKeyDown={(ev) => {
                   const dirs = {
@@ -341,18 +412,10 @@ function LayoutEditor() {
                   drag.current = null;
                 }}
                 style={{
-                  position: "absolute",
                   left: (e.x / 70) * 100 + "%",
                   top: (e.y / 30) * 100 + "%",
                   width: (e.w / 70) * 100 + "%",
                   height: (e.h / 30) * 100 + "%",
-                  border: selected === e.id ? "2px solid #c22" : "1px dashed #555",
-                  background: e.id === "code" ? "#eee" : "white",
-                  color: "#111",
-                  padding: 1,
-                  fontSize: "clamp(7px,1.5vw,12px)",
-                  overflow: "hidden",
-                  touchAction: "none",
                   cursor: e.locked ? "default" : "move",
                 }}
               >
@@ -374,212 +437,371 @@ function LayoutEditor() {
             ))}
           </div>
         </div>
+        <div data-testid="layout-draft-controls" className="prod-stack">
+          <div className="prod-chips" role="group" aria-label="Layout elements">
+            {state.present.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                className="ui-chip"
+                aria-pressed={selected === e.id}
+                aria-label={`Select ${ELEMENT_NAMES[e.id]}${e.locked ? ", locked" : ""}`}
+                onClick={() => Select(e.id)}
+              >
+                {e.locked && <Lock size={13} aria-hidden="true" focusable="false" />}
+                {ELEMENT_NAMES[e.id]}
+              </button>
+            ))}
+          </div>
+          <div className="prod-row">
+            <Button variant="secondary" disabled={!state.past.length} onClick={undo} leftIcon={<Undo2 size={16} />}>
+              Undo
+            </Button>
+            <Button variant="secondary" disabled={!state.future.length} onClick={redo} leftIcon={<Redo2 size={16} />}>
+              Redo
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={selected === "code"}
+              onClick={() => change(setDraftLock(state.present, selected, !current.locked))}
+              leftIcon={<Lock size={16} />}
+            >
+              {current.locked ? "Unlock" : "Lock"} selected
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                Set({ past: [], present: DEFAULT_LAYOUT_DRAFT, future: [] });
+                Select("logo");
+                M("Reset draft.");
+              }}
+            >
+              Reset draft
+            </Button>
+          </div>
+          {selected === "code" && <p className="prod-reason">The code area stays locked and cannot be moved.</p>}
+          <div className="prod-fields">
+            <NumberField
+              label="Selected X (mm)"
+              value={String(current.x)}
+              step=".5"
+              onChange={(v) => move(selected, numeric(v), current.y)}
+            />
+            <NumberField
+              label="Selected Y (mm)"
+              value={String(current.y)}
+              step=".5"
+              onChange={(v) => move(selected, current.x, numeric(v))}
+            />
+          </div>
+          {notice.text &&
+            (notice.tone === "error" ? (
+              <InlineAlert>{notice.text}</InlineAlert>
+            ) : (
+              <p className="prod-note" role="status">
+                {notice.text}
+              </p>
+            ))}
+          <LayoutLibrary
+            elements={state.present}
+            onLoad={(elements) => {
+              Set((s) => ({
+                past: [...s.past, s.present].slice(-50),
+                present: elements,
+                future: [],
+              }));
+              M("Saved draft loaded.");
+            }}
+          />
+        </div>
       </div>
     </section>
   );
 }
+
 function ScanObservation({ label, history }) {
   const [observed, Observe] = useState(""),
     [reason, Reason] = useState(""),
     [busy, Busy] = useState(false),
-    [message, Message] = useState("");
+    [notice, Notice] = useState(null);
+  const successId = useId(),
+    failId = useId();
   const locked = busy || history.status !== "ready";
   const save = async (ok) => {
     Busy(true);
-    Message("");
+    Notice(null);
     try {
       const result = await history.recordAll((view) =>
         scanRecordDrafts(view, { key: label.key, printedAt: label.printedAt, ok, observed, reason })
       );
       if (result.ok) {
-        Message("Scan observation saved locally.");
+        Notice({ tone: "ok", text: "Scan observation saved locally." });
         Observe("");
         Reason("");
-      } else Message(result.errors.join("; "));
+      } else Notice({ tone: "error", text: result.errors.join("; ") });
     } catch {
-      Message("Scan observation could not be saved.");
+      Notice({ tone: "error", text: "Scan observation could not be saved." });
     } finally {
       Busy(false);
     }
   };
   if (!["printed", "cut", "verified", "applied"].includes(label.status)) return null;
+  const wrongValue = !locked && observed !== label.sku;
+  const needReason = !locked && !reason.trim();
   return (
-    <div style={{ borderTop: "1px solid " + C.border, paddingTop: 8 }}>
-      <p>{label.recordedScanCount} saved scan observations for this sticker</p>
-      {label.lastGoodScanAt && <p>Last successful scan: {label.lastGoodScanAt}</p>}
-      <label>
-        Observed scanner value
-        <input
-          style={control}
-          value={observed}
-          maxLength={118}
-          onChange={(e) => Observe(e.target.value)}
-          disabled={locked}
-        />
-      </label>
-      <label>
-        Failed scan reason
-        <input
-          style={control}
-          value={reason}
-          maxLength={200}
-          onChange={(e) => Reason(e.target.value)}
-          disabled={locked}
-        />
-      </label>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-        <button style={button} disabled={locked || observed !== label.sku} onClick={() => save(true)}>
-          Record successful scan
-        </button>
-        <button style={button} disabled={locked || !reason.trim()} onClick={() => save(false)}>
-          Record failed scan
-        </button>
+    <div className="prod-scan">
+      <p className="prod-note">{label.recordedScanCount} saved scan observations for this sticker</p>
+      {label.lastGoodScanAt && <p className="prod-note">Last successful scan: {label.lastGoodScanAt}</p>}
+      <div className="prod-fields">
+        <Field label="Observed scanner value">
+          <input
+            className="ui-input"
+            value={observed}
+            maxLength={118}
+            onChange={(e) => Observe(e.target.value)}
+            disabled={locked}
+          />
+        </Field>
+        <Field label="Failed scan reason">
+          <input
+            className="ui-input"
+            value={reason}
+            maxLength={200}
+            onChange={(e) => Reason(e.target.value)}
+            disabled={locked}
+          />
+        </Field>
       </div>
-      <p role="status">{message}</p>
+      <div className="prod-row">
+        <Button
+          variant="secondary"
+          disabled={locked || observed !== label.sku}
+          aria-describedby={successId}
+          onClick={() => save(true)}
+        >
+          Record successful scan
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={locked || !reason.trim()}
+          aria-describedby={failId}
+          onClick={() => save(false)}
+        >
+          Record failed scan
+        </Button>
+      </div>
+      <p id={successId} className="prod-reason">
+        {wrongValue ? `Scanner value must equal ${label.sku}.` : ""}
+      </p>
+      <p id={failId} className="prod-reason">
+        {needReason ? "Enter a failed scan reason to record a failure." : ""}
+      </p>
+      {notice &&
+        (notice.tone === "error" ? (
+          <InlineAlert>{notice.text}</InlineAlert>
+        ) : (
+          <p className="prod-note" role="status">
+            {notice.text}
+          </p>
+        ))}
     </div>
   );
 }
+
 export function ProductionWorkspace({ items = [], onOpenPrint }) {
   const history = useJobHistory();
-  const [tab, Tab] = useState("overview"),
+  const [tab, Tab] = useState(readStoredTool),
     [scan, Scan] = useState(""),
     [looked, Look] = useState("");
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(TOOL_KEY, tab);
+    } catch {
+      // Browsers that refuse storage simply do not remember the tool.
+    }
+  }, [tab]);
   const ready = history.status === "ready";
   const counts = useMemo(() => (ready ? productionCounts(history.events) : null), [ready, history.events]);
   const lifecycle = useMemo(() => (ready ? labelLifecycles(history.events) : null), [ready, history.events]);
   const dash = dashboardState(history, counts);
   const index = useMemo(() => buildAssetIndex(items), [items]);
   const found = looked && lifecycle ? findByScan(lifecycle.labels, looked, index) : null;
-  const tabs = [
-    ["overview", "Overview"],
-    ["verify", "Verify / lookup"],
-    ["size", "Dimensions"],
-    ["cost", "Costs"],
-    ["placement", "Placement"],
-    ["layout", "Layout draft"],
-  ];
+  const findReasonId = useId();
+  const emptyHistory = ready && dash.kind === "empty";
   return (
     <div className="studio-production" data-testid="production-workspace">
       <aside className="studio-production-nav" data-testid="production-controls" aria-label="Production sections">
-        <strong style={{ fontSize: 12, color: C.muted }}>Production tools</strong>
-        {tabs.map(([id, label]) => (
+        <p className="prod-nav-title">Production tools</p>
+        {TOOLS.map(([id, label, Icon]) => (
           <button
             key={id}
             type="button"
-            style={{ ...button, fontWeight: tab === id ? 700 : 400, textAlign: "left" }}
-            aria-pressed={tab === id}
+            className="prod-tool"
+            aria-current={tab === id ? "true" : undefined}
             onClick={() => Tab(id)}
           >
+            <Icon size={18} strokeWidth={1.75} aria-hidden="true" focusable="false" />
             {label}
           </button>
         ))}
       </aside>
       <div className="studio-production-content">
-        <h1 style={{ fontSize: 20, marginTop: 0 }}>Production workspace</h1>
-        <p style={{ color: C.muted }}>Local history and draft tools. No changes to Rental OS.</p>
-        {tab === "overview" && (
-          <section style={panel}>
-            <h2>Recorded production totals</h2>
-            {!ready ? (
-              <p role="status">{dash.message}</p>
-            ) : (
-              <>
-                {(dash.kind === "empty" || dash.kind === "mismatch") && <p role="status">{dash.message}</p>}
-                <p>
-                  {counts.jobs} jobs · {counts.labels.total} unique label keys in recorded history
-                </p>
-                <div style={fields}>
-                  {Object.entries(counts.labels)
-                    .filter(([key]) => key !== "total")
-                    .map(([key, value]) => (
-                      <div key={key} style={panel}>
-                        <span>
-                          {
-                            {
-                              queued: "Recorded queued",
-                              failed: "Print failed",
-                              inPrint: "In print",
-                              printed: "Printed",
-                              cut: "Cut confirmed",
-                              verified: "Verified",
-                              applied: "Applied",
-                              awaitingReprint: "Awaiting reprint",
-                            }[key]
-                          }
-                        </span>
-                        <strong style={{ display: "block", fontSize: 24 }}>{value}</strong>
-                      </div>
-                    ))}
+        <div className="ui-page-inner">
+          <div className="prod-stack">
+            <h2 className="prod-page-title">Production workspace</h2>
+            <p className="prod-page-sub">Local history and draft tools. No changes to Rental OS.</p>
+          </div>
+          {tab === "overview" && (
+            <section className="ui-card ui-card--pad prod-stack">
+              <h3 className="ui-card-title">Recorded production totals</h3>
+              {!ready &&
+                (dash.kind === "error" ? (
+                  <InlineAlert>{dash.message}</InlineAlert>
+                ) : (
+                  <Skeleton height={44} count={2} />
+                ))}
+              {ready && (
+                <>
+                  <p className="prod-result prod-tnum">
+                    {counts.jobs} jobs · {counts.labels.total} unique label keys in recorded history
+                  </p>
+                  {emptyHistory && (
+                    <EmptyState
+                      icon={ListChecks}
+                      title="No print jobs recorded yet."
+                      actions={
+                        <Button variant="primary" onClick={onOpenPrint}>
+                          Open print queue & job history
+                        </Button>
+                      }
+                    >
+                      Labels appear here once you print them from the Print Queue.
+                    </EmptyState>
+                  )}
+                  {dash.kind === "mismatch" && <InlineAlert tone="warn">{dash.message}</InlineAlert>}
+                  <div className="prod-tiles">
+                    {Object.entries(counts.labels)
+                      .filter(([key]) => key !== "total")
+                      .map(([key, value]) => {
+                        const tile = TILE[key];
+                        if (!tile) return null;
+                        const Glyph = tile.icon;
+                        return (
+                          <div key={key} className="ui-card prod-tile">
+                            <StatusChip tone={tile.tone} icon={Glyph}>
+                              {tile.label}
+                            </StatusChip>
+                            <strong className="prod-tile-count">{value}</strong>
+                          </div>
+                        );
+                      })}
+                  </div>
+                  {!counts.reconciled && (
+                    <Problems messages={counts.mismatches.map((x) => x.name + " count differs from history")} />
+                  )}
+                  <p className="prod-note">
+                    Counts are not additive; failed labels may also be queued. Unsaved print queue items are not
+                    included.
+                  </p>
+                </>
+              )}
+              {!emptyHistory && (
+                <div className="prod-row">
+                  <Button variant="secondary" onClick={onOpenPrint}>
+                    Open print queue & job history
+                  </Button>
                 </div>
-                {!counts.reconciled && (
-                  <Problems messages={counts.mismatches.map((x) => x.name + " count differs from history")} />
-                )}
-                <p>
-                  Counts are not additive; failed labels may also be queued. Unsaved print queue items are not included.
-                </p>
-              </>
-            )}
-            <button style={button} onClick={onOpenPrint}>
-              Open print queue & job history
-            </button>
-          </section>
-        )}
-        {tab === "verify" && (
-          <section style={panel}>
-            <h2>Label verification lookup</h2>
-            <p>
-              Lookup by existing bare SKU. Record an observed scan result against the specific printed copy. A scan is
-              not automatic verification or application; those actions stay in job history.
-            </p>
-            {!ready ? (
-              <p role="status">{history.status === "error" ? history.error : "Loading job history…"}</p>
-            ) : (
-              <>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    Look(scan.trim());
-                  }}
-                >
-                  <label>
-                    Asset tag
-                    <input style={control} value={scan} maxLength={118} onChange={(e) => Scan(e.target.value)} />
-                  </label>
-                  <button style={button} type="submit" disabled={!scan.trim()}>
-                    Find label
-                  </button>
-                </form>
-                {found && (
-                  <>
-                    <p role="status">Lookup: {found.status.replaceAll("_", " ")}</p>
-                    {found.asset && <p>{found.asset.name}</p>}
-                    {found.labels.map((label) => (
-                      <div key={label.key} style={{ ...panel, marginTop: 8 }}>
-                        <strong>{label.key}</strong>
-                        <p>Status: {label.status || "planned"}</p>
-                        <p>
-                          Verified: {label.steps.verified || "Not recorded"} · Applied:{" "}
-                          {label.steps.applied || "Not recorded"}
-                        </p>
-                        <Problems messages={label.discrepancies.map((d) => d.message)} />
-                        {found.status !== "clash" && (
-                          <ScanObservation key={label.key + "-" + label.printedAt} label={label} history={history} />
-                        )}
+              )}
+            </section>
+          )}
+          {tab === "verify" && (
+            <section className="ui-card ui-card--pad prod-stack">
+              <h3 className="ui-card-title">Label verification lookup</h3>
+              <p className="prod-note">
+                Lookup by existing bare SKU. Record an observed scan result against the specific printed copy. A scan is
+                not automatic verification or application; those actions stay in job history.
+              </p>
+              {!ready &&
+                (history.status === "error" ? <InlineAlert>{history.error}</InlineAlert> : <Skeleton height={44} />)}
+              {ready && (
+                <>
+                  <form
+                    className="prod-stack"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      Look(scan.trim());
+                    }}
+                  >
+                    <div className="prod-find">
+                      <div className="prod-field-w">
+                        <Field label="Asset tag">
+                          <input
+                            className="ui-input"
+                            value={scan}
+                            maxLength={118}
+                            onChange={(e) => Scan(e.target.value)}
+                          />
+                        </Field>
                       </div>
-                    ))}
-                  </>
-                )}
-              </>
-            )}
-            <button style={button} onClick={onOpenPrint}>
-              Open print queue & job history
-            </button>
-          </section>
-        )}
-        {tab === "size" && <Dimensions />}
-        {tab === "cost" && <Costs />}
-        {tab === "placement" && <PlacementEditor items={items} history={history} />}
-        {tab === "layout" && <LayoutEditor />}
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        tall
+                        disabled={!scan.trim()}
+                        aria-describedby={findReasonId}
+                      >
+                        Find label
+                      </Button>
+                    </div>
+                    <p id={findReasonId} className="prod-reason">
+                      {scan.trim() ? "" : "Type or scan an asset tag to look it up."}
+                    </p>
+                  </form>
+                  {found && (
+                    <div className="prod-stack">
+                      <p className="prod-result" role="status">
+                        Lookup: {found.status.replaceAll("_", " ")}
+                      </p>
+                      {found.asset && <p className="prod-result">{found.asset.name}</p>}
+                      {found.labels.length === 0 && (
+                        <EmptyState icon={PackageSearch} title="Not found">
+                          {NOT_FOUND_TEXT[found.status] || NOT_FOUND_TEXT.not_in_inventory}
+                        </EmptyState>
+                      )}
+                      {found.labels.map((label) => (
+                        <div key={label.key} className="prod-label-card">
+                          <div className="prod-row">
+                            <code className="prod-mono">{label.key}</code>
+                            <StatusChip tone={LABEL_TONE[label.status] || "gray"}>
+                              {cap(label.status || "planned")}
+                            </StatusChip>
+                          </div>
+                          <p className="prod-note">
+                            Verified: {label.steps.verified || "Not recorded"} · Applied:{" "}
+                            {label.steps.applied || "Not recorded"}
+                          </p>
+                          <Problems messages={label.discrepancies.map((d) => d.message)} tone="warn" />
+                          {found.status !== "clash" && (
+                            <ScanObservation key={label.key + "-" + label.printedAt} label={label} history={history} />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+              <div className="prod-row">
+                <Button variant="secondary" onClick={onOpenPrint}>
+                  Open print queue & job history
+                </Button>
+              </div>
+            </section>
+          )}
+          {tab === "size" && <Dimensions />}
+          {tab === "cost" && <Costs />}
+          {tab === "placement" && <PlacementEditor items={items} history={history} />}
+          {tab === "layout" && <LayoutEditor />}
+        </div>
       </div>
     </div>
   );
