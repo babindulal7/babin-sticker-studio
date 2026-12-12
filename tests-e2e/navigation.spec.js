@@ -80,3 +80,14 @@ test("page and settings shortcuts are ignored while the item dialog is open", as
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await expect(name).toHaveValue("Unsaved draft");
 });
+
+test("Ctrl+/ does not open Quick Search over the item dialog", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "Add Item" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Cancel" }).focus();
+
+  await page.keyboard.press("Control+/");
+
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+});

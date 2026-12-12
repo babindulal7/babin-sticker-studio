@@ -249,16 +249,16 @@ export default function App() {
   // Global Keyboard Shortcuts (Ctrl+/ opens Quick Search & Barcode Scanner)
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // A bare character never triggers it, and it stays off while Settings or Quick Search is open so Tab can still reach that dialog.
+      // A bare character never triggers it, and it stays off while any dialog is open, so it never stacks on one and can't discard what is typed there.
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key !== "/") return;
-      if (isSettingsOpen || isSearchOpen) return;
+      if (isDialogOpen(document)) return;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
       e.preventDefault();
       setIsSearchOpen(true);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isSettingsOpen, isSearchOpen]);
+  }, []);
 
   // ST-20: Alt+1 to Alt+5 switch pages, Ctrl+, opens App Settings. Ignored while any dialog is open, including
   // ones a page owns (the item editor), so a shortcut never discards what is being typed there.
