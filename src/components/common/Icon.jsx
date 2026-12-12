@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  BadgeCheck,
   Barcode,
   BatteryCharging,
   Boxes,
@@ -90,6 +91,7 @@ export const CONCEPT_ICONS = {
   production: LayoutDashboard,
   // Global tools
   quickScan: ScanLine,
+  verify: BadgeCheck,
   search: Search,
   settings: Settings,
   switchToLight: Sun,

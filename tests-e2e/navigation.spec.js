@@ -1,0 +1,65 @@
+// ST-20 browser checks for navigation: the header's Job history and Verify entries, the Alt+digit page shortcuts,
+// Ctrl+, for settings, and focus moving to the page when it changes.
+import { test, expect } from "@playwright/test";
+
+const nav = (page, name) => page.locator("nav").getByRole("button", { name });
+
+async function openApp(page) {
+  await page.goto("/");
+  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+}
+
+test("Alt+2 switches to the Designer page and marks it current", async ({ page }) => {
+  await openApp(page);
+  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Alt+2");
+  await expect(nav(page, /Designer/)).toHaveAttribute("aria-current", "page");
+});
+
+test("changing page moves focus to the page, not the header", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Production/).click();
+  await expect(page.locator("main")).toBeFocused();
+});
+
+test("the Job history entry opens the print page with the job history expanded", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Job history/).click();
+  await expect(nav(page, /Print Queue/)).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("details#job-history")).toHaveJSProperty("open", true);
+  await expect(page.locator("details#job-history > summary")).toBeFocused();
+});
+
+test("Verify says so when no print job with labels is queued", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Verify/).click();
+  await expect(page.getByText("The scan check appears once a print job with labels is queued.")).toBeVisible();
+  await expect(page.locator("details#scan-check")).toHaveCount(0);
+});
+
+test("a normal visit to the print page does not reopen the job history", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Job history/).click();
+  await nav(page, /Library/).click();
+  await nav(page, /Print Queue/).click();
+  await expect(page.locator("details#job-history")).toHaveJSProperty("open", false);
+});
+
+test("Ctrl+, opens App Settings, and the page shortcuts are ignored while it is open", async ({ page }) => {
+  await openApp(page);
+  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Control+,");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Alt+5");
+  await expect(nav(page, /Production/)).not.toHaveAttribute("aria-current", "page");
+});
+
+test("Alt+digit does not switch pages while a text field has focus", async ({ page }) => {
+  await openApp(page);
+  const field = page.getByRole("textbox").first();
+  await field.focus();
+  await page.keyboard.press("Alt+2");
+  await expect(nav(page, /Designer/)).not.toHaveAttribute("aria-current", "page");
+  await expect(field).toBeFocused();
+});

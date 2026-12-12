@@ -1,6 +1,20 @@
 import React, { useState, useEffect, useRef, useCallback, useReducer } from "react";
 import { EMPTY_TOASTS, SUCCESS_TOAST_MS, makeToast, toastReducer } from "./src/utils/toastSlots.js";
 import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
+import {
+  PRINT_SECTIONS,
+  isEditableTarget,
+  isSettingsShortcut,
+  pageForShortcut,
+  shortcutHint,
+} from "./src/utils/navigation.js";
+
+// The header tooltip: the entry's own description, plus its keyboard shortcut when it has one.
+function tabTitle(tab) {
+  const hint = shortcutHint(tab.id);
+  const base = tab.title || tab.label;
+  return hint ? `${base} (${hint})` : base;
+}
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
@@ -244,6 +258,55 @@ export default function App() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isSettingsOpen, isSearchOpen]);
+
+  // ST-20: Alt+1 to Alt+5 switch pages, Ctrl+, opens App Settings. Ignored while a dialog is open, so a dialog's
+  // own keys (Tab trap, Escape) are never overridden.
+  useEffect(() => {
+    const handleNavShortcut = (e) => {
+      if (isSettingsOpen || isSearchOpen) return;
+      // Page shortcuts never steal keys from a text field (Option+digit types a character on a Mac).
+      const target = isEditableTarget(e.target) ? null : pageForShortcut(e);
+      if (target) {
+        e.preventDefault();
+        setPage(target);
+        return;
+      }
+      if (isSettingsShortcut(e)) {
+        e.preventDefault();
+        setIsSettingsOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handleNavShortcut);
+    return () => window.removeEventListener("keydown", handleNavShortcut);
+  }, [isSettingsOpen, isSearchOpen]);
+
+  // ST-20: the header's Job history and Verify entries open the print page with that section expanded. The
+  // sequence number makes a repeat click open it again. The request is cleared when another page is shown, so a
+  // later visit to the print page does not reopen it.
+  const [printSection, setPrintSection] = useState(null);
+  const sectionSeqRef = useRef(0);
+  const openPrintSection = useCallback((id) => {
+    sectionSeqRef.current += 1;
+    setPrintSection({ id, seq: sectionSeqRef.current });
+    setPage("print");
+  }, []);
+
+  // ST-20: when the page changes, move focus to the page so keyboard and screen-reader users start there. The
+  // first restored page is not a change, and nothing moves focus while a dialog is open.
+  const mainRef = useRef(null);
+  const focusedPageRef = useRef(null);
+  useEffect(() => {
+    if (page !== "print") setPrintSection(null);
+    if (!loaded) return;
+    if (focusedPageRef.current === null) {
+      focusedPageRef.current = page;
+      return;
+    }
+    if (focusedPageRef.current === page) return;
+    focusedPageRef.current = page;
+    if (isSettingsOpen || isSearchOpen) return;
+    mainRef.current?.focus({ preventScroll: true });
+  }, [page, loaded, isSettingsOpen, isSearchOpen]);
 
   // Add Item to Queue Handler
   const handleAddToQueue = useCallback(
@@ -646,6 +709,20 @@ export default function App() {
             },
             { id: "import", label: "Import", icon: CONCEPT_ICONS.import },
             { id: "production", label: "Production", icon: CONCEPT_ICONS.production },
+            {
+              id: PRINT_SECTIONS.JOB_HISTORY,
+              label: "Job history",
+              icon: CONCEPT_ICONS.history,
+              title: "Job history on the print page (Print Queue)",
+              onSelect: () => openPrintSection(PRINT_SECTIONS.JOB_HISTORY),
+            },
+            {
+              id: PRINT_SECTIONS.SCAN_CHECK,
+              label: "Verify",
+              icon: CONCEPT_ICONS.verify,
+              title: "Scan check after printing (Print Queue)",
+              onSelect: () => openPrintSection(PRINT_SECTIONS.SCAN_CHECK),
+            },
           ].map((tab) => {
             const active = page === tab.id;
             const hasCount = tab.count != null && tab.count > 0;
@@ -657,9 +734,9 @@ export default function App() {
               <button
                 key={tab.id}
                 aria-label={accessibleName}
-                title={tab.label}
+                title={tabTitle(tab)}
                 aria-current={active ? "page" : undefined}
-                onClick={() => setPage(tab.id)}
+                onClick={tab.onSelect || (() => setPage(tab.id))}
                 style={{
                   padding: isPhone ? "6px 8px" : "6px 14px",
                   background: active ? "var(--control)" : "transparent",
@@ -777,7 +854,10 @@ export default function App() {
 
       {/* Main View Area */}
       <main
+        ref={mainRef}
+        tabIndex={-1}
         style={{
+          outline: "none",
           flex: 1,
           minHeight: 0,
           minWidth: 0,
@@ -830,6 +910,7 @@ export default function App() {
             isPhone={isPhone}
             settings={settings}
             items={items}
+            focusSection={printSection}
           />
         )}
 
