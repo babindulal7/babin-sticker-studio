@@ -149,7 +149,16 @@ const hitArea = (isPhone) => ({
   justifyContent: "center",
 });
 
-export function PrintView({ queue, setQueue, showToast, isPhone, settings, items = [], focusSection = null }) {
+export function PrintView({
+  queue,
+  setQueue,
+  showToast,
+  isPhone,
+  settings,
+  items = [],
+  focusSection = null,
+  dialogOpen = false,
+}) {
   // ST-20: the header can ask for the job history or the scan check. Their sections are controlled so the request
   // can open them; a request for a section that is not on screen (no valid print job) says so.
   const [jobHistoryOpen, setJobHistoryOpen] = useState(false);
@@ -286,11 +295,12 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
     ]
   );
   // Acts on the header's request once what sits above and inside the sections has loaded, so the scroll lands
-  // where the section ends up and the scan box is not replaced after it takes focus.
+  // where the section ends up and the scan box is not replaced after it takes focus. It also waits for an app
+  // dialog to close: taking focus from under one would send typing and Enter to the page behind it.
   const historyLoading = history.status === "loading";
   const stockLoading = !mediaStore;
   useEffect(() => {
-    if (!pendingSection || historyLoading || stockLoading) return;
+    if (!pendingSection || dialogOpen || historyLoading || stockLoading) return;
     if (pendingSection === PRINT_SECTIONS.SCAN_CHECK) {
       if (!scanCheckRef.current) {
         showToast?.(
@@ -313,7 +323,17 @@ export function PrintView({ queue, setQueue, showToast, isPhone, settings, items
     jobHistoryRef.current.scrollIntoView({ block: "nearest" });
     jobHistoryRef.current.querySelector("summary")?.focus({ preventScroll: true });
     setPendingSection(null);
-  }, [pendingSection, historyLoading, stockLoading, jobHistoryOpen, scanCheckOpen, activeQueue, plan, showToast]);
+  }, [
+    pendingSection,
+    dialogOpen,
+    historyLoading,
+    stockLoading,
+    jobHistoryOpen,
+    scanCheckOpen,
+    activeQueue,
+    plan,
+    showToast,
+  ]);
 
   const stickerList = plan.labels;
   // The orientation the job prints in is the planned page: a trimmed piece is turned by its own shape (see planJob).

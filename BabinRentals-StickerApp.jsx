@@ -915,6 +915,7 @@ export default function App() {
             settings={settings}
             items={items}
             focusSection={printSection}
+            dialogOpen={isSettingsOpen || isSearchOpen}
           />
         )}
 

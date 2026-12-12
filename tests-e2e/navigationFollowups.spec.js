@@ -144,3 +144,35 @@ test("every header entry fits a 320px phone with a very large queue", async ({ p
     .evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().toJSON()));
   for (const box of boxes) expect(box.right).toBeLessThanOrEqual(320);
 });
+
+for (const [entry, target] of [
+  ["Verify", "#scan-input"],
+  ["Job history", "details#job-history > summary"],
+]) {
+  test(`${entry} waits for an open dialog to close before it takes focus`, async ({ page }) => {
+    // A history read slow enough to open Settings while the request is still pending.
+    await page.addInitScript(() => {
+      window.storage = {
+        get: async (key) => {
+          if (key === "babin_job_history") await new Promise((resolve) => setTimeout(resolve, 1500));
+          const value = localStorage.getItem(key);
+          return value == null ? null : { value };
+        },
+        set: async () => ({ ok: true }),
+      };
+    });
+    await openApp(page);
+    await queueFirstItem(page);
+    await nav(page, new RegExp(entry)).click();
+    await page.keyboard.press("Control+,");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    // The history has loaded once its panel says so.
+    await expect(page.getByText("No job has been printed or exported yet.")).toBeAttached();
+    expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator(target)).toBeFocused();
+  });
+}
