@@ -2,7 +2,6 @@
 // change it. "Save changes" makes the next version of the same profile; "Save as new stock" keeps the
 // old one and adds a copy under the name given.
 import React, { useState } from "react";
-import { C } from "../../config/tokens.js";
 import { readNumber } from "../../utils/calibration.js";
 import {
   SHEET_DEFAULT_GAP_MM,
@@ -12,36 +11,7 @@ import {
   newVersionOf,
   validateMediaProfile,
 } from "../../utils/mediaProfiles.js";
-
-const labelStyle = {
-  display: "block",
-  fontSize: 10,
-  fontWeight: 700,
-  color: C.muted,
-  textTransform: "uppercase",
-  marginBottom: 3,
-};
-const fieldStyle = {
-  width: "100%",
-  padding: "6px 8px",
-  background: "var(--control)",
-  border: `1px solid ${C.border}`,
-  borderRadius: 5,
-  color: C.white,
-  fontSize: 11,
-  boxSizing: "border-box",
-};
-const buttonStyle = {
-  padding: "7px 8px",
-  background: "var(--control)",
-  border: `1px solid ${C.border}`,
-  borderRadius: 5,
-  color: C.white,
-  fontSize: 11,
-  fontWeight: 700,
-  cursor: "pointer",
-};
-const twoColumns = { display: "grid", gap: 6, gridTemplateColumns: "1fr 1fr" };
+import { Button, Input, Select, Textarea, InlineAlert, Skeleton } from "../common/index.js";
 
 // A blank box means "not set": the profile then uses its default, or Settings.
 const blankOr = (text) => (String(text).trim() === "" ? null : readNumber(String(text)));
@@ -49,20 +19,15 @@ const shown = (value) => (value == null ? "" : String(value));
 
 function NumberField({ id, text, value, placeholder, onChange }) {
   return (
-    <div>
-      <label htmlFor={id} style={labelStyle}>
-        {text}
-      </label>
-      <input
-        id={id}
-        type="text"
-        inputMode="decimal"
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        style={fieldStyle}
-      />
-    </div>
+    <Input
+      id={id}
+      label={text}
+      type="text"
+      inputMode="decimal"
+      value={value}
+      placeholder={placeholder}
+      onChange={onChange}
+    />
   );
 }
 
@@ -106,64 +71,47 @@ function StockEditForm({ media, onSave }) {
   const dieCut = thermal && geometry === "die_cut";
 
   return (
-    <div style={{ display: "grid", gap: 8, paddingTop: 8 }}>
-      <div>
-        <label htmlFor={idFor("name")} style={labelStyle}>
-          Name
-        </label>
-        <input
-          id={idFor("name")}
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          style={fieldStyle}
-        />
-      </div>
+    <div className="prt-stock-fields">
+      <Input id={idFor("name")} label="Name" value={name} onChange={setName} />
 
       {thermal ? (
         <>
-          <div>
-            <label htmlFor={idFor("geometry")} style={labelStyle}>
-              Labels on the roll
-            </label>
-            <select
-              id={idFor("geometry")}
-              value={geometry}
-              onChange={(e) => setGeometry(e.target.value)}
-              style={fieldStyle}
-            >
-              <option value="continuous">Continuous: cut to each label</option>
-              <option value="die_cut">Die-cut: pre-cut labels of one size</option>
-            </select>
-          </div>
-          <div style={twoColumns}>
+          <Select
+            id={idFor("geometry")}
+            label="Labels on the roll"
+            value={geometry}
+            onChange={setGeometry}
+            options={[
+              { value: "continuous", label: "Continuous: cut to each label" },
+              { value: "die_cut", label: "Die-cut: pre-cut labels of one size" },
+            ]}
+          />
+          <NumberField
+            id={idFor("rollWidthMm")}
+            text={dieCut ? "Label width, mm" : "Roll width, mm"}
+            value={text.rollWidthMm}
+            placeholder={dieCut ? "62" : "any"}
+            onChange={setField("rollWidthMm")}
+          />
+          {dieCut && (
             <NumberField
-              id={idFor("rollWidthMm")}
-              text={dieCut ? "Label width, mm" : "Roll width, mm"}
-              value={text.rollWidthMm}
-              placeholder={dieCut ? "62" : "any"}
-              onChange={setField("rollWidthMm")}
+              id={idFor("labelLengthMm")}
+              text="Label length, mm"
+              value={text.labelLengthMm}
+              placeholder="29"
+              onChange={setField("labelLengthMm")}
             />
-            {dieCut && (
-              <NumberField
-                id={idFor("labelLengthMm")}
-                text="Label length, mm"
-                value={text.labelLengthMm}
-                placeholder="29"
-                onChange={setField("labelLengthMm")}
-              />
-            )}
-            <NumberField
-              id={idFor("gapMm")}
-              text="Gap, mm"
-              value={text.gapMm}
-              placeholder="not set"
-              onChange={setField("gapMm")}
-            />
-          </div>
+          )}
+          <NumberField
+            id={idFor("gapMm")}
+            text="Gap, mm"
+            value={text.gapMm}
+            placeholder="not set"
+            onChange={setField("gapMm")}
+          />
         </>
       ) : media.family === "vinyl" ? (
-        <div style={twoColumns}>
+        <>
           <NumberField
             id={idFor("bleedMm")}
             text="Bleed, mm"
@@ -178,9 +126,9 @@ function StockEditForm({ media, onSave }) {
             placeholder="Settings"
             onChange={setField("gapMm")}
           />
-        </div>
+        </>
       ) : (
-        <div style={twoColumns}>
+        <>
           <NumberField
             id={idFor("marginMm")}
             text="Margin, mm"
@@ -195,62 +143,67 @@ function StockEditForm({ media, onSave }) {
             placeholder={String(SHEET_DEFAULT_GAP_MM)}
             onChange={setField("gapMm")}
           />
-        </div>
+        </>
       )}
 
-      <div>
-        <label htmlFor={idFor("notes")} style={labelStyle}>
-          Notes
-        </label>
-        <textarea
-          id={idFor("notes")}
-          rows={2}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          style={{ ...fieldStyle, resize: "vertical" }}
-        />
-      </div>
+      <Textarea id={idFor("notes")} label="Notes" rows={2} value={notes} onChange={setNotes} />
 
       {problems.length > 0 && (
-        <div role="alert" style={{ fontSize: 11, lineHeight: 1.4, color: C.red }}>
-          {problems.map((p) => (
-            <div key={p}>• {p}</div>
-          ))}
-        </div>
+        <InlineAlert tone="error" title="Fix these before saving">
+          <ul className="prt-problems">
+            {problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </InlineAlert>
       )}
 
-      <div style={twoColumns}>
-        <button type="button" onClick={() => submit(false)} style={buttonStyle}>
-          Save changes
-        </button>
-        <button type="button" onClick={() => submit(true)} style={buttonStyle}>
-          Save as new stock
-        </button>
+      <div className="prt-stock-actions">
+        <div className="prt-stock-action">
+          <Button variant="selector" onClick={() => submit(false)}>
+            Save changes
+          </Button>
+          <p className="ui-help">
+            Saves a new version of this stock profile. The earlier version stays in its history.
+          </p>
+        </div>
+        <div className="prt-stock-action">
+          <Button variant="secondary" onClick={() => submit(true)}>
+            Save as new stock
+          </Button>
+          <p className="ui-help">
+            Keeps this profile and adds a copy under the name &quot;{name.trim() || media.name} (copy)&quot;.
+          </p>
+        </div>
       </div>
     </div>
   );
 }
 
 export function StockProfileEditor({ media, profiles, onChoose, onSave }) {
-  if (!media) return <div style={{ fontSize: 11, color: C.muted }}>Loading stock profiles...</div>;
-  return (
-    <div style={{ display: "grid", gap: 6 }}>
-      <div>
-        <label htmlFor="stock-profile" style={labelStyle}>
-          Stock profile
-        </label>
-        <select id="stock-profile" value={media.id} onChange={(e) => onChoose(e.target.value)} style={fieldStyle}>
-          {profiles.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <div style={{ fontSize: 10, lineHeight: 1.4, color: C.muted, marginTop: 3 }}>{describeMedia(media)}</div>
+  if (!media) {
+    return (
+      <div className="prt-stock">
+        <Skeleton height={44} />
+        <p className="ui-help">Loading stock profiles...</p>
       </div>
-      <details style={{ fontSize: 11, color: C.muted }}>
-        <summary style={{ cursor: "pointer", color: C.white, fontWeight: 700 }}>Edit this stock profile</summary>
-        <StockEditForm key={`${media.id}-${media.version}`} media={media} onSave={onSave} />
+    );
+  }
+  return (
+    <div className="prt-stock">
+      <Select
+        id="stock-profile"
+        label="Stock profile"
+        value={media.id}
+        onChange={onChoose}
+        options={profiles.map((p) => ({ value: p.id, label: p.name }))}
+      />
+      <p className="ui-help">{describeMedia(media)}</p>
+      <details className="prt-subdisclosure">
+        <summary>Edit this stock profile</summary>
+        <div className="prt-disclosure-body">
+          <StockEditForm key={`${media.id}-${media.version}`} media={media} onSave={onSave} />
+        </div>
       </details>
     </div>
   );

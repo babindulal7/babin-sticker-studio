@@ -1,0 +1,140 @@
+// Static-markup checks for the Print Queue restyle (DESIGN_PLAN D3, F3.6). Interaction lives in
+// tests-e2e/ui-print.spec.js. These tests pin the DOM contracts the other owners and the e2e flows rely on.
+import { describe, it, expect } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PrintView } from "../src/components/print/PrintView.jsx";
+import { SheetReuseEditor, CELL_MM } from "../src/components/print/SheetReuseEditor.jsx";
+import { StockProfileEditor } from "../src/components/print/StockProfileEditor.jsx";
+import { presetMediaProfiles } from "../src/utils/mediaProfiles.js";
+
+const html = (node) => renderToStaticMarkup(node);
+const preset = (id) => presetMediaProfiles().find((p) => p.id === id);
+
+// The part of the markup between two opening tags of the preview section, used to check that no control is in it.
+function previewSection(markup) {
+  const start = markup.indexOf('data-testid="print-preview"');
+  const end = markup.indexOf("</section>", start);
+  return markup.slice(start, end);
+}
+
+describe("PrintView static markup", () => {
+  const empty = html(
+    <PrintView queue={[]} setQueue={() => {}} showToast={() => {}} settings={{}} items={[]} onOpenLibrary={() => {}} />
+  );
+
+  it("renders the empty queue as one text node in an EmptyState, with the next steps", () => {
+    expect(empty).toContain("Your print queue is empty.");
+    expect(empty).toContain("ui-empty");
+    expect(empty).toContain("Go to Library");
+    expect(empty).toContain("Add test labels");
+  });
+
+  it("keeps the print controls and the preview hooks the e2e flows use", () => {
+    for (const id of ["print-workspace", "print-controls", "print-scroll-area", "print-preview", "print-action-bar"]) {
+      expect(empty, id).toContain(`data-testid="${id}"`);
+    }
+    expect(empty).toContain('aria-label="Next page"');
+    expect(empty).toContain('aria-label="Print preview"');
+  });
+
+  it("keeps the preview free of buttons (zero buttons in print-preview)", () => {
+    expect(previewSection(empty)).not.toContain("<button");
+  });
+
+  it("puts the job status first in the rail, before the queue and the outputs", () => {
+    const status = empty.indexOf('aria-labelledby="print-status-title"');
+    const queue = empty.indexOf('aria-labelledby="print-queue-title"');
+    const outputs = empty.indexOf('aria-labelledby="print-outputs-title"');
+    expect(status).toBeGreaterThan(-1);
+    expect(status).toBeLessThan(queue);
+    expect(queue).toBeLessThan(outputs);
+  });
+
+  it("keeps the job history and the queue menu as ui-card disclosures and buttons with names", () => {
+    expect(empty).toMatch(/<details[^>]*id="job-history"[^>]*class="ui-card prt-disclosure"/);
+    expect(empty).toContain("Queue actions");
+    expect(empty).toContain('aria-haspopup="menu"');
+  });
+
+  it("does not put a confirm on the window or an inline layout style on the rail", () => {
+    expect(empty).not.toContain("window.confirm");
+    expect(empty).not.toMatch(/<section[^>]*style=/);
+  });
+
+  it("renders the primary print button as the one ink primary, disabled while the queue is empty", () => {
+    expect(empty).toMatch(/<button[^>]*data-testid="primary-print-button"[^>]*/);
+    expect(empty).toMatch(/class="ui-btn ui-btn-primary ui-btn--tall[^"]*"/);
+    expect(empty).toContain("Add stickers to the queue first.");
+  });
+});
+
+describe("SheetReuseEditor", () => {
+  it("is only the checkbox while the sheet is fresh", () => {
+    const out = html(
+      <SheetReuseEditor value={null} onChange={() => {}} pageW={210} pageH={297} paperSize="A4" showToast={() => {}} />
+    );
+    expect(out).toContain("First sheet is partly used");
+    expect(out).not.toContain('role="grid"');
+  });
+
+  it("draws the lattice as one grid with one tab stop and cell names that say used or free", () => {
+    const out = html(
+      <SheetReuseEditor
+        value={{ mode: "refeed", used: [], confirmedSafe: false }}
+        onChange={() => {}}
+        pageW={210}
+        pageH={297}
+        paperSize="A4"
+        showToast={() => {}}
+      />
+    );
+    expect(out).toContain('role="grid"');
+    expect(out).toContain('aria-label="Used areas of the sheet"');
+    expect(out).toContain("data-hit-exempt");
+    expect(out).toContain('role="row"');
+    expect(out).toContain('aria-label="Row 1, column 1: free"');
+    // Exactly one cell is in the tab order.
+    expect(out.match(/tabindex="0"/g)?.length ?? 0).toBe(1);
+    // The grid's cells are not buttons, so the lattice has one focus target per cell and no nested controls.
+    const grid = out.slice(out.indexOf('role="grid"'));
+    expect(grid.slice(0, grid.indexOf("</div></div></div>"))).not.toContain("<button");
+  });
+
+  it("keeps the exports and the cell size the planner relies on", () => {
+    expect(CELL_MM).toBe(15);
+  });
+});
+
+describe("StockProfileEditor", () => {
+  it("keeps the strings and labels of the stock card, and explains each save next to its button", () => {
+    const die = preset("media-thermal-62x29-die-cut");
+    const out = html(
+      <StockProfileEditor
+        media={die}
+        profiles={[preset("media-thermal-continuous"), die]}
+        onChoose={() => {}}
+        onSave={() => {}}
+      />
+    );
+    expect(out).toContain("Save changes");
+    expect(out).toContain("Save as new stock");
+    expect(out).toContain("Saves a new version of this stock profile.");
+    expect(out).toContain("Label width, mm");
+    expect(out).toContain('class="ui-field"');
+    expect(out).toContain("ui-btn-selector");
+    expect(out).toContain("ui-btn-secondary");
+  });
+
+  it("has no inline layout styles in the edit form", () => {
+    const die = preset("media-thermal-62x29-die-cut");
+    const out = html(<StockProfileEditor media={die} profiles={[die]} onChoose={() => {}} onSave={() => {}} />);
+    expect(out).not.toMatch(/<(div|label|input|select|button|p)[^>]*style=/);
+  });
+
+  it("shows a loading line with a placeholder while the saved stock is still loading", () => {
+    const out = html(<StockProfileEditor media={null} profiles={[]} onChoose={() => {}} onSave={() => {}} />);
+    expect(out).toContain("Loading stock profiles");
+    expect(out).toContain('role="status"');
+  });
+});
