@@ -98,7 +98,7 @@ test("a partly used landscape sheet starts printing at the square given", async 
   await page.getByLabel("Start column").fill("3");
   await page.getByRole("button", { name: "Mark squares before this as used" }).click();
   // A landscape sheet is 20 squares across: row 2, column 3 has the 20 squares of row 1 and two more before it.
-  const used = page.getByRole("grid", { name: "Used areas of the sheet" }).getByRole("button", { pressed: true });
+  const used = page.getByRole("group", { name: "Used areas of the sheet" }).getByRole("button", { pressed: true });
   await expect(used).toHaveCount(22);
 
   await page.getByLabel("Start column").fill("30");
