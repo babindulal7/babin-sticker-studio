@@ -9,7 +9,7 @@ import { DesignerView } from "../src/components/designer/DesignerView.jsx";
 import { SettingsModal } from "../src/components/common/SettingsModal.jsx";
 import { QrCodeSvg } from "../src/components/sticker/QrCodeSvg.jsx";
 import { BarcodeSvg } from "../src/components/sticker/BarcodeSvg.jsx";
-import { DEFAULT_SETTINGS, TEMPLATES } from "../src/config/tokens.js";
+import { DEFAULT_SETTINGS, MORE_TEMPLATE_IDS, TEMPLATES } from "../src/config/tokens.js";
 import { DESIGNER_CSS } from "../src/config/css/designer.js";
 
 const items = [
@@ -116,6 +116,26 @@ describe("Designer: quantity, sizes and status", () => {
     expect(html).toContain("<span>Select multiple sticker sizes</span>");
   });
 
+  // The <details> element that holds the "More sizes" summary, from its opening tag.
+  function moreDisclosureOf(html) {
+    const summary = html.indexOf("More sizes (");
+    return html.slice(html.lastIndexOf("<details", summary), summary);
+  }
+
+  it("keeps More sizes collapsed when the chosen size is one of the main sizes", () => {
+    expect(moreDisclosureOf(renderDesigner({ templateId: "t3" }))).not.toMatch(/ open=""/);
+  });
+
+  it("opens More sizes when the chosen size is one of its sizes, so that tab stop stays reachable", () => {
+    const html = renderDesigner({ templateId: MORE_TEMPLATE_IDS[0] });
+    expect(moreDisclosureOf(html)).toMatch(/ open=""/);
+    expect(html).toMatch(
+      new RegExp(
+        `data-size-id="${MORE_TEMPLATE_IDS[0]}"[^>]*tabindex="0"|tabindex="0"[^>]*data-size-id="${MORE_TEMPLATE_IDS[0]}"`
+      )
+    );
+  });
+
   it("keeps the lens size name unique so the e2e role query matches one button", () => {
     const html = renderDesigner();
     expect(html.match(/Lens \/ monitor/g)).toHaveLength(1);
@@ -148,6 +168,11 @@ describe("Designer: source rules", () => {
 
   it("never uses window.confirm or alert", () => {
     expect(source).not.toMatch(/window\.confirm|\balert\(/);
+  });
+
+  it("moves the size selection only for keys pressed on a size card", () => {
+    expect(source).toContain("radios.indexOf(e.target)");
+    expect(source).not.toContain("radios.indexOf(document.activeElement)");
   });
 
   it("does not repeat the queue toast the App already shows", () => {
@@ -195,6 +220,12 @@ describe("SettingsModal", () => {
     expect(settingsSource.indexOf("await createPreRestoreSnapshot(")).toBeLessThan(
       settingsSource.indexOf("canSafelyRestore({")
     );
+  });
+
+  it("gives its Logo Placement and Font Scale selects ids of their own, apart from the Designer's", () => {
+    expect(settingsSource).toContain('id="settings-logo-placement"');
+    expect(settingsSource).toContain('id="settings-font-scale"');
+    expect(settingsSource).not.toMatch(/id="logo-placement"|id="font-scale"/);
   });
 
   it("uses no window.confirm or alert, and no inline layout style", () => {

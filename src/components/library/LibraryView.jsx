@@ -440,6 +440,7 @@ export function LibraryView({
           {tpl && (
             <div className="lib-card-meta">
               {tpl.name} · {tpl.size}
+              {labelCountFor(item) > 1 ? ` · ${labelCountFor(item)} units` : ""}
             </div>
           )}
           {statusChips(item, queued)}

@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PrintView } from "../src/components/print/PrintView.jsx";
+import { PrintView, queueRowKeys } from "../src/components/print/PrintView.jsx";
 import { SheetReuseEditor, CELL_MM } from "../src/components/print/SheetReuseEditor.jsx";
 import { StockProfileEditor } from "../src/components/print/StockProfileEditor.jsx";
 import { presetMediaProfiles } from "../src/utils/mediaProfiles.js";
@@ -136,5 +136,29 @@ describe("StockProfileEditor", () => {
     const out = html(<StockProfileEditor media={null} profiles={[]} onChoose={() => {}} onSave={() => {}} />);
     expect(out).toContain("Loading stock profiles");
     expect(out).toContain('role="status"');
+  });
+});
+
+describe("queueRowKeys", () => {
+  const line = (sku, templateId, qty = 1) => ({ item: { sku, name: sku }, templateId, qty });
+
+  it("keeps a line's key when its quantity changes, so its stepper stays mounted", () => {
+    const before = queueRowKeys([line("CAM-1", "t3", 1), line("LENS-9", "t4", 2)]);
+    const after = queueRowKeys([line("CAM-1", "t3", 6), line("LENS-9", "t4", 1)]);
+    expect(after).toEqual(before);
+  });
+
+  it("gives repeats of the same SKU and template their own keys", () => {
+    const keys = queueRowKeys([line("CAM-1", "t3"), line("CAM-1", "t3"), line("CAM-1", "t4")]);
+    expect(new Set(keys).size).toBe(3);
+    expect(keys[0]).not.toBe(keys[1]);
+  });
+
+  it("returns one key per entry and leaves the entries unchanged", () => {
+    const queue = [line("CAM-1", "t3", 2)];
+    const snapshot = JSON.stringify(queue);
+    expect(queueRowKeys(queue)).toHaveLength(1);
+    expect(JSON.stringify(queue)).toBe(snapshot);
+    expect(queueRowKeys([])).toEqual([]);
   });
 });

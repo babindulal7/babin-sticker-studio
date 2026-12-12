@@ -245,14 +245,16 @@ export function DesignerView({
   }
 
   // Size cards in single-choice mode are radios: the arrow keys move and select, as in a radio group.
+  // Keys pressed anywhere else in the group (the "More sizes" summary) keep their native behaviour.
   function onSizeKeyDown(e) {
     const radios = Array.from(sizeGroupRef.current?.querySelectorAll('[role="radio"]') || []).filter((el) => {
       const details = el.closest("details");
       return !details || details.open;
     });
-    const index = radios.indexOf(document.activeElement);
-    const next = stepFor(e.key, index < 0 ? 0 : index, radios.length);
-    if (next === null || !radios.length) return;
+    const index = radios.indexOf(e.target);
+    if (index < 0) return;
+    const next = stepFor(e.key, index, radios.length);
+    if (next === null) return;
     e.preventDefault();
     const target = radios[next];
     target.focus();
@@ -266,6 +268,8 @@ export function DesignerView({
 
   const tpl = TEMPLATES[templateId] || TEMPLATES.t3;
   const suggestedId = currentItem ? suggestTemplate(currentItem.category, currentItem.name) : null;
+  // In single-choice mode the chosen size is the one tab stop, so a chosen "More sizes" card keeps its group open.
+  const choiceIsInMore = !multiSize && MORE_TEMPLATE_IDS.includes(templateId);
 
   const chooseSize = (id) => {
     if (!multiSize) {
@@ -500,10 +504,17 @@ export function DesignerView({
                   </div>
                   <details
                     className="dsg-disclosure"
-                    open={moreOpen}
+                    open={moreOpen || choiceIsInMore}
                     onToggle={(e) => setMoreOpen(e.currentTarget.open)}
                   >
-                    <summary>More sizes ({MORE_TEMPLATE_IDS.length})</summary>
+                    {/* The chosen size is a tab stop; it must stay visible, so the disclosure cannot close over it. */}
+                    <summary
+                      onClick={(e) => {
+                        if (choiceIsInMore) e.preventDefault();
+                      }}
+                    >
+                      More sizes ({MORE_TEMPLATE_IDS.length})
+                    </summary>
                     <div className="dsg-stack">
                       <div className="dsg-sizes">
                         {MORE_TEMPLATE_IDS.map((id) =>

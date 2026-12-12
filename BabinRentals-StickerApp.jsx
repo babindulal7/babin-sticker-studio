@@ -86,7 +86,6 @@ export default function App() {
   // An optional third argument { label, onAction } adds an action button (for example "Undo").
   // Keyboard focus on a toast (its Dismiss or action button) holds its timer until focus leaves. The toast body does
   // not take pointer events, so a toast never blocks the control beneath it.
-  const toastFocusHeldRef = useRef(false);
   const startToastTimer = useCallback((ms) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => {
@@ -96,7 +95,6 @@ export default function App() {
 
   const showToast = useCallback(
     (message, type = "success", action = null) => {
-      toastFocusHeldRef.current = false;
       const withAction = action && action.label && typeof action.onAction === "function" ? action : null;
       setToast({ id: Date.now() + Math.random(), message, type, action: withAction });
       startToastTimer(type === "error" ? 5000 : withAction ? 6000 : 3200);
@@ -106,13 +104,11 @@ export default function App() {
 
   const dismissToast = useCallback(() => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastFocusHeldRef.current = false;
     setToast(null);
   }, []);
 
   const holdToast = useCallback(
     (on) => {
-      toastFocusHeldRef.current = on;
       if (on) {
         if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       } else {

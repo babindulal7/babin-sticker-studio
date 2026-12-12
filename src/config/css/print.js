@@ -13,6 +13,7 @@ export const PRINT_CSS = `
 .prt-lede{margin:0;font-size:13px;line-height:1.4;color:var(--text-2)}
 .prt-label{display:block;font-size:13px;font-weight:600;line-height:1.3;color:var(--text)}
 .prt-mute{margin:0;font-size:13px;line-height:1.4;color:var(--text-2);overflow-wrap:anywhere}
+.prt-meta{margin:4px 0 0;font-size:13px;line-height:1.4;color:var(--text-2);overflow-wrap:anywhere}
 .prt-reason{margin:0;font-size:13px;line-height:1.4;color:var(--text-2);overflow-wrap:anywhere}
 .prt-ok-line{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.4}
 .prt-ok-line>svg{flex-shrink:0;margin-top:2px}

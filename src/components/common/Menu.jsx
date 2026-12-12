@@ -11,7 +11,9 @@ function renderIcon(icon, size) {
 
 /**
  * A button that opens a short list of actions (keep it to about 8, grouped with captions).
- * Keyboard: Arrow keys, Home and End move; Escape closes and returns focus to the button; Tab closes.
+ * Keyboard: Enter, Space, or ArrowDown on the button open the list with focus on its first item (ArrowUp: the last).
+ * Inside the list, Arrow keys move with wrap, Home and End go to the first and last item; Escape closes and
+ * returns focus to the button; Tab closes.
  * The items are mounted only while the menu is open.
  * @param {Object} props
  * @param {string} [props.label] the button text
@@ -61,11 +63,30 @@ export function Menu({ label, icon, variant = "secondary", align = "right", item
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, focusItem]);
 
+  // Opens the list from the trigger with focus on its first item ("first") or last ("last").
+  // When the list is already open, the focus moves there instead.
+  function openFromTrigger(target) {
+    if (open) {
+      const index = target === "last" ? enabledIndexes[enabledIndexes.length - 1] : enabledIndexes[0];
+      if (index !== undefined) focusItem(index);
+      return;
+    }
+    focusOnOpenRef.current = target;
+    setOpen(true);
+  }
+
   function onTriggerKeyDown(e) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      focusOnOpenRef.current = e.key === "ArrowUp" ? "last" : "first";
-      setOpen(true);
+      openFromTrigger(e.key === "ArrowUp" ? "last" : "first");
+    } else if (e.key === "Enter" || e.key === " ") {
+      // Enter and Space open the list through the button's own click, which runs after this handler.
+      // Do not prevent the default here, or the click would not happen.
+      if (!open) focusOnOpenRef.current = "first";
+    } else if (e.key === "Escape" && open) {
+      e.preventDefault();
+      e.stopPropagation();
+      close(true);
     }
   }
 

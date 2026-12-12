@@ -1,7 +1,7 @@
 // App shell: sidebar, rail, bottom bar, header (DESIGN_PLAN B4). The shell writes data-nav="full|rail|bar" on .app
 // (see src/config/breakpoints.js) and this CSS keys off that attribute only.
 export const SHELL_CSS = `
-.app{--side-w:240px;display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100dvh;overflow:hidden;background:var(--canvas);color:var(--text)}
+.app{--side-w:240px;box-sizing:border-box;display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);overflow:hidden;background:var(--canvas);color:var(--text)}
 .app[data-nav="rail"]{--side-w:88px}
 .app[data-nav="bar"]{--side-w:0px;--tabbar-h:58px;--header-h:56px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
 .app[data-density="floor"]{--hit:48px}

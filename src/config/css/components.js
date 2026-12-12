@@ -192,6 +192,7 @@ details.ui-card[open]>summary::after{transform:rotate(-135deg)}
 .app-toast{pointer-events:none;box-sizing:border-box;display:flex;align-items:flex-start;gap:10px;min-width:260px;max-width:min(440px,100%);padding:10px 4px 10px 14px;border-radius:var(--r-md);background:var(--btn-bg);color:var(--btn-text);font-size:14px;font-weight:600;line-height:1.45;box-shadow:var(--shadow-pop);animation:toastIn .22s ease-out}
 .app-toast-error{border:1px solid var(--st-red-bg);border-left-width:4px;background:var(--surface);color:var(--text)}
 .app-toast-error .app-toast-icon{color:var(--st-red-fg)}
+.app-toast-success{border:1px solid var(--st-green-fg);background:var(--tint-green);color:var(--text)}
 .app-toast-icon{flex-shrink:0;margin-top:2px}
 .app-toast-text{flex:1;min-width:0;padding-top:1px;overflow-wrap:anywhere}
 /* The toast body does not take clicks: a toast over the bottom action bar must not block the button under it.

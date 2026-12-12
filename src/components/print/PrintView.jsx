@@ -134,6 +134,23 @@ const SCREEN_PX_PER_MM = 3.78;
 // Why an OS asset's count cannot be raised here. Shown as the visible line and as the disabled control's name.
 const OS_ASSET_RAISE_REASON = "OS asset: use job history for a deliberate reprint";
 
+/**
+ * A stable React key for each queue line, in queue order. A key is the line's SKU and template plus how many
+ * earlier lines have the same SKU and template. The quantity is left out on purpose: a count change keeps
+ * the row, and its stepper, mounted. Nothing is stored; the keys are derived from the queue each time.
+ * @param {Array<object>} queue
+ * @returns {string[]} one key per queue entry
+ */
+export function queueRowKeys(queue) {
+  const seen = new Map();
+  return queue.map((entry) => {
+    const base = JSON.stringify([entry?.item?.sku ?? "", entry?.templateId ?? ""]);
+    const occurrence = seen.get(base) ?? 0;
+    seen.set(base, occurrence + 1);
+    return `${base}#${occurrence}`;
+  });
+}
+
 export function PrintView({
   queue,
   setQueue,
@@ -667,21 +684,30 @@ export function PrintView({
     setQueue([]);
     showToast("Print queue cleared");
   };
+  // The queue rows are keyed by queueRowKeys. Each change looks its line up in the latest queue, not in the
+  // queue this render saw, so a line removed in the meantime is not written back.
+  const removeQueueRow = (rowKey) =>
+    setQueue((prev) => {
+      const i = queueRowKeys(prev).indexOf(rowKey);
+      return i < 0 ? prev : prev.filter((_, j) => j !== i);
+    });
   // One quantity change from the queue row. Going below one removes the line; raising a count of an
   // un-numbered line asks for copies of the same label (the same rule as before).
-  const setQueueQty = (idx, entry, next) => {
-    if (next < 1) {
-      setQueue(queue.filter((_, i) => i !== idx));
-      return;
-    }
-    const qty = parseInt(entry.qty, 10) || 1;
-    if (next > qty) {
-      const copies = entry.copies || !entry.sequenceConfig?.enabled;
-      setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: next, copies } : q)));
-      return;
-    }
-    setQueue(queue.map((q, i) => (i === idx ? { ...q, qty: next } : q)));
+  const setQueueQty = (rowKey, next) => {
+    setQueue((prev) => {
+      const i = queueRowKeys(prev).indexOf(rowKey);
+      if (i < 0) return prev;
+      if (next < 1) return prev.filter((_, j) => j !== i);
+      const entry = prev[i];
+      const qty = parseInt(entry.qty, 10) || 1;
+      if (next > qty) {
+        const copies = entry.copies || !entry.sequenceConfig?.enabled;
+        return prev.map((q, j) => (j === i ? { ...q, qty: next, copies } : q));
+      }
+      return prev.map((q, j) => (j === i ? { ...q, qty: next } : q));
+    });
   };
+  const queueKeys = queueRowKeys(queue);
 
   return (
     <div className="studio-workspace" data-testid="print-workspace">
@@ -850,12 +876,13 @@ export function PrintView({
                   </EmptyState>
                 ) : (
                   sortedQueue.map(({ entry, idx }) => {
+                    const rowKey = queueKeys[idx];
                     const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
                     const qty = parseInt(entry.qty, 10) || 1;
                     const locked = Boolean(entry.item?.osUnitId);
                     const label = entry.item?.name || entry.item?.sku || "this item";
                     return (
-                      <div key={idx} className="ui-rowcard prt-row">
+                      <div key={rowKey} className="ui-rowcard prt-row">
                         <div className="prt-rowmain">
                           <p className="prt-name" title={entry.item?.name}>
                             {entry.item?.name}
@@ -880,7 +907,7 @@ export function PrintView({
                               <IconButton
                                 variant="secondary"
                                 ariaLabel={`Decrease quantity of ${label}`}
-                                onClick={() => setQueueQty(idx, entry, qty - 1)}
+                                onClick={() => setQueueQty(rowKey, qty - 1)}
                               >
                                 <Minus size={16} aria-hidden="true" focusable="false" />
                               </IconButton>
@@ -899,14 +926,14 @@ export function PrintView({
                               value={qty}
                               min={0}
                               label={label}
-                              onChange={(next) => setQueueQty(idx, entry, next)}
+                              onChange={(next) => setQueueQty(rowKey, next)}
                             />
                           )}
                           <IconButton
                             variant="ghost"
                             ariaLabel={`Remove ${label} from queue`}
                             title="Remove from queue"
-                            onClick={() => setQueue(queue.filter((_, i) => i !== idx))}
+                            onClick={() => removeQueueRow(rowKey)}
                           >
                             <X size={16} aria-hidden="true" focusable="false" />
                           </IconButton>

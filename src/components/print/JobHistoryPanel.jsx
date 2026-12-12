@@ -44,7 +44,9 @@ const STAGE_CHIPS = {
   applied: ["green", "Applied"],
 };
 function jobStageTone(stage) {
-  const [tone, label] = STAGE_CHIPS[stage] || ["gray", String(stage || "Unknown")];
+  // Own keys only: a stage named like an Object.prototype member (constructor, toString) must not resolve.
+  const known = Object.prototype.hasOwnProperty.call(STAGE_CHIPS, stage) ? STAGE_CHIPS[stage] : null;
+  const [tone, label] = known || ["gray", String(stage || "Unknown")];
   return { tone, label };
 }
 

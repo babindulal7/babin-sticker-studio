@@ -23,12 +23,21 @@ const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 export function QuantityStepper({ value, onChange, min = 1, max = Number.MAX_SAFE_INTEGER, label, disabled = false }) {
   const [draft, setDraft] = useState(String(value));
   const valueRef = useRef(value);
+  // The hold timers run after the render that started them, so they read the latest value, limits and
+  // callback through these refs. A row that is reused for another line must not get a stale callback.
+  const onChangeRef = useRef(onChange);
+  const limitsRef = useRef({ min, max });
   const timersRef = useRef({ delay: null, interval: null });
   const heldRef = useRef(false);
 
-  // An outside change (reset, another control) replaces the draft; typing alone never does.
   useEffect(() => {
     valueRef.current = value;
+    onChangeRef.current = onChange;
+    limitsRef.current = { min, max };
+  });
+
+  // An outside change (reset, another control) replaces the draft; typing alone never does.
+  useEffect(() => {
     setDraft(String(value));
   }, [value]);
 
@@ -39,26 +48,38 @@ export function QuantityStepper({ value, onChange, min = 1, max = Number.MAX_SAF
   }, []);
   useEffect(() => stopHold, [stopHold]);
 
-  const step = useCallback(
-    (delta) => {
-      const next = clamp(valueRef.current + delta, min, max);
-      if (next === valueRef.current) {
-        stopHold();
-        return;
-      }
-      valueRef.current = next;
-      onChange?.(next);
-    },
-    [min, max, onChange, stopHold]
-  );
+  // Ends a press with no click to follow (the pointer left, was cancelled, the button lost focus, or the hold
+  // reached a limit and the button is now disabled). The flag that swallows the next click is cleared too,
+  // so the next keyboard press on this button is not dropped.
+  const endHold = useCallback(() => {
+    stopHold();
+    heldRef.current = false;
+  }, [stopHold]);
+
+  // One step by delta. Returns false when the value could not move or has reached its limit, which ends a hold.
+  const step = useCallback((delta) => {
+    const { min: lo, max: hi } = limitsRef.current;
+    const current = valueRef.current;
+    const next = clamp(current + delta, lo, hi);
+    if (next === current) return false;
+    valueRef.current = next;
+    onChangeRef.current?.(next);
+    return next !== (delta < 0 ? lo : hi);
+  }, []);
 
   function startHold(delta) {
     heldRef.current = false;
     stopHold();
     timersRef.current.delay = setTimeout(() => {
+      timersRef.current.delay = null;
       heldRef.current = true;
-      step(delta);
-      timersRef.current.interval = setInterval(() => step(delta), HOLD_INTERVAL_MS);
+      if (!step(delta)) {
+        endHold();
+        return;
+      }
+      timersRef.current.interval = setInterval(() => {
+        if (!step(delta)) endHold();
+      }, HOLD_INTERVAL_MS);
     }, HOLD_DELAY_MS);
   }
 
@@ -88,10 +109,11 @@ export function QuantityStepper({ value, onChange, min = 1, max = Number.MAX_SAF
   const subject = label ? ` of ${label}` : "";
   const holdProps = (delta) => ({
     onPointerDown: () => startHold(delta),
+    // Pointer up keeps the flag, because the click that follows it must be swallowed.
     onPointerUp: stopHold,
-    onPointerLeave: stopHold,
-    onPointerCancel: stopHold,
-    onBlur: stopHold,
+    onPointerLeave: endHold,
+    onPointerCancel: endHold,
+    onBlur: endHold,
   });
 
   return (

@@ -396,6 +396,7 @@ export function SettingsModal({
           />
           <Select
             label="Logo Placement"
+            id="settings-logo-placement"
             name="logo-placement"
             value={currentSettings.logoPlacement}
             onChange={(v) => handleChange("logoPlacement", v)}
@@ -407,6 +408,7 @@ export function SettingsModal({
           />
           <Select
             label="Font Scale"
+            id="settings-font-scale"
             name="font-scale"
             value={currentSettings.fontScale}
             onChange={(v) => handleChange("fontScale", v)}

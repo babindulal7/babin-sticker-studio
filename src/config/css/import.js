@@ -111,7 +111,10 @@ export const IMPORT_CSS = `
 @media(max-width:767px){
 .imp-tiles{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}
 .imp-tile{flex:0 0 132px;scroll-snap-align:start}
-.imp-opt{display:none}
+/* Import preview (.imp-table): hide Category only, column 5 in ImportView.jsx. Print Status (column 6) stays. */
+.imp-table th:nth-child(5),.imp-table td:nth-child(5){display:none}
+/* Scan check (.imp-table-wrap): hide the count columns that carry .imp-opt. Status stays. */
+.imp-table-wrap .imp-opt{display:none}
 .imp-entry{flex-wrap:wrap}
 .imp-entry>.ui-field{flex-basis:100%}
 }
