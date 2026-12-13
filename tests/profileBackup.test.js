@@ -269,3 +269,25 @@ describe("job history in backups", () => {
     expect(pickProfileBackup({ jobHistory: { version: 1, events: [event("ev-1")] } })).toEqual({});
   });
 });
+
+describe("collectProfileBackup reads", () => {
+  it("throws when a saved store cannot be read, rather than making a backup with empty calibration", async () => {
+    const hadWindow = "window" in global;
+    const savedWindow = global.window;
+    global.window = {
+      localStorage: {
+        getItem() {
+          throw new Error("storage denied");
+        },
+        setItem() {},
+        removeItem() {},
+      },
+    };
+    try {
+      await expect(collectProfileBackup()).rejects.toThrow(/could not be read/);
+    } finally {
+      if (hadWindow) global.window = savedWindow;
+      else delete global.window;
+    }
+  });
+});

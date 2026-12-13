@@ -26,8 +26,15 @@ export function pickProfileBackup(source = {}) {
   return out;
 }
 
-/** The saved stock profiles and calibration, cleaned, ready to go into a backup file. */
-export async function collectProfileBackup(load = storeLoad) {
+// A store that cannot be read throws. A backup made from it would hold empty calibration without saying so.
+const loadOrThrow = async (key) => {
+  const r = await storeLoadChecked(key);
+  if (!r.ok) throw new Error(r.error);
+  return r.value;
+};
+
+/** The saved stock profiles and calibration, cleaned, ready to go into a backup file. Throws when a store cannot be read. */
+export async function collectProfileBackup(load = loadOrThrow) {
   const [media, printer, cutter] = await Promise.all([
     load(STORE_KEYS.mediaProfiles),
     load(STORE_KEYS.printerCalibration),

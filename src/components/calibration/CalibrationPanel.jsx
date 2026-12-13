@@ -271,7 +271,11 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
 
   const persist = async (profile, message) => {
     try {
-      const next = await savePrinterProfiles(upsertPrinterProfile(store, profile));
+      // Write onto the store as it is now. A backup restore can change it while the panel is open, and writing
+      // the copy from mount would drop the restored profiles.
+      const current = await readSavedCalibration(STORE_KEYS.printerCalibration, loadPrinterProfiles);
+      if (!current.ok) throw new Error(current.error);
+      const next = await savePrinterProfiles(upsertPrinterProfile(current.value, profile));
       setStore(next);
       setProfileId(profile.id);
       setDraft(profile);

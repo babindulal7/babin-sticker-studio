@@ -19,3 +19,11 @@ describe("custom size copy", () => {
     expect(template.desc).toBe("Preview only for now. Custom sizes cannot be printed yet.");
   });
 });
+
+describe("custom size radius copy", () => {
+  it("names a blank corner radius, not the width step", () => {
+    const result = customGeometryFor({ shape: "rounded", w: 60, h: 40, radius: "" });
+    expect(result.ok).toBe(false);
+    expect(result.errors).toEqual(["Corner radius must be a number of mm."]);
+  });
+});

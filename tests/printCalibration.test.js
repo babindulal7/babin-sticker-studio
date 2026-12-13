@@ -38,3 +38,20 @@ describe("print calibration", () => {
     expect(src).toMatch(/readSavedCalibration\(STORE_KEYS\.printerCalibration/);
   });
 });
+
+describe("printCalibrationFrom names what is missing", () => {
+  it("lists only the side that failed", () => {
+    expect(printCalibrationFrom({ ok: false, error: "bad" }, { ok: true, value: null }, "A4").failed).toEqual([
+      "printer",
+    ]);
+    expect(printCalibrationFrom({ ok: true, value: {} }, { ok: false, error: "bad" }, "A4").failed).toEqual(["cutter"]);
+    expect(printCalibrationFrom({ ok: true, value: {} }, { ok: true, value: null }, "A4").failed).toEqual([]);
+  });
+
+  it("passes a successful cutter read through as its profile", () => {
+    const profile = { id: "cutter-1" };
+    expect(printCalibrationFrom({ ok: true, value: {} }, { ok: true, value: profile }, "A4").cutterProfile).toBe(
+      profile
+    );
+  });
+});

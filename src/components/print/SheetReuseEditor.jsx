@@ -228,7 +228,7 @@ export function SheetReuseEditor({
     onChange(null);
   };
   const nextFreeName = () => {
-    const taken = new Set(saved.map((s) => s.name));
+    const taken = new Set(saved.map((s) => s?.name));
     let n = saved.length + 1;
     while (taken.has(`Sheet ${n}`)) n++;
     return `Sheet ${n}`;

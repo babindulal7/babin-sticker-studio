@@ -77,6 +77,7 @@ export function customGeometryFor({ shape = "rect", w, h, radius = 0 } = {}) {
   if (!Number.isFinite(width))
     errors.push(shape === "circle" ? "Diameter must be a number of mm." : "Width must be a number of mm.");
   if (!Number.isFinite(height)) errors.push("Height must be a number of mm.");
+  if (shape === "rounded" && !Number.isFinite(corner)) errors.push("Corner radius must be a number of mm.");
   if (errors.length) return { ok: false, errors, id: null, geometry: null };
   try {
     const id = customTemplateId({ shape, w: width, h: height, radius: shape === "rounded" ? corner : 0 });

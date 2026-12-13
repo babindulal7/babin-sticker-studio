@@ -47,6 +47,7 @@ export function printCalibrationFrom(printerRead, cutterRead, paperSize) {
     printerProfile: printerRead.ok ? activePrinterProfile(printerRead.value, paperSize) : null,
     cutterProfile: cutterRead.ok ? cutterRead.value : null,
     calibrationError: failed.length ? `The saved ${failed.join(" and ")} calibration could not be read.` : null,
+    failed,
   };
 }
 
@@ -72,6 +73,6 @@ export function usePrintCalibration(paperSize) {
       window.removeEventListener(CALIBRATION_EVENT, run);
     };
   }, []);
-  if (!reads) return { printerProfile: null, cutterProfile: null, calibrationError: null };
+  if (!reads) return { printerProfile: null, cutterProfile: null, calibrationError: null, failed: [] };
   return printCalibrationFrom(reads.printerRead, reads.cutterRead, paperSize);
 }
