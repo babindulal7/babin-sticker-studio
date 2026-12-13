@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { customTemplateId } from "../../utils/customTemplate.js";
 import { planJob } from "../../utils/jobPlanner.js";
 import { cutterSpacing } from "../../utils/cutterUtils.js";
@@ -8,9 +8,9 @@ import { PlacedSticker } from "../print/PlacedSticker.jsx";
 import { CutterMarks } from "../print/CutterMarks.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { InlineAlert, StatusChip } from "../common/index.js";
-export function CustomGeometryProof({ size, paper }) {
-  const [mixed, Mixed] = useState(true),
-    [cut, Cut] = useState(false);
+// The mix and cutter-mark choices belong to the parent (Dimensions), which passes them in.
+// A roll is checked at the loaded roll stock's resolution, as the size check above it is.
+export function CustomGeometryProof({ size, paper, mixed = true, cut = false, rollDpi = null }) {
   // The parent rebuilds the size object on every render, so keep the memo keyed on the
   // primitive geometry values instead of the object identity.
   const { shape, w, h, radius } = size;
@@ -26,36 +26,24 @@ export function CustomGeometryProof({ size, paper }) {
       });
       const queue = [line("DEMO-CUSTOM", id), ...(mixed && paper !== "Roll" ? [line("DEMO-STANDARD", "t2x")] : [])];
       const cutter = cut && paper !== "Roll" ? cutterSpacing({}) : null;
-      const plan = planJob(queue, { paperSize: paper, customGeometryProof: true, cutter });
+      const plan = planJob(queue, { paperSize: paper, customGeometryProof: true, cutter, rollDpi });
       const sheets = planSheets(plan);
       return { id, plan, sheets, cutter };
     } catch (e) {
       return { error: e.message };
     }
-  }, [shape, w, h, radius, paper, mixed, cut]);
+  }, [shape, w, h, radius, paper, mixed, cut, rollDpi]);
   return (
     <section className="prod-proof">
       <h4 className="ui-card-title">Shared geometry proof</h4>
       <p className="prod-note">
         Illustrative synthetic labels only. No print, cutter download, PDF export or queue action.
       </p>
-      {paper !== "Roll" && (
-        <div className="prod-stack">
-          <label className="ui-check">
-            <input type="checkbox" checked={mixed} onChange={(e) => Mixed(e.target.checked)} />
-            <span>Mix with standard 51 × 25 mm label</span>
-          </label>
-          <label className="ui-check">
-            <input type="checkbox" checked={cut} onChange={(e) => Cut(e.target.checked)} />
-            <span>Reserve vinyl cutter marks</span>
-          </label>
-        </div>
-      )}
       {result.error ? (
         <InlineAlert tone="error">{result.error}</InlineAlert>
       ) : (
         <>
-          <div className="prod-stack" data-testid="custom-geometry-status">
+          <div className="prod-stack" data-testid="custom-geometry-status" role="status" aria-live="polite">
             <StatusChip tone={result.plan.ok ? "green" : "red"}>
               {result.plan.ok ? "Geometry checks passed" : "Geometry checks blocked"} · {result.plan.counts.placed}/
               {result.plan.counts.requested} labels placed

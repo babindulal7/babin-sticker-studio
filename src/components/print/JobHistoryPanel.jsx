@@ -71,7 +71,15 @@ function recorder(history, { succeed, fail }) {
 }
 
 /** The job history: totals, then each job with the steps that can be taken on it. */
-export function JobHistoryPanel({ history, showToast, paperSize, cutterOn, reprintBlocked = false, onStartReprint }) {
+export function JobHistoryPanel({
+  history,
+  showToast,
+  paperSize,
+  cutterOn,
+  orientation = "portrait",
+  reprintBlocked = false,
+  onStartReprint,
+}) {
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   if (history.status === "loading") return <p className="imp-line imp-line--muted">Loading the job history…</p>;
@@ -90,7 +98,7 @@ export function JobHistoryPanel({ history, showToast, paperSize, cutterOn, repri
     <div className="imp-stack">
       <p className="imp-line imp-line--strong">
         {count(totals.jobs, "job")} · {totals.goodLabels} labels confirmed printed · {totals.spoiledLabels} spoiled ·{" "}
-        {totals.awaitingResult} waiting for a result
+        {totals.awaitingResult} unknown until confirmed
       </p>
       {history.skipped > 0 && (
         <InlineAlert tone="warn">
@@ -132,6 +140,7 @@ export function JobHistoryPanel({ history, showToast, paperSize, cutterOn, repri
           showToast={showToast}
           paperSize={paperSize}
           cutterOn={cutterOn}
+          orientation={orientation}
           reprintBlocked={reprintBlocked}
           onStartReprint={onStartReprint}
         />
@@ -145,7 +154,16 @@ export function JobHistoryPanel({ history, showToast, paperSize, cutterOn, repri
   );
 }
 
-function JobCard({ job, history, showToast, paperSize, cutterOn, reprintBlocked, onStartReprint }) {
+function JobCard({
+  job,
+  history,
+  showToast,
+  paperSize,
+  cutterOn,
+  orientation = "portrait",
+  reprintBlocked,
+  onStartReprint,
+}) {
   const { view } = history;
   const historyEvents = history.events;
   const [form, setForm] = useState(null); // "reprint", "note" or null
@@ -154,6 +172,7 @@ function JobCard({ job, history, showToast, paperSize, cutterOn, reprintBlocked,
   const [note, setNote] = useState("");
   const [receiptUnit, setReceiptUnit] = useState("");
   const [problem, setProblem] = useState("");
+  const reprintFormId = `job-${job.jobId}-reprint-form`.replace(/[^A-Za-z0-9_-]/g, "-");
   const record = recorder(history, {
     succeed: (message) => {
       setProblem("");
@@ -188,11 +207,16 @@ function JobCard({ job, history, showToast, paperSize, cutterOn, reprintBlocked,
   };
   const printed = job.labelKeys.filter((k) => PRINTED.has(view.labels.get(k)?.status));
   const spoiled = job.labelKeys.filter((k) => view.labels.get(k)?.status === "spoiled");
-  // A reprint prints on the paper, and with the cutter setting, of the job it reprints.
-  const paperMatches = job.latestPaperSize === paperSize && Boolean(job.latestCutter) === Boolean(cutterOn);
+  // A reprint prints on the paper, the sheet orientation and the cutter setting of the job it reprints.
+  const jobOrientation = job.latestPaperSize === "Roll" ? null : (job.latestOrientation ?? "portrait");
+  const nowOrientation = paperSize === "Roll" ? null : orientation;
+  const paperAndCutterMatch = job.latestPaperSize === paperSize && Boolean(job.latestCutter) === Boolean(cutterOn);
+  const paperMatches = paperAndCutterMatch && jobOrientation === nowOrientation;
   const mismatch = `Reprints of this job print on ${paperText(job.latestPaperSize)}${
-    job.latestCutter ? " with the cutter" : ""
-  }. Set Paper Format to match first.`;
+    jobOrientation === "landscape" ? ", landscape" : ""
+  }${job.latestCutter ? " with the cutter" : ""}. ${
+    paperAndCutterMatch ? "Set Sheet Orientation to match first." : "Set Paper Format to match first."
+  }`;
   const blocked = reprintBlocked || !paperMatches;
   const blockReason = reprintBlocked ? "Finish or cancel the reprint in progress first." : mismatch;
   const canConfirm = picked.length > 0 && reason.trim().length > 0 && !blocked;
@@ -243,7 +267,7 @@ function JobCard({ job, history, showToast, paperSize, cutterOn, reprintBlocked,
           {job.counts.applied} applied
           {job.counts.spoiled ? ` · ${job.counts.spoiled} spoiled` : ""}
           {job.counts.pending ? ` · ${job.counts.pending} not printed` : ""}
-          {job.counts.submitted ? ` · ${job.counts.submitted} waiting for a result` : ""}
+          {job.counts.submitted ? ` · ${job.counts.submitted} unknown until confirmed` : ""}
         </p>
       </div>
 
@@ -294,6 +318,8 @@ function JobCard({ job, history, showToast, paperSize, cutterOn, reprintBlocked,
             variant="secondary"
             disabled={blocked}
             title={blocked ? blockReason : "Print printed labels again, with a reason"}
+            aria-expanded={form === "reprint"}
+            aria-controls={form === "reprint" ? reprintFormId : undefined}
             onClick={() => setForm(form === "reprint" ? null : "reprint")}
           >
             Reprint…
@@ -322,10 +348,10 @@ function JobCard({ job, history, showToast, paperSize, cutterOn, reprintBlocked,
           ]}
         />
       </div>
-      {blocked && (printed.length > 0 || spoiled.length > 0) && <p className="ui-help">{blockReason}</p>}
+      {blocked && <p className="ui-help">{blockReason}</p>}
 
       {form === "reprint" && (
-        <div className="imp-form">
+        <div className="imp-form" id={reprintFormId}>
           <p className="imp-heading">Labels to print again</p>
           <div className="imp-check-list">
             {printed.map((k) => (
@@ -344,6 +370,7 @@ function JobCard({ job, history, showToast, paperSize, cutterOn, reprintBlocked,
             onChange={(e) => setReason(e.target.value)}
           />
           {!paperMatches && <InlineAlert tone="warn">{mismatch}</InlineAlert>}
+          {!canConfirm && !blocked && <p className="ui-help">Tick the labels and give a reason to continue.</p>}
           <div className="imp-form-row">
             <Button variant="secondary" disabled={!canConfirm} onClick={reprintPicked}>
               Reprint {count(picked.length, "label")}
@@ -379,6 +406,9 @@ function JobCard({ job, history, showToast, paperSize, cutterOn, reprintBlocked,
           {when(n.at)} · {n.text}
         </p>
       ))}
+      {job.notes.length > 3 && (
+        <p className="imp-line imp-line--muted">and {count(job.notes.length - 3, "older note")}</p>
+      )}
     </article>
   );
 }
@@ -421,20 +451,22 @@ export function AwaitingPrints({ history, showToast }) {
     <div role="status" className="ui-card imp-awaiting">
       {problem && <InlineAlert onDismiss={() => setProblem("")}>{problem}</InlineAlert>}
       <p className="imp-line imp-line--strong">
-        {count(waiting.length, "label")} sent to the printer. Did they come out?
+        {count(waiting.length, "label")} sent to the printer, unknown until confirmed. Did they come out?
       </p>
       <p className="ui-help">Untick any label that did not print. Nothing is counted until you confirm it.</p>
-      {groups.map((g) => (
-        <div key={`${g.jobId}|${g.revisionId}`} className="imp-check-list">
-          <p className="imp-heading">Job {g.jobId}</p>
-          {g.labels.map((k) => (
-            <label key={k} className="ui-check">
-              <input type="checkbox" checked={!missed.has(k)} onChange={() => toggle(k)} />
-              <span>{labelText(k)}</span>
-            </label>
-          ))}
-        </div>
-      ))}
+      <div className="prt-awaiting-list">
+        {groups.map((g) => (
+          <div key={`${g.jobId}|${g.revisionId}`} className="imp-check-list">
+            <p className="imp-heading">Job {g.jobId}</p>
+            {g.labels.map((k) => (
+              <label key={k} className="ui-check">
+                <input type="checkbox" checked={!missed.has(k)} onChange={() => toggle(k)} />
+                <span>{labelText(k)}</span>
+              </label>
+            ))}
+          </div>
+        ))}
+      </div>
       <div className="imp-job-actions">
         <Button variant="secondary" disabled={!printedKeys.length} onClick={() => decide("printed", printedKeys)}>
           Confirm printed ({printedKeys.length})

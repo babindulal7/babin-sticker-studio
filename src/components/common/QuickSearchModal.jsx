@@ -21,6 +21,7 @@ const PREVIEW_SCALE = 3.78 * 0.55;
  * @param {(item: Object, templateId: string, count: number) => any} props.onAddToQueue
  * @param {(item: Object, templateId: string) => void} props.onOpenInDesigner
  * @param {() => void} [props.onOpenImport] when given, the no-match state offers "Import items"
+ * @param {boolean} [props.isPhone] shorter placeholder, no keyboard hint (the phone has no hardware keys)
  * @param {Object} [props.settings]
  */
 export function QuickSearchModal({
@@ -30,6 +31,7 @@ export function QuickSearchModal({
   onAddToQueue,
   onOpenInDesigner,
   onOpenImport,
+  isPhone = false,
   settings,
 }) {
   const [query, setQuery] = useState("");
@@ -83,8 +85,9 @@ export function QuickSearchModal({
         return;
       }
 
-      // A focused button handles its own Enter. Taking it here would stop the click.
-      if (e.key === "Enter" && e.target?.closest?.("button")) return;
+      // A focused button or option row handles its own Enter. Handling it here too would stop the click or add the
+      // same item twice.
+      if (e.key === "Enter" && e.target?.closest?.('button, [role="option"]')) return;
 
       if (!matchedItems.length) return;
 
@@ -103,6 +106,9 @@ export function QuickSearchModal({
         } else if (exactSkuMatch) {
           onAddToQueue(exactSkuMatch, suggestTemplate(exactSkuMatch.category, exactSkuMatch.name), 1);
           onClose();
+        } else {
+          // Nothing is highlighted yet: highlight the first result so the next Enter adds it.
+          setSelectedIndex(0);
         }
       }
     }
@@ -116,6 +122,10 @@ export function QuickSearchModal({
   const hasMatches = matchedItems.length > 0;
   const activeOptionId =
     selectedIndex >= 0 && matchedItems[selectedIndex] ? `quick-search-option-${selectedIndex}` : undefined;
+  // With no inventory, or no typed query, a spelling hint would blame the user for an empty list.
+  const emptyInventory = items.length === 0 || !trimmed;
+  const emptyTitle = emptyInventory ? "No inventory yet." : `No inventory matching "${query.trim()}".`;
+  const emptyBody = emptyInventory ? "Import a list to start." : "Check the spelling, or import the item.";
 
   return (
     <Modal
@@ -143,8 +153,10 @@ export function QuickSearchModal({
             aria-controls="quick-search-results"
             aria-autocomplete="list"
             aria-activedescendant={activeOptionId}
-            aria-describedby="search-hint"
-            placeholder="Scan barcode or type SKU / Name (e.g. CAM-01, FX3)..."
+            aria-describedby={isPhone ? undefined : "search-hint"}
+            placeholder={
+              isPhone ? "Scan or type SKU / Name..." : "Scan barcode or type SKU / Name (e.g. CAM-01, FX3)..."
+            }
             autoComplete="off"
             onChange={(e) => {
               setQuery(e.target.value);
@@ -155,17 +167,15 @@ export function QuickSearchModal({
             }}
           />
         </div>
-        <p id="search-hint" className="lib-qs-hint">
-          Enter adds to the queue. Esc closes. Arrow keys move through the results.
-        </p>
+        {!isPhone && (
+          <p id="search-hint" className="lib-qs-hint">
+            Enter adds to the queue. Esc closes. Arrow keys move through the results.
+          </p>
+        )}
 
         {/* Announces the result count for screen readers; the visible text below says the same. */}
         <div className="sr-only" aria-live="polite" aria-atomic="true">
-          {hasMatches
-            ? `${matchedItems.length} item${matchedItems.length === 1 ? "" : "s"} found.`
-            : trimmed
-              ? `No inventory matching "${query.trim()}".`
-              : "No inventory yet."}
+          {hasMatches ? `${matchedItems.length} item${matchedItems.length === 1 ? "" : "s"} found.` : emptyTitle}
         </div>
 
         <div id="quick-search-results" role="listbox" aria-label="Search results" className="lib-qs-results">
@@ -239,6 +249,7 @@ export function QuickSearchModal({
                     variant="ghost"
                     size="sm"
                     ariaLabel={`Open ${item.name} in Designer`}
+                    title={`Open ${item.name} in Designer`}
                     leftIcon={<Palette size={16} />}
                     onClick={() => {
                       onOpenInDesigner(item, suggested);
@@ -251,6 +262,7 @@ export function QuickSearchModal({
                     variant="secondary"
                     size="sm"
                     ariaLabel={`Add ${item.name} to print queue`}
+                    title={`Add ${item.name} to print queue`}
                     leftIcon={<Plus size={16} />}
                     onClick={() => {
                       onAddToQueue(item, suggested, 1);
@@ -268,7 +280,7 @@ export function QuickSearchModal({
         {!hasMatches && (
           <EmptyState
             icon={Search}
-            title={trimmed ? `No inventory matching "${query.trim()}".` : "No inventory yet."}
+            title={emptyTitle}
             actions={
               onOpenImport ? (
                 <Button
@@ -283,7 +295,7 @@ export function QuickSearchModal({
               ) : null
             }
           >
-            Check the spelling, or import the item.
+            {emptyBody}
           </EmptyState>
         )}
       </div>

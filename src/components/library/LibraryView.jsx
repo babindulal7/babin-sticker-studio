@@ -12,21 +12,43 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { CATEGORIES, suggestTemplate, TEMPLATES, labelCountFor } from "../../config/tokens.js";
+import {
+  STORE_KEYS,
+  SIZE_GROUPS,
+  TEMPLATE_IDS,
+  TEMPLATES,
+  labelCountFor,
+  suggestTemplate,
+} from "../../config/tokens.js";
 import {
   Button,
   CategoryTypeBadge,
   ConfirmDialog,
   EmptyState,
   IconButton,
+  InlineAlert,
   Menu,
+  Modal,
+  Select,
   Skeleton,
   StatusChip,
   Tabs,
 } from "../common/index.js";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import { batchFromSelection } from "../../utils/designerBatch.js";
+import {
+  libraryCategories,
+  normalizeBatchPreference,
+  preferredSizes,
+  quickEditMetadata,
+  rowQueueRequest,
+  togglePreferredSize,
+} from "../../utils/libraryBatch.js";
+import { storeLoadChecked, storeSave } from "../../utils/storage.js";
+import { isOsUnit } from "../../utils/osUnitImport.js";
+import { InlineField } from "./InlineField.jsx";
 import { ItemModal } from "./ItemModal.jsx";
+import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
 
 const STORAGE_KEY = "bsa.ui.library";
 const STATUS_TABS = [
@@ -39,10 +61,21 @@ const STATUS_IDS = STATUS_TABS.map((tab) => tab.id);
 const NO_QUEUED_KEYS = new Set();
 const XLSX_NAME = "BabinRentals-Inventory.xlsx";
 const CSV_NAME = "BabinRentals-Inventory.csv";
+const BATCH_MODE_HELP = {
+  copies: "Every selected size keeps the same equipment SKU.",
+  "inventory-copies": "Uses each item’s own inventory quantity for every selected size. Copies share that item’s SKU.",
+  inventory: "Uses each item’s inventory quantity and numbers units. Choose exactly one size.",
+};
 
 // Selection is keyed by id, or by SKU for items that have no id (as before).
 const keyOf = (item) => item.id || item.sku;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+const matchesCategory = (item, category) =>
+  category === "All" ||
+  String(item.category ?? "")
+    .trim()
+    .toLowerCase() === category.toLowerCase();
 
 const matchesStatus = (item, status) =>
   status === "all" ||
@@ -86,6 +119,7 @@ export function LibraryView({
   onOpenDesigner,
   onOpenDesignerBatch,
   onAddToQueue,
+  onAddLibraryBatch,
   showToast,
   isPhone,
   onOpenPrintQueue,
@@ -100,13 +134,26 @@ export function LibraryView({
   const [itemModal, setItemModal] = useState(null); // null when closed, otherwise { item: null | item }
   const [confirm, setConfirm] = useState(null); // null, or { kind: "delete", keys, count } | { kind: "queue" }
   const [hydrated, setHydrated] = useState(false);
+  // The sticker-size chooser: null when closed, otherwise the keys of the rows it applies to.
+  const [batchTarget, setBatchTarget] = useState(null);
+  const [batchSizes, setBatchSizes] = useState([]);
+  const [batchQty, setBatchQty] = useState({});
+  const [batchMode, setBatchMode] = useState("copies");
+  const [savedBatch, setSavedBatch] = useState(null);
+  const [prefReady, setPrefReady] = useState(false);
+  const [prefError, setPrefError] = useState("");
+  const [sizesError, setSizesError] = useState("");
+  // Errors from a size chip or an inline edit. They sit above the table, never in a toast.
+  const [rowError, setRowError] = useState("");
   const scrollRef = useRef(null);
   const scrollPosRef = useRef(null);
   const pendingScrollRef = useRef(0);
   const headerCheckRef = useRef(null);
 
   const query = search.trim().toLowerCase();
-  const inCategory = items.filter((item) => catFilter === "All" || item.category === catFilter);
+  const categories = libraryCategories(items);
+  const categoryCount = (category) => items.filter((item) => matchesCategory(item, category)).length;
+  const inCategory = items.filter((item) => matchesCategory(item, catFilter));
   const filtered = inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query));
   const tabCounts = {
     all: inCategory.length,
@@ -114,10 +161,6 @@ export function LibraryView({
     printed: inCategory.filter((item) => item.isPrinted).length,
     reprint: inCategory.filter((item) => item.needsReprint).length,
   };
-  const categoryCounts = items.reduce((counts, item) => {
-    counts[item.category] = (counts[item.category] || 0) + 1;
-    return counts;
-  }, {});
 
   const selectedVisible = filtered.filter((item) => selectedIds.has(keyOf(item)));
   const selectedCount = selectedVisible.length;
@@ -160,7 +203,7 @@ export function LibraryView({
     const saved = readSavedView();
     if (saved) {
       if (typeof saved.search === "string") setSearch(saved.search);
-      if (CATEGORIES.includes(saved.category)) setCatFilter(saved.category);
+      if (typeof saved.category === "string") setCatFilter(saved.category);
       if (STATUS_IDS.includes(saved.status)) setStatusFilter(saved.status);
       if (typeof saved.scrollTop === "number") pendingScrollRef.current = saved.scrollTop;
     }
@@ -171,6 +214,28 @@ export function LibraryView({
     if (!hydrated) return;
     writeSavedView({ search, category: catFilter, status: statusFilter });
   }, [hydrated, search, catFilter, statusFilter]);
+
+  // The saved sticker-size defaults for bulk selections. A corrupt value is reported, and never overwritten here.
+  useEffect(() => {
+    let live = true;
+    storeLoadChecked(STORE_KEYS.libraryBatchPreference).then((r) => {
+      if (!live) return;
+      if (!r.ok) {
+        setPrefError(r.error);
+        return;
+      }
+      const pref = normalizeBatchPreference(r.value);
+      if (r.value !== null && !pref) {
+        setPrefError("Saved batch preference is invalid. Existing data has been left untouched.");
+        return;
+      }
+      setSavedBatch(pref);
+      setPrefReady(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // Once the rows exist and the filters are applied, return to the scroll position the user left.
   useEffect(() => {
@@ -195,14 +260,14 @@ export function LibraryView({
 
   // Escape clears the selection, unless a dialog is open (the dialog owns Escape then).
   useEffect(() => {
-    if (selectedCount === 0 || itemModal || confirm) return undefined;
+    if (selectedCount === 0 || itemModal || confirm || batchTarget !== null) return undefined;
     function onKeyDown(event) {
       if (event.key !== "Escape" || document.querySelector('[aria-modal="true"]')) return;
       setSelectedIds(new Set());
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [selectedCount, itemModal, confirm]);
+  }, [selectedCount, itemModal, confirm, batchTarget]);
 
   const onScroll = (event) => {
     scrollPosRef.current = event.currentTarget.scrollTop;
@@ -227,16 +292,121 @@ export function LibraryView({
     setStatusFilter("all");
   };
 
+  // The rows the sizes chooser applies to, and what it would add.
+  const batchItems = batchTarget === null ? [] : items.filter((item) => batchTarget.includes(keyOf(item)));
+  const qtyFor = (id) => batchQty[id] ?? 1;
+  const validQty = (id) => {
+    const n = Number(qtyFor(id));
+    return Number.isInteger(n) && n >= 1 && n <= 500;
+  };
+  const batchInvalid =
+    !batchItems.length ||
+    batchItems.some(isOsUnit) ||
+    !batchSizes.length ||
+    (batchMode === "inventory" && batchSizes.length !== 1) ||
+    (batchMode === "copies" ? !batchSizes.every(validQty) : batchItems.some((item) => labelCountFor(item) > 500));
+  const batchTotal =
+    batchMode === "copies"
+      ? batchItems.length * batchSizes.reduce((n, id) => n + (Number(qtyFor(id)) || 0), 0)
+      : batchItems.reduce((n, item) => n + labelCountFor(item), 0) * batchSizes.length;
+
+  const openSizes = (rows) => {
+    if (!rows.length) return;
+    setBatchTarget(rows.map(keyOf));
+    // One row starts from its own saved sizes; several start from the bulk defaults, if there are any.
+    const pref = rows.length > 1 ? savedBatch : null;
+    setBatchSizes(rows.length === 1 ? preferredSizes(rows[0]) : pref?.sizes || []);
+    setBatchQty(pref?.quantities || {});
+    setBatchMode(pref?.mode || "copies");
+    setSizesError("");
+  };
+
+  const toggleSize = (id) =>
+    setBatchSizes((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  const rememberBatch = async () => {
+    if (!prefReady) return;
+    const pref = normalizeBatchPreference({
+      sizes: batchSizes,
+      mode: batchMode,
+      quantities: batchMode === "copies" ? Object.fromEntries(batchSizes.map((id) => [id, Number(qtyFor(id))])) : {},
+    });
+    if (!pref) {
+      setSizesError("Choose valid sizes and quantities first.");
+      return;
+    }
+    const saved = await storeSave(STORE_KEYS.libraryBatchPreference, pref);
+    if (saved.ok) {
+      setSavedBatch(pref);
+      setSizesError("");
+      showToast("Bulk size and quantity defaults saved.");
+    } else {
+      setSizesError(saved.error || "Could not save bulk defaults.");
+    }
+  };
+
+  const submitSizes = (open) => {
+    if (batchInvalid) return;
+    const requests = batchItems.map((item) => ({
+      item,
+      sizes: batchSizes,
+      mode: batchMode,
+      quantities: Object.fromEntries(batchSizes.map((id) => [id, Number(qtyFor(id))])),
+    }));
+    // The App shows the result, or the refusal, itself.
+    if (onAddLibraryBatch?.(requests)) {
+      setBatchTarget(null);
+      setSelectedIds(new Set());
+      if (open) onOpenPrintQueue?.();
+    }
+  };
+
+  const saveSizes = () => {
+    if (batchItems.length !== 1 || !batchSizes.length || batchItems.some(isOsUnit)) return;
+    const key = keyOf(batchItems[0]);
+    setItems((prev) => prev.map((i) => (keyOf(i) === key ? { ...i, preferredStickerSizes: [...batchSizes] } : i)));
+    showToast("Preferred sticker sizes saved.");
+  };
+
   // One numbered label per unit owned: a quantity of 3 queues CAM-FX3-01, -02 and -03.
-  // The App shows the success or "already queued" message itself, so this does not toast.
+  // The App shows the success or "already queued" message itself, so this does not toast. Returns false when refused.
   const queueItem = (item) => {
     const count = labelCountFor(item);
     const sequence = count > 1 ? { enabled: true } : null;
-    return (
-      Number(
-        onAddToQueue(item, suggestTemplate(item.category, item.name), count, sequence, null, { wholeSet: true })
-      ) || 0
-    );
+    return onAddToQueue(item, preferredSizes(item)[0], count, sequence, null, { wholeSet: true });
+  };
+
+  // Returns how many labels were added, or null if the batch was refused (the app has said why).
+  // The multi-size batch goes first: it replaces the queue, and the single-size adds build on it.
+  const queueRows = (rows) => {
+    const multi = rows.filter((item) => preferredSizes(item).length > 1);
+    let added = 0;
+    if (multi.length) {
+      const result = onAddLibraryBatch?.(multi.map(rowQueueRequest), { quiet: true });
+      if (!result) return null;
+      added += result.added;
+    }
+    // Every other row is still queued. A refused row has already said why, so the result is null for the caller.
+    let refused = false;
+    for (const item of rows) {
+      if (preferredSizes(item).length !== 1) continue;
+      const result = queueItem(item);
+      if (result === false) refused = true;
+      else added += Number(result) || 0;
+    }
+    return refused ? null : added;
+  };
+
+  const handleQueueOne = (item) => {
+    const sizes = preferredSizes(item).length;
+    if (sizes === 1) {
+      queueItem(item);
+      return;
+    }
+    const added = queueRows([item]);
+    if (added === null) return;
+    if (!added) showToast(`${item.name} is already in the print queue`);
+    else showToast(`Added ${added} labels of ${item.name} in ${sizes} sizes`);
   };
 
   // Opens every selected item in the Designer together. The selection is cleared, as the queue actions do.
@@ -249,20 +419,22 @@ export function LibraryView({
 
   const handleBulkQueue = (openPrint) => {
     if (selectedVisible.length === 0) return;
-    const labels = selectedVisible.reduce((sum, item) => sum + queueItem(item), 0);
+    const labels = queueRows(selectedVisible);
+    if (labels === null) return;
     showToast(labels ? `Added ${labels} label(s) to print queue` : "Those labels are already in the print queue");
     setSelectedIds(new Set());
     if (openPrint === true && onOpenPrintQueue) onOpenPrintQueue();
   };
 
   const confirmQueueUnprinted = () => {
-    const labels = toPrintItems.reduce((sum, item) => sum + queueItem(item), 0);
+    const labels = queueRows(toPrintItems);
+    setConfirm(null);
+    if (labels === null) return;
     showToast(
       labels
         ? `Added ${labels} label(s) for unprinted or worn items to print queue`
         : "Those labels are already in the print queue"
     );
-    setConfirm(null);
   };
 
   const handleBulkMarkPrinted = (printed) => {
@@ -292,6 +464,42 @@ export function LibraryView({
 
   const openAdd = () => setItemModal({ item: null });
   const openEdit = (item) => setItemModal({ item });
+
+  // A size chip on a row turns that size on or off for the item, and is remembered with it.
+  const setRowSize = (item, templateId) => {
+    try {
+      const before = preferredSizes(item);
+      const sizes = togglePreferredSize(item, templateId);
+      if (sizes.length === before.length && sizes.every((id, n) => id === before[n])) {
+        setRowError("Keep at least one size. Choose another size first.");
+        return;
+      }
+      const key = keyOf(item);
+      setRowError("");
+      setItems((prev) => prev.map((i) => (keyOf(i) === key ? { ...i, preferredStickerSizes: sizes } : i)));
+    } catch (error) {
+      setRowError(error.message);
+    }
+  };
+
+  // Saves one edited field from the table. Only that field changes on the item.
+  const commitField = (item, patch) => {
+    try {
+      const changed = quickEditMetadata(item, {
+        name: item.name,
+        category: item.category || "Other",
+        quantity: labelCountFor(item),
+        ...patch,
+      });
+      const fields = Object.fromEntries(Object.keys(patch).map((k) => [k, changed[k]]));
+      setRowError("");
+      setItems((prev) => prev.map((i) => (i.id === item.id && i.sku === item.sku ? { ...i, ...fields } : i)));
+      return true;
+    } catch (error) {
+      setRowError(error.message);
+      return false;
+    }
+  };
 
   const exportItems = [
     {
@@ -339,6 +547,37 @@ export function LibraryView({
     return <div className="lib-chips">{chips}</div>;
   };
 
+  // The row's sizes as chips: a pressed chip is a size the item queues in. Rental OS units keep their own sizes.
+  const renderSizeChips = (item) => {
+    const chosen = preferredSizes(item);
+    const suggested = suggestTemplate(item.category, item.name);
+    const groupIds = SIZE_GROUPS.map((g) => g.templateId);
+    const ids = [...groupIds, ...chosen.filter((id) => !groupIds.includes(id))];
+    const locked = isOsUnit(item);
+    return (
+      <div role="group" aria-label={`Sticker sizes for ${item.sku}`} className="lib-chips">
+        {ids.map((id) => {
+          const t = TEMPLATES[id];
+          return (
+            <button
+              key={id}
+              type="button"
+              className="library-size-chip"
+              aria-pressed={chosen.includes(id)}
+              aria-label={`${t.name} for ${item.sku}`}
+              title={`${t.name} (${t.size})${id === suggested ? " · suggested" : ""}${locked ? " · set by Rental OS" : ""}`}
+              disabled={locked}
+              onClick={() => setRowSize(item, id)}
+            >
+              {t.w}×{t.h}
+              {id === suggested ? " ★" : ""}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
   // Phones give the queue action 56 px (the page's main verb there); tables keep the compact 44 px form.
   const queueButton = (item, queued, { tall = false, className } = {}) => (
     <Button
@@ -349,7 +588,7 @@ export function LibraryView({
       className={className}
       disabled={queued}
       leftIcon={queued ? <CheckCircle2 size={16} /> : <Plus size={16} />}
-      onClick={() => queueItem(item)}
+      onClick={() => handleQueueOne(item)}
     >
       {queued ? "Added" : "Add to queue"}
     </Button>
@@ -359,8 +598,8 @@ export function LibraryView({
     const key = keyOf(item);
     const checked = selectedIds.has(key);
     const suggested = suggestTemplate(item.category, item.name);
-    const tpl = TEMPLATES[suggested];
     const queued = isQueued(item);
+    const locked = isOsUnit(item);
     return (
       <tr key={key} data-selected={checked ? "true" : undefined}>
         <td className="lib-col-check">
@@ -371,23 +610,50 @@ export function LibraryView({
         </td>
         <td className="lib-sku">{item.sku}</td>
         <td>
-          <div className="lib-name" title={item.name}>
-            {item.name}
-          </div>
+          {locked ? (
+            <div className="lib-name">{item.name}</div>
+          ) : (
+            <InlineField
+              value={item.name}
+              ariaLabel={`Name of ${item.sku}`}
+              // A table cell shrinks an input to nothing unless it has a floor; 96 px keeps the name editable.
+              style={{ minWidth: 96 }}
+              onCommit={(name) => commitField(item, { name })}
+            />
+          )}
           <div className="lib-cat-inline">
             <CategoryTypeBadge category={item.category} name={item.name} compact neutral />
           </div>
         </td>
         <td className="lib-col-cat">
-          <CategoryTypeBadge category={item.category} name={item.name} compact />
+          {locked ? (
+            <CategoryTypeBadge category={item.category} name={item.name} compact />
+          ) : (
+            <div className="lib-cell-stack">
+              <InlineField
+                value={item.category || "Other"}
+                ariaLabel={`Category of ${item.sku}`}
+                list="library-category-options"
+                onCommit={(category) => commitField(item, { category })}
+              />
+              <CategoryTypeBadge category={item.category} name={item.name} compact />
+            </div>
+          )}
         </td>
-        <td className="lib-col-size">
-          {tpl ? (
-            <>
-              {tpl.name} · {tpl.size}
-            </>
-          ) : null}
+        <td className="lib-col-units">
+          {locked ? (
+            labelCountFor(item)
+          ) : (
+            <InlineField
+              type="number"
+              width={60}
+              value={labelCountFor(item)}
+              ariaLabel={`Units owned of ${item.sku}`}
+              onCommit={(quantity) => commitField(item, { quantity })}
+            />
+          )}
         </td>
+        <td className="lib-col-sizes">{renderSizeChips(item)}</td>
         <td>{statusChips(item, queued)}</td>
         <td className="lib-col-actions">
           <div className="lib-row-actions">
@@ -401,6 +667,9 @@ export function LibraryView({
               Design
             </Button>
             {queueButton(item, queued)}
+            <Button variant="ghost" size="sm" className="lib-wide-only" onClick={() => openSizes([item])}>
+              Sizes
+            </Button>
             <IconButton ariaLabel={`Edit ${item.name}`} className="lib-wide-only" onClick={() => openEdit(item)}>
               <Edit3 size={16} aria-hidden="true" focusable="false" />
             </IconButton>
@@ -410,6 +679,7 @@ export function LibraryView({
                 ariaLabel={`More actions for ${item.name}`}
                 items={[
                   { id: "design", label: "Design", icon: Palette, onSelect: () => onOpenDesigner(item, suggested) },
+                  { id: "sizes", label: "Sizes", onSelect: () => openSizes([item]) },
                   { id: "edit", label: "Edit", icon: Edit3, onSelect: () => openEdit(item) },
                 ]}
               />
@@ -424,7 +694,7 @@ export function LibraryView({
     const key = keyOf(item);
     const checked = selectedIds.has(key);
     const suggested = suggestTemplate(item.category, item.name);
-    const tpl = TEMPLATES[suggested];
+    const chosen = preferredSizes(item);
     const queued = isQueued(item);
     return (
       <div key={key} className="ui-rowcard lib-card" data-selected={checked ? "true" : undefined}>
@@ -437,13 +707,14 @@ export function LibraryView({
             {item.name}
           </div>
           <div className="lib-sku">{item.sku}</div>
-          {tpl && (
-            <div className="lib-card-meta">
-              {tpl.name} · {tpl.size}
-              {labelCountFor(item) > 1 ? ` · ${labelCountFor(item)} units` : ""}
-            </div>
-          )}
+          <div className="lib-card-meta">
+            {chosen.length > 1
+              ? `${chosen.length} sizes`
+              : `${TEMPLATES[chosen[0]].name} · ${TEMPLATES[chosen[0]].size}`}
+            {labelCountFor(item) > 1 ? ` · ${labelCountFor(item)} units` : ""}
+          </div>
           {statusChips(item, queued)}
+          {renderSizeChips(item)}
           <div className="lib-card-actions">
             {queueButton(item, queued, { tall: true, className: "lib-card-queue" })}
             <Button
@@ -452,6 +723,9 @@ export function LibraryView({
               onClick={() => onOpenDesigner(item, suggested)}
             >
               Design
+            </Button>
+            <Button variant="secondary" onClick={() => openSizes([item])}>
+              Sizes
             </Button>
             <IconButton ariaLabel={`Edit ${item.name}`} onClick={() => openEdit(item)}>
               <Edit3 size={18} aria-hidden="true" focusable="false" />
@@ -473,6 +747,9 @@ export function LibraryView({
         </Button>
         <Button variant="secondary" leftIcon={<Palette size={16} />} onClick={handleBulkDesign}>
           Design {selectedCount} selected
+        </Button>
+        <Button variant="secondary" onClick={() => openSizes(selectedVisible)}>
+          Choose sizes for selected
         </Button>
         <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => handleBulkQueue(false)}>
           Add to Print Queue
@@ -576,8 +853,11 @@ export function LibraryView({
               <th scope="col" className="lib-col-cat">
                 Category
               </th>
-              <th scope="col" className="lib-col-size">
-                Recommended size
+              <th scope="col" className="lib-col-units">
+                Units
+              </th>
+              <th scope="col" className="lib-col-sizes">
+                Sizes
               </th>
               <th scope="col">Status</th>
               <th scope="col" className="lib-col-actions">
@@ -593,6 +873,14 @@ export function LibraryView({
 
   return (
     <div className="lib">
+      <datalist id="library-category-options">
+        {categories
+          .filter((c) => c !== "All")
+          .map((c) => (
+            <option key={c} value={c} />
+          ))}
+      </datalist>
+
       <div className="lib-head">
         {selectedCount > 0 && !isPhone ? (
           bulkBar
@@ -660,12 +948,32 @@ export function LibraryView({
             onChange={(e) => setCatFilter(e.target.value)}
           >
             <option value="All">All categories ({items.length})</option>
-            {CATEGORIES.filter((c) => c !== "All").map((c) => (
-              <option key={c} value={c}>
-                {c} ({categoryCounts[c] || 0})
-              </option>
-            ))}
+            {categories
+              .filter((c) => c !== "All")
+              .map((c) => (
+                <option key={c} value={c}>
+                  {c} ({categoryCount(c)})
+                </option>
+              ))}
           </select>
+        </div>
+
+        {/* The same filter as the select, one chip per category (custom ones included). The count is for sighted users only. */}
+        <div className="lib-cats" role="group" aria-label="Filter by category">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              className="ui-chip"
+              aria-pressed={catFilter === cat}
+              onClick={() => setCatFilter(cat)}
+            >
+              {cat}
+              <span className="ui-n" aria-hidden="true">
+                {cat === "All" ? items.length : categoryCount(cat)}
+              </span>
+            </button>
+          ))}
         </div>
 
         {activeFilters.length > 0 && (
@@ -690,9 +998,107 @@ export function LibraryView({
         )}
       </div>
 
+      {rowError && (
+        <div className="lib-alert">
+          <InlineAlert tone="error" onDismiss={() => setRowError("")}>
+            {rowError}
+          </InlineAlert>
+        </div>
+      )}
+
       <div className="lib-scroll">{body}</div>
 
       {selectedCount > 0 && isPhone && <div className="lib-dock">{bulkBar}</div>}
+
+      {batchTarget !== null && (
+        <Modal
+          isOpen
+          onClose={() => setBatchTarget(null)}
+          title="Choose sticker sizes"
+          description={`${batchItems.length} equipment item(s) · ${batchTotal} label(s)`}
+          size="md"
+          showCloseButton={false}
+        >
+          <div className="lib-form" data-testid="library-batch-controls">
+            {batchItems.length === 1 && !isOsUnit(batchItems[0]) && <ProductSizeAdvisory name={batchItems[0].name} />}
+
+            <Select
+              id="library-batch-mode"
+              label="Quantity mode"
+              value={batchMode}
+              onChange={setBatchMode}
+              helperText={BATCH_MODE_HELP[batchMode]}
+              options={[
+                { value: "copies", label: "Copies of each asset SKU" },
+                { value: "inventory", label: "Numbered inventory units (one size)" },
+                { value: "inventory-copies", label: "Inventory quantity as same-SKU copies per size" },
+              ]}
+            />
+
+            <div className="lib-size-list" role="group" aria-label="Sticker sizes">
+              {TEMPLATE_IDS.map((id) => (
+                <div key={id} className="lib-size-row">
+                  <label className="lib-size-pick">
+                    <input
+                      type="checkbox"
+                      checked={batchSizes.includes(id)}
+                      onChange={() => toggleSize(id)}
+                      aria-label={`Select size ${TEMPLATES[id].name}`}
+                    />
+                    <span>
+                      {TEMPLATES[id].name}
+                      <span className="lib-size-dim">{TEMPLATES[id].size}</span>
+                    </span>
+                  </label>
+                  {batchMode === "copies" && batchSizes.includes(id) && (
+                    <input
+                      type="number"
+                      className="ui-input lib-qty"
+                      min="1"
+                      max="500"
+                      value={qtyFor(id)}
+                      onChange={(e) => setBatchQty((prev) => ({ ...prev, [id]: e.target.value }))}
+                      aria-label={`Copies of ${TEMPLATES[id].name}`}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {batchItems.some(isOsUnit) && (
+              <InlineAlert tone="warn">
+                Rental OS imported units must use their authoritative label workflow.
+              </InlineAlert>
+            )}
+            {prefError && <InlineAlert tone="warn">{prefError}</InlineAlert>}
+            {sizesError && <InlineAlert tone="error">{sizesError}</InlineAlert>}
+
+            <div className="lib-bulk-actions">
+              {batchItems.length === 1 && (
+                <Button
+                  variant="secondary"
+                  onClick={saveSizes}
+                  disabled={!batchSizes.length || batchItems.some(isOsUnit)}
+                >
+                  Save preferred sizes
+                </Button>
+              )}
+              <Button variant="secondary" onClick={rememberBatch} disabled={!prefReady || batchInvalid}>
+                Remember as bulk defaults
+              </Button>
+              <Button variant="primary" disabled={batchInvalid} onClick={() => submitSizes(false)}>
+                Queue {batchTotal} selected stickers
+              </Button>
+              <Button variant="secondary" disabled={batchInvalid} onClick={() => submitSizes(true)}>
+                Queue & open print
+              </Button>
+              <Button variant="ghost" ariaLabel="Close size controls" onClick={() => setBatchTarget(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {itemModal && (
         <ItemModal

@@ -24,7 +24,9 @@ import { dashboardState, productionCounts } from "../../utils/productionCounts.j
 import { labelLifecycles, findByScan, scanRecordDrafts } from "../../utils/labelLifecycle.js";
 import { buildAssetIndex } from "../../utils/assetIdentity.js";
 import { CustomGeometryProof } from "./CustomGeometryProof.jsx";
+import { LEGACY_PROOF_CANDIDATES } from "../../utils/legacyGeometryReference.js";
 import { validateCustomSize, codeSizeCheck, safeAreaMm, geometryProofSupports } from "../../utils/customDimensions.js";
+import { ASSUMED_ROLL_DPI } from "../../utils/jobPlanner.js";
 import { estimateCost, formatNpr, lowStockWarnings } from "../../utils/costCalculator.js";
 import { PlacementEditor } from "./PlacementEditor.jsx";
 import { LayoutLibrary } from "./LayoutLibrary.jsx";
@@ -87,9 +89,11 @@ const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const numeric = (v) => (String(v).trim() === "" ? NaN : Number(v));
 const filled = (v) => String(v).trim() !== "";
 
-function NumberField({ label, value, onChange, step = "1", invalid = false, describedBy }) {
+// `error` is a message for this one field (linked to the input by Field). `invalid` and `describedBy` link
+// the field to a list alert shared by a whole tool.
+function NumberField({ label, value, onChange, step = "1", invalid = false, describedBy, error }) {
   return (
-    <Field label={label}>
+    <Field label={label} error={error}>
       <input
         className="ui-input"
         type="number"
@@ -117,16 +121,27 @@ function Problems({ messages = [], id, tone = "error" }) {
   );
 }
 
-function Dimensions() {
+function Dimensions({ rollDpi = null }) {
   const [w, W] = useState("70"),
     [h, H] = useState("30"),
     [shape, Shape] = useState("rect"),
     [radius, R] = useState("3"),
     [code, Code] = useState(""),
     [paper, Paper] = useState("A4");
+  const [mixed, Mixed] = useState(true),
+    [cut, Cut] = useState(false);
   const alertId = useId();
   const size = validateCustomSize({ w, h, shape, radius: shape === "rounded" ? radius : 0 });
-  const check = size.ok && code.trim() ? codeSizeCheck({ ...size.size, text: code, paperSize: paper }) : null;
+  // A roll is checked at the resolution of the roll stock loaded now; a stock that sets none is checked at 203 dpi.
+  const check =
+    size.ok && code.trim()
+      ? codeSizeCheck({
+          ...size.size,
+          text: code,
+          paperSize: paper,
+          dpi: paper === "Roll" ? (rollDpi ?? ASSUMED_ROLL_DPI) : null,
+        })
+      : null;
   const safe = size.ok ? safeAreaMm(size.size) : null;
   const errors = size.errors || [];
   const linked = errors.length > 0 ? alertId : undefined;
@@ -137,57 +152,126 @@ function Dimensions() {
         <h3 className="ui-card-title">Custom size check</h3>
         <p className="prod-note">Draft preflight and geometry proof. Custom printing/export remains disabled.</p>
       </div>
-      <div className="prod-fields">
-        <NumberField label="Width (mm)" value={w} onChange={W} step=".5" invalid={invalid} describedBy={linked} />
-        <NumberField label="Height (mm)" value={h} onChange={H} step=".5" invalid={invalid} describedBy={linked} />
-        <Field label="Shape">
-          <select aria-label="Shape" className="ui-select" value={shape} onChange={(e) => Shape(e.target.value)}>
-            <option value="rect">Rectangle</option>
-            <option value="rounded">Rounded</option>
-            <option value="cable">Cable flag</option>
-          </select>
-        </Field>
-        {shape === "rounded" && (
-          <NumberField
-            label="Radius (mm)"
-            value={radius}
-            onChange={R}
-            step=".5"
-            invalid={invalid}
-            describedBy={linked}
-          />
-        )}
-        <Field label="Paper">
-          <select aria-label="Paper" className="ui-select" value={paper} onChange={(e) => Paper(e.target.value)}>
-            <option>A4</option>
-            <option>Roll</option>
-          </select>
-        </Field>
-        <Field label="Actual asset tag">
-          <input className="ui-input" value={code} onChange={(e) => Code(e.target.value)} maxLength={118} />
-        </Field>
-      </div>
-      <Problems id={alertId} messages={errors} />
-      {safe && (
-        <p className="prod-result">
-          Safe area: {safe.w.toFixed(1)} × {safe.h.toFixed(1)} mm
-        </p>
-      )}
-      {check && (
-        <div className="prod-row">
-          <p className="prod-result">QR module: {check.moduleMm.toFixed(3)} mm</p>
-          <StatusChip tone={check.ok ? "green" : "red"}>
-            {check.ok ? "Size check passed" : "Size check failed"}
-          </StatusChip>
+      <div className="prod-split">
+        <div className="prod-stack prod-split-controls" data-testid="dimensions-controls">
+          <div className="prod-stack" data-testid="legacy-geometry-proofs">
+            <h4 className="ui-card-title">Verified legacy size references</h4>
+            <p className="prod-note">
+              Load original dimensions into the read-only proof. Current rendering and safe-area rules apply; these are
+              not enabled for production printing.
+            </p>
+            <div className="prod-row">
+              {LEGACY_PROOF_CANDIDATES.map((t) => (
+                <Button
+                  key={t.oldId}
+                  variant="secondary"
+                  onClick={() => {
+                    W(String(t.w));
+                    H(String(t.h));
+                    Shape("rect");
+                    R("0");
+                  }}
+                >
+                  {t.w} × {t.h} mm
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="prod-fields">
+            <NumberField
+              label="Width (mm)"
+              value={w}
+              onChange={W}
+              step=".5"
+              invalid={invalid}
+              describedBy={linked}
+              error={Number.isFinite(numeric(w)) ? undefined : "Enter a width in mm."}
+            />
+            <NumberField
+              label="Height (mm)"
+              value={h}
+              onChange={H}
+              step=".5"
+              invalid={invalid}
+              describedBy={linked}
+              error={Number.isFinite(numeric(h)) ? undefined : "Enter a height in mm."}
+            />
+            <Field label="Shape">
+              <select aria-label="Shape" className="ui-select" value={shape} onChange={(e) => Shape(e.target.value)}>
+                <option value="rect">Rectangle</option>
+                <option value="rounded">Rounded</option>
+                <option value="cable">Cable flag</option>
+              </select>
+            </Field>
+            {shape === "rounded" && (
+              <NumberField
+                label="Radius (mm)"
+                value={radius}
+                onChange={R}
+                step=".5"
+                invalid={invalid}
+                describedBy={linked}
+                error={Number.isFinite(numeric(radius)) ? undefined : "Enter a radius in mm."}
+              />
+            )}
+            <Field label="Paper">
+              <select aria-label="Paper" className="ui-select" value={paper} onChange={(e) => Paper(e.target.value)}>
+                <option>A4</option>
+                <option>A3</option>
+                <option>Letter</option>
+                <option>Roll</option>
+              </select>
+            </Field>
+            <Field label="Actual asset tag">
+              <input className="ui-input" value={code} onChange={(e) => Code(e.target.value)} maxLength={118} />
+            </Field>
+          </div>
+          {paper !== "Roll" && (
+            <div className="prod-stack">
+              <label className="ui-check">
+                <input type="checkbox" checked={mixed} onChange={(e) => Mixed(e.target.checked)} />
+                <span>Mix with standard 51 × 25 mm label</span>
+              </label>
+              <label className="ui-check">
+                <input type="checkbox" checked={cut} onChange={(e) => Cut(e.target.checked)} />
+                <span>Reserve vinyl cutter marks</span>
+              </label>
+            </div>
+          )}
         </div>
-      )}
-      {check && <Problems messages={check.warnings} tone="warn" />}
-      {size.ok && geometryProofSupports(size.size.shape) && <CustomGeometryProof size={size.size} paper={paper} />}
-      {size.ok && !geometryProofSupports(size.size.shape) && (
-        <InlineAlert tone="info">
-          Cable flag preview is not available yet. Only rectangles and rounded rectangles have a geometry proof.
-        </InlineAlert>
-      )}
+        <div className="prod-stack" data-testid="dimensions-preview">
+          <Problems id={alertId} messages={errors} />
+          {safe && (
+            <p className="prod-result">
+              Safe area: {safe.w.toFixed(1)} × {safe.h.toFixed(1)} mm
+            </p>
+          )}
+          {check && (
+            <div className="prod-row">
+              <p className="prod-result">QR module: {check.moduleMm.toFixed(3)} mm</p>
+              <StatusChip tone={check.ok ? "green" : "red"}>
+                {check.ok ? "Size check passed" : "Size check failed"}
+              </StatusChip>
+            </div>
+          )}
+          {check && <Problems messages={check.warnings} tone="warn" />}
+          {check && paper === "Roll" && (
+            <p className="prod-note" data-testid="roll-check-basis">
+              {rollDpi
+                ? `Checked at ${rollDpi} dpi, the resolution of the loaded roll stock.`
+                : `Checked at ${ASSUMED_ROLL_DPI} dpi, the default: no loaded roll stock sets a resolution.`}
+            </p>
+          )}
+          {size.ok && geometryProofSupports(size.size.shape) && (
+            <CustomGeometryProof size={size.size} paper={paper} mixed={mixed} cut={cut} rollDpi={rollDpi} />
+          )}
+          {size.ok && !geometryProofSupports(size.size.shape) && (
+            <InlineAlert tone="info">
+              Cable flag preview is not available yet. Only rectangles and rounded rectangles have a geometry proof.
+            </InlineAlert>
+          )}
+        </div>
+      </div>
     </section>
   );
 }
@@ -238,74 +322,84 @@ function Costs() {
           lamination are excluded.
         </p>
       </div>
-      <div className="prod-fields">
-        <NumberField
-          label="Labels needed"
-          value={labels}
-          onChange={L}
-          invalid={badValue(labels)}
-          describedBy={linked}
-        />
-        <NumberField
-          label="Labels per sheet / roll"
-          value={per}
-          onChange={P}
-          invalid={badValue(per)}
-          describedBy={linked}
-        />
-        <NumberField
-          label="Sheets / rolls per pack"
-          value={pack}
-          onChange={Q}
-          invalid={badValue(pack)}
-          describedBy={linked}
-        />
-        <NumberField
-          label="Pack price (NPR)"
-          value={price}
-          onChange={S}
-          step=".01"
-          invalid={badValue(price)}
-          describedBy={linked}
-        />
-        <Field label="Stock type">
-          <select className="ui-select" value={kind} onChange={(e) => K(e.target.value)}>
-            <option value="sheet">Sheet</option>
-            <option value="roll">Roll</option>
-          </select>
-        </Field>
-        <NumberField label="Units on hand" value={stock} onChange={T} invalid={badValue(stock)} describedBy={linked} />
-        <NumberField
-          label="Reorder threshold"
-          value={reorder}
-          onChange={R}
-          invalid={badValue(reorder)}
-          describedBy={linked}
-        />
-      </div>
-      {!touched && (
-        <EmptyState icon={Calculator} title="No estimate yet">
-          Enter the labels you need, the pack details and your stock to see the cost.
-        </EmptyState>
-      )}
-      {touched && estimate.ok && (
-        <div className="prod-stack">
-          <p className="prod-result">
-            <strong>Estimated total: {formatNpr(estimate.totalNpr)}</strong>
-          </p>
-          <p className="prod-result">
-            Estimated stock use: {estimate.stockUse.units} {kind}(s)
-          </p>
-          <p className="prod-result">Per printed label: {formatNpr(estimate.perPrintedLabel.totalNpr)}</p>
+      <div className="prod-split">
+        <div className="prod-fields prod-split-controls" data-testid="cost-controls">
+          <NumberField
+            label="Labels needed"
+            value={labels}
+            onChange={L}
+            invalid={badValue(labels)}
+            describedBy={linked}
+          />
+          <NumberField
+            label="Labels per sheet / roll"
+            value={per}
+            onChange={P}
+            invalid={badValue(per)}
+            describedBy={linked}
+          />
+          <NumberField
+            label="Sheets / rolls per pack"
+            value={pack}
+            onChange={Q}
+            invalid={badValue(pack)}
+            describedBy={linked}
+          />
+          <NumberField
+            label="Pack price (NPR)"
+            value={price}
+            onChange={S}
+            step=".01"
+            invalid={badValue(price)}
+            describedBy={linked}
+          />
+          <Field label="Stock type">
+            <select className="ui-select" value={kind} onChange={(e) => K(e.target.value)}>
+              <option value="sheet">Sheet</option>
+              <option value="roll">Roll</option>
+            </select>
+          </Field>
+          <NumberField
+            label="Units on hand"
+            value={stock}
+            onChange={T}
+            invalid={badValue(stock)}
+            describedBy={linked}
+          />
+          <NumberField
+            label="Reorder threshold"
+            value={reorder}
+            onChange={R}
+            invalid={badValue(reorder)}
+            describedBy={linked}
+          />
         </div>
-      )}
-      <Problems id={alertId} messages={problems} />
-      {warnings.length > 0 && (
-        <InlineAlert tone="warn">Low stock: entered quantity is at or below reorder threshold.</InlineAlert>
-      )}
-      {stockValid && estimate.ok && Number(stock) < estimate.stockUse.units && (
-        <InlineAlert tone="warn">Not enough stock for this estimate.</InlineAlert>
-      )}
+        <div className="prod-stack" data-testid="cost-preview">
+          {!touched && (
+            <EmptyState icon={Calculator} title="No estimate yet">
+              Enter the labels you need, the pack details and your stock to see the cost.
+            </EmptyState>
+          )}
+          {touched && estimate.ok && (
+            <div className="prod-stack">
+              <p className="prod-result">
+                <strong>Estimated total: {formatNpr(estimate.totalNpr)}</strong>
+              </p>
+              <p className="prod-result">
+                Estimated stock use: {estimate.stockUse.units} {kind}(s)
+              </p>
+              <p className="prod-result">Per printed label: {formatNpr(estimate.perPrintedLabel.totalNpr)}</p>
+            </div>
+          )}
+          <Problems id={alertId} messages={problems} />
+          {warnings.length > 0 && (
+            <InlineAlert tone="warn">Low stock: entered quantity is at or below reorder threshold.</InlineAlert>
+          )}
+          {stockValid && estimate.ok && Number(stock) < estimate.stockUse.units && (
+            <InlineAlert tone="warn">Not enough stock for this estimate.</InlineAlert>
+          )}
+        </div>
+      </div>
     </section>
   );
 }
@@ -471,9 +565,10 @@ function LayoutEditor() {
             <Button
               variant="secondary"
               onClick={() => {
-                Set({ past: [], present: DEFAULT_LAYOUT_DRAFT, future: [] });
+                // Recorded as an undoable change, so one Undo restores the draft that was reset.
+                Set((s) => ({ past: [...s.past, s.present].slice(-50), present: DEFAULT_LAYOUT_DRAFT, future: [] }));
                 Select("logo");
-                M("Reset draft.");
+                M("Reset draft. Use Undo to restore the previous draft.");
               }}
             >
               Reset draft
@@ -608,7 +703,7 @@ function ScanObservation({ label, history }) {
   );
 }
 
-export function ProductionWorkspace({ items = [], onOpenPrint }) {
+export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null }) {
   const history = useJobHistory();
   const [tab, Tab] = useState(readStoredTool),
     [scan, Scan] = useState(""),
@@ -797,7 +892,7 @@ export function ProductionWorkspace({ items = [], onOpenPrint }) {
               </div>
             </section>
           )}
-          {tab === "size" && <Dimensions />}
+          {tab === "size" && <Dimensions rollDpi={rollDpi} />}
           {tab === "cost" && <Costs />}
           {tab === "placement" && <PlacementEditor items={items} history={history} />}
           {tab === "layout" && <LayoutEditor />}

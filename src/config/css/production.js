@@ -29,6 +29,14 @@ export const PRODUCTION_CSS = `
 .prod-mono{font-family:ui-monospace,"Cascadia Mono",Consolas,"SF Mono",monospace;font-size:14px;overflow-wrap:anywhere}
 .prod-rule{border-top:1px solid var(--border);padding-top:12px}
 
+/* Tool split: the preview (result) and the inputs (controls). Stacked below 1280px with the preview first;
+   side by side from 1280px with the preview on the left and the inputs on the right (the OS band). */
+.prod-split{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;min-width:0}
+.prod-split>*{min-width:0}
+.prod-split>.prod-split-controls{order:2}
+@media(min-width:1280px){.prod-split{grid-template-columns:minmax(0,1fr) minmax(240px,320px)}}
+.prod-cal[data-touch="true"] .prod-cal-step,.prod-cal[data-touch="true"] .ui-input,.prod-cal[data-touch="true"] .ui-select,.prod-cal[data-touch="true"] .ui-btn{min-height:var(--hit)}
+
 /* Overview tiles: the tone is carried by the chip (icon + word); the number is plain text */
 .prod-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .prod-tile{display:flex;flex-direction:column;gap:10px;padding:12px 16px;min-width:0}
@@ -98,10 +106,10 @@ export const PRODUCTION_CSS = `
 
 @media(max-width:767px){
 .studio-production{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"tools" "content"}
-.studio-production-nav{flex-direction:row;align-items:center;gap:4px;min-height:0;padding:8px;overflow-x:auto;overflow-y:hidden;border-left:0;border-bottom:1px solid var(--border);scrollbar-width:none}
+.studio-production-nav{flex-direction:row;align-items:center;gap:4px;min-height:calc(var(--hit-floor) + 16px);padding:8px;overflow-x:auto;overflow-y:hidden;border-left:0;border-bottom:1px solid var(--border);scrollbar-width:none}
 .studio-production-nav::-webkit-scrollbar{display:none}
 .prod-nav-title{display:none}
-.prod-tool{flex:none;width:auto;min-width:var(--hit);padding:0 12px}
+.prod-tool{flex:none;width:auto;min-width:var(--hit);min-height:var(--hit-floor);padding:0 12px}
 .studio-production-content{padding:12px}
 .studio-draft-split{grid-template-columns:minmax(0,1fr);grid-template-areas:"art" "controls"}
 .prod-cal-footer{flex-direction:column-reverse;align-items:stretch}
@@ -111,4 +119,11 @@ export const PRODUCTION_CSS = `
 @media(min-width:768px) and (max-width:1279px){
 .studio-draft-split{grid-template-columns:minmax(0,1fr);grid-template-areas:"art" "controls"}
 }
+/* Ported from the pre-restyle stylesheet: layout for the feature areas these classes belong to. */
+.studio-production-content h1{font-size:18px!important;margin:0 0 8px}
+.studio-production-content h2{font-size:15px;margin:0 0 8px}
+.studio-production-content p{font-size:12px;line-height:1.5}
+.studio-tool-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,280px);gap:12px;align-items:start}.studio-tool-controls{order:2;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;display:grid;gap:10px;font-size:12px}.studio-tool-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.studio-tool-result{min-width:0;background:var(--canvas);border:1px solid var(--border);border-radius:8px;padding:12px;overflow-wrap:anywhere}.studio-tool-result h3{font-size:13px;margin:0 0 8px}.studio-tool-controls fieldset{min-width:0;border:1px solid var(--border);border-radius:6px;margin:0;padding:6px}.studio-tool-controls input,.studio-tool-controls select,.studio-tool-controls textarea{min-width:0;max-width:100%;box-sizing:border-box}.studio-tool-placeholder{padding:24px 12px;border:1px dashed var(--border-hover);border-radius:6px;color:var(--muted);font-size:12px;text-align:center}.studio-tool-result img{max-width:100%}.studio-production-content{overflow-wrap:anywhere}.studio-production-nav button{white-space:normal}.studio-tool-controls label{line-height:1.45}
+@media(max-width:1000px) and (min-width:641px){.studio-production{grid-template-columns:minmax(0,1fr) 155px}.studio-production-content{padding:10px}.studio-tool-split{grid-template-columns:1fr}.studio-draft-split{grid-template-areas:"art" "controls"}}
+@media(max-width:640px){.studio-tool-split{grid-template-columns:1fr}.studio-draft-split{grid-template-areas:"art" "controls"}.studio-tool-controls,.studio-tool-result{padding:10px}}
 `;

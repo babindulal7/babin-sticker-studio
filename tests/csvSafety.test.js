@@ -1,0 +1,70 @@
+import { describe, it, expect } from "vitest";
+import { csvSafeText, csvSafeRow } from "../src/utils/csvSafety.js";
+import { buildInventoryCsv } from "../src/utils/exportUtils.js";
+
+describe("csvSafeText", () => {
+  it("puts an apostrophe in front of text a spreadsheet would run as a formula", () => {
+    expect(csvSafeText('=HYPERLINK("https://example.test")')).toBe('\'=HYPERLINK("https://example.test")');
+    expect(csvSafeText("+1+1")).toBe("'+1+1");
+    expect(csvSafeText("-2")).toBe("'-2");
+    expect(csvSafeText("@SUM(A1:A2)")).toBe("'@SUM(A1:A2)");
+    expect(csvSafeText("\tcmd")).toBe("'\tcmd");
+    expect(csvSafeText("\rcmd")).toBe("'\rcmd");
+  });
+
+  it("leaves ordinary text, numbers written as text and empty values unchanged", () => {
+    expect(csvSafeText("Sony FX3 Cinema Line Camera Kit")).toBe("Sony FX3 Cinema Line Camera Kit");
+    expect(csvSafeText("0007")).toBe("0007");
+    expect(csvSafeText("BR-0007")).toBe("BR-0007");
+    expect(csvSafeText("")).toBe("");
+    expect(csvSafeText(null)).toBe("");
+    expect(csvSafeText(undefined)).toBe("");
+    expect(csvSafeText(42)).toBe("42");
+  });
+});
+
+describe("csvSafeRow", () => {
+  it("sanitises string fields and keeps other values as they are", () => {
+    expect(csvSafeRow({ SKU: "CAM-1", Notes: "=cmd|' /C calc'!A0", Count: 3, Flag: true })).toEqual({
+      SKU: "CAM-1",
+      Notes: "'=cmd|' /C calc'!A0",
+      Count: 3,
+      Flag: true,
+    });
+  });
+});
+
+describe("buildInventoryCsv", () => {
+  const item = {
+    sku: "CAM-FX3-01",
+    name: '=HYPERLINK("https://example.test","Open")',
+    shortName: "FX3",
+    serial_number: "0007",
+    cableLength: "",
+    category: "Camera",
+    qr_url: "",
+    isPrinted: true,
+    notes: "+SUM(1,2)",
+  };
+
+  it("writes a header row and one row per item with the usual columns", async () => {
+    const lines = (await buildInventoryCsv([{ ...item, name: "Sony FX3 kit", notes: "" }])).split("\n");
+    expect(lines[0]).toBe(
+      "SKU,Item Name,Short Name,Serial Number,Cable Length,Category,Recommended Template,QR URL,Print Status,Notes"
+    );
+    expect(lines[1].startsWith("CAM-FX3-01,Sony FX3 kit,FX3,0007,,Camera,")).toBe(true);
+    expect(lines[1].endsWith(",Printed,")).toBe(true);
+  });
+
+  it("never leaves a formula starting cell in the exported text", async () => {
+    const csv = await buildInventoryCsv([item]);
+    expect(csv).toContain("'=HYPERLINK");
+    expect(csv).toContain("'+SUM(1,2)");
+    // A cell that starts a formula would begin with the bare character after a comma or at the line start.
+    expect(csv).not.toMatch(/(^|,)[=+\-@]/m);
+  });
+
+  it("keeps leading zeros in serial numbers", async () => {
+    expect(await buildInventoryCsv([item])).toContain(",0007,");
+  });
+});

@@ -1,10 +1,9 @@
-import * as XLSX from "xlsx";
 import { suggestTemplate } from "../config/tokens.js";
+import { csvSafeRow } from "./csvSafety.js";
 
-export function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xlsx") {
-  if (!items || items.length === 0) return false;
-
-  const data = items.map((item) => ({
+// One row per inventory item. Both spreadsheet exports use the same columns.
+function inventoryRows(items) {
+  return items.map((item) => ({
     SKU: item.sku || "",
     "Item Name": item.name || "",
     "Short Name": item.shortName || "",
@@ -16,6 +15,21 @@ export function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xls
     "Print Status": item.isPrinted ? "Printed" : "Not Printed",
     Notes: item.notes || "",
   }));
+}
+
+// The CSV text for the inventory. Every field passes through csvSafeRow, so a spreadsheet opens a
+// value such as "=HYPERLINK(...)" as plain text instead of running it.
+// The spreadsheet library is loaded on first use, so it is not part of the first download.
+export async function buildInventoryCsv(items) {
+  const XLSX = await import("xlsx");
+  return XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(inventoryRows(items).map(csvSafeRow)));
+}
+
+export async function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xlsx") {
+  if (!items || items.length === 0) return false;
+
+  const XLSX = await import("xlsx");
+  const data = inventoryRows(items);
 
   const worksheet = XLSX.utils.json_to_sheet(data);
   const workbook = XLSX.utils.book_new();
@@ -43,24 +57,10 @@ export function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xls
   return true;
 }
 
-export function exportItemsToCsv(items, filename = "BabinRentals-Inventory.csv") {
+export async function exportItemsToCsv(items, filename = "BabinRentals-Inventory.csv") {
   if (!items || items.length === 0) return false;
 
-  const data = items.map((item) => ({
-    SKU: item.sku || "",
-    "Item Name": item.name || "",
-    "Short Name": item.shortName || "",
-    "Serial Number": item.serial_number || "",
-    "Cable Length": item.cableLength || "",
-    Category: item.category || "",
-    "Recommended Template": suggestTemplate(item.category, item.name),
-    "QR URL": item.qr_url || "",
-    "Print Status": item.isPrinted ? "Printed" : "Not Printed",
-    Notes: item.notes || "",
-  }));
-
-  const worksheet = XLSX.utils.json_to_sheet(data);
-  const csv = XLSX.utils.sheet_to_csv(worksheet);
+  const csv = await buildInventoryCsv(items);
 
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);

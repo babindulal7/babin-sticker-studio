@@ -105,6 +105,7 @@ const openDialogs = [];
  * @param {React.ReactNode} props.children
  * @param {string} [props.title]
  * @param {string} [props.description]
+ * @param {string} [props.describedBy] id of an element in children that describes the dialog
  * @param {string} [props.ariaLabel] names the dialog when there is no title
  * @param {"sm"|"md"|"lg"|"xl"|"full"} [props.size="md"]
  * @param {boolean} [props.closeOnOverlayClick=true]
@@ -119,6 +120,7 @@ export function Modal({
   children,
   title,
   description,
+  describedBy,
   ariaLabel,
   size = "md",
   closeOnOverlayClick = true,
@@ -131,6 +133,7 @@ export function Modal({
   const reactId = useId();
   const titleId = `modal-title-${reactId}`;
   const descriptionId = `modal-description-${reactId}`;
+  const describedById = description ? descriptionId : describedBy;
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -184,7 +187,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         aria-label={title ? undefined : ariaLabel}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-describedby={describedById || undefined}
         tabIndex={-1}
       >
         {hasHead && (
@@ -232,11 +235,13 @@ export function ConfirmDialog({
   variant = "danger",
   loading = false,
 }) {
+  const messageId = useId();
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={title}
+      describedBy={messageId}
       size="sm"
       footer={
         <>
@@ -249,7 +254,9 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="ui-confirm-text">{message}</p>
+      <p id={messageId} className="ui-confirm-text">
+        {message}
+      </p>
     </Modal>
   );
 }

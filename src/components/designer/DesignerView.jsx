@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Palette, Plus, Printer, Search, Star, X, ZoomIn, ZoomOut } from "lucide-react";
 import {
   TEMPLATES,
@@ -6,6 +6,7 @@ import {
   MORE_TEMPLATE_IDS,
   STICKER_COLOURS,
   blackOnThermal,
+  labelCountFor,
   makeSequencedSku,
   parseSkuSeed,
   resolveCodeType,
@@ -21,6 +22,14 @@ import { StatusChip } from "../common/StatusChip.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { reservePrintWindow } from "../../utils/printUtils.js";
 import { batchKey } from "../../utils/designerBatch.js";
+import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
+import { smartSizePlan, smartReviewKey, smartSizeChoices } from "../../utils/smartSizes.js";
+import { isOsUnit } from "../../utils/osUnitImport.js";
+import { neighbourRecord, recordPosition } from "../../utils/recordStepping.js";
+import { isSerialized, serializedCopiesError } from "../../utils/serialUnits.js";
+import { PREVIEW_SAMPLES, previewSampleItem } from "../../utils/previewSamples.js";
+import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
+import { clampZoom, previewShortcut } from "../../utils/previewNavigation.js";
 
 // Appearance choices survive a trip to another page (sessionStorage, read in an effect). Quantity and the
 // numbering sequence are not stored (DESIGN_PLAN G10).
@@ -30,11 +39,16 @@ const CODE_TYPES = ["qr", "barcode", "none"];
 const LOGO_PLACEMENTS = ["left", "header", "hidden"];
 const FONT_SCALES = ["compact", "standard", "large"];
 const ZOOM_MIN = 0.6;
-const ZOOM_MAX = 2.5;
+// Auto-fit never goes above this ceiling. Manual zoom (keys, buttons, Ctrl+wheel) may go one step past it, so + still
+// changes the readout when the preview is fitted at the ceiling.
+const FIT_MAX_ZOOM = 2.5;
+const ZOOM_MANUAL_MAX = 3;
 const ZOOM_STEP = 0.1;
+const ZOOM_BUTTON_STEP = 0.2;
 const MM_TO_PX = 3.78;
 const PHONE_SCALE = 0.55;
 const STAGE_GAP_PX = 24;
+const CAPTION_PX = 28;
 const MAX_QTY = 9999;
 const MIXED_MAX_QTY = 500;
 const MINI_LONG_EDGE_PX = 28;
@@ -43,12 +57,8 @@ const COLOUR_WORDS = { light: "white", dark: "black", warning: "yellow" };
 const COLOUR_NAMES = { light: "White", dark: "Black", warning: "Yellow" };
 const CODE_WORDS = { qr: "QR code", barcode: "barcode", none: "no code" };
 
-function clampZoom(value) {
-  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value));
-}
-
 function roundZoom(value) {
-  return Math.round(value * 10) / 10;
+  return Math.round(value * 100) / 100;
 }
 
 function readPrefs() {
@@ -61,7 +71,9 @@ function readPrefs() {
     if (CODE_TYPES.includes(data.codeType)) prefs.codeType = data.codeType;
     if (LOGO_PLACEMENTS.includes(data.logoPlacement)) prefs.logoPlacement = data.logoPlacement;
     if (FONT_SCALES.includes(data.fontScale)) prefs.fontScale = data.fontScale;
-    if (typeof data.zoom === "number" && data.zoom >= ZOOM_MIN && data.zoom <= ZOOM_MAX) prefs.zoom = data.zoom;
+    if (typeof data.zoom === "number" && data.zoom >= ZOOM_MIN && data.zoom <= ZOOM_MANUAL_MAX) prefs.zoom = data.zoom;
+    // Auto-fit is stored too: a zoom chosen by hand stays until Auto-fit or Fit preview is used again.
+    if (typeof data.autoFit === "boolean") prefs.autoFit = data.autoFit;
     return prefs;
   } catch (_) {
     return {};
@@ -118,6 +130,7 @@ export function DesignerView({
   setTemplateId,
   onAddToQueue,
   onAddSizesToQueue,
+  onAddSmartToQueue,
   onDirectPrintItem,
   onOpenImport,
   isPhone,
@@ -144,47 +157,164 @@ export function DesignerView({
   const [qty, setQty] = useState(1);
   const [multiSize, setMultiSize] = useState(false);
   const [pickedSizes, setPickedSizes] = useState([]);
+  const [smartSize, setSmartSize] = useState(false);
+  const [reviewedSmart, setReviewedSmart] = useState("");
   const [moreOpen, setMoreOpen] = useState(() => MORE_TEMPLATE_IDS.includes(templateId));
   const [pickerOpen, setPickerOpen] = useState(false);
   const [notice, setNotice] = useState(null);
   const [search, setSearch] = useState("");
+  // The preview draws the record, or a sample of it that tests the label's text room. A sample is a copy.
+  const [sample, setSample] = useState("record");
+  const [shortened, setShortened] = useState([]);
 
-  const selectedSizes = multiSize && pickedSizes.length ? pickedSizes : [templateId];
-  const mixed = selectedSizes.length > 1;
+  const normalSizes = multiSize && pickedSizes.length ? pickedSizes : [templateId];
 
   const [sequenceConfig, setSequenceConfig] = useState(() => sequenceFor(currentSku));
   const prevSkuRef = useRef(currentSku);
   const previewRef = useRef(null);
+  const navRef = useRef(null);
   const colourRefs = useRef([]);
   const sizeGroupRef = useRef(null);
 
+  // Opt-in smart sizes: a reviewed, exact breakdown is required before anything is queued.
+  const smartRequest = {
+    item: currentItem,
+    base: templateId,
+    quantity: qty,
+    numbered: Boolean(sequenceConfig.enabled),
+    multiple: multiSize,
+    options: { theme, codeType, logoPlacement, fontScale },
+  };
+  let smartRows = [];
+  let smartError = "";
+  if (smartSize) {
+    try {
+      smartRows = smartSizePlan(smartRequest);
+    } catch (error) {
+      smartError = error.message;
+    }
+  }
+  const reviewKey = smartRows.length ? smartReviewKey(smartRequest, smartRows) : "";
+  const smartReviewed = Boolean(reviewKey) && reviewedSmart === reviewKey;
+  useEffect(() => setReviewedSmart(""), [reviewKey]);
+  const smartUnavailable =
+    multiSize ||
+    Boolean(sequenceConfig.enabled) ||
+    isOsUnit(currentItem) ||
+    isSerialized(currentItem) ||
+    smartSizeChoices(templateId).length < 2;
+  const selectedSizes = smartSize && smartRows.length ? smartRows.map((row) => row.templateId) : normalSizes;
+  // Size cards show the chosen base size while smart sizes are on; the breakdown lists the rest.
+  const chipSizes = smartSize ? [templateId] : selectedSizes;
+  const mixed = selectedSizes.length > 1;
+  const previewFactor = MM_TO_PX * (isPhone ? PHONE_SCALE : 1);
+  const previewTemplates = selectedSizes.map((id) => TEMPLATES[id] || TEMPLATES.t3);
+  const sizesKey = selectedSizes.join(",");
+  const previewItem = useMemo(() => previewSampleItem(sample, currentItem, items), [sample, currentItem, items]);
+
+  // The preview is fitted to the window until a zoom is chosen by hand. The hook owns Auto-fit, pan and the
+  // preview keys; the zoom value itself lives in prefs so it can be kept between visits.
+  // The setter is stable. The hook's Auto-fit effect re-runs whenever its callbacks change, and a changing setter would
+  // re-fit the preview on every render, so a keyboard or button zoom could be overwritten by the fitted value.
+  const setPreviewZoom = useCallback((value) => {
+    const current = prefsRef.current.zoom;
+    const next = roundZoom(typeof value === "function" ? value(current) : value);
+    if (next === current) return;
+    const nextPrefs = { ...prefsRef.current, zoom: next };
+    prefsRef.current = nextPrefs;
+    setPrefs(nextPrefs);
+  }, []);
+  const navigation = usePreviewNavigation({
+    viewport: previewRef,
+    zoom,
+    setZoom: setPreviewZoom,
+    maxZoom: FIT_MAX_ZOOM,
+    baseWidth:
+      previewTemplates.reduce((sum, t) => sum + t.w, 0) * previewFactor +
+      STAGE_GAP_PX * Math.max(0, previewTemplates.length - 1),
+    baseHeight: Math.max(...previewTemplates.map((t) => t.h)) * previewFactor,
+    extraHeight: CAPTION_PX,
+  });
   useEffect(() => {
-    prefsRef.current = prefs;
+    navRef.current = navigation;
   });
 
-  // Restore the stored appearance once the page has mounted (never during render: SSR-safe).
+  // Manual zoom from the buttons and the keys. It leaves Auto-fit and may go one step past the fitted ceiling.
+  const zoomBy = (delta) => {
+    navigation.setAutoFit(false);
+    setPreviewZoom((z) => clampZoom(z + delta, ZOOM_MANUAL_MAX));
+  };
+  // The hook's keys clamp at the fit ceiling, so + and - are taken here; F, 0 and PageUp/PageDown stay with the hook.
+  const onPreviewKeyDown = (e) => {
+    const action = previewShortcut(e);
+    if (action === "in" || action === "out") {
+      e.preventDefault();
+      zoomBy(action === "in" ? ZOOM_BUTTON_STEP : -ZOOM_BUTTON_STEP);
+      return;
+    }
+    navigation.panProps.onKeyDown(e);
+  };
+  const previewPanProps = { ...navigation.panProps, onKeyDown: onPreviewKeyDown };
+
+  // Saved choices: a stored zoom is only put back when the user had turned Auto-fit off.
   useEffect(() => {
     const saved = readPrefs();
+    const { autoFit: savedAutoFit, zoom: savedZoom, ...choices } = saved;
     if (!Object.keys(saved).length) return;
-    const next = { ...prefsRef.current, ...saved };
+    const next = { ...prefsRef.current, ...choices };
+    if (savedAutoFit === false && savedZoom !== undefined) {
+      next.zoom = savedZoom;
+      navRef.current.setAutoFit(false);
+    }
     prefsRef.current = next;
     setPrefs(next);
   }, []);
 
-  // Ctrl plus wheel zooms the preview. A native listener is needed to call preventDefault on the wheel.
+  // Ctrl plus wheel zooms the preview by hand. A native listener is needed to call preventDefault on the wheel.
   useEffect(() => {
     const el = previewRef.current;
     if (!el) return undefined;
     function onWheel(e) {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      const delta = e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP;
-      savePrefs({ zoom: clampZoom(roundZoom(prefsRef.current.zoom + delta)) });
+      navRef.current.setAutoFit(false);
+      setPreviewZoom((z) => clampZoom(z + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP), ZOOM_MANUAL_MAX));
     }
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-    // savePrefs only reads refs and stable setters, so registering once is correct.
-  }, []);
+  }, [setPreviewZoom]);
+
+  // Stored with the appearance choices, so a page change brings back the same zoom mode.
+  useEffect(() => {
+    writePrefs({ ...prefsRef.current, autoFit: navigation.autoFit });
+  }, [navigation.autoFit, zoom]);
+
+  // Text cut short on the drawn label is marked on the label and named under the preview, after each redraw.
+  useEffect(() => {
+    // Measured again once the sticker font and the labels' images have loaded, since either can change the layout.
+    const measure = () => {
+      const found = markShortenedText(previewRef.current);
+      setShortened((old) =>
+        old.length === found.length && old.every((v, i) => v.full === found[i].full && v.printed === found[i].printed)
+          ? old
+          : found
+      );
+    };
+    measure();
+    return onLabelSettled(previewRef.current, measure);
+  }, [
+    previewItem,
+    sizesKey,
+    zoom,
+    theme,
+    codeType,
+    logoPlacement,
+    fontScale,
+    settings,
+    showDielines,
+    showCutMarks,
+    isPhone,
+  ]);
 
   // A new item starts with numbering off and the sequence the SKU implies.
   useEffect(() => {
@@ -198,43 +328,13 @@ export function DesignerView({
     const next = { ...prefsRef.current, ...patch };
     prefsRef.current = next;
     setPrefs(next);
-    writePrefs(next);
+    writePrefs({ ...next, autoFit: navRef.current?.autoFit !== false });
   }
 
   const setTheme = (value) => savePrefs({ theme: value });
   const setCodeType = (value) => savePrefs({ codeType: value });
   const setLogoPlacement = (value) => savePrefs({ logoPlacement: value });
   const setFontScale = (value) => savePrefs({ fontScale: value });
-  const setZoomTo = (value) => savePrefs({ zoom: clampZoom(roundZoom(value)) });
-  const zoomBy = (delta) => setZoomTo(zoom + delta);
-
-  function fitToPreview() {
-    const el = previewRef.current;
-    if (!el) return;
-    const style = window.getComputedStyle(el);
-    const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-    const available = el.clientWidth - padding;
-    const widthMm = selectedSizes.reduce((sum, id) => sum + (TEMPLATES[id] || TEMPLATES.t3).w, 0);
-    const gaps = STAGE_GAP_PX * Math.max(0, selectedSizes.length - 1);
-    const pxPerZoom = widthMm * MM_TO_PX * (isPhone ? PHONE_SCALE : 1);
-    if (available <= gaps || pxPerZoom <= 0) return;
-    // Rounded down to a tenth, so the artwork never overflows by rounding.
-    setZoomTo(Math.floor(((available - gaps) / pxPerZoom) * 10) / 10);
-  }
-
-  function onPreviewKeyDown(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "+" || e.key === "=") {
-      e.preventDefault();
-      zoomBy(ZOOM_STEP);
-    } else if (e.key === "-" || e.key === "_") {
-      e.preventDefault();
-      zoomBy(-ZOOM_STEP);
-    } else if (e.key === "0") {
-      e.preventDefault();
-      setZoomTo(1);
-    }
-  }
 
   function onColourKeyDown(e, index) {
     const next = stepFor(e.key, index, STICKER_COLOURS.length);
@@ -244,10 +344,11 @@ export function DesignerView({
     colourRefs.current[next]?.focus();
   }
 
-  // Size cards in single-choice mode are radios: the arrow keys move and select, as in a radio group.
-  // Keys pressed anywhere else in the group (the "More sizes" summary) keep their native behaviour.
+  // Size cards in single-choice mode are buttons (as on main, so each is found by its name). Only the chosen card is a
+  // tab stop, and the arrow keys move to the next card and choose it. Keys pressed anywhere else in the group (the
+  // "More sizes" summary, its select) keep their native behaviour.
   function onSizeKeyDown(e) {
-    const radios = Array.from(sizeGroupRef.current?.querySelectorAll('[role="radio"]') || []).filter((el) => {
+    const radios = Array.from(sizeGroupRef.current?.querySelectorAll("[data-size-id]") || []).filter((el) => {
       const details = el.closest("details");
       return !details || details.open;
     });
@@ -266,7 +367,11 @@ export function DesignerView({
     return !q || (i.name && i.name.toLowerCase().includes(q)) || (i.sku && i.sku.toLowerCase().includes(q));
   });
 
-  const tpl = TEMPLATES[templateId] || TEMPLATES.t3;
+  // Previous and Next step through the equipment list in the order it is shown.
+  const previousRecord = currentItem ? neighbourRecord(filteredItems, currentItem, -1) : null;
+  const nextRecord = currentItem ? neighbourRecord(filteredItems, currentItem, 1) : null;
+  const recordLabel = currentItem ? recordPosition(filteredItems, currentItem) : "";
+
   const suggestedId = currentItem ? suggestTemplate(currentItem.category, currentItem.name) : null;
   // In single-choice mode the chosen size is the one tab stop, so a chosen "More sizes" card keeps its group open.
   const choiceIsInMore = !multiSize && MORE_TEMPLATE_IDS.includes(templateId);
@@ -282,14 +387,32 @@ export function DesignerView({
     setTemplateId(next.includes(id) ? id : next[next.length - 1]);
   };
 
-  const totalQty = qty * selectedSizes.length;
-  const blocked = mixed && (Boolean(sequenceConfig.enabled) || qty > MIXED_MAX_QTY);
-  const blockReason = blocked ? "Turn off numbering and use at most 500 copies per size." : null;
+  // Chooses an equipment record and starts its numbering sequence from its SKU.
+  const chooseEquipment = (item) => {
+    setSelectedItem(item);
+    const newSeed = parseSkuSeed(item.sku);
+    if (newSeed) {
+      setSequenceConfig((prev) => ({ ...prev, prefix: newSeed.prefix, start: newSeed.start, pad: newSeed.pad }));
+    }
+  };
+
+  const totalQty = smartSize ? qty : qty * selectedSizes.length;
+  // A serialized item is one physical unit: several copies of it are refused unless its labels are numbered as units.
+  const serialRefusal = currentItem ? serializedCopiesError(currentItem, qty, Boolean(sequenceConfig.enabled)) : null;
+  const mixedBlocked = !smartSize && mixed && (Boolean(sequenceConfig.enabled) || qty > MIXED_MAX_QTY);
+  const blockReason = mixedBlocked ? "Turn off numbering and use at most 500 copies per size." : null;
+  const blocked =
+    Boolean(serialRefusal) || (smartSize ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue : mixedBlocked);
   const appearance = { theme, codeType, logoPlacement, fontScale };
+  const soloAction = mixed || smartSize;
 
   const handleQueueStickers = () => {
     if (!currentItem) return;
     setNotice(null);
+    if (smartSize) {
+      if (!blocked && onAddSmartToQueue(smartRequest, reviewedSmart)) setReviewedSmart("");
+      return;
+    }
     if (mixed) {
       if (blocked || !onAddSizesToQueue) return;
       const result = onAddSizesToQueue(currentItem, selectedSizes, qty, appearance, { quiet: true });
@@ -303,7 +426,8 @@ export function DesignerView({
 
   const handleInstantPrint = () => {
     if (!currentItem) return;
-    if (mixed) {
+    // Smart sizes and mixed sizes always go through the reviewed print queue, never straight to a printer.
+    if (smartSize || mixed) {
       handleQueueStickers();
       return;
     }
@@ -322,17 +446,13 @@ export function DesignerView({
   };
 
   const pickItem = (item) => {
-    setSelectedItem(item);
-    const newSeed = parseSkuSeed(item.sku);
-    if (newSeed) {
-      setSequenceConfig((prev) => ({ ...prev, prefix: newSeed.prefix, start: newSeed.start, pad: newSeed.pad }));
-    }
+    chooseEquipment(item);
     setPickerOpen(false);
   };
 
   const renderSizeCard = (id, label, suggested) => {
     const t = TEMPLATES[id];
-    const picked = selectedSizes.includes(id);
+    const picked = chipSizes.includes(id);
     const mini = miniSize(t);
     const shared = {
       type: "button",
@@ -341,11 +461,9 @@ export function DesignerView({
       "data-size-id": id,
       onClick: () => chooseSize(id),
     };
-    const choiceState = multiSize
-      ? { "aria-pressed": picked }
-      : { role: "radio", "aria-checked": picked, tabIndex: picked ? 0 : -1 };
+    const choiceState = multiSize ? {} : { tabIndex: picked ? 0 : -1 };
     return (
-      <button key={id} {...shared} {...choiceState}>
+      <button key={id} {...shared} aria-pressed={picked} {...choiceState}>
         <span className="dsg-size-mini" aria-hidden="true" style={{ width: mini.width, height: mini.height }} />
         <span className="dsg-size-text">
           <span className="dsg-size-name">{label}</span>
@@ -396,7 +514,7 @@ export function DesignerView({
                           type="button"
                           className="ui-choice dsg-stack-choice"
                           aria-pressed={active}
-                          onClick={() => setSelectedItem(item)}
+                          onClick={() => chooseEquipment(item)}
                         >
                           {item.name}
                           <span className="ui-choice-sub">{item.sku}</span>
@@ -406,11 +524,38 @@ export function DesignerView({
                   </div>
                 )}
                 <div>
-                  <p className="dsg-item-name">{currentItem.name}</p>
+                  <p className="dsg-item-name" data-testid="designer-equipment-name">
+                    {currentItem.name}
+                  </p>
                   <div className="dsg-item-meta">
                     <span>{currentItem.sku}</span>
                     <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
                   </div>
+                </div>
+                <div className="dsg-record">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label="Previous equipment record"
+                    disabled={!previousRecord}
+                    onClick={() => previousRecord && chooseEquipment(previousRecord)}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label="Next equipment record"
+                    disabled={!nextRecord}
+                    onClick={() => nextRecord && chooseEquipment(nextRecord)}
+                  >
+                    Next
+                  </Button>
+                  {recordLabel && (
+                    <span data-testid="record-position" className="ui-help">
+                      {recordLabel}
+                    </span>
+                  )}
                 </div>
                 <details
                   className="dsg-disclosure"
@@ -479,6 +624,7 @@ export function DesignerView({
                   <input
                     type="checkbox"
                     checked={multiSize}
+                    disabled={smartSize}
                     onChange={(e) => {
                       setMultiSize(e.target.checked);
                       setPickedSizes([templateId]);
@@ -488,7 +634,7 @@ export function DesignerView({
                 </label>
                 <div
                   ref={sizeGroupRef}
-                  role={multiSize ? "group" : "radiogroup"}
+                  role="group"
                   aria-label={multiSize ? "Sticker sizes" : "Sticker size"}
                   className="dsg-stack"
                   onKeyDown={multiSize ? undefined : onSizeKeyDown}
@@ -502,6 +648,25 @@ export function DesignerView({
                       )
                     )}
                   </div>
+                  {/* The labelled select for the other sizes stays visible: inside the closed disclosure it could not be
+                      reached by keyboard, screen reader or test. Choosing from it is the same as choosing a card. */}
+                  {!multiSize && (
+                    <Select
+                      label="More sticker sizes"
+                      name="more-sticker-sizes"
+                      value={MORE_TEMPLATE_IDS.includes(templateId) ? templateId : ""}
+                      onChange={(id) => {
+                        if (id) chooseSize(id);
+                      }}
+                      options={[
+                        { value: "", label: "More sizes…" },
+                        ...MORE_TEMPLATE_IDS.map((id) => ({
+                          value: id,
+                          label: `${TEMPLATES[id].name} (${TEMPLATES[id].size})`,
+                        })),
+                      ]}
+                    />
+                  )}
                   <details
                     className="dsg-disclosure"
                     open={moreOpen || choiceIsInMore}
@@ -528,10 +693,10 @@ export function DesignerView({
                     </div>
                   </details>
                 </div>
-                {mixed && (
+                {mixed && !smartSize && (
                   <p role="status" className="ui-help">
-                    {selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview: {tpl.size}.
-                    Mixed sizes use the print queue; use A4/Letter or separate thermal stock.
+                    {selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview includes all
+                    selected sizes. Mixed sizes use the print queue; use A4/Letter or separate thermal stock.
                   </p>
                 )}
               </div>
@@ -634,14 +799,48 @@ export function DesignerView({
               <h2 className="dsg-title">Quantity</h2>
               <div className="dsg-stack">
                 <div className="dsg-row">
-                  <QuantityStepper value={qty} onChange={setQty} min={1} max={MAX_QTY} label="stickers" />
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={smartSize}
+                    onClick={() => {
+                      setQty(labelCountFor(currentItem));
+                      setSequenceConfig((prev) => ({ ...prev, enabled: false }));
+                    }}
+                  >
+                    Use inventory quantity ({labelCountFor(currentItem)}) as copies
+                  </Button>
+                </div>
+                <div
+                  className="dsg-row"
+                  onChange={(e) => {
+                    // Main applies a typed number as it is typed. The stepper commits its text on blur or Enter, so a
+                    // valid entry is applied here too; the stepper still clamps and tidies the text when it commits.
+                    const typed = parseInt(e.target.value, 10);
+                    if (Number.isFinite(typed)) setQty(Math.min(MAX_QTY, Math.max(1, typed)));
+                  }}
+                >
+                  <QuantityStepper
+                    value={qty}
+                    onChange={setQty}
+                    min={1}
+                    max={MAX_QTY}
+                    label="stickers"
+                    inputLabel="Sticker quantity"
+                  />
                 </div>
                 {qty >= MAX_QTY && <p className="ui-help">Up to {MAX_QTY} stickers per size.</p>}
+                {serialRefusal && (
+                  <p role="alert" id="designer-serial-note" data-testid="serial-copies-note" className="dsg-reason">
+                    {serialRefusal} Tick Number each copy to print a series of units.
+                  </p>
+                )}
                 {qty > 1 && (
                   <label className="ui-check">
                     <input
                       type="checkbox"
                       checked={Boolean(sequenceConfig.enabled)}
+                      disabled={smartSize}
                       onChange={(e) => setSequenceConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
                     />
                     <span>
@@ -664,29 +863,96 @@ export function DesignerView({
 
           {currentItem && (
             <section className="dsg-section">
+              <h2 className="dsg-title">Optional smart sizes</h2>
+              <div className="dsg-stack">
+                <label className="ui-check">
+                  <input
+                    type="checkbox"
+                    checked={smartSize}
+                    disabled={!smartSize && smartUnavailable}
+                    onChange={(e) => {
+                      setSmartSize(e.target.checked);
+                      setReviewedSmart("");
+                    }}
+                  />
+                  <span>Smart 7-step size distribution</span>
+                </label>
+                <p className="ui-help">
+                  Off by default. This uses your total quantity: up to 7 at the starting size, 7 at the next smaller
+                  size, and the rest at the final supported size. Every copy keeps the same SKU. Choose a larger
+                  ordinary preset to enable it; numbered, multi-select and Rental OS units are excluded.
+                </p>
+                {smartSize && (
+                  <div data-testid="smart-size-breakdown" className="dsg-smart">
+                    {smartError ? (
+                      <p role="alert" className="dsg-reason">
+                        {smartError}
+                      </p>
+                    ) : (
+                      <>
+                        {smartRows.map((row) => (
+                          <div key={row.templateId} className="dsg-smart-row">
+                            <span>
+                              {TEMPLATES[row.templateId].name} · {row.w} × {row.h} mm
+                            </span>
+                            <strong>{row.qty} copies</strong>
+                          </div>
+                        ))}
+                        <strong>{totalQty} total copies</strong>
+                        <p className="ui-help">
+                          These are current presets, not the old app&apos;s dimensions. Mixed thermal sizes need
+                          separate stock. Nothing is sent directly to the printer.
+                        </p>
+                        <label className="ui-check">
+                          <input
+                            type="checkbox"
+                            checked={smartReviewed}
+                            onChange={(e) => setReviewedSmart(e.target.checked ? reviewKey : "")}
+                          />
+                          <span>I reviewed the exact sizes and quantities</span>
+                        </label>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {currentItem && (
+            <section className="dsg-section">
               <h2 className="dsg-title">Preview controls</h2>
               <div className="dsg-stack">
                 <div className="dsg-zoom" role="group" aria-label="Zoom">
-                  <IconButton ariaLabel="Zoom out" onClick={() => zoomBy(-ZOOM_STEP)}>
+                  <IconButton ariaLabel="Zoom out" onClick={() => zoomBy(-ZOOM_BUTTON_STEP)}>
                     <ZoomOut size={18} aria-hidden="true" focusable="false" />
                   </IconButton>
-                  <span className="dsg-zoom-read" aria-live="polite">
+                  <span className="dsg-zoom-read" aria-live="polite" data-testid="designer-zoom">
                     {Math.round(zoom * 100)}%
                   </span>
-                  <IconButton ariaLabel="Zoom in" onClick={() => zoomBy(ZOOM_STEP)}>
+                  <IconButton ariaLabel="Zoom in" onClick={() => zoomBy(ZOOM_BUTTON_STEP)}>
                     <ZoomIn size={18} aria-hidden="true" focusable="false" />
                   </IconButton>
-                  <Button variant="secondary" size="sm" onClick={() => setZoomTo(1)}>
+                  <Button variant="secondary" size="sm" onClick={navigation.reset}>
                     Actual size
                   </Button>
-                  <Button variant="secondary" size="sm" onClick={fitToPreview}>
-                    Fit
+                  <Button variant="secondary" size="sm" onClick={navigation.fitNow}>
+                    Fit preview
                   </Button>
                 </div>
+                <label className="ui-check">
+                  <input
+                    type="checkbox"
+                    checked={navigation.autoFit}
+                    onChange={(e) => navigation.setAutoFit(e.target.checked)}
+                  />
+                  <span>Auto-fit preview</span>
+                </label>
                 <label className="ui-check">
                   <input type="checkbox" checked={showCutMarks} onChange={(e) => setShowCutMarks(e.target.checked)} />
                   <span>Cut marks</span>
                 </label>
+                <p className="ui-help">Drag the preview to pan. Focus it, then + or − to zoom, F to fit, 0 to reset.</p>
               </div>
             </section>
           )}
@@ -708,24 +974,28 @@ export function DesignerView({
                 {notice}
               </InlineAlert>
             )}
-            <div className={`dsg-actions${mixed ? " dsg-actions--solo" : ""}`}>
+            <div className={`dsg-actions${soloAction ? " dsg-actions--solo" : ""}`}>
               <Button
                 tall
                 onClick={handleQueueStickers}
                 disabled={blocked}
                 leftIcon={<Plus size={18} strokeWidth={2.5} />}
-                aria-describedby={blockReason ? "designer-block-reason" : undefined}
+                aria-describedby={
+                  blockReason ? "designer-block-reason" : serialRefusal ? "designer-serial-note" : undefined
+                }
               >
                 Add {totalQty} to Print Queue
               </Button>
-              {!mixed && (
+              {!soloAction && (
                 <Button
                   variant="secondary"
                   onClick={handleInstantPrint}
                   disabled={blocked}
                   leftIcon={<Printer size={16} />}
                   title="Print directly to roll label printer or single sheet without going to queue"
-                  aria-describedby={blockReason ? "designer-block-reason" : undefined}
+                  aria-describedby={
+                    blockReason ? "designer-block-reason" : serialRefusal ? "designer-serial-note" : undefined
+                  }
                 >
                   Print Now ({qty})
                 </Button>
@@ -746,16 +1016,28 @@ export function DesignerView({
             {previewSizesWord} · {colourName}
           </span>
         </div>
-        {/* The preview is a focusable scroll region; its keys are a shortcut, and the zoom buttons are the accessible control. */}
-        {/* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
+        <div className="dsg-preview-tools">
+          <Select
+            name="preview-sample"
+            aria-label="Preview sample text"
+            label="Sample text"
+            value={sample}
+            onChange={setSample}
+            options={PREVIEW_SAMPLES.map((s) => ({ value: s.id, label: s.label }))}
+          />
+        </div>
+        <p data-testid="shortened-report" role="status" className="dsg-shortened">
+          {cutShortReport(shortened)}
+        </p>
+        {/* The preview is a focusable pan region; its keys are a shortcut, and the zoom buttons are the accessible control. */}
         <div
           ref={previewRef}
-          className="studio-preview-scroll"
+          className="studio-preview-scroll studio-pan-canvas"
           role="region"
-          aria-label="Sticker artwork. Plus and minus zoom, zero resets."
-          aria-keyshortcuts="+ - 0"
-          tabIndex={0}
-          onKeyDown={onPreviewKeyDown}
+          data-testid="designer-preview-canvas"
+          aria-keyshortcuts="+ - 0 F"
+          {...previewPanProps}
+          aria-label="Sticker artwork. Drag to pan; plus or minus to zoom; F to fit; zero to reset."
         >
           {!currentItem && (
             <EmptyState icon={Palette} title="Nothing to preview" className="dsg-empty">
@@ -767,10 +1049,11 @@ export function DesignerView({
               {selectedSizes.map((id) => {
                 const t = TEMPLATES[id] || TEMPLATES.t3;
                 const code = resolveCodeType({ templateId: id, requested: codeType, settings });
+                const copies = smartSize ? smartRows.find((row) => row.templateId === id)?.qty : undefined;
                 return (
                   <div key={id} className="dsg-piece">
                     <p className="dsg-caption">
-                      {t.name} · {t.w} × {t.h} mm
+                      {t.name} · {t.w} × {t.h} mm{copies ? ` · ${copies} copies` : ""}
                     </p>
                     <div
                       className="dsg-sticker"
@@ -779,7 +1062,7 @@ export function DesignerView({
                     >
                       <StickerRender
                         templateId={id}
-                        item={currentItem}
+                        item={previewItem}
                         scale={MM_TO_PX * zoom * (isPhone ? PHONE_SCALE : 1)}
                         showDielines={showDielines}
                         showCutMarks={showCutMarks}
@@ -796,7 +1079,6 @@ export function DesignerView({
             </div>
           )}
         </div>
-        {/* eslint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
       </section>
     </div>
   );

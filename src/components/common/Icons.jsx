@@ -19,6 +19,7 @@ export function CategoryTypeBadge({ category = "", name = "", compact = false, f
   const label = forceLabel || category || type || "Other";
   return (
     <span
+      title={label}
       className={`ui-typebadge${compact ? " ui-typebadge--compact" : ""}${neutral ? " ui-typebadge--neutral" : ""}`}
       style={{ "--tb": color }}
     >

@@ -13,7 +13,9 @@ import React from "react";
  * @param {boolean} [props.floor] 48 px
  * @param {boolean} [props.block] full width
  * @param {boolean} [props.disabled=false]
- * @param {boolean} [props.loading=false] shows a spinner, keeps the label, and disables the button
+ * @param {boolean} [props.loading=false] shows a spinner and keeps the label. The button stays focusable
+ *   (aria-disabled, not disabled) so keyboard focus is not lost while the action runs; its click is ignored.
+ * @param {string} [props.loadingText="Loading..."] announced to assistive technology while loading
  * @param {React.ReactNode} [props.leftIcon]
  * @param {React.ReactNode} [props.rightIcon]
  * @param {string} [props.ariaLabel]
@@ -29,6 +31,7 @@ export function Button({
   block = false,
   disabled = false,
   loading = false,
+  loadingText = "Loading...",
   leftIcon,
   rightIcon,
   ariaLabel,
@@ -39,6 +42,16 @@ export function Button({
 }) {
   // The old "lg" size meant the roomiest button; it maps to the tall (56 px) one.
   const isTall = tall || size === "lg";
+  // A busy button is inactive but still focusable, so its click handler is guarded instead of disabling it.
+  const inactive = disabled || loading;
+  const handleClick = (event) => {
+    if (inactive) {
+      event.preventDefault();
+      return;
+    }
+    onClick?.(event);
+  };
+
   const classes = [
     "ui-btn",
     `ui-btn-${variant}`,
@@ -54,18 +67,30 @@ export function Button({
   return (
     <button
       type={type}
-      onClick={onClick}
-      disabled={disabled || loading}
+      onClick={handleClick}
+      disabled={disabled}
+      aria-disabled={inactive ? "true" : undefined}
       aria-label={ariaLabel}
       aria-busy={loading ? "true" : undefined}
       className={classes}
       style={style}
       {...rest}
     >
-      {loading && <span className="ui-spinner" aria-hidden="true" />}
-      {leftIcon && <span aria-hidden="true">{leftIcon}</span>}
-      {children}
-      {rightIcon && <span aria-hidden="true">{rightIcon}</span>}
+      {loading ? (
+        <>
+          <span className="ui-spinner" aria-hidden="true" />
+          <span>{children}</span>
+          <span className="sr-only" role="status">
+            {loadingText}
+          </span>
+        </>
+      ) : (
+        <>
+          {leftIcon && <span aria-hidden="true">{leftIcon}</span>}
+          {children}
+          {rightIcon && <span aria-hidden="true">{rightIcon}</span>}
+        </>
+      )}
     </button>
   );
 }

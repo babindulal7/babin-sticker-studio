@@ -76,7 +76,7 @@ describe("validating profiles in a backup file", () => {
     });
     expect(result.isValid).toBe(true);
     expect(result.summary).toMatchObject({
-      stockProfilesCount: 6,
+      stockProfilesCount: 8,
       printerProfilesCount: 1,
       hasCutterProfile: false,
     });

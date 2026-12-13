@@ -39,13 +39,16 @@ import { Button, ConfirmDialog, Field, IconButton, InlineAlert, Skeleton, Status
 const STEPS = ["Printer profile", "Print test sheet", "Measurements", "Preview", "Save or reset"];
 const KIND_LABEL = {
   a4: "A4 sheet printer",
+  a3: "A3-capable sheet printer",
   letter: "US Letter sheet printer",
   thermal: "Thermal roll printer",
 };
-const PAPER_FOR_KIND = { a4: "A4", letter: "Letter", thermal: "Roll" };
+const PAPER_FOR_KIND = { a4: "A4", a3: "A3", letter: "Letter", thermal: "Roll" };
+const EMPTY_MEASUREMENTS = { rulerX: "", rulerY: "", edgeX: "", edgeY: "" };
+const EMPTY_BOUNDS = { top: "", right: "", bottom: "", left: "" };
 
 // A millimetre measurement: decimal keypad on phones, and 44 px buttons that move it by 0.1 mm.
-function MeasureField({ id, title, hint, value, onChange }) {
+function MeasureField({ id, title, hint, value, onChange, invalid = false }) {
   const nudge = (delta) => {
     const base = Number(String(value).replace(",", "."));
     const start = String(value).trim() !== "" && Number.isFinite(base) ? base : 0;
@@ -63,6 +66,7 @@ function MeasureField({ id, title, hint, value, onChange }) {
             className="ui-input"
             inputMode="decimal"
             value={value}
+            aria-invalid={invalid ? "true" : undefined}
             onChange={(e) => onChange(e.target.value)}
           />
           <IconButton ariaLabel={`Increase ${title} by 0.1`} onClick={() => nudge(0.1)}>
@@ -150,9 +154,11 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
   const [kind, setKind] = useState(() => kindForPaperSize(paperSize || settings?.paperSize));
   const [profileId, setProfileId] = useState("");
   const [draft, setDraft] = useState(() => defaultPrinterProfile(kindForPaperSize(paperSize || settings?.paperSize)));
+  const [dirty, setDirty] = useState(false);
+  const [pendingChange, setPendingChange] = useState(null);
   const [rollTemplate, setRollTemplate] = useState("t2x");
-  const [m, setM] = useState({ rulerX: "", rulerY: "", edgeX: "", edgeY: "" });
-  const [bounds, setBounds] = useState({ top: "", right: "", bottom: "", left: "" });
+  const [m, setM] = useState(EMPTY_MEASUREMENTS);
+  const [bounds, setBounds] = useState(EMPTY_BOUNDS);
   const [alert, setAlert] = useState(null); // { tone: "error" | "info", text }
   const [confirmReset, setConfirmReset] = useState(false);
   const saveReasonId = useId();
@@ -173,6 +179,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
     const p = active || defaultPrinterProfile(kind);
     setProfileId(active ? active.id : "");
     setDraft(p);
+    setDirty(false);
   }, [store, kind]);
 
   const paperDims = useMemo(() => {
@@ -196,8 +203,45 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
     [m, draft, layout.rulerX, layout.rulerY, layout.expectedEdge]
   );
   const boundsResult = readPrintableBounds(bounds);
+  // Save needs loaded profiles, a correction, and in-range measurements and margins.
+  const c = result.correction;
+  const canSave = loaded && Boolean(c) && result.ok && boundsResult.ok;
+  const saveBlockers = [...(result.ok ? [] : result.errors), ...boundsResult.errors];
+  const hasResultError = (text) => result.errors.some((e) => e.includes(text));
 
   const profilesOfKind = (store?.profiles || []).filter((p) => p.kind === kind);
+  const hasUnsaved = dirty || Object.values(m).some(Boolean) || Object.values(bounds).some(Boolean);
+
+  const editDraft = (next) => {
+    setDraft(next);
+    setDirty(true);
+  };
+
+  // Switching profile or printer type replaces the draft, so measurements taken for one
+  // profile are cleared rather than applied to another.
+  const applyProfileChange = (change) => {
+    setPendingChange(null);
+    setM(EMPTY_MEASUREMENTS);
+    setBounds(EMPTY_BOUNDS);
+    if (change.kind) {
+      setKind(change.kind); // the effect above loads that kind's profile and clears dirty
+      return;
+    }
+    const p = profilesOfKind.find((x) => x.id === change.profileId);
+    setProfileId(p ? p.id : "");
+    setDraft(p || defaultPrinterProfile(kind));
+    setDirty(false);
+  };
+
+  const requestProfileChange = (change) => {
+    const same = change.kind ? change.kind === kind : change.profileId === profileId;
+    if (same) return;
+    if (hasUnsaved) {
+      setPendingChange(change);
+      return;
+    }
+    applyProfileChange(change);
+  };
 
   const sheetHtml = (forDesktop) =>
     buildCalibrationSheetHtml(
@@ -225,6 +269,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
       setStore(next);
       setProfileId(profile.id);
       setDraft(profile);
+      setDirty(false);
       announceCalibrationChange();
       setAlert(null);
       showToast(message);
@@ -266,15 +311,16 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
     setConfirmReset(true);
   };
 
-  const c = result.correction;
   const saveReason = !loaded
     ? "Saved profiles are still loading."
     : !c
       ? "Type the measurements first (step 3)."
-      : !boundsResult.ok
-        ? "Fix the unprintable margins first."
-        : "";
-  const saveBlocked = !loaded || !c || !boundsResult.ok;
+      : !result.ok
+        ? "Fix the measurements first (step 3)."
+        : !boundsResult.ok
+          ? "Fix the unprintable margins first."
+          : "";
+  const saveBlocked = !canSave;
   const notice = alert && (
     <InlineAlert tone={alert.tone} onDismiss={() => setAlert(null)}>
       {alert.text}
@@ -313,7 +359,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
       {step === 0 && (
         <div className="prod-cal-body">
           <Field label="Printer type">
-            <select className="ui-select" value={kind} onChange={(e) => setKind(e.target.value)}>
+            <select className="ui-select" value={kind} onChange={(e) => requestProfileChange({ kind: e.target.value })}>
               {PRINTER_KINDS.map((k) => (
                 <option key={k} value={k}>
                   {KIND_LABEL[k]}
@@ -326,11 +372,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
               className="ui-select"
               value={profileId}
               disabled={!loaded}
-              onChange={(e) => {
-                const p = profilesOfKind.find((x) => x.id === e.target.value);
-                setProfileId(p ? p.id : "");
-                setDraft(p || defaultPrinterProfile(kind));
-              }}
+              onChange={(e) => requestProfileChange({ profileId: e.target.value })}
             >
               <option value="">New profile (not saved yet)</option>
               {profilesOfKind.map((p) => (
@@ -340,11 +382,29 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
               ))}
             </select>
           </Field>
+          {pendingChange && (
+            <InlineAlert
+              tone="warn"
+              role="alert"
+              actions={
+                <>
+                  <Button variant="secondary" onClick={() => applyProfileChange(pendingChange)}>
+                    Discard changes
+                  </Button>
+                  <Button variant="secondary" onClick={() => setPendingChange(null)}>
+                    Keep editing
+                  </Button>
+                </>
+              }
+            >
+              Discard unsaved changes?
+            </InlineAlert>
+          )}
           <Field label="Profile name">
             <input
               className="ui-input"
               value={draft.name}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              onChange={(e) => editDraft({ ...draft, name: e.target.value })}
             />
           </Field>
           <div className="prod-fields">
@@ -353,7 +413,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                 className="ui-input"
                 inputMode="decimal"
                 value={String(draft.dpi ?? "")}
-                onChange={(e) => setDraft({ ...draft, dpi: Number(e.target.value) || null })}
+                onChange={(e) => editDraft({ ...draft, dpi: Number(e.target.value) || null })}
               />
             </Field>
             {kind === "thermal" && (
@@ -372,7 +432,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                     className="ui-input"
                     inputMode="decimal"
                     value={String(draft.gapMm ?? "")}
-                    onChange={(e) => setDraft({ ...draft, gapMm: Number(e.target.value) || 0 })}
+                    onChange={(e) => editDraft({ ...draft, gapMm: Number(e.target.value) || 0 })}
                   />
                 </Field>
               </>
@@ -382,7 +442,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
             <textarea
               className="ui-textarea"
               value={draft.notes}
-              onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+              onChange={(e) => editDraft({ ...draft, notes: e.target.value })}
               rows={2}
             />
           </Field>
@@ -439,6 +499,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
               hint={`should be ${layout.rulerX}`}
               value={m.rulerX}
               onChange={(v) => setM({ ...m, rulerX: v })}
+              invalid={m.rulerX !== "" && hasResultError("across (X)")}
             />
             {layout.rulerY ? (
               <MeasureField
@@ -447,6 +508,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                 hint={`should be ${layout.rulerY}`}
                 value={m.rulerY}
                 onChange={(v) => setM({ ...m, rulerY: v })}
+                invalid={m.rulerY !== "" && hasResultError("down (Y)")}
               />
             ) : null}
             <MeasureField
@@ -476,6 +538,9 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                       className="ui-input"
                       inputMode="decimal"
                       value={bounds[side]}
+                      aria-invalid={
+                        boundsResult.errors.some((e) => e.includes(`Unprintable ${side} margin`)) ? "true" : undefined
+                      }
                       onChange={(e) => setBounds({ ...bounds, [side]: e.target.value })}
                     />
                   </Field>
@@ -511,7 +576,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                       ["Down shift", draft.offsetY, c.offsetY, " mm"],
                     ].map(([name, a, b, unit]) => (
                       <tr key={name}>
-                        <td>{name}</td>
+                        <th scope="row">{name}</th>
                         <td className="num">
                           {a}
                           {unit}
@@ -533,10 +598,15 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
                 can see it.
               </p>
               <CorrectionDiagram pageW={paperDims.w} pageH={paperDims.h} correction={c} />
-              <Problems warnings={result.warnings} />
+              <Problems errors={boundsResult.errors} warnings={result.warnings} />
             </>
           ) : (
-            <Problems errors={result.errors.length ? result.errors : ["Type the measurements first."]} />
+            <Problems
+              errors={[
+                ...(result.errors.length ? result.errors : ["Type the measurements first."]),
+                ...boundsResult.errors,
+              ]}
+            />
           )}
         </div>
       )}
@@ -548,6 +618,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
             print. Then print the test sheet again: both rulers should measure within ±0.5 mm of their length. Reset
             sets the profile back to 100% with no shift.
           </p>
+          {!canSave && loaded && <Problems errors={saveBlockers} />}
           <div className="prod-row">
             <Button
               variant="primary"

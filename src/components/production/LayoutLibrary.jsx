@@ -67,9 +67,12 @@ export function LayoutLibrary({ elements, onLoad }) {
   const save = (asNew) =>
     transact(async (disk) => {
       const id = asNew ? "draft-" + crypto.randomUUID() : selected;
+      const typed = name.trim();
+      // Saving a new version keeps the saved name. A typed rename needs Save as new / clone.
+      const renamed = !asNew && typed !== "" && typed !== chosen?.name;
       const next = saveLayoutVersion(disk, {
         id,
-        name: asNew ? name.trim() : chosen?.name,
+        name: asNew ? typed : chosen?.name,
         elements,
         expectedVersion: asNew ? 0 : (chosen?.versions.length ?? 0),
       });
@@ -78,7 +81,11 @@ export function LayoutLibrary({ elements, onLoad }) {
       S(id);
       V(d.versions.length);
       N(d.name);
-      M("Draft version saved locally.");
+      M(
+        renamed
+          ? "Draft version saved locally. The typed name was not applied; use Save as new / clone to rename."
+          : "Draft version saved locally."
+      );
     });
   const exportFile = () =>
     transact(async (disk) => {
@@ -109,6 +116,11 @@ export function LayoutLibrary({ elements, onLoad }) {
   };
   const saveDisabled = !chosen || busy;
   const cloneDisabled = !lib || busy || !name.trim();
+  // Typing a different name on a saved design does not rename it; say so next to the field.
+  const renameHint =
+    chosen && name.trim() !== "" && name.trim() !== chosen.name
+      ? "Renaming needs Save as new / clone. Save new version keeps the saved name."
+      : "";
   return (
     <div className="prod-stack prod-rule">
       <h4 className="ui-card-title">Reusable design drafts</h4>
@@ -150,7 +162,7 @@ export function LayoutLibrary({ elements, onLoad }) {
             </select>
           </Field>
         )}
-        <Field label="Design name">
+        <Field label="Design name" help={renameHint || undefined}>
           <input
             aria-label="Design name"
             className="ui-input"
@@ -212,10 +224,14 @@ export function LayoutLibrary({ elements, onLoad }) {
               onClick={async () => {
                 B(true);
                 try {
-                  L(await read());
-                  S("");
-                  V(0);
-                  N("");
+                  const next = await read();
+                  L(next);
+                  // Keep the selection and typed name unless the selected design is gone.
+                  if (selected && !next.designs.some((d) => d.id === selected)) {
+                    S("");
+                    V(0);
+                    N("");
+                  }
                   M("Library reloaded.");
                 } catch (e) {
                   L(null);

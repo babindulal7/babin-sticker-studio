@@ -33,4 +33,7 @@ export const WORKSPACE_CSS = `
 .studio-header>button:not(:disabled):hover{filter:none}
 }
 @media(max-width:767px){.studio-header{padding:5px 8px;gap:4px}.studio-header nav{order:2;width:100%;justify-content:space-between;gap:2px}.studio-global-tools{gap:4px}}
+/* Ported from the pre-restyle stylesheet: layout for the feature areas these classes belong to. */
+.studio-pan-canvas{cursor:grab;user-select:none;overscroll-behavior:contain}.studio-pan-canvas[data-panning=true]{cursor:grabbing}.studio-pan-canvas:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}.studio-preview-hint{font-size:11px;color:var(--muted);margin:6px 0 0;line-height:1.35;flex-basis:100%}
+[data-shortened=true]{outline:2px solid var(--red);outline-offset:-2px}
 `;

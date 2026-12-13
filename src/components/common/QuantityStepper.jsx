@@ -18,9 +18,18 @@ const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
  * @param {number} [props.min=1]
  * @param {number} [props.max]
  * @param {string} [props.label] what is being counted; it completes the accessible names ("Quantity of X")
+ * @param {string} [props.inputLabel] the field's own accessible name, when a screen needs a different wording
  * @param {boolean} [props.disabled]
  */
-export function QuantityStepper({ value, onChange, min = 1, max = Number.MAX_SAFE_INTEGER, label, disabled = false }) {
+export function QuantityStepper({
+  value,
+  onChange,
+  min = 1,
+  max = Number.MAX_SAFE_INTEGER,
+  label,
+  inputLabel,
+  disabled = false,
+}) {
   const [draft, setDraft] = useState(String(value));
   const valueRef = useRef(value);
   // The hold timers run after the render that started them, so they read the latest value, limits and
@@ -132,7 +141,7 @@ export function QuantityStepper({ value, onChange, min = 1, max = Number.MAX_SAF
         inputMode="numeric"
         pattern="[0-9]*"
         autoComplete="off"
-        aria-label={`Quantity${subject}`}
+        aria-label={inputLabel || `Quantity${subject}`}
         value={draft}
         disabled={disabled}
         onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))}

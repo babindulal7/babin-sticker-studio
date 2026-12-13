@@ -108,7 +108,7 @@ describe("Designer: quantity, sizes and status", () => {
     const html = renderDesigner();
     expect(html).toContain('aria-label="Decrease quantity of stickers"');
     expect(html).toContain('aria-label="Increase quantity of stickers"');
-    expect(html).toContain('aria-label="Quantity of stickers"');
+    expect(html).toContain('aria-label="Sticker quantity"');
   });
 
   it("offers the multiple-size choice with its exact label", () => {

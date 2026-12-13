@@ -72,7 +72,7 @@ test("focus moves to each step's heading and the preview selection gates Confirm
   const confirm = page.getByRole("button", { name: /Confirm Safe Merge/ });
   await expect(confirm).toBeEnabled();
   await expect(page.getByRole("button", { name: "Confirm Safe Merge (1 items)" })).toBeVisible();
-  await page.getByRole("checkbox", { name: "Import row E2E-PREV-01" }).uncheck();
+  await page.getByRole("checkbox", { name: "Select row E2E-PREV-01" }).uncheck();
   await expect(confirm).toBeDisabled();
   await expect(page.getByText("Select at least one valid row.", { exact: true })).toBeVisible();
 });

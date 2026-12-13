@@ -66,6 +66,8 @@ export const LIGHT = {
   "tint-red": "#FCEAEB",
   "tint-amber": "#FDF3DC",
   "tint-gray": "#F1F2F4",
+  // Inline error text (form fields); the red that reads on the surface.
+  "error-text": "#C8141B",
   // Brand and legacy hues (kept; see DESIGN_PLAN A1 for the allowed uses of --red)
   red: "#C8141B",
   "red-dim": "#8B0F13",
@@ -113,6 +115,7 @@ export const DARK = {
   "tint-red": "#2B1618",
   "tint-amber": "#2A1D0B",
   "tint-gray": "#23262C",
+  "error-text": "#F26B70",
   red: "#D71920",
   "red-dim": "#8B0F13",
   accent: "#E23142",

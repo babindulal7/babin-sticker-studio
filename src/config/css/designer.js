@@ -34,6 +34,12 @@ export const DESIGNER_CSS = `
 .dsg-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .dsg-actions .ui-btn{width:100%;white-space:normal;text-align:center}
 .dsg-reason{margin:0;color:var(--text-2);font-size:13px;line-height:1.4}
+.dsg-record{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.dsg-smart{display:grid;gap:8px;min-width:0;font-size:13px}
+.dsg-smart-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-width:0;padding-bottom:6px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.dsg-preview-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 18px 0;min-width:0}
+.dsg-preview-tools .ui-select{min-height:32px;padding:4px 8px;font-size:12px}
+.dsg-shortened{margin:0;padding:4px 18px 6px;color:var(--text-2);font-size:12px;line-height:1.4}
 .dsg-stage{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:24px;min-width:0;margin:auto}
 .dsg-piece{display:grid;flex-shrink:0;justify-items:center;gap:8px}
 .dsg-caption{margin:0;color:var(--text-2);font-size:12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -51,9 +57,28 @@ export const DESIGNER_CSS = `
 .dsg-colour-card[aria-checked="true"]::after{position:absolute;top:8px;right:8px;margin:0}
 .dsg-swatch-chip{display:block;width:40px;height:40px;border:1px solid var(--input-line);border-radius:var(--r-sm)}
 .dsg-plain-list{margin:4px 0 0;padding:0 0 0 20px;font-size:13px;line-height:1.5}
+.dsg-inline-status{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:600}
+.dsg-set-split{display:grid;grid-template-columns:minmax(160px,200px) minmax(0,1fr);gap:16px;align-items:start;min-width:0}
+.dsg-set-tabs.ui-tabs{flex-direction:column;align-items:stretch;gap:2px;overflow:visible;border-bottom:0}
+.dsg-set-tabs.ui-tabs .ui-tab{justify-content:flex-start;border-bottom:0;border-left:2px solid transparent}
+.dsg-set-tabs.ui-tabs .ui-tab[aria-selected="true"]{border-left-color:var(--text)}
+.dsg-set-content{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media(max-width:767px){
+.dsg-set-split{grid-template-columns:minmax(0,1fr);gap:12px}
+.dsg-set-tabs.ui-tabs{flex-direction:row;align-items:center;gap:4px;overflow-x:auto;border-bottom:1px solid var(--border)}
+.dsg-set-tabs.ui-tabs .ui-tab{border-bottom:2px solid transparent;border-left:0}
+.dsg-set-tabs.ui-tabs .ui-tab[aria-selected="true"]{border-bottom-color:var(--text);border-left-color:transparent}
+}
 @media(max-width:767px){
 .dsg-section{padding:12px}
 .dsg-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .dsg-actions--solo{grid-template-columns:minmax(0,1fr)}
 }
+/* Ported from the pre-restyle stylesheet: layout for the feature areas these classes belong to. */
+.studio-section{padding:12px 14px;border-bottom:1px solid var(--border);min-width:0}
+.studio-section-title{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+.studio-size-grid{display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px!important}
+.studio-size-grid>button{white-space:normal!important;text-align:left;min-height:36px}
+.studio-size-grid>select{width:100%;min-height:36px}
+.studio-control-group{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 `;

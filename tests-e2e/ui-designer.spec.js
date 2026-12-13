@@ -43,7 +43,7 @@ test("the preview has no buttons and sits left of the controls above 767 px", as
 
 test("quantity accepts a typed two-digit number without snapping back to one", async ({ page }) => {
   await openDesigner(page);
-  const field = page.getByRole("textbox", { name: "Quantity of stickers", exact: true });
+  const field = page.getByRole("textbox", { name: "Sticker quantity", exact: true });
   await field.fill("15");
   await field.press("Enter");
   await expect(field).toHaveValue("15");
@@ -57,8 +57,8 @@ test("several sizes show the summary once, hide Print Now, and explain a blocked
   await expect(page.getByText(/2 sizes selected · 2 stickers/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Print Now/ })).toHaveCount(0);
 
-  await page.getByRole("textbox", { name: "Quantity of stickers", exact: true }).fill("2");
-  await page.getByRole("textbox", { name: "Quantity of stickers", exact: true }).press("Enter");
+  await page.getByRole("textbox", { name: "Sticker quantity", exact: true }).fill("2");
+  await page.getByRole("textbox", { name: "Sticker quantity", exact: true }).press("Enter");
   await page.getByLabel("Number each copy").check();
   const add = page.getByRole("button", { name: "Add 4 to Print Queue", exact: true });
   await expect(add).toBeDisabled();

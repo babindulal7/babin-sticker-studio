@@ -57,12 +57,13 @@ function MeasureField({ id, title, hint, value, onChange }) {
   );
 }
 
-// Validation results: errors (role alert) and warnings (status) each in one inline block.
-function Problems({ errors = [], warnings = [] }) {
+// Validation results: errors and warnings each in one inline block. Errors are announced assertively only after
+// a save attempt; while the operator is still typing they are polite (role="status").
+function Problems({ errors = [], warnings = [], assertive = false }) {
   return (
     <>
       {errors.length > 0 && (
-        <InlineAlert tone="error">
+        <InlineAlert tone="error" role={assertive ? "alert" : "status"}>
           <ul className="prod-list">
             {errors.map((e) => (
               <li key={e}>{e}</li>
@@ -83,7 +84,14 @@ function Problems({ errors = [], warnings = [] }) {
   );
 }
 
-export function CutterCalibration({ showToast = () => {}, onProfileChange = () => {} }) {
+export function CutterCalibration({
+  showToast = () => {},
+  onProfileChange = () => {},
+  isPhone = false,
+  isMobile = false,
+}) {
+  // Touch-size floor (44 px) on phones and small screens: set on the root, styled in production.js.
+  const touch = isPhone || isMobile ? "true" : undefined;
   const [step, setStep] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState(null); // null = nothing saved, the default is in use
@@ -98,6 +106,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
   });
   const [alert, setAlert] = useState(null); // { tone: "error" | "info", text }
   const [confirmReset, setConfirmReset] = useState(false);
+  const [attempted, setAttempted] = useState(false);
   const saveReasonId = useId();
 
   useEffect(() => {
@@ -121,6 +130,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
     [draft, form]
   );
   const profileErrors = validateCutterProfile(editing);
+  const profileInvalid = profileErrors.length > 0;
   const anyMeasured = Object.values(m).some((v) => String(v).trim() !== "");
   const result = useMemo(() => {
     if (profileErrors.length) return { ok: false, errors: [], warnings: [], profile: null };
@@ -157,6 +167,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
   };
 
   const save = () => {
+    setAttempted(true);
     if (profileErrors.length || !result.ok) {
       setAlert({ tone: "error", text: "Fix the profile or measurements first." });
       return;
@@ -181,7 +192,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
   );
 
   return (
-    <section aria-label="Vinyl cutter calibration" className="prod-cal">
+    <section aria-label="Vinyl cutter calibration" className="prod-cal" data-touch={touch}>
       <div className="prod-row prod-chip-wrap">
         {!loaded ? (
           <Skeleton height={32} />
@@ -294,9 +305,16 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
               <strong>Then one real A4 sheet</strong> from Print, once the numbers are saved.
             </li>
           </ol>
+          {profileInvalid && (
+            <p className="prod-reason">
+              Fix the cutter profile on step 1 first. The test files stay off until it is valid.
+            </p>
+          )}
+          <Problems errors={profileErrors} assertive={attempted} />
           <div className="prod-row">
             <Button
               variant="secondary"
+              disabled={profileInvalid}
               leftIcon={<Download size={16} />}
               onClick={() => download("babin-cutter-measure-test.plt", (p) => buildMeasureTestHpgl(p))}
             >
@@ -304,6 +322,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
             </Button>
             <Button
               variant="secondary"
+              disabled={profileInvalid}
               leftIcon={<Download size={16} />}
               onClick={() => download("babin-cutter-alignment-test.plt", (p) => buildAlignmentTestHpgl(p))}
             >
@@ -365,7 +384,11 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
           <p className="prod-note">
             Skew is only checked, never corrected: if the lines are not square, reload the sheet straight.
           </p>
-          <Problems errors={anyMeasured ? result.errors : []} warnings={result.warnings} />
+          {profileInvalid && (
+            <p className="prod-reason">The test files stay off until the cutter profile is valid. Fix it on step 1.</p>
+          )}
+          <Problems errors={profileErrors} assertive={attempted} />
+          <Problems errors={anyMeasured ? result.errors : []} warnings={result.warnings} assertive={attempted} />
         </div>
       )}
 
@@ -379,6 +402,7 @@ export function CutterCalibration({ showToast = () => {}, onProfileChange = () =
             </p>
           ) : (
             <Problems
+              assertive={attempted}
               errors={
                 result.errors.length
                   ? result.errors

@@ -1,17 +1,20 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo, useReducer } from "react";
+import { EMPTY_TOASTS, SUCCESS_TOAST_MS, makeToast, toastReducer } from "./src/utils/toastSlots.js";
 import { PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
-import { isEditableTarget, isSettingsShortcut, pageForShortcut } from "./src/utils/navigation.js";
+import { isDialogOpen, isEditableTarget, isSettingsShortcut, pageForShortcut } from "./src/utils/navigation.js";
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
-import { addToQueue } from "./src/utils/queueAdd.js";
+import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
+import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
+import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, DARK, LIGHT, initialAppTheme } from "./src/config/theme.js";
 import { useViewport } from "./src/config/useViewport.js";
 import { AppShell } from "./src/components/shell/AppShell.jsx";
-import { ToastRegion } from "./src/components/shell/ToastRegion.jsx";
 import { pageHeading } from "./src/components/shell/navItems.js";
 import { Button } from "./src/components/common/Button.jsx";
 import { InlineAlert } from "./src/components/common/InlineAlert.jsx";
+import { CONCEPT_ICONS, Icon } from "./src/components/common/Icon.jsx";
 
 import { ImportView } from "./src/components/import/ImportView.jsx";
 import { ProductionWorkspace } from "./src/components/production/ProductionWorkspace.jsx";
@@ -21,16 +24,24 @@ import { PrintView } from "./src/components/print/PrintView.jsx";
 import { SettingsModal } from "./src/components/common/SettingsModal.jsx";
 import { QuickSearchModal } from "./src/components/common/QuickSearchModal.jsx";
 import { StickerRender } from "./src/components/sticker/StickerRender.jsx";
-import { buildPrintDocumentHtml, executePrintHtml, getPaperDimensions, rollPageName } from "./src/utils/printUtils.js";
+import {
+  buildPrintDocumentHtml,
+  executePrintHtml,
+  rollPageName,
+  savedSheetOrientation,
+  sheetDimensions,
+} from "./src/utils/printUtils.js";
 import { planJob, planBlockReason } from "./src/utils/jobPlanner.js";
 import { PlacedSticker } from "./src/components/print/PlacedSticker.jsx";
 import { mergeBackupData } from "./src/utils/backupUtils.js";
 import { activePrinterProfile, loadPrinterProfiles } from "./src/utils/calibration.js";
 import { applyProfileBackup } from "./src/utils/profileBackup.js";
 import { announceMediaChange, useMediaStore } from "./src/components/print/useMediaProfiles.js";
-import { activeMediaFor, slotFor } from "./src/utils/mediaProfiles.js";
+import { activeMediaFor, loadedRollDpi, slotFor } from "./src/utils/mediaProfiles.js";
 import { announceCalibrationChange } from "./src/components/calibration/useCalibrationProfiles.js";
-import { announceJobHistoryChange } from "./src/components/print/useJobHistory.js";
+import { announceJobHistoryChange, useJobHistory } from "./src/components/print/useJobHistory.js";
+import { printDrafts, printEndDrafts } from "./src/utils/jobHistoryActions.js";
+import { directPrintContext } from "./src/utils/directPrintHistory.js";
 import { PLACEMENT_CHANGED } from "./src/utils/placementRecords.js";
 
 // Sheet layout for "Print Now" on A4 or Letter: the Print page's default margin and gap.
@@ -54,7 +65,8 @@ export default function App() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(null);
-  const [toast, setToast] = useState(null);
+  // Success and error toasts occupy separate slots (src/utils/toastSlots.js).
+  const [toasts, dispatchToast] = useReducer(toastReducer, EMPTY_TOASTS);
   const [theme, setTheme] = useState(() => initialAppTheme());
   const toastTimerRef = useRef(null);
   // The phone bar's More sheet (held here so the keyboard shortcuts can stay out of its way).
@@ -81,42 +93,35 @@ export default function App() {
   const isPrintingRef = useRef(false);
 
   // Toast Helper
-  // A toast is for a success. An error toast is a temporary shim until every view shows its errors inline.
-  // Errors stay a little longer so they can be read; each message gets its own id so it animates in again.
-  // An optional third argument { label, onAction } adds an action button (for example "Undo").
-  // Keyboard focus on a toast (its Dismiss or action button) holds its timer until focus leaves. The toast body does
-  // not take pointer events, so a toast never blocks the control beneath it.
-  const startToastTimer = useCallback((ms) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => {
-      setToast(null);
-    }, ms);
+  // Toasts. A success and an error have separate slots, so a confirmation can neither wipe an error out nor hide
+  // behind it. An error stays until it is dismissed. A success hides itself after a while, and keyboard focus on it
+  // holds that timer until focus leaves. Each message gets its own id so it animates in again. An optional third
+  // argument { label, onAction } adds an action button (for example "Undo").
+  const showToast = useCallback((message, type = "success", action = null) => {
+    const withAction = action && action.label && typeof action.onAction === "function" ? action : null;
+    const next = { ...makeToast(message, type), action: withAction };
+    if (next.type !== "error") {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = setTimeout(
+        () => dispatchToast({ type: "dismiss", kind: "success" }),
+        withAction ? 6000 : SUCCESS_TOAST_MS
+      );
+    }
+    dispatchToast({ type: "show", toast: next });
   }, []);
 
-  const showToast = useCallback(
-    (message, type = "success", action = null) => {
-      const withAction = action && action.label && typeof action.onAction === "function" ? action : null;
-      setToast({ id: Date.now() + Math.random(), message, type, action: withAction });
-      startToastTimer(type === "error" ? 5000 : withAction ? 6000 : 3200);
-    },
-    [startToastTimer]
-  );
-
-  const dismissToast = useCallback(() => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast(null);
+  const dismissToast = useCallback((kind = "success") => {
+    if (kind !== "error" && toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    dispatchToast({ type: "dismiss", kind });
   }, []);
 
-  const holdToast = useCallback(
-    (on) => {
-      if (on) {
-        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-      } else {
-        startToastTimer(2000);
-      }
-    },
-    [startToastTimer]
-  );
+  const holdToast = useCallback((on) => {
+    if (on) {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    } else {
+      toastTimerRef.current = setTimeout(() => dispatchToast({ type: "dismiss", kind: "success" }), 2000);
+    }
+  }, []);
 
   // Every save goes through here, so the header can show "Saved 14:02". A failed save is reported by storeSave
   // itself (the storage error event below), which is what raises the banner.
@@ -275,12 +280,13 @@ export default function App() {
     if (navMode !== "bar") setMoreOpen(false);
   }, [navMode]);
 
-  // Global Keyboard Shortcuts (Pressing "/" opens Quick Search & Barcode Scanner). Like the page shortcuts below,
-  // it never steals the key from a text field, ignores Ctrl/Cmd/Alt combinations, and stays out of an open dialog.
+  // Global Keyboard Shortcuts (Ctrl+/ opens Quick Search & Barcode Scanner). A bare "/" types a character, so it never
+  // triggers this. It ignores Alt combinations, stays off while any dialog is open so it never stacks on one, and
+  // never steals the key from a text field.
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isSettingsOpen || isSearchOpen || moreOpen) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key !== "/") return;
+      if (isSettingsOpen || isSearchOpen || moreOpen || isDialogOpen(document)) return;
       if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
       e.preventDefault();
       setIsSearchOpen(true);
@@ -289,11 +295,11 @@ export default function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isSettingsOpen, isSearchOpen, moreOpen]);
 
-  // ST-20: Alt+1 to Alt+5 switch pages, Ctrl+, opens App Settings. Ignored while a dialog is open, so a dialog's
-  // own keys (Tab trap, Escape) are never overridden.
+  // ST-20: Alt+1 to Alt+5 switch pages, Ctrl+, opens App Settings. Ignored while any dialog is open, including ones a
+  // page owns (the item editor), so a shortcut never discards what is being typed there.
   useEffect(() => {
     const handleNavShortcut = (e) => {
-      if (isSettingsOpen || isSearchOpen || moreOpen) return;
+      if (isSettingsOpen || isSearchOpen || moreOpen || isDialogOpen(document)) return;
       // Page shortcuts never steal keys from a text field (Option+digit types a character on a Mac).
       const target = isEditableTarget(e.target) ? null : pageForShortcut(e);
       if (target) {
@@ -343,14 +349,18 @@ export default function App() {
     (item, templateId, qty = 1, sequenceConfig = null, options = null, { wholeSet = false } = {}) => {
       const resolved = resolveTemplateId(templateId);
       // Fill in the defaults first, so a second add of the same item matches the entry the first one made.
-      const opts = options || {
-        theme: settings.defaultTheme || "light",
-        codeType: settings.defaultCodeType || "qr",
-      };
+      const opts = options || defaultQueueOptions(settings);
       const seq = sequenceConfig || { enabled: false };
       const count = Math.max(1, parseInt(qty, 10) || 1);
       const line = { item, templateId: resolved, count, sequenceConfig: seq, options: opts, wholeSet };
-      const { added } = addToQueue(queue, line);
+      let added;
+      try {
+        ({ added } = addToQueue(queue, line));
+      } catch (error) {
+        // A refused add says why here, and returns false so the caller shows no success message.
+        showToast(error.message, "error");
+        return false;
+      }
       setQueue((prev) => addToQueue(prev, line).queue);
       showToast(
         added
@@ -383,8 +393,53 @@ export default function App() {
     [queue, showToast]
   );
 
+  // Returns true when the reviewed smart sizes were queued. A refusal is shown as an error toast and returns false.
+  const handleSmartQueue = useCallback(
+    (request, reviewedKey) => {
+      try {
+        const live = items.find((item) => item.id === request.item.id && item.sku === request.item.sku);
+        if (!live || JSON.stringify(live) !== JSON.stringify(request.item)) {
+          throw Error("Equipment changed; reopen the Designer and review again.");
+        }
+        const result = appendReviewedSmartQueue(queue, { ...request, item: live }, reviewedKey, items);
+        setQueue(result.queue);
+        showToast(
+          result.added ? `Added ${result.added} reviewed smart-size copies` : "These exact sizes are already queued."
+        );
+        return true;
+      } catch (error) {
+        showToast(error.message, "error");
+        return false;
+      }
+    },
+    [queue, items, showToast]
+  );
+
+  // Adds the Library batch to the queue. Returns { added } on success and false on error. quiet leaves the success
+  // message to the caller.
+  const handleLibraryBatch = useCallback(
+    (requests, { quiet = false } = {}) => {
+      try {
+        const result = appendLibraryBatch(queue, requests, defaultQueueOptions(settings), items);
+        setQueue(result.queue);
+        if (!quiet) {
+          showToast(
+            result.added ? `Added ${result.added} stickers to print queue` : "Selected stickers are already queued."
+          );
+        }
+        return { added: result.added };
+      } catch (error) {
+        showToast(error.message, "error");
+        return false;
+      }
+    },
+    [queue, settings, items, showToast]
+  );
+
   // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
   const { store: mediaStore } = useMediaStore();
+  // The job history: Print Now records its job here, as the Print page does.
+  const { recordAll: recordHistory } = useJobHistory();
 
   // Instant Single Print Handler (direct label print - independent from print queue).
   // Returns { ok: true } when the job was staged, or { ok: false, message } when it was refused. A refusal is also
@@ -408,26 +463,28 @@ export default function App() {
       const seq = sequenceConfig || { enabled: false };
       // ST-09: the stock loaded for this paper sets the margin and gap, and decides which labels may go on it.
       const media = mediaStore ? activeMediaFor(mediaStore, slotFor(paperSize, false)) : null;
-      const plan = planJob(
-        [
-          {
-            item,
-            templateId,
-            qty: count,
-            sequenceConfig: seq,
-            options,
-            copies: !seq.enabled && count > 1,
-          },
-        ],
+      // Print Now follows the orientation chosen on the Print page; a roll is never turned.
+      const orientation = paperSize === "Roll" ? "portrait" : savedSheetOrientation();
+      // The one line Print Now sends. Its history is recorded from this queue, as the Print page records its own.
+      const directQueue = [
         {
-          paperSize,
-          sheetMargin: media?.marginMm ?? DIRECT_SHEET_MARGIN_MM,
-          sheetGap: media?.gapMm ?? DIRECT_SHEET_GAP_MM,
-          media,
-          settings,
-          items,
-        }
-      );
+          item,
+          templateId,
+          qty: count,
+          sequenceConfig: seq,
+          options,
+          copies: !seq.enabled && count > 1,
+        },
+      ];
+      const plan = planJob(directQueue, {
+        paperSize,
+        orientation,
+        sheetMargin: media?.marginMm ?? DIRECT_SHEET_MARGIN_MM,
+        sheetGap: media?.gapMm ?? DIRECT_SHEET_GAP_MM,
+        media,
+        settings,
+        items,
+      });
       if (!plan.ok) {
         if (reservedWindow && !reservedWindow.closed) {
           try {
@@ -449,7 +506,10 @@ export default function App() {
         templateId,
         options,
         paperSize,
+        orientation,
         reservedWindow,
+        plan,
+        queue: directQueue,
       });
       return { ok: true };
     },
@@ -472,14 +532,18 @@ export default function App() {
     if (!directPrintJob || !directPrintRef.current) return;
 
     const timer = setTimeout(async () => {
+      let dispatched = false; // true once the print dialog is opened
       try {
         if (!directPrintRef.current) return;
         const contentHtml = directPrintRef.current.innerHTML;
         const paperSize = directPrintJob.paperSize || "Roll";
-        const paperDims = getPaperDimensions(paperSize, directPrintJob.templateId);
+        // A landscape sheet is turned round, and its print dialog is set to landscape, as on the Print page.
+        const landscape = paperSize !== "Roll" && directPrintJob.orientation === "landscape";
+        const paperDims = sheetDimensions(paperSize, landscape ? "landscape" : "portrait", directPrintJob.templateId);
         const isElectron = Boolean(typeof window !== "undefined" && window.desktopPrint?.isElectron);
         // ST-04: the saved printer calibration for this paper size, read at print time (same as the Print page).
-        const printerProfile = activePrinterProfile(await loadPrinterProfiles(), paperSize);
+        // A landscape sheet has none: the calibration is measured for portrait sheets.
+        const printerProfile = landscape ? null : activePrinterProfile(await loadPrinterProfiles(), paperSize);
 
         const html = buildPrintDocumentHtml({
           contentHtml,
@@ -494,20 +558,46 @@ export default function App() {
           calibration: printerProfile,
         });
 
+        // The job history records this print before the dialog opens, as the Print page does, so a crash after this
+        // point never loses it. A print that is cancelled or does not open is recorded as such, and counts nothing.
+        const context = directPrintContext({
+          plan: directPrintJob.plan,
+          queue: directPrintJob.queue,
+          settings,
+          printerProfile,
+        });
+        if (!context.ok) throw Error(context.error);
+        const recorded = await recordHistory((view) => printDrafts(view, context.ctx));
+        if (!recorded.ok) throw Error(recorded.errors[0]);
+
+        dispatched = true;
         const res = await executePrintHtml(
           html,
           `Direct Print - ${directPrintJob.labels[0]?.item?.name || "Sticker"}`,
-          directPrintJob.reservedWindow
+          directPrintJob.reservedWindow,
+          { landscape }
         );
 
-        if (!res.ok) {
-          showToast(res.error || "Failed to open print dialog", "error");
-        } else if (res.cancelled) {
-          showToast("Print cancelled");
+        if (res.ok && !res.cancelled) {
+          showToast(
+            `Sent ${directPrintJob.labels.length} sticker(s) to printer. Confirm them in Job history once they are out.`
+          );
         } else {
-          showToast(`Sent ${directPrintJob.labels.length} sticker(s) to printer`);
+          const outcome = res.cancelled ? "print_cancelled" : "print_failed";
+          const ended = await recordHistory(() =>
+            printEndDrafts(context.ctx.plan.jobId, recorded.result.revisionId, context.ctx.keys, outcome)
+          );
+          if (!ended.ok) showToast(`The print result could not be recorded: ${ended.errors[0]}`, "error");
+          if (!res.ok) showToast(res.error || "Failed to open print dialog", "error");
+          else if (ended.ok) showToast("Print cancelled. Nothing was counted.");
         }
       } catch (err) {
+        const reserved = directPrintJob.reservedWindow;
+        if (!dispatched && reserved && !reserved.closed) {
+          try {
+            reserved.close();
+          } catch (_) {}
+        }
         showToast("Print error: " + (err.message || "Failed to print"), "error");
       } finally {
         isPrintingRef.current = false;
@@ -516,7 +606,7 @@ export default function App() {
     }, 80);
 
     return () => clearTimeout(timer);
-  }, [directPrintJob, settings, showToast]);
+  }, [directPrintJob, settings, showToast, recordHistory]);
 
   // Open item in Designer
   // Opens several Library items together in the Designer, showing the first one.
@@ -625,6 +715,7 @@ export default function App() {
               onOpenInDesigner={handleOpenDesigner}
               onOpenImport={() => setPage("import")}
               settings={settings}
+              isPhone={isPhone}
             />
 
             {/* App & Brand Settings Modal */}
@@ -632,6 +723,7 @@ export default function App() {
               isOpen={isSettingsOpen}
               onClose={() => setIsSettingsOpen(false)}
               showToast={showToast}
+              isPhone={isPhone}
               settings={settings}
               onSaveSettings={setSettings}
               allItems={items}
@@ -677,8 +769,56 @@ export default function App() {
               }}
             />
 
-            {/* Toast Notification */}
-            <ToastRegion toast={toast} onDismiss={dismissToast} onHold={holdToast} />
+            {/* Toast Notification. The live region is always mounted so screen readers announce each new message. */}
+            <div className="app-toast-region" role="status" aria-live="polite" aria-atomic="false">
+              {[toasts.error, toasts.success].filter(Boolean).map((toast) => {
+                const isError = toast.type === "error";
+                return (
+                  <div
+                    key={toast.id}
+                    className={`app-toast ${isError ? "app-toast-error" : "app-toast-success"}`}
+                    // A success hides itself; focus on it holds that timer until focus leaves.
+                    onFocus={isError ? undefined : () => holdToast(true)}
+                    onBlur={
+                      isError
+                        ? undefined
+                        : (e) => {
+                            if (!e.currentTarget.contains(e.relatedTarget)) holdToast(false);
+                          }
+                    }
+                  >
+                    <Icon
+                      as={isError ? CONCEPT_ICONS.error : CONCEPT_ICONS.success}
+                      size="md"
+                      className="app-toast-icon"
+                      aria-hidden="true"
+                    />
+                    <span className="app-toast-text">{toast.message}</span>
+                    {toast.action && (
+                      <button
+                        type="button"
+                        className="app-toast-action"
+                        onClick={() => {
+                          toast.action.onAction?.();
+                          dismissToast(toast.type);
+                        }}
+                      >
+                        {toast.action.label}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="app-toast-close"
+                      aria-label="Dismiss notification"
+                      title="Dismiss notification"
+                      onClick={() => dismissToast(toast.type)}
+                    >
+                      <Icon as={CONCEPT_ICONS.close} size="sm" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
 
             {/* Offscreen Staging Container for Direct / Instant Printing */}
             {directPrintJob && (
@@ -745,6 +885,7 @@ export default function App() {
             onOpenDesigner={handleOpenDesigner}
             onOpenDesignerBatch={handleOpenDesignerBatch}
             onAddToQueue={handleAddToQueue}
+            onAddLibraryBatch={handleLibraryBatch}
             showToast={showToast}
             isMobile={isMobile}
             isPhone={isPhone}
@@ -765,6 +906,7 @@ export default function App() {
             setTemplateId={setDesignerTemplate}
             onAddToQueue={handleAddToQueue}
             onAddSizesToQueue={handleAddSizesToQueue}
+            onAddSmartToQueue={handleSmartQueue}
             onDirectPrintItem={handleDirectPrintItem}
             showToast={showToast}
             isMobile={isMobile}
@@ -788,7 +930,9 @@ export default function App() {
           />
         )}
 
-        {page === "production" && <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} />}
+        {page === "production" && (
+          <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} rollDpi={loadedRollDpi(mediaStore)} />
+        )}
 
         {page === "import" && (
           <ImportView

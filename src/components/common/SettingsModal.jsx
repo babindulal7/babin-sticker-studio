@@ -1,5 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Ruler, Copy } from "lucide-react";
+import {
+  Upload,
+  RotateCcw,
+  Download,
+  FileUp,
+  Undo2,
+  User,
+  Printer,
+  HardDrive,
+  Ruler,
+  Copy,
+  CheckCircle2,
+} from "lucide-react";
 import { DEFAULT_SETTINGS, STICKER_COLOURS } from "../../config/tokens.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { exportBackupJson } from "../../utils/exportUtils.js";
@@ -48,7 +60,7 @@ function CheckRow({ checked, onChange, children }) {
 
 // A number setting: the field keeps what was typed. Only a number inside the range is saved; anything else shows
 // an inline message and leaves the saved value alone.
-function NumberSetting({ label, value, min, max, onCommit }) {
+function NumberSetting({ label, value, min, max, step, onCommit }) {
   const [draft, setDraft] = useState(String(value));
 
   // A change from outside (a restored backup) replaces the draft, but a draft that already means the same number
@@ -71,6 +83,7 @@ function NumberSetting({ label, value, min, max, onCommit }) {
       value={draft}
       min={min}
       max={max}
+      step={step}
       error={error}
       onChange={(text) => {
         setDraft(text);
@@ -94,6 +107,7 @@ export function SettingsModal({
   allItems = [],
   allQueue = [],
   onRestoreBackup,
+  isPhone = false,
 }) {
   const fileInputRef = useRef(null);
   const backupInputRef = useRef(null);
@@ -102,9 +116,11 @@ export function SettingsModal({
 
   const [restoreCandidate, setRestoreCandidate] = useState(null);
   const [snapshotError, setSnapshotError] = useState(null);
+  const [snapshotWarning, setSnapshotWarning] = useState(null);
   const [backupError, setBackupError] = useState(null);
   const [settingsTab, setSettingsTab] = useState("brand");
   const [snapshotTimestamp, setSnapshotTimestamp] = useState(null);
+  const [hasSafetyBackupDownloaded, setHasSafetyBackupDownloaded] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
   const [rollbackSnapshot, setRollbackSnapshot] = useState(null);
@@ -180,6 +196,7 @@ export function SettingsModal({
 
     const reader = new FileReader();
     reader.onload = (event) => {
+      setSnapshotError(null);
       try {
         const parsed = JSON.parse(event.target?.result);
         const validation = validateBackupPayload(parsed, file.size);
@@ -211,23 +228,46 @@ export function SettingsModal({
   const handleConfirmRestore = async (mode) => {
     if (!restoreCandidate?.data) return;
 
-    if (mode === "replace") {
-      // The snapshot comes first: whether Replace All may go ahead depends on whether it was saved.
-      const snapshotResult = await createPreRestoreSnapshot({
-        settings: currentSettings,
-        items: allItems,
-        queue: allQueue,
-      });
+    // 1. Save a safety snapshot before live data is changed. It holds the stock profiles and calibration too.
+    // If they cannot be read, the snapshot counts as failed, so a Replace stays blocked.
+    let profiles;
+    try {
+      profiles = await collectProfileBackup();
+    } catch (_) {
+      profiles = null;
+    }
+    const snapshotResult = profiles
+      ? await createPreRestoreSnapshot({
+          settings: currentSettings,
+          items: allItems,
+          queue: allQueue,
+          profiles,
+        })
+      : {
+          ok: false,
+          error: "The saved stock profiles and calibration could not be read, so no safety copy was saved.",
+        };
+
+    if (snapshotResult.ok) {
+      setSnapshotTimestamp(snapshotResult.timestamp);
+      setSnapshotError(null);
+      setSnapshotWarning(snapshotResult.warning || null);
+    } else {
+      // A Replace is blocked unless the snapshot was saved or the user has downloaded a safety backup.
       const safetyCheck = canSafelyRestore({ mode, snapshotResult });
-      if (!safetyCheck.allowed) {
+      if (!safetyCheck.allowed && !hasSafetyBackupDownloaded) {
         setSnapshotError(safetyCheck.reason);
+        setSnapshotWarning(null);
         return;
       }
     }
 
+    // 2. Restore.
     onRestoreBackup(restoreCandidate.data, mode);
     setRestoreCandidate(null);
     setSnapshotError(null);
+    setSnapshotWarning(null);
+    setHasSafetyBackupDownloaded(false);
   };
 
   const requestRollback = async () => {
@@ -244,14 +284,16 @@ export function SettingsModal({
     const snapshot = rollbackSnapshot;
     setRollbackSnapshot(null);
     onRestoreBackup(snapshot, "replace");
-    showToast?.("Rolled back to the previous snapshot.");
+    showToast?.("Rolled back to previous snapshot successfully.");
   };
 
   // Arrow, Home and End move between the tabs (APG tabs); the active tab is the only one in the tab order.
   const onTabKeyDown = (e, index) => {
     let next = null;
-    if (e.key === "ArrowRight") next = (index + 1) % SETTINGS_TABS.length;
-    else if (e.key === "ArrowLeft") next = (index - 1 + SETTINGS_TABS.length) % SETTINGS_TABS.length;
+    // The list is a column on wide screens and a row on narrow ones, so both pairs of arrow keys move between tabs.
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (index + 1) % SETTINGS_TABS.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp")
+      next = (index - 1 + SETTINGS_TABS.length) % SETTINGS_TABS.length;
     else if (e.key === "Home") next = 0;
     else if (e.key === "End") next = SETTINGS_TABS.length - 1;
     if (next === null) return;
@@ -303,7 +345,7 @@ export function SettingsModal({
             id="logo-upload"
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/png,image/jpeg,image/svg+xml"
             aria-label="Logo image file"
             onChange={handleLogoUpload}
             hidden
@@ -340,6 +382,7 @@ export function SettingsModal({
             />
           </div>
         </div>
+        <p className="ui-help">Use black artwork on a white or transparent background so it prints clearly.</p>
       </SettingsSection>
 
       <SettingsSection title="Sticker colours">
@@ -430,6 +473,7 @@ export function SettingsModal({
             onChange={(v) => handleChange("paperSize", v)}
             options={[
               { value: "A4", label: "A4" },
+              { value: "A3", label: "A3 Sheet (297 × 420 mm; compatible printer required)" },
               { value: "Letter", label: "Letter" },
               { value: "Roll", label: "Roll" },
             ]}
@@ -439,6 +483,7 @@ export function SettingsModal({
             value={Number(currentSettings.cutterBleedMm)}
             min={0}
             max={MAX_CUT_BLEED_MM}
+            step={0.5}
             onCommit={(n) => handleChange("cutterBleedMm", n)}
           />
           <NumberSetting
@@ -446,9 +491,14 @@ export function SettingsModal({
             value={Number(currentSettings.cutterGapMm)}
             min={0}
             max={MAX_CUT_GAP_MM}
+            step={0.5}
             onCommit={(n) => handleChange("cutterGapMm", n)}
           />
         </div>
+        <p className="ui-help">
+          Bleed: colour printed past each cut line, so a slightly off cut shows no white edge (0 to {MAX_CUT_BLEED_MM}{" "}
+          mm). Gap: space between labels, never less than two bleeds. Used only on vinyl cutter sheets.
+        </p>
       </SettingsSection>
 
       <SettingsSection title="Toggles">
@@ -473,11 +523,15 @@ export function SettingsModal({
 
   const renderCalibrationTab = () => (
     <div className="dsg-stack">
+      <p className="ui-help">
+        Measure a printed test sheet and a cut test once, and save the correction. Printing and cutting use it from then
+        on. Nothing changes until you save, and each save keeps the previous version.
+      </p>
       <SettingsSection title="Printer calibration">
-        <CalibrationPanel settings={currentSettings} showToast={showToast} />
+        <CalibrationPanel settings={currentSettings} showToast={showToast} paperSize={currentSettings.paperSize} />
       </SettingsSection>
       <SettingsSection title="Cutter calibration">
-        <CutterCalibration showToast={showToast} />
+        <CutterCalibration showToast={showToast} isPhone={isPhone} />
       </SettingsSection>
     </div>
   );
@@ -534,26 +588,45 @@ export function SettingsModal({
         {restoreCandidate?.summary && !restoreCandidate.errors?.length && (
           <InlineAlert
             tone="info"
-            title="Valid backup ready to restore"
+            title={`Valid backup file (${restoreCandidate.summary.brand})`}
             actions={
               <>
                 <Button variant="secondary" onClick={() => handleConfirmRestore("merge")} leftIcon={<Copy size={16} />}>
-                  Merge (Add Missing)
+                  Safe Merge with Current Data
                 </Button>
                 <Button variant="danger" onClick={() => setReplaceOpen(true)} leftIcon={<RotateCcw size={16} />}>
-                  Replace (Overwrite All)
+                  Replace All Current Data
                 </Button>
               </>
             }
           >
             <ul className="dsg-plain-list">
-              {restoreCandidate.summary.settings && <li>Settings</li>}
-              {restoreCandidate.summary.items && <li>{restoreCandidate.summary.items} items</li>}
-              {restoreCandidate.summary.queue && <li>{restoreCandidate.summary.queue} queued labels</li>}
-              {restoreCandidate.summary.profiles && <li>Stock profiles</li>}
-              {restoreCandidate.summary.jobHistory && <li>Job history</li>}
-              {restoreCandidate.summary.placement && <li>Placement guides</li>}
+              <li>
+                Inventory items: <strong>{restoreCandidate.summary.itemsCount}</strong>
+              </li>
+              <li>
+                Queued labels: <strong>{restoreCandidate.summary.queueCount}</strong>
+              </li>
+              <li>
+                Backup date:{" "}
+                {restoreCandidate.summary.timestamp
+                  ? new Date(restoreCandidate.summary.timestamp).toLocaleString()
+                  : "Not specified"}
+              </li>
+              {restoreCandidate.summary.stockProfilesCount > 0 && (
+                <li>Stock profiles: {restoreCandidate.summary.stockProfilesCount}</li>
+              )}
+              {restoreCandidate.summary.jobEventsCount > 0 && (
+                <li>Job history events: {restoreCandidate.summary.jobEventsCount}</li>
+              )}
+              {restoreCandidate.summary.duplicateSkusCount > 0 && (
+                <li>Backup contains {restoreCandidate.summary.duplicateSkusCount} duplicate SKU(s).</li>
+              )}
             </ul>
+            <p className="ui-help">
+              Before applying, a safety snapshot of your current data is saved. Replace stays blocked if that snapshot
+              cannot be saved.
+            </p>
           </InlineAlert>
         )}
 
@@ -566,10 +639,38 @@ export function SettingsModal({
                 Roll Back
               </Button>
             }
-          />
+          >
+            {snapshotWarning && <span>{snapshotWarning}</span>}
+          </InlineAlert>
         )}
 
-        {snapshotError && <InlineAlert tone="error">{snapshotError}</InlineAlert>}
+        {snapshotError && (
+          <InlineAlert
+            tone="error"
+            title="Replace All Blocked: Safety Snapshot Failed"
+            actions={
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  handleBackupExport();
+                  setHasSafetyBackupDownloaded(true);
+                }}
+                leftIcon={<Download size={16} />}
+              >
+                Download Safety Backup First
+              </Button>
+            }
+          >
+            <span>{snapshotError}</span>{" "}
+            <span>To protect against permanent data loss, please download a safety backup before replacing.</span>
+            {hasSafetyBackupDownloaded && (
+              <span className="dsg-inline-status" role="status">
+                <CheckCircle2 size={14} aria-hidden="true" focusable="false" />
+                Safety backup downloaded. You can now proceed with Replace All.
+              </span>
+            )}
+          </InlineAlert>
+        )}
       </SettingsSection>
     </div>
   );
@@ -596,16 +697,14 @@ export function SettingsModal({
         </Button>
       }
     >
-      <div className="dsg-stack">
-        {showSaved && (
-          <div>
-            <StatusChip tone="green" role="status">
-              Saved
-            </StatusChip>
-          </div>
-        )}
-
-        <div role="tablist" aria-label="Settings categories" className="ui-tabs">
+      <div className="dsg-set-split" data-testid="settings-workspace">
+        <div
+          role="tablist"
+          aria-label="Settings categories"
+          aria-orientation="vertical"
+          className="ui-tabs dsg-set-tabs"
+          data-testid="settings-controls"
+        >
           {SETTINGS_TABS.map((tab, index) => {
             const active = settingsTab === tab.id;
             const Glyph = tab.icon;
@@ -632,17 +731,26 @@ export function SettingsModal({
           })}
         </div>
 
-        {SETTINGS_TABS.map((tab) => (
-          <div
-            key={tab.id}
-            role="tabpanel"
-            id={`panel-${tab.id}`}
-            aria-labelledby={`tab-${tab.id}`}
-            hidden={settingsTab !== tab.id}
-          >
-            {panels[tab.id]()}
-          </div>
-        ))}
+        <div className="dsg-set-content" data-testid="settings-content">
+          {showSaved && (
+            <div>
+              <StatusChip tone="green" role="status">
+                Saved
+              </StatusChip>
+            </div>
+          )}
+          {SETTINGS_TABS.map((tab) => (
+            <div
+              key={tab.id}
+              role="tabpanel"
+              id={`panel-${tab.id}`}
+              aria-labelledby={`tab-${tab.id}`}
+              hidden={settingsTab !== tab.id}
+            >
+              {panels[tab.id]()}
+            </div>
+          ))}
+        </div>
       </div>
 
       <ConfirmDialog

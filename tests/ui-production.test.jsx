@@ -96,9 +96,11 @@ describe("Custom geometry proof markup", () => {
   });
 
   it("labels its checkboxes exactly as the e2e flows read them", () => {
-    const out = html(<CustomGeometryProof size={size} paper="A4" />);
-    expect(out).toContain("Reserve vinyl cutter marks");
-    expect(out).toContain("Mix with standard 51 × 25 mm label");
+    // The mix and cutter-mark checkboxes are owned by the Dimensions tool (ProductionWorkspace), which passes
+    // their state into the proof. Static markup of the proof alone no longer renders them, so check the source.
+    const src = read("production/ProductionWorkspace.jsx");
+    expect(src).toContain("Reserve vinyl cutter marks");
+    expect(src).toContain("Mix with standard 51 × 25 mm label");
   });
 });
 

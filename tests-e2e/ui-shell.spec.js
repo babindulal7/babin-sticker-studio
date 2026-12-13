@@ -1,5 +1,5 @@
 // Browser checks for the app shell (DESIGN_PLAN C6, F3.7): the three layout modes, the phone More sheet, keyboard
-// order, the "/" shortcut guard, no horizontal scroll, touch-target size, and the save-failure banner.
+// order, the Ctrl+/ shortcut guard, no horizontal scroll, touch-target size, and the save-failure banner.
 import { test, expect } from "@playwright/test";
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
@@ -141,17 +141,21 @@ test.describe("keyboard", () => {
     await expect(page.locator("main")).toBeFocused();
   });
 
-  test("slash opens Quick Scan, but never while a text field has focus or a modifier is held", async ({ page }) => {
+  test("Ctrl+/ opens Quick Search, but never while a text field has focus, a bare slash never opens it, and Alt+Ctrl+/ does not", async ({
+    page,
+  }) => {
     await openApp(page);
     const field = page.getByRole("textbox").first();
     await field.focus();
-    await page.keyboard.press("/");
+    await page.keyboard.press("Control+/");
     await expect(page.locator("#quick-search-input")).toHaveCount(0);
     await expect(field).toBeFocused();
     await page.locator("#page-title").click();
-    await page.keyboard.press("Control+/");
-    await expect(page.locator("#quick-search-input")).toHaveCount(0);
     await page.keyboard.press("/");
+    await expect(page.locator("#quick-search-input")).toHaveCount(0);
+    await page.keyboard.press("Alt+Control+/");
+    await expect(page.locator("#quick-search-input")).toHaveCount(0);
+    await page.keyboard.press("Control+/");
     await expect(page.locator("#quick-search-input")).toBeVisible();
   });
 

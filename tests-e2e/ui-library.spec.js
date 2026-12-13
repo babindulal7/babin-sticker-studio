@@ -80,7 +80,11 @@ test.describe("item dialog validates inline", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Save Item", exact: true }).click();
     await expect(page.getByText(/That SKU is already used by/)).toBeVisible();
 
+    // The typed name and SKU are unsaved, so Escape asks first. Discarding in that confirm is what closes the item.
     await page.keyboard.press("Escape");
+    const confirm = page.getByRole("dialog", { name: "Discard the unsaved changes to this item?" });
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Discard changes", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByTestId("add-item")).toBeFocused();
   });
@@ -98,10 +102,10 @@ test.describe("item dialog validates inline", () => {
 });
 
 test.describe("Quick Search", () => {
-  test("opens on /, focuses the field, and Enter adds the exact SKU to the queue", async ({ page }) => {
+  test("opens on Ctrl+/, focuses the field, and Enter adds the exact SKU to the queue", async ({ page }) => {
     await openLibrary(page);
     await page.locator("#page-title").click();
-    await page.keyboard.press("/");
+    await page.keyboard.press("Control+/");
     const field = page.locator("#quick-search-input");
     await expect(field).toBeVisible();
     await expect(field).toBeFocused();
@@ -118,7 +122,7 @@ test.describe("Quick Search", () => {
   test("the add and design actions are separate buttons beside each result", async ({ page }) => {
     await openLibrary(page);
     await page.locator("#page-title").click();
-    await page.keyboard.press("/");
+    await page.keyboard.press("Control+/");
     await page.locator("#quick-search-input").fill(SAMPLE_SKU);
     const option = page.locator("#quick-search-results [role='option']").first();
     await expect(option).toBeVisible();
@@ -137,7 +141,7 @@ test.describe("Quick Search", () => {
   test("a query with no match explains itself and does not mount an empty listbox row", async ({ page }) => {
     await openLibrary(page);
     await page.locator("#page-title").click();
-    await page.keyboard.press("/");
+    await page.keyboard.press("Control+/");
     await page.locator("#quick-search-input").fill("no-such-item-zzz");
     // The visible title (the live region repeats the same words for screen readers, so target the title).
     await expect(

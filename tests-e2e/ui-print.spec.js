@@ -57,7 +57,8 @@ test("clearing the queue asks first, in a dialog, and keeps the queue when cance
 test("a typed quantity is kept while typing and committed on Enter", async ({ page }) => {
   await openApp(page, [{ item: ITEM, templateId: "t3", qty: 1 }]);
   await nav(page, /Print Queue/).click();
-  const field = page.getByRole("textbox", { name: `Quantity of ${ITEM.name}` });
+  // The queue row labels its quantity field "Quantity for <sku> <template>", as main does (importCopies.spec.js relies on it).
+  const field = page.getByLabel(`Quantity for ${ITEM.sku}`);
   await field.fill("15");
   await field.press("Enter");
   await expect(field).toHaveValue("15");

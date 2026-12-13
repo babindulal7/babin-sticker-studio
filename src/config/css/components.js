@@ -219,4 +219,12 @@ details.ui-card[open]>summary::after{transform:rotate(-135deg)}
 .ui-steps li[data-done="true"] .ui-step-n{border-color:var(--st-green-bg);background:var(--st-green-bg);color:var(--st-green-text)}
 .ui-dropzone{display:flex;flex-direction:column;align-items:center;gap:8px;padding:40px 24px;border:2px dashed var(--input-line);border-radius:var(--r-xl);background:var(--surface);text-align:center;cursor:pointer;transition:border-color .12s ease,background-color .12s ease}
 .ui-dropzone[data-drag="true"]{border-color:var(--link);background:var(--tint-blue)}
+/* Ported from the pre-restyle stylesheet: layout for the feature areas these classes belong to. */
+.studio-settings-layout{display:grid;grid-template-columns:150px minmax(0,1fr);min-height:0;flex:1;overflow:hidden}
+.studio-settings-tabs{display:flex;flex-direction:column;gap:5px;padding:12px 10px;background:var(--bg-subtle);border-right:1px solid var(--border);overflow:auto}
+.studio-settings-tabs>button{width:100%;text-align:left;border:1px solid transparent!important;border-radius:6px;min-height:36px}
+.studio-settings-tabs>button[aria-selected=true]{border-color:var(--border)!important;background:var(--control)!important;color:var(--text)!important}
+.studio-settings-content{min-width:0;min-height:0;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+.studio-modal-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.studio-modal-grid input,.studio-modal-grid select{min-width:0;max-width:100%;box-sizing:border-box}
 `;

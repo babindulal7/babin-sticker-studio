@@ -84,6 +84,7 @@ export function ScanCheck({ manifest }) {
   const passedPercent = summary.expectedLabels ? Math.round((summary.passed / summary.expectedLabels) * 100) : 0;
 
   const readInput = () => {
+    setClearArmed(false);
     const value = input.trim();
     if (!value) {
       setMessage(note("Scan a label or type its SKU first.", "error"));
@@ -97,6 +98,7 @@ export function ScanCheck({ manifest }) {
   };
 
   const typedSku = () => {
+    setClearArmed(false);
     const value = input.trim();
     if (!value) {
       setMessage(note("Type the SKU of the label first.", "error"));
@@ -131,6 +133,7 @@ export function ScanCheck({ manifest }) {
   };
 
   const undo = () => {
+    setClearArmed(false);
     setSession(undoLastScan(session));
     setLast(null);
     setMessage(note("Last read removed.", "info"));
@@ -236,21 +239,21 @@ export function ScanCheck({ manifest }) {
         <Button
           variant="secondary"
           onClick={recordWontScan}
-          title="Uses the SKU in the scan box. The label is marked for reprint."
+          title="Type the SKU first. The label is marked for reprint."
         >
           Would not scan
         </Button>
         <Button
           variant="secondary"
           onClick={markBad}
-          title="Uses the SKU in the scan box. Use for a label that scans but is smudged or misprinted."
+          title="Type the SKU first. Use for a label that scans but is smudged or misprinted."
         >
           Mark bad
         </Button>
         <Button
           variant="secondary"
           onClick={retest}
-          title="Uses the SKU in the scan box. Forgets its reads so the labels can be scanned again."
+          title="Type the SKU first. Forgets its reads so the labels can be scanned again."
         >
           Retest SKU
         </Button>
@@ -266,10 +269,14 @@ export function ScanCheck({ manifest }) {
           {clearArmed ? "Clear all (confirm)" : "Clear all"}
         </Button>
       </div>
+      <p className="ui-help">
+        Would not scan, Mark bad and Retest SKU each need the SKU typed first. Retest SKU forgets every read for that
+        SKU and cannot be undone.
+      </p>
       {!session.scans.length && <p className="ui-help">Undo and Clear all turn on after the first read.</p>}
 
       {rows.length > 0 && (
-        <div className="ui-table-wrap imp-table-wrap">
+        <div role="region" aria-label="Scan results" className="ui-table-wrap imp-table-wrap">
           <table className="ui-table">
             <caption className="sr-only">Expected labels for each SKU, with what has been read</caption>
             <thead>

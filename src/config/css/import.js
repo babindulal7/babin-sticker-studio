@@ -50,6 +50,9 @@ export const IMPORT_CSS = `
 .imp-tile[data-tone="red"]{background:var(--tint-red);border-color:var(--st-red-bg)}
 .imp-tile[data-tone="red"] .imp-tile-label,.imp-tile[data-tone="red"] .imp-tile-value{color:var(--st-red-fg)}
 .imp-table-scroll{max-height:460px}
+.imp-filters{align-items:center}
+.imp-filters>.ui-select{width:auto;min-width:160px}
+.imp-filters>.ui-input{flex:1 1 220px;width:auto;min-width:0}
 .imp-table td,.imp-table th{vertical-align:middle}
 .imp-table tr[data-off="true"] td{background:var(--surface-2);color:var(--text-2)}
 .imp-check-hit{display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;cursor:pointer}
@@ -118,4 +121,21 @@ export const IMPORT_CSS = `
 .imp-entry{flex-wrap:wrap}
 .imp-entry>.ui-field{flex-basis:100%}
 }
+/* Ported from the pre-restyle stylesheet: layout for the feature areas these classes belong to. */
+.studio-import-layout{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:16px;align-items:start;max-width:1120px;margin:0 auto}
+.studio-import-methods{padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;min-width:0}
+.studio-import-content{min-width:0;display:flex;flex-direction:column;gap:12px}
+.studio-import-title{font-size:15px;margin-bottom:8px}
+.imp-legacy{padding:14px;border:1px solid var(--border);background:var(--surface);border-radius:var(--r-lg);margin-bottom:12px}
+.imp-legacy-summary{font-weight:700;cursor:pointer;min-height:var(--hit);display:flex;align-items:center}
+.imp-legacy-note{margin:0 0 10px;font-size:13px;color:var(--text-2)}
+.imp-legacy-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.imp-legacy-label{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);min-height:var(--hit)}
+.imp-legacy-stack{display:grid;gap:8px;margin-top:10px;min-width:0}
+.imp-legacy-template{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;min-width:0}
+.imp-legacy-template .imp-legacy-width{width:88px;flex:0 0 auto}
+.imp-legacy-template .imp-legacy-target{width:auto;min-width:200px;max-width:100%;flex:1 1 200px}
+.imp-legacy-muted{color:var(--text-2);font-size:13px}
+.imp-legacy-hint{margin:0;font-size:12px;color:var(--text-2)}
+.imp-legacy-list{max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-md);padding:8px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 `;
