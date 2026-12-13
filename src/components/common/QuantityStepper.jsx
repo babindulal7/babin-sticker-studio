@@ -130,7 +130,8 @@ export function QuantityStepper({
       <button
         type="button"
         aria-label={`Decrease quantity${subject}`}
-        disabled={disabled || value <= min}
+        disabled={disabled}
+        aria-disabled={disabled || value <= min ? "true" : undefined}
         onClick={() => onButtonClick(-1)}
         {...holdProps(-1)}
       >
@@ -153,7 +154,8 @@ export function QuantityStepper({
       <button
         type="button"
         aria-label={`Increase quantity${subject}`}
-        disabled={disabled || value >= max}
+        disabled={disabled}
+        aria-disabled={disabled || value >= max ? "true" : undefined}
         onClick={() => onButtonClick(1)}
         {...holdProps(1)}
       >
