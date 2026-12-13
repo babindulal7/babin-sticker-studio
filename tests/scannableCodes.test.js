@@ -287,30 +287,34 @@ describe("a barcode too thin to scan prints as a QR code", () => {
     ).toBe("none");
   });
 
-  it("every barcode the app draws, on every label, colour and SKU, has bars of at least 0.25 mm", { timeout: 60000 }, () => {
-    let barcodes = 0;
-    let swapped = 0;
-    for (const templateId of TEMPLATE_IDS) {
-      for (const theme of THEMES) {
-        for (const sku of [...SKUS, "TEST-0001"]) {
-          const markup = render(templateId, sku, theme);
-          const code = labelCodeType({ templateId, requested: "barcode", settings: ALL_CODES, sku });
-          if (code === "barcode") {
-            barcodes++;
-            expect(labelBarcodeGeometry(templateId, sku).barMm, `${templateId} ${sku}`).toBeGreaterThanOrEqual(
-              SCANNABLE_BAR_MM - 1e-9
-            );
-            expect(markup, `${templateId} ${theme} ${sku}`).not.toContain('aria-label="Scan QR"');
-          } else if (code === "qr") {
-            swapped++;
-            expect(qrSvgFrom(markup), `${templateId} ${theme} ${sku}`).not.toBeNull();
+  it(
+    "every barcode the app draws, on every label, colour and SKU, has bars of at least 0.25 mm",
+    { timeout: 60000 },
+    () => {
+      let barcodes = 0;
+      let swapped = 0;
+      for (const templateId of TEMPLATE_IDS) {
+        for (const theme of THEMES) {
+          for (const sku of [...SKUS, "TEST-0001"]) {
+            const markup = render(templateId, sku, theme);
+            const code = labelCodeType({ templateId, requested: "barcode", settings: ALL_CODES, sku });
+            if (code === "barcode") {
+              barcodes++;
+              expect(labelBarcodeGeometry(templateId, sku).barMm, `${templateId} ${sku}`).toBeGreaterThanOrEqual(
+                SCANNABLE_BAR_MM - 1e-9
+              );
+              expect(markup, `${templateId} ${theme} ${sku}`).not.toContain('aria-label="Scan QR"');
+            } else if (code === "qr") {
+              swapped++;
+              expect(qrSvgFrom(markup), `${templateId} ${theme} ${sku}`).not.toBeNull();
+            }
           }
         }
       }
+      expect(barcodes).toBeGreaterThan(0);
+      expect(swapped).toBeGreaterThan(0);
     }
-    expect(barcodes).toBeGreaterThan(0);
-    expect(swapped).toBeGreaterThan(0);
-  });
+  );
 
   it("the print check has no thin barcodes left to warn about, on a sheet or a 203 dpi roll", () => {
     for (const templateId of ["t1", "t1l", "t2", "t2l", "t3", "t4", "tc"]) {
