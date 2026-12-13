@@ -773,6 +773,13 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null })
                       Labels appear here once you print them from the Print Queue.
                     </EmptyState>
                   )}
+                  {!emptyHistory && (
+                    <div className="prod-row">
+                      <Button variant="secondary" onClick={onOpenPrint}>
+                        Open print queue & job history
+                      </Button>
+                    </div>
+                  )}
                   {dash.kind === "mismatch" && <InlineAlert tone="warn">{dash.message}</InlineAlert>}
                   <div className="prod-tiles">
                     {Object.entries(counts.labels)
@@ -800,7 +807,7 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null })
                   </p>
                 </>
               )}
-              {!emptyHistory && (
+              {!ready && (
                 <div className="prod-row">
                   <Button variant="secondary" onClick={onOpenPrint}>
                     Open print queue & job history
