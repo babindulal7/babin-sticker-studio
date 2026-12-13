@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { storeLoad, storeSave } from "../../utils/storage.js";
+import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { MIN_PIECE_MM } from "../../utils/jobPlanner.js";
 import { Button, InlineAlert } from "../common/index.js";
 
@@ -89,6 +89,29 @@ export function savedSheetsFor(saved, paperSize, orientation = "portrait") {
   );
 }
 
+export const SAVED_SHEETS_READ_ERROR =
+  "The saved sheets could not be read, so nothing is written over them. Sheets saved now last only until this page is reloaded.";
+
+/**
+ * The saved-sheets list from a checked read (storeLoadChecked): { ok, list, error }.
+ * A failed read, or a saved value that is not a list, is not ok: the list is empty for this session and the
+ * stored value must not be written back over, because it still holds the sheets.
+ */
+export function readSavedSheets(result) {
+  const value = result?.value;
+  if (result?.ok && (value == null || Array.isArray(value))) {
+    return { ok: true, list: Array.isArray(value) ? value : [], error: "" };
+  }
+  return { ok: false, list: [], error: SAVED_SHEETS_READ_ERROR };
+}
+
+// A touch that moves more than this many pixels is a scroll, not a tap.
+export const TAP_SLOP_PX = 10;
+/** True when a touch has moved far enough from where it began to count as a scroll rather than a tap. */
+export function isTapMove(from, to, slop = TAP_SLOP_PX) {
+  return Math.hypot(to.x - from.x, to.y - from.y) > slop;
+}
+
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
 // The grid cell under a pointer. Pointer capture keeps move events on the grid, so the cell is found by position.
@@ -104,8 +127,9 @@ function cellIndexAt(x, y) {
  * pageW and pageH are the sheet as it is laid (a landscape sheet is wider than it is tall).
  *
  * The lattice is one composite widget: a group of toggle buttons (aria-pressed) with a single tab stop (roving
- * tabindex), arrow keys move, Space or Enter toggles, Shift with an arrow marks the cells passed over. Pointer and
- * touch paint by dragging. The cells are marked data-hit-exempt in the audit, because the one tab stop is the target.
+ * tabindex), arrow keys move, Space or Enter toggles, Shift with an arrow marks the cells passed over. Mouse and pen
+ * paint by dragging; a touch toggles the square it taps, and a touch that moves is a scroll. The cells are marked
+ * data-hit-exempt in the audit, because the one tab stop is the target.
  */
 export function SheetReuseEditor({
   value,
@@ -120,16 +144,27 @@ export function SheetReuseEditor({
   const cols = Math.ceil(pageW / CELL_MM);
   const rows = Math.ceil(pageH / CELL_MM);
   const [saved, setSaved] = useState([]);
+  // Whether the stored list has been read successfully. Until it has, nothing is written over it.
+  const [savedReady, setSavedReady] = useState(false);
+  const [savedReadError, setSavedReadError] = useState("");
   const [name, setName] = useState("");
   const [dragValue, setDragValue] = useState(null);
   const [focusIndex, setFocusIndex] = useState(0);
   const [start, setStart] = useState({ row: "", col: "" });
   const [startError, setStartError] = useState("");
   const cellRefs = useRef([]);
+  // The touch that may still be a tap: where it began, which square it is over, and whether it has moved.
+  const tapRef = useRef(null);
 
   useEffect(() => {
     let alive = true;
-    storeLoad(SAVED_SHEETS_KEY).then((list) => alive && setSaved(Array.isArray(list) ? list : []));
+    storeLoadChecked(SAVED_SHEETS_KEY).then((result) => {
+      if (!alive) return;
+      const read = readSavedSheets(result);
+      setSaved(read.list);
+      setSavedReady(read.ok);
+      setSavedReadError(read.error);
+    });
     return () => {
       alive = false;
     };
@@ -175,9 +210,10 @@ export function SheetReuseEditor({
     if (!window.confirm("Clear every marked cell on this sheet?")) return;
     setCells(cells.map(() => false));
   };
+  // The list is always kept in memory for this session. It is written only after a successful read of the stored list.
   const saveList = (list) => {
     setSaved(list);
-    storeSave(SAVED_SHEETS_KEY, list);
+    if (savedReady) storeSave(SAVED_SHEETS_KEY, list);
   };
   const toggleOn = (checked) => {
     if (checked) {
@@ -265,21 +301,44 @@ export function SheetReuseEditor({
     focusCell(to);
   };
 
+  // Mouse and pen paint by dragging. A touch is a tap: it toggles the square it lifts on, unless it moved (a scroll).
   const onGridPointerDown = (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const i = cellIndexAt(e.clientX, e.clientY);
     if (i === null) return;
+    if (e.pointerType === "touch") {
+      tapRef.current = { pointerId: e.pointerId, i, x: e.clientX, y: e.clientY, moved: false };
+      setFocusIndex(i);
+      return;
+    }
     e.currentTarget.setPointerCapture?.(e.pointerId);
     setDragValue(!cells[i]);
     toggleCell(i, !cells[i]);
     setFocusIndex(i);
   };
   const onGridPointerMove = (e) => {
+    const tap = tapRef.current;
+    if (tap && tap.pointerId === e.pointerId) {
+      if (isTapMove(tap, { x: e.clientX, y: e.clientY })) tap.moved = true;
+      return;
+    }
     if (dragValue === null) return;
     const i = cellIndexAt(e.clientX, e.clientY);
     if (i !== null && cells[i] !== dragValue) toggleCell(i, dragValue);
   };
-  const endDrag = () => setDragValue(null);
+  const onGridPointerUp = (e) => {
+    const tap = tapRef.current;
+    if (tap && tap.pointerId === e.pointerId) {
+      tapRef.current = null;
+      if (!tap.moved) toggleCell(tap.i, !cells[tap.i]);
+      return;
+    }
+    setDragValue(null);
+  };
+  const endDrag = () => {
+    tapRef.current = null;
+    setDragValue(null);
+  };
 
   return (
     <div className="prt-reuse">
@@ -334,7 +393,7 @@ export function SheetReuseEditor({
                       style={{ "--prt-cols": cols }}
                       onPointerDown={onGridPointerDown}
                       onPointerMove={onGridPointerMove}
-                      onPointerUp={endDrag}
+                      onPointerUp={onGridPointerUp}
                       onPointerCancel={endDrag}
                       onLostPointerCapture={endDrag}
                     >
@@ -465,6 +524,7 @@ export function SheetReuseEditor({
                 first.
               </label>
 
+              {savedReadError && <InlineAlert tone="error">{savedReadError}</InlineAlert>}
               <div className="prt-saved">
                 <input
                   className="ui-input"
