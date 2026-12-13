@@ -3,7 +3,8 @@
 // Playwright builds the app and starts `vite preview`, then drives it in Chromium.
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 4173;
+const PORT = Number(process.env.STICKER_E2E_PORT || 4173);
+if (!Number.isInteger(PORT) || PORT < 1024 || PORT > 65535) throw Error("Invalid Sticker Studio test port.");
 
 export default defineConfig({
   testDir: "./tests-e2e",
