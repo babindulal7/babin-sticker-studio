@@ -114,3 +114,48 @@ test("the preview holds no buttons, and the status comes before the queue", asyn
   const queue = await page.getByRole("heading", { name: /Print Queue \(/ }).boundingBox();
   expect(status.y).toBeLessThan(queue.y);
 });
+
+// Phone and tablet widths: every visible control in the print workspace is 44 px or more on its shorter side (a checkbox
+// counts by the label around it), a queue-row status chip stays inside its row, and the page does not scroll sideways.
+test("phone and tablet: print controls are 44 px or more, and nothing runs past its row or the page", async ({
+  page,
+}) => {
+  await openApp(page, [{ item: ITEM, templateId: "t3", qty: 2 }]);
+  await nav(page, /Print Queue/).click();
+  for (const size of [
+    { width: 375, height: 667, nav: "bar" },
+    { width: 820, height: 1180, nav: "rail" },
+  ]) {
+    await page.setViewportSize(size);
+    // The shell switches to this navigation mode after the resize; measure only once it has.
+    await expect(page.locator(".app")).toHaveAttribute("data-nav", size.nav);
+    const audit = await page.evaluate(() => {
+      const visible = (el) => {
+        for (let n = el; n && n.parentElement; n = n.parentElement) {
+          const p = n.parentElement;
+          if (p.tagName === "DETAILS" && !p.open && n.tagName !== "SUMMARY") return false;
+        }
+        return el.getClientRects().length > 0;
+      };
+      const workspace = document.querySelector('[data-testid="print-workspace"]');
+      const small = [];
+      for (const el of workspace.querySelectorAll("button, input, select, textarea, summary")) {
+        if (el.closest("[data-hit-exempt]") || !visible(el)) continue;
+        const box = (el.matches("input[type=checkbox], input[type=radio]") && el.closest("label")) || el;
+        const r = box.getBoundingClientRect();
+        if (Math.min(r.width, r.height) < 44)
+          small.push(el.getAttribute("aria-label") || el.textContent.trim() || el.tagName);
+      }
+      const overflowing = [...workspace.querySelectorAll('[data-testid="print-queue-row"] .prt-sub > .ui-status')]
+        .filter(visible)
+        .filter((chip) => {
+          const row = chip.closest('[data-testid="print-queue-row"]').getBoundingClientRect();
+          return chip.getBoundingClientRect().right > row.right + 0.5;
+        }).length;
+      return { small, overflowing, pageWider: document.documentElement.scrollWidth > window.innerWidth };
+    });
+    expect(audit.small, `controls under 44 px at ${size.width} px`).toEqual([]);
+    expect(audit.overflowing, `status chips past their row at ${size.width} px`).toBe(0);
+    expect(audit.pageWider, `sideways page scroll at ${size.width} px`).toBe(false);
+  }
+});

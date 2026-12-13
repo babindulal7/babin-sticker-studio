@@ -8,9 +8,8 @@ import { Button, InlineAlert } from "../common/index.js";
 
 export const SAVED_SHEETS_KEY = "babin_sticker_saved_sheets";
 export const CELL_MM = 15;
-// Phone grid cells are larger so a touch can hit them; the grid scrolls sideways when it is wider than the screen.
-const CELL_PX = 18;
-const CELL_PX_PHONE = 32;
+// The square's size on screen is set in css/print.js (--prt-cell): 18 px on a desktop, 44 px on a phone or tablet,
+// where the grid scrolls sideways inside its own box when it is wider than the column.
 
 /** Grid cells (row-major booleans) to rectangles in mm: one rectangle per run of used cells in a row. */
 export function cellsToRects(cells, cols, rows, pageW, pageH, cellMm = CELL_MM) {
@@ -120,7 +119,6 @@ export function SheetReuseEditor({
 }) {
   const cols = Math.ceil(pageW / CELL_MM);
   const rows = Math.ceil(pageH / CELL_MM);
-  const cellPx = isPhone ? CELL_PX_PHONE : CELL_PX;
   const [saved, setSaved] = useState([]);
   const [name, setName] = useState("");
   const [dragValue, setDragValue] = useState(null);
@@ -284,7 +282,7 @@ export function SheetReuseEditor({
   const endDrag = () => setDragValue(null);
 
   return (
-    <div className="prt-reuse" style={{ "--prt-cell": `${cellPx}px` }}>
+    <div className="prt-reuse">
       <label className="ui-check">
         <input type="checkbox" checked={on} onChange={(e) => toggleOn(e.target.checked)} />
         First sheet is partly used

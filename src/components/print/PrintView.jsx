@@ -1161,14 +1161,17 @@ export function PrintView({
                       const seq = entry.sequenceConfig?.enabled ? sequenceRange(entry) : null;
                       return (
                         <div key={rowKey} className="ui-rowcard prt-row" data-testid="print-queue-row">
+                          {/* The label is the 44 px hit area; the box inside keeps its size. */}
                           {!selection && (
-                            <input
-                              type="checkbox"
-                              className="prt-check"
-                              aria-label={"Select queue row " + (entry.item?.sku || "") + " " + t.name}
-                              checked={rowSelection.includes(idx)}
-                              onChange={() => toggleRow(idx)}
-                            />
+                            <label className="prt-check-hit">
+                              <input
+                                type="checkbox"
+                                className="prt-check"
+                                aria-label={"Select queue row " + (entry.item?.sku || "") + " " + t.name}
+                                checked={rowSelection.includes(idx)}
+                                onChange={() => toggleRow(idx)}
+                              />
+                            </label>
                           )}
                           {showThumbnails && idx < 100 && (
                             <div
