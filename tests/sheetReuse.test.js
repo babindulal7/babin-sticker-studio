@@ -6,6 +6,7 @@ import {
   isTapMove,
   readSavedSheets,
   rectsToCells,
+  touchTapsAndScrolls,
 } from "../src/components/print/SheetReuseEditor.jsx";
 
 describe("saved sheets read", () => {
@@ -64,5 +65,19 @@ describe("used-area grid", () => {
       { x: 195, y: 285, w: 15, h: 12 },
     ]);
     expect(rectsToCells(rects, cols, rows)).toEqual(cells);
+  });
+});
+
+describe("touch in the sheet grid", () => {
+  it("is a tap, which may scroll, only on a coarse screen", () => {
+    expect(touchTapsAndScrolls("touch", true)).toBe(true);
+    expect(touchTapsAndScrolls("touch", false)).toBe(false);
+  });
+
+  it("leaves mouse and pen to paint, on any screen", () => {
+    expect(touchTapsAndScrolls("mouse", true)).toBe(false);
+    expect(touchTapsAndScrolls("mouse", false)).toBe(false);
+    expect(touchTapsAndScrolls("pen", true)).toBe(false);
+    expect(touchTapsAndScrolls("pen", false)).toBe(false);
   });
 });

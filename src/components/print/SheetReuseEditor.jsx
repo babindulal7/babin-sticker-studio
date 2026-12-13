@@ -113,6 +113,21 @@ export function isTapMove(from, to, slop = TAP_SLOP_PX) {
   return Math.hypot(to.x - from.x, to.y - from.y) > slop;
 }
 
+/**
+ * Whether a touch is a tap, which may also scroll the grid. That is a touch on a coarse primary pointer, as on phones
+ * and tablets. Elsewhere, such as a laptop with a touch screen, the grid cannot scroll under touch, so a touch drag
+ * paints, as a mouse or a pen does.
+ */
+export function touchTapsAndScrolls(pointerType, coarsePointer) {
+  return pointerType === "touch" && coarsePointer;
+}
+
+// Whether the primary pointer is coarse. Where the browser cannot say, it counts as coarse, which keeps the tap behaviour.
+function primaryPointerIsCoarse() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
+  return window.matchMedia("(pointer: coarse)").matches;
+}
+
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
 // The grid cell under a pointer. Pointer capture keeps move events on the grid, so the cell is found by position.
@@ -303,12 +318,13 @@ export function SheetReuseEditor({
     focusCell(to);
   };
 
-  // Mouse and pen paint by dragging. A touch is a tap: it toggles the square it lifts on, unless it moved (a scroll).
+  // Mouse and pen paint by dragging, and so does touch where the primary pointer is not coarse. On a coarse screen a
+  // touch is a tap: it toggles the square it lifts on, unless it moved (a scroll).
   const onGridPointerDown = (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const i = cellIndexAt(e.clientX, e.clientY);
     if (i === null) return;
-    if (e.pointerType === "touch") {
+    if (touchTapsAndScrolls(e.pointerType, primaryPointerIsCoarse())) {
       tapRef.current = { pointerId: e.pointerId, i, x: e.clientX, y: e.clientY, moved: false };
       setFocusIndex(i);
       return;
@@ -383,7 +399,7 @@ export function SheetReuseEditor({
                     Click, tap or drag over the parts already used or peeled. Each square is {CELL_MM} mm. Top of the
                     grid is the top of the sheet. With the keyboard, use the arrow keys, then Space to mark a square.
                     Shift with an arrow marks the squares you pass.
-                    {isPhone ? " On a narrow screen, the grid scrolls sideways." : ""}
+                    {isPhone ? " On a narrow screen, tap each square. Dragging scrolls the grid." : ""}
                   </p>
                   <div className="prt-lattice-wrap">
                     <div
