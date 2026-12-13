@@ -3,6 +3,7 @@ import { TEMPLATES, suggestTemplate, uid } from "../../config/tokens.js";
 import { libraryCategories } from "../../utils/libraryBatch.js";
 import { Button } from "../common/Button.jsx";
 import { Field } from "../common/Field.jsx";
+import { InlineAlert } from "../common/InlineAlert.jsx";
 import { ConfirmDialog, Modal } from "../common/Modal.jsx";
 import { makeSku, takenSkus } from "../../utils/skuGenerator.js";
 
@@ -25,15 +26,27 @@ function newItemDraft(existingItems) {
 }
 
 /**
- * A whole number of 1 or more, or null. A blank field and "0" are errors; they are not quietly turned into 1.
+ * True when the quantity draft is blank or zero. Such an item still saves, as 1, and the form says so
+ * with a warning that stays on screen until the field changes. It is never a silent 1.
+ * @param {string|number} draft
+ * @returns {boolean}
+ */
+export function quantityNeedsWarning(draft) {
+  const text = String(draft ?? "").trim();
+  return text === "" || /^0+$/.test(text);
+}
+
+/**
+ * The quantity to save: 1 for a blank or zero draft (with the warning above), a whole number of 1 or more
+ * otherwise, or null for anything else (decimals, words, negatives). Null blocks saving.
  * @param {string|number} draft
  * @returns {number|null}
  */
 export function parseQuantity(draft) {
+  if (quantityNeedsWarning(draft)) return 1;
   const text = String(draft ?? "").trim();
   if (!/^\d+$/.test(text)) return null;
-  const value = Number(text);
-  return value >= 1 ? value : null;
+  return Number(text);
 }
 
 /**
@@ -101,8 +114,9 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
     setField("sku", value);
   };
   // Blur turns a valid quantity into its plain form ("03" becomes "3"). A blank or zero draft is left
-  // as typed, so its inline error stays on screen until it is fixed.
+  // as typed, so its warning stays on screen until it is changed.
   const commitQuantity = () => {
+    if (quantityNeedsWarning(quantityDraft)) return;
     const quantity = parseQuantity(quantityDraft);
     if (quantity !== null) setQuantityDraft(String(quantity));
   };
@@ -238,6 +252,11 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
                 onBlur={commitQuantity}
               />
             </Field>
+            {quantityNeedsWarning(quantityDraft) && (
+              <InlineAlert tone="warn" className="lib-qty-warn">
+                Quantity was blank or 0. It will be saved as 1.
+              </InlineAlert>
+            )}
           </div>
           <p className="ui-help lib-suggest">
             <strong>Suggested sticker size:</strong> {suggestedTemplate?.name} ({suggestedTemplate?.size})

@@ -90,15 +90,21 @@ test.describe("item dialog validates inline", () => {
     await expect(page.getByTestId("add-item")).toBeFocused();
   });
 
-  test("a quantity of zero is an error, not a silent 1", async ({ page }) => {
+  test("a quantity of zero saves as 1 with a visible warning, and does not block the save", async ({ page }) => {
     await openLibrary(page);
     await page.getByTestId("add-item").click();
+    const dialog = page.getByRole("dialog", { name: "New equipment item" });
     await page.getByTestId("item-name-input").fill("Synthetic stand");
     await page.getByTestId("item-sku-input").fill("TEST-STAND-09");
     await page.getByLabel("Quantity", { exact: true }).fill("0");
-    await page.getByRole("dialog").getByRole("button", { name: "Save Item", exact: true }).click();
-    await expect(page.getByText("Quantity must be 1 or more.")).toBeVisible();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    // The warning is a status message beside the field, not an error, and it stays until the field changes.
+    await expect(
+      dialog.getByRole("status").filter({ hasText: "Quantity was blank or 0. It will be saved as 1." })
+    ).toBeVisible();
+    await expect(dialog.getByText("Quantity must be 1 or more.")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Save Item", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByLabel("Units owned of TEST-STAND-09")).toHaveValue("1");
   });
 });
 

@@ -96,7 +96,8 @@ export const PRINT_CSS = `
 .prt-lattice{display:inline-flex;flex-direction:column;gap:1px;padding:1px;border:1px solid var(--border);background:var(--border);user-select:none;touch-action:none}
 .prt-lattice-row{display:grid;grid-template-columns:repeat(var(--prt-cols,14),var(--prt-cell,18px));gap:1px}
 .prt-cell{box-sizing:border-box;width:var(--prt-cell,18px);height:var(--prt-cell,18px);margin:0;padding:0;border:0;border-radius:0;background:var(--surface);cursor:pointer}
-.prt-cell[aria-selected="true"]{background:repeating-linear-gradient(45deg,var(--text-2) 0 3px,var(--surface-2) 3px 6px)}
+.prt-cell[aria-pressed="true"]{background:repeating-linear-gradient(45deg,var(--text-2) 0 3px,var(--surface-2) 3px 6px)}
+.prt-cell:hover{filter:none}
 .prt-cell:focus-visible{outline:2px solid var(--link);outline-offset:-2px;position:relative;z-index:1}
 .prt-legend{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:13px;color:var(--text-2)}
 .prt-swatch{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;border:1px solid var(--input-line);background:var(--surface)}

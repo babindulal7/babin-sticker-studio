@@ -104,9 +104,9 @@ function cellIndexAt(x, y) {
  *        { mode: "trimmed", pageW, pageH, confirmedSafe }.
  * pageW and pageH are the sheet as it is laid (a landscape sheet is wider than it is tall).
  *
- * The lattice is one composite widget: a single tab stop (roving tabindex), arrow keys move, Space or Enter
- * toggles, Shift with an arrow marks the cells passed over. Pointer and touch paint by dragging. The cells
- * are marked data-hit-exempt in the audit, because the one tab stop is the target.
+ * The lattice is one composite widget: a group of toggle buttons (aria-pressed) with a single tab stop (roving
+ * tabindex), arrow keys move, Space or Enter toggles, Shift with an arrow marks the cells passed over. Pointer and
+ * touch paint by dragging. The cells are marked data-hit-exempt in the audit, because the one tab stop is the target.
  */
 export function SheetReuseEditor({
   value,
@@ -328,7 +328,7 @@ export function SheetReuseEditor({
                   </p>
                   <div className="prt-lattice-wrap">
                     <div
-                      role="grid"
+                      role="group"
                       aria-label="Used areas of the sheet"
                       aria-describedby="sheet-reuse-help"
                       data-hit-exempt=""
@@ -341,16 +341,17 @@ export function SheetReuseEditor({
                       onLostPointerCapture={endDrag}
                     >
                       {Array.from({ length: rows }, (_, r) => (
-                        <div role="row" key={r} className="prt-lattice-row">
+                        <div key={r} className="prt-lattice-row">
                           {Array.from({ length: cols }, (_, c) => {
                             const i = r * cols + c;
                             const used = cells[i];
                             return (
-                              <div
+                              <button
+                                type="button"
                                 key={c}
-                                role="gridcell"
                                 data-cell={i}
                                 data-used={used ? "true" : "false"}
+                                aria-pressed={used}
                                 ref={(el) => {
                                   cellRefs.current[i] = el;
                                 }}

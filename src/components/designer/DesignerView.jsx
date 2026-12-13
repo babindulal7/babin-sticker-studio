@@ -39,8 +39,8 @@ const CODE_TYPES = ["qr", "barcode", "none"];
 const LOGO_PLACEMENTS = ["left", "header", "hidden"];
 const FONT_SCALES = ["compact", "standard", "large"];
 const ZOOM_MIN = 0.6;
-// Auto-fit never goes above this ceiling. Manual zoom (keys, buttons, Ctrl+wheel) may go one step past it, so + still
-// changes the readout when the preview is fitted at the ceiling.
+// Auto-fit never goes above 250% (FIT_MAX_ZOOM). Manual zoom (keys, buttons, Ctrl+wheel) can go up to 300%
+// (ZOOM_MANUAL_MAX), so + still changes the readout when the preview is fitted at 250%.
 const FIT_MAX_ZOOM = 2.5;
 const ZOOM_MANUAL_MAX = 3;
 const ZOOM_STEP = 0.1;

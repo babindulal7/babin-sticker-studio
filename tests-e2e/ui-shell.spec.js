@@ -202,7 +202,7 @@ test.describe("header and page title", () => {
     for (const size of Object.values(SIZES)) {
       await openApp(page, size);
       await expect(page.getByRole("button", { name: "Quick Scan" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "App settings and branding" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "App Settings & Branding" })).toBeVisible();
     }
   });
 });

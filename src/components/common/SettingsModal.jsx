@@ -1,17 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Upload,
-  RotateCcw,
-  Download,
-  FileUp,
-  Undo2,
-  User,
-  Printer,
-  HardDrive,
-  Ruler,
-  Copy,
-  CheckCircle2,
-} from "lucide-react";
+import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy, CheckCircle2 } from "lucide-react";
 import { DEFAULT_SETTINGS, STICKER_COLOURS } from "../../config/tokens.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { exportBackupJson } from "../../utils/exportUtils.js";
@@ -34,7 +22,6 @@ import { StatusChip } from "./StatusChip.jsx";
 const SETTINGS_TABS = [
   { id: "brand", label: "Brand", icon: User },
   { id: "printing", label: "Printing", icon: Printer },
-  { id: "calibration", label: "Calibration", icon: Ruler },
   { id: "backup", label: "Backup", icon: HardDrive },
 ];
 
@@ -95,7 +82,8 @@ function NumberSetting({ label, value, min, max, step, onCommit }) {
 }
 
 /**
- * App & sticker settings: four tabs (Brand, Printing, Calibration, Backup). Settings save as they change.
+ * App & sticker settings: three tabs (Brand, Printing, Backup). Calibration sits at the end of Printing.
+ * Settings save as they change.
  * Props are unchanged from the earlier modal; errors are shown inline and success is a toast.
  */
 export function SettingsModal({
@@ -518,11 +506,7 @@ export function SettingsModal({
           Codes on small labels (≤19mm)
         </CheckRow>
       </SettingsSection>
-    </div>
-  );
 
-  const renderCalibrationTab = () => (
-    <div className="dsg-stack">
       <p className="ui-help">
         Measure a printed test sheet and a cut test once, and save the correction. Printing and cutting use it from then
         on. Nothing changes until you save, and each save keeps the previous version.
@@ -678,7 +662,6 @@ export function SettingsModal({
   const panels = {
     brand: renderBrandTab,
     printing: renderPrintingTab,
-    calibration: renderCalibrationTab,
     backup: renderBackupTab,
   };
 

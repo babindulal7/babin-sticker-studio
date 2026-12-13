@@ -209,6 +209,9 @@ export function PrintView({
   const [jobHistoryOpen, setJobHistoryOpen] = useState(false);
   const [scanCheckOpen, setScanCheckOpen] = useState(false);
   const [pendingSection, setPendingSection] = useState(null);
+  // Why the scan check is not on screen, shown in the job status while it stays true. Kept until the queue changes
+  // or the scan check opens.
+  const [scanCheckNote, setScanCheckNote] = useState("");
   // Set once the header's request has been honoured for the job history; cleared by the user's own input.
   const [followJobHistory, setFollowJobHistory] = useState(false);
   const jobHistoryRef = useRef(null);
@@ -219,6 +222,9 @@ export function PrintView({
     if (focusSection.id === PRINT_SECTIONS.SCAN_CHECK) setScanCheckOpen(true);
     setPendingSection(focusSection.id);
   }, [focusSection]);
+  useEffect(() => {
+    setScanCheckNote("");
+  }, [queue]);
   const [paperSize, setPaperSize] = useState(() => settings?.paperSize || "A4"); // "A4" | "A3" | "Letter" | "Roll"
   const [themeOverride, setThemeOverride] = useState("auto"); // "auto" | "dark" | "light" | "warning"
   // "auto" | "qr" | "barcode" | "none" - a fixed override until a picker is added.
@@ -371,16 +377,16 @@ export function PrintView({
     if (!pendingSection || dialogOpen || historyLoading || stockLoading) return;
     if (pendingSection === PRINT_SECTIONS.SCAN_CHECK) {
       if (!scanCheckRef.current) {
-        showToast?.(
+        setScanCheckNote(
           activeQueue.length > 0 && !plan.ok
             ? "The scan check is not available while the print job is blocked. The reason is shown by the Print button."
-            : "The scan check appears once a print job with labels is queued.",
-          "error"
+            : "The scan check appears once a print job with labels is queued."
         );
         setPendingSection(null);
         return;
       }
       if (!scanCheckOpen) return;
+      setScanCheckNote("");
       scanCheckRef.current.scrollIntoView({ block: "nearest" });
       // The scan box, not the heading: a scanner ends each read with Enter, which would close the section.
       scanCheckRef.current.querySelector("#scan-input")?.focus({ preventScroll: true });
@@ -398,17 +404,7 @@ export function PrintView({
     });
     setFollowJobHistory(true);
     setPendingSection(null);
-  }, [
-    pendingSection,
-    dialogOpen,
-    historyLoading,
-    stockLoading,
-    jobHistoryOpen,
-    scanCheckOpen,
-    activeQueue,
-    plan,
-    showToast,
-  ]);
+  }, [pendingSection, dialogOpen, historyLoading, stockLoading, jobHistoryOpen, scanCheckOpen, activeQueue, plan]);
 
   // Keeps the job history in view while the stock list and the history load and change the height of what is above
   // it. Any input from the user ends the follow, so the page does not move under them afterwards.
@@ -958,6 +954,11 @@ export function PrintView({
                     onMarkCopies={reprint || selection ? null : markAsCopies}
                     media={media}
                   />
+                )}
+                {scanCheckNote && (
+                  <p id="scan-check-note" role="status" className="prt-mute">
+                    {scanCheckNote}
+                  </p>
                 )}
                 <AwaitingPrints history={history} showToast={showToast} />
                 {history.status === "error" && (

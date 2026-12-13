@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   Palette,
   Plus,
+  Ruler,
   Search,
   Trash2,
   X,
@@ -658,19 +659,15 @@ export function LibraryView({
         <td>{statusChips(item, queued)}</td>
         <td className="lib-col-actions">
           <div className="lib-row-actions">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="lib-wide-only"
-              leftIcon={<Palette size={16} />}
-              onClick={() => onOpenDesigner(item, suggested)}
-            >
-              Design
-            </Button>
+            {/* Design and Sizes are icon-only here: the Actions column would otherwise push the table sideways.
+                The accessible names stay "Design" and "Sizes" (and the title shows them on hover). */}
+            <IconButton ariaLabel="Design" className="lib-wide-only" onClick={() => onOpenDesigner(item, suggested)}>
+              <Palette size={16} aria-hidden="true" focusable="false" />
+            </IconButton>
             {queueButton(item, queued)}
-            <Button variant="ghost" size="sm" className="lib-wide-only" onClick={() => openSizes([item])}>
-              Sizes
-            </Button>
+            <IconButton ariaLabel="Sizes" className="lib-wide-only" onClick={() => openSizes([item])}>
+              <Ruler size={16} aria-hidden="true" focusable="false" />
+            </IconButton>
             <IconButton ariaLabel={`Edit ${item.name}`} className="lib-wide-only" onClick={() => openEdit(item)}>
               <Edit3 size={16} aria-hidden="true" focusable="false" />
             </IconButton>
@@ -882,84 +879,37 @@ export function LibraryView({
           ))}
       </datalist>
 
-      <div className="lib-head">
-        {selectedCount > 0 && !isPhone ? (
-          bulkBar
-        ) : (
-          <div className="lib-row">
-            <p className="lib-count">
-              Showing {filtered.length} of {plural(items.length, "item", "items")}
-            </p>
-            <div className="lib-actions">
-              <Menu label="Export" icon={Download} items={exportItems} />
-              <Menu
-                label="More"
-                items={[
-                  {
-                    id: "queue-unprinted",
-                    label: `Queue unprinted & worn (${toPrintItems.length})`,
-                    icon: Plus,
-                    disabled: toPrintItems.length === 0,
-                    onSelect: () => setConfirm({ kind: "queue" }),
-                  },
-                ]}
-              />
-              <Button
-                data-testid="add-item"
-                variant={addPrimary ? "primary" : "secondary"}
-                leftIcon={<Plus size={16} />}
-                onClick={openAdd}
-              >
-                Add item
-              </Button>
-            </div>
-          </div>
-        )}
+      {/* Left column (the filters). On phones it stacks above the content. */}
+      <aside className="lib-controls" data-testid="library-controls" aria-label="Library filters">
+        <div className="ui-search lib-search">
+          <Search size={18} aria-hidden="true" focusable="false" />
+          <input
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            className="ui-input"
+            aria-label="Search library"
+            placeholder="Search equipment by SKU or name..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {search && (
+            <button type="button" className="ui-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
+              <X size={18} aria-hidden="true" focusable="false" />
+            </button>
+          )}
+        </div>
 
         <Tabs
+          className="lib-tabs"
           ariaLabel="Print state"
           items={STATUS_TABS.map((tab) => ({ ...tab, count: tabCounts[tab.id] }))}
           value={statusFilter}
           onChange={setStatusFilter}
         />
 
-        <div className="lib-tools">
-          <div className="ui-search lib-search">
-            <Search size={18} aria-hidden="true" focusable="false" />
-            <input
-              type="text"
-              inputMode="search"
-              enterKeyHint="search"
-              className="ui-input"
-              aria-label="Search library"
-              placeholder="Search name, SKU or category"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {search && (
-              <button type="button" className="ui-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
-                <X size={18} aria-hidden="true" focusable="false" />
-              </button>
-            )}
-          </div>
-          <select
-            className="ui-select lib-cat"
-            aria-label="Category"
-            value={catFilter}
-            onChange={(e) => setCatFilter(e.target.value)}
-          >
-            <option value="All">All categories ({items.length})</option>
-            {categories
-              .filter((c) => c !== "All")
-              .map((c) => (
-                <option key={c} value={c}>
-                  {c} ({categoryCount(c)})
-                </option>
-              ))}
-          </select>
-        </div>
-
-        {/* The same filter as the select, one chip per category (custom ones included). The count is for sighted users only. */}
+        {/* The only category filter: one chip per category (custom ones included). The chips wrap onto more rows.
+            The count is for sighted users only. */}
         <div className="lib-cats" role="group" aria-label="Filter by category">
           {categories.map((cat) => (
             <button
@@ -997,19 +947,57 @@ export function LibraryView({
             </Button>
           </div>
         )}
-      </div>
+      </aside>
 
-      {rowError && (
-        <div className="lib-alert">
-          <InlineAlert tone="error" onDismiss={() => setRowError("")}>
-            {rowError}
-          </InlineAlert>
+      {/* Right column: the count and bulk bar, row messages, the table and the phone bulk dock. */}
+      <div className="lib-content" data-testid="library-content">
+        <div className="lib-head">
+          {selectedCount > 0 && !isPhone ? (
+            bulkBar
+          ) : (
+            <div className="lib-row">
+              <p className="lib-count">
+                Showing {filtered.length} of {plural(items.length, "item", "items")}
+              </p>
+              <div className="lib-actions">
+                <Menu label="Export" icon={Download} items={exportItems} />
+                <Menu
+                  label="More"
+                  items={[
+                    {
+                      id: "queue-unprinted",
+                      label: `Queue unprinted & worn (${toPrintItems.length})`,
+                      icon: Plus,
+                      disabled: toPrintItems.length === 0,
+                      onSelect: () => setConfirm({ kind: "queue" }),
+                    },
+                  ]}
+                />
+                <Button
+                  data-testid="add-item"
+                  variant={addPrimary ? "primary" : "secondary"}
+                  leftIcon={<Plus size={16} />}
+                  onClick={openAdd}
+                >
+                  Add item
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
-      )}
 
-      <div className="lib-scroll">{body}</div>
+        {rowError && (
+          <div className="lib-alert">
+            <InlineAlert tone="error" onDismiss={() => setRowError("")}>
+              {rowError}
+            </InlineAlert>
+          </div>
+        )}
 
-      {selectedCount > 0 && isPhone && <div className="lib-dock">{bulkBar}</div>}
+        <div className="lib-scroll">{body}</div>
+
+        {selectedCount > 0 && isPhone && <div className="lib-dock">{bulkBar}</div>}
+      </div>
 
       {batchTarget !== null && (
         <Modal

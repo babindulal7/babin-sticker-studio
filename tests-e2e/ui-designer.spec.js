@@ -100,10 +100,10 @@ test("the zoom choice survives a trip to Print and back", async ({ page }) => {
   await expect(page.getByTestId("designer-controls").locator(".dsg-zoom-read")).toHaveText(zoomed);
 });
 
-test("Settings uses four tabs that the arrow keys move between", async ({ page }) => {
+test("Settings uses three tabs that the arrow keys move between", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-  await page.getByRole("button", { name: "App settings and branding" }).click();
+  await page.getByRole("button", { name: "App Settings & Branding" }).click();
   const brand = page.getByRole("tab", { name: "Brand", exact: true });
   await expect(brand).toHaveAttribute("aria-selected", "true");
   await brand.focus();
@@ -123,7 +123,7 @@ test("a failed backup file shows its error inline, and a change shows Saved", as
   });
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-  await page.getByRole("button", { name: "App settings and branding" }).click();
+  await page.getByRole("button", { name: "App Settings & Branding" }).click();
   await page.getByRole("tab", { name: "Backup", exact: true }).click();
   await page.getByLabel("Backup file (.json)").setInputFiles({
     name: "broken.json",
@@ -140,7 +140,7 @@ test("a failed backup file shows its error inline, and a change shows Saved", as
 test("the cutter bleed field refuses an out-of-range number inline and keeps the saved value", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-  await page.getByRole("button", { name: "App settings and branding" }).click();
+  await page.getByRole("button", { name: "App Settings & Branding" }).click();
   await page.getByRole("tab", { name: "Printing", exact: true }).click();
   const bleed = page.getByLabel("Cutter Bleed (mm)", { exact: true });
   await bleed.fill("-5");

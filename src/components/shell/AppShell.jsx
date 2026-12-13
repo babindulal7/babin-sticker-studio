@@ -187,7 +187,7 @@ export function AppShell({
               {theme === "dark" ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
             </IconButton>
             <IconButton
-              ariaLabel="App settings and branding"
+              ariaLabel="App Settings & Branding"
               title="App Settings & Branding"
               aria-haspopup="dialog"
               onClick={onOpenSettings}

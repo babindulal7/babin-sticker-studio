@@ -5,7 +5,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { LibraryView } from "../src/components/library/LibraryView.jsx";
-import { ItemModal, parseQuantity } from "../src/components/library/ItemModal.jsx";
+import { ItemModal, parseQuantity, quantityNeedsWarning } from "../src/components/library/ItemModal.jsx";
 import { QuickSearchModal } from "../src/components/common/QuickSearchModal.jsx";
 
 const html = (node) => renderToStaticMarkup(node);
@@ -104,11 +104,59 @@ describe("LibraryView: table", () => {
     expect(out).not.toContain("Export CSV");
   });
 
-  it("shows the category select with a count in every option", () => {
+  it("shows the category chips as the only category filter, with a count on every chip", () => {
     const out = html(<LibraryView {...libraryProps()} />);
-    expect(out).toContain('aria-label="Category"');
-    expect(out).toContain("All categories (3)");
-    expect(out).toContain("Lens (1)");
+    expect(out).toContain('role="group"');
+    expect(out).toContain('aria-label="Filter by category"');
+    expect(out).not.toContain('aria-label="Category"');
+    expect(out).not.toContain("<select");
+    expect(out).toContain('>All<span class="ui-n" aria-hidden="true">3</span>');
+    expect(out).toContain('>Lens<span class="ui-n" aria-hidden="true">1</span>');
+  });
+
+  it("lets the category chips wrap onto more rows, from a class rather than inline style", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toContain('class="lib-cats" role="group" aria-label="Filter by category"');
+    expect(out).not.toMatch(/<div class="lib-cats"[^>]*style=/);
+    const css = source("../src/config/css/library.js");
+    expect(css).toMatch(/\.lib-cats\{[^}]*flex-wrap:wrap/);
+  });
+});
+
+describe("LibraryView: two-column layout", () => {
+  it("puts the filters in a left column and the count, table and bulk bar in a right column", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    const controls = out.indexOf('data-testid="library-controls"');
+    const content = out.indexOf('data-testid="library-content"');
+    expect(controls).toBeGreaterThan(-1);
+    expect(content).toBeGreaterThan(controls);
+    // The search, state tabs and category chips are in the left column; the table is in the right one.
+    const left = out.slice(controls, content);
+    expect(left).toContain('aria-label="Search library"');
+    expect(left).toContain('aria-label="Filter by category"');
+    expect(left).toContain('aria-label="Print state"');
+    const right = out.slice(content);
+    expect(right).toContain("<table");
+    expect(right).toContain('data-testid="add-item"');
+  });
+
+  it("uses the exact search placeholder in the left column", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toContain('placeholder="Search equipment by SKU or name..."');
+    expect(out).not.toContain("Search name, SKU or category");
+    const controls = out.indexOf('data-testid="library-controls"');
+    expect(out.indexOf('placeholder="Search equipment by SKU or name..."')).toBeGreaterThan(controls);
+  });
+
+  it("sets the two columns in the library stylesheet, with no 900 or 640 px breakpoints", () => {
+    const css = source("../src/config/css/library.js");
+    expect(css).toMatch(/\.lib\{display:grid;grid-template-columns:240px minmax\(0,1fr\)/);
+    expect(css).toMatch(/@media\(min-width:1280px\)\{\s*\.lib\{grid-template-columns:260px/);
+    expect(css).toMatch(
+      /@media\(max-width:767px\)\{\s*\.lib\{grid-template-columns:minmax\(0,1fr\);grid-template-rows:auto/
+    );
+    expect(css).not.toMatch(/max-width:(900|640)px/);
+    expect(css).not.toMatch(/\.lib-cat\{/);
   });
 });
 
@@ -181,6 +229,18 @@ describe("ItemModal", () => {
     expect(out).not.toContain("Suggested Sticker Size</span>");
   });
 
+  it("shows no quantity warning for a normal quantity", () => {
+    const out = html(<ItemModal isOpen onClose={noop} item={null} onSave={noop} />);
+    expect(out).not.toContain("Quantity was blank or 0.");
+  });
+
+  it("shows a non-blocking status warning when the saved quantity is zero", () => {
+    const item = { ...ITEMS[0], quantity: 0 };
+    const out = html(<ItemModal isOpen onClose={noop} item={item} onSave={noop} />);
+    expect(out).toMatch(/role="status"[^>]*>(?:(?!<\/div>).)*Quantity was blank or 0\. It will be saved as 1\./s);
+    expect(out).not.toContain("Quantity must be 1 or more.");
+  });
+
   it("groups the printed-label fields under a card, closed for a new item", () => {
     const out = html(<ItemModal isOpen onClose={noop} item={null} onSave={noop} />);
     expect(out).toMatch(/<details[^>]*class="ui-card lib-details"/);
@@ -203,8 +263,18 @@ describe("parseQuantity", () => {
     expect(parseQuantity(3)).toBe(3);
   });
 
-  it("rejects blanks, zero, decimals and words instead of quietly using 1", () => {
-    for (const draft of ["", "  ", "0", "-2", "2.5", "abc", undefined, null]) {
+  it("saves a blank or zero quantity as 1, and flags it for the warning (never a silent 1)", () => {
+    for (const draft of ["", "  ", "0", "00", undefined, null]) {
+      expect(quantityNeedsWarning(draft), String(draft)).toBe(true);
+      expect(parseQuantity(draft), String(draft)).toBe(1);
+    }
+    for (const draft of ["1", " 15 ", 3]) {
+      expect(quantityNeedsWarning(draft), String(draft)).toBe(false);
+    }
+  });
+
+  it("still rejects decimals, negatives and words, which block saving", () => {
+    for (const draft of ["-2", "2.5", "abc"]) {
       expect(parseQuantity(draft), String(draft)).toBeNull();
     }
   });

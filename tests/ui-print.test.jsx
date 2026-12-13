@@ -78,7 +78,7 @@ describe("SheetReuseEditor", () => {
     expect(out).not.toContain('role="grid"');
   });
 
-  it("draws the lattice as one grid with one tab stop and cell names that say used or free", () => {
+  it("draws the lattice as one group of toggle buttons with one tab stop and cell names that say used or free", () => {
     const out = html(
       <SheetReuseEditor
         value={{ mode: "refeed", used: [], confirmedSafe: false }}
@@ -89,16 +89,22 @@ describe("SheetReuseEditor", () => {
         showToast={() => {}}
       />
     );
-    expect(out).toContain('role="grid"');
+    expect(out).toContain('role="group"');
+    expect(out).not.toContain('role="grid"');
     expect(out).toContain('aria-label="Used areas of the sheet"');
     expect(out).toContain("data-hit-exempt");
-    expect(out).toContain('role="row"');
     expect(out).toContain('aria-label="Row 1, column 1: free"');
+    expect(out).toContain('aria-pressed="false"');
     // Exactly one cell is in the tab order.
     expect(out.match(/tabindex="0"/g)?.length ?? 0).toBe(1);
-    // The grid's cells are not buttons, so the lattice has one focus target per cell and no nested controls.
-    const grid = out.slice(out.indexOf('role="grid"'));
-    expect(grid.slice(0, grid.indexOf("</div></div></div>"))).not.toContain("<button");
+    // Each cell is one toggle button, and the group holds no other control, so there is one focus target per cell.
+    const group = out.slice(out.indexOf('role="group"'));
+    const lattice = group.slice(0, group.indexOf("</div></div></div>"));
+    const squares = lattice.match(/<button /g) ?? [];
+    expect(squares.length).toBe(Math.ceil(210 / CELL_MM) * Math.ceil(297 / CELL_MM));
+    expect(lattice.match(/<button type="button" /g)?.length).toBe(squares.length);
+    expect(lattice).not.toContain("<input");
+    expect(lattice).not.toContain("<select");
   });
 
   it("keeps the exports and the cell size the planner relies on", () => {

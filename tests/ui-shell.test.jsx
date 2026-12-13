@@ -91,7 +91,7 @@ describe("AppShell landmarks", () => {
     expect(html).toContain('aria-keyshortcuts="/"');
     expect(html).toContain('aria-label="Switch to dark mode"');
     expect(shell({ theme: "dark" })).toContain('aria-label="Switch to light mode"');
-    expect(html).toContain('aria-label="App settings and branding"');
+    expect(html).toContain('aria-label="App Settings &amp; Branding"');
   });
 
   it("does not mount an alert unless it is given a banner", () => {

@@ -71,17 +71,21 @@ test("the used-area lattice has one tab stop, moves with arrows and marks with S
   await page.locator("summary", { hasText: "Used areas" }).click();
   await page.getByLabel("First sheet is partly used", { exact: true }).check();
 
-  const grid = page.getByRole("grid", { name: "Used areas of the sheet" });
+  const grid = page.getByRole("group", { name: "Used areas of the sheet" });
   await expect(grid).toBeVisible();
   await expect(grid.locator("[tabindex='0']")).toHaveCount(1);
 
-  const first = grid.getByRole("gridcell", { name: "Row 1, column 1: free", exact: true });
+  const first = grid.getByRole("button", { name: "Row 1, column 1: free", exact: true });
   await first.focus();
   await page.keyboard.press("ArrowRight");
-  const second = grid.getByRole("gridcell", { name: "Row 1, column 2: free", exact: true });
+  const second = grid.getByRole("button", { name: "Row 1, column 2: free", exact: true });
   await expect(second).toBeFocused();
   await page.keyboard.press("Space");
-  await expect(grid.getByRole("gridcell", { name: "Row 1, column 2: used", exact: true })).toBeVisible();
+  await expect(grid.getByRole("button", { name: "Row 1, column 2: used", exact: true })).toBeVisible();
+  await expect(grid.getByRole("button", { name: "Row 1, column 2: used", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
 });
 
 test("the primary print button stays in view on a phone-sized window", async ({ page }) => {
