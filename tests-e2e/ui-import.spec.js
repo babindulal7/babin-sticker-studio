@@ -46,6 +46,49 @@ test("an unsupported file is refused inline, not as a toast", async ({ page }) =
   });
   await expect(page.getByRole("alert").filter({ hasText: "Unsupported file type" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Choose another file" })).toBeVisible();
+  await expect(page.locator(".app-toast")).toHaveCount(0);
+});
+
+// Each step has one visible primary verb, and it is the 56 px tall one.
+async function expectOnePrimaryVerb(page, name) {
+  const primary = page.locator("main .ui-btn-primary").filter({ visible: true });
+  await expect(primary).toHaveCount(1);
+  await expect(primary).toHaveText(name);
+  const box = await primary.boundingBox();
+  expect(Math.round(box.height)).toBe(56);
+}
+
+test("every import step has one visible primary verb, 56 px tall", async ({ page }) => {
+  await openImport(page);
+  await expectOnePrimaryVerb(page, "Choose file");
+  await chooseCsv(page, "Item Name,SKU,Category\nE2E-VERB-01,Lighting\n");
+  await expect(page.getByRole("heading", { level: 2, name: "Map columns" })).toBeVisible();
+  await expectOnePrimaryVerb(page, /Analyze & Preview/);
+  await page.getByRole("button", { name: /Analyze & Preview/ }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Import validation and diff preview" })).toBeVisible();
+  await expectOnePrimaryVerb(page, /Confirm Safe Merge/);
+});
+
+test("a previewed legacy migration adds no second primary verb to the upload step", async ({ page }) => {
+  await openImport(page);
+  const panel = page.getByTestId("legacy-migration");
+  await panel.getByText("Legacy app migration", { exact: true }).click();
+  const item = {
+    id: "legacy-ui",
+    sku: "LEGACY-UI-01",
+    name: "Legacy UI camera",
+    category: "Camera",
+    quantity: 1,
+    isPrinted: true,
+  };
+  await panel.getByLabel("Legacy JSON file").setInputFiles({
+    name: "legacy.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ br_items: [item], br_queue: [] })),
+  });
+  await expect(panel.getByTestId("legacy-summary")).toContainText("1 new items");
+  await expect(panel.getByRole("button", { name: "Import reviewed legacy records" })).toBeDisabled();
+  await expectOnePrimaryVerb(page, "Choose file");
 });
 
 test("the map step says why Analyze & Preview is disabled and names each select", async ({ page }) => {

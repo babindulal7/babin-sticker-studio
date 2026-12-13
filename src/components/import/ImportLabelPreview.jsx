@@ -1,19 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { C, TEMPLATES, suggestTemplate } from "../../config/tokens.js";
+import { Button } from "../common/Button.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { defaultQueueOptions } from "../../utils/queueAdd.js";
 import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
-
-const buttonStyle = {
-  minHeight: 32,
-  padding: "4px 10px",
-  fontSize: 12,
-  background: "none",
-  border: `1px solid ${C.border}`,
-  color: C.white,
-  borderRadius: 6,
-  cursor: "pointer",
-};
 
 // One row of the import preview, drawn as the label it would print, at a size the operator picks. Previous and Next step
 // through the rows the preview lists. The text cut short on the label is named under it, with the text it prints and the
@@ -48,19 +38,30 @@ export function ImportLabelPreview({ row, settings, position = "", onPrevious = 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 10 }}>
         <strong style={{ color: C.white, fontSize: 12 }}>Label for {name}</strong>
         {position && <span style={{ fontSize: 11, color: C.muted }}>{position}</span>}
-        <button type="button" onClick={onPrevious || undefined} disabled={!onPrevious} style={buttonStyle}>
+        <Button variant="secondary" size="sm" onClick={onPrevious || undefined} disabled={!onPrevious}>
           Previous row
-        </button>
-        <button type="button" onClick={onNext || undefined} disabled={!onNext} style={buttonStyle}>
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onNext || undefined} disabled={!onNext}>
           Next row
-        </button>
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.muted }}>
+        </Button>
+        <label
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            minWidth: 0,
+            maxWidth: "100%",
+            fontSize: 11,
+            color: C.muted,
+          }}
+        >
           Size
           <select
             aria-label="Label size"
+            className="ui-select"
             value={templateId}
             onChange={(e) => setTemplateId(e.target.value)}
-            style={{ fontSize: 12, padding: "4px 8px", minHeight: 32 }}
+            style={{ width: "auto", maxWidth: "100%", minWidth: 0 }}
           >
             {Object.values(TEMPLATES).map((t) => (
               <option key={t.id} value={t.id}>
@@ -69,9 +70,9 @@ export function ImportLabelPreview({ row, settings, position = "", onPrevious = 
             ))}
           </select>
         </label>
-        <button type="button" onClick={onClose} style={{ ...buttonStyle, marginLeft: "auto" }}>
+        <Button variant="secondary" size="sm" onClick={onClose} style={{ marginLeft: "auto" }}>
           Close label
-        </button>
+        </Button>
       </div>
       <div ref={drawn} style={{ overflowX: "auto", paddingBottom: 4 }}>
         <StickerRender templateId={templateId} item={row} theme={theme} codeType={codeType} settings={settings} />

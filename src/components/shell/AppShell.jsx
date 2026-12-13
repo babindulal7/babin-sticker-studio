@@ -15,6 +15,28 @@ import { ICON_SIZE } from "../common/Icon.jsx";
 import { MoreSheet } from "./MoreSheet.jsx";
 import { MORE_ITEMS, NAV_ITEMS, navTitle } from "./navItems.js";
 
+// The desktop sidebar's collapsed state is a UI preference (like the cutter mode on the Print page): it is kept in
+// localStorage on its own, so it is read at once on start and a failed write never raises the save banner.
+export const NAV_COLLAPSED_KEY = "babin_sticker_nav_collapsed";
+
+/** The saved collapsed state; false for a new profile or when storage cannot be read. */
+export function readNavCollapsed() {
+  try {
+    return globalThis.localStorage?.getItem(NAV_COLLAPSED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+/** Remembers the collapsed state for the next visit. A failure only means the choice is not kept. */
+export function writeNavCollapsed(collapsed) {
+  try {
+    globalThis.localStorage?.setItem(NAV_COLLAPSED_KEY, collapsed ? "true" : "false");
+  } catch {
+    /* preference only */
+  }
+}
+
 /** "14:02" in the computer's own time zone, or "" when there is no time. */
 export function formatClock(ms) {
   if (!ms) return "";
@@ -99,9 +121,14 @@ export function AppShell({
   children,
   extras,
 }) {
-  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(readNavCollapsed);
   const desktop = navMode === "full";
   const collapsed = desktop && desktopCollapsed;
+  const toggleCollapsed = () => {
+    const next = !desktopCollapsed;
+    setDesktopCollapsed(next);
+    writeNavCollapsed(next);
+  };
   const displayNav = collapsed ? "rail" : navMode;
   const select = (item) => {
     onMoreOpenChange(false);
@@ -183,7 +210,7 @@ export function AppShell({
             aria-expanded={!collapsed}
             aria-controls="sticker-main-navigation"
             title={collapsed ? "Expand navigation" : "Collapse navigation"}
-            onClick={() => setDesktopCollapsed((value) => !value)}
+            onClick={toggleCollapsed}
           >
             {collapsed ? (
               <PanelLeftOpen size={18} aria-hidden="true" />

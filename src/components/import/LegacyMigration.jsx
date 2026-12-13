@@ -99,9 +99,10 @@ export function LegacyMigration({ items, queue, setItems, setQueue, settings, sh
         legacy files are overwritten.
       </p>
       <div className="imp-legacy-row">
-        <label className="imp-legacy-label">
+        <label className="imp-legacy-label imp-legacy-pick">
           Legacy JSON file{" "}
           <input
+            className="imp-legacy-file"
             aria-label="Legacy JSON file"
             type="file"
             accept=".json,application/json"
@@ -199,7 +200,7 @@ export function LegacyMigration({ items, queue, setItems, setQueue, settings, sh
             <input type="checkbox" checked={ack} disabled={busy} onChange={(e) => Ack(e.target.checked)} /> I reviewed
             the new records, measured sizes and held rows. Old printed flags are not proof of printing.
           </label>
-          <Button variant="primary" disabled={busy || !ack || !preview.addedItems} onClick={save}>
+          <Button variant="secondary" disabled={busy || !ack || !preview.addedItems} onClick={save}>
             {busy ? "Saving safety snapshot…" : "Import reviewed legacy records"}
           </Button>
         </div>
