@@ -683,11 +683,7 @@ export function LibraryView({
           </label>
         </td>
         <td className="lib-sku">
-          {locked ? (
-            item.sku
-          ) : (
-            <SkuField value={item.sku} name={item.name} onCommit={(sku) => commitSku(item, sku)} />
-          )}
+          {locked ? item.sku : <SkuField value={item.sku} name={item.name} onCommit={(sku) => commitSku(item, sku)} />}
         </td>
         <td>
           {locked ? (
