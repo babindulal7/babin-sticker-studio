@@ -235,7 +235,9 @@ describe("SettingsModal Replace All", () => {
   it("blocks destructive replace when the safety snapshot is failed or incomplete", () => {
     const source = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
     const snapshot = source.indexOf("await createPreRestoreSnapshot(");
-    const gate = source.indexOf('if (mode === "replace" && (!snapshotResult.ok || profilesUnreadable || Boolean(left)))');
+    const gate = source.indexOf(
+      'if (mode === "replace" && (!snapshotResult.ok || profilesUnreadable || Boolean(left)))'
+    );
     const restore = source.indexOf("onRestoreBackup(restoreCandidate.data, mode)");
     expect(snapshot).toBeGreaterThanOrEqual(0);
     expect(gate).toBeGreaterThan(snapshot);
