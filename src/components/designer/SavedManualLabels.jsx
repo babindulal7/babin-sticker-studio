@@ -11,7 +11,7 @@ import {
 
 const small = { fontSize: 11, lineHeight: 1.4, margin: 0 };
 const button = {
-  minHeight: 32,
+  minHeight: "var(--hit)",
   padding: "4px 10px",
   borderRadius: 6,
   border: `1px solid ${C.border}`,
