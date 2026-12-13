@@ -342,6 +342,58 @@ function auditPage({ root }) {
   const vh = window.innerHeight;
   const clipped = [];
   const covered = [];
+  const inkContext = document.createElement("canvas").getContext("2d");
+
+  // Range rectangles include the full font ascent and descent, not just the painted letters.
+  // The compact, preformatted sticker SKU deliberately uses a tight line pitch. Measure the
+  // actual glyph height for that text only; retain the full range width and every ancestor clip.
+  function skuInkBox(parent, value, lines, index, box) {
+    const style = getComputedStyle(parent);
+    if (!inkContext || !style.fontFamily.includes("BR Atkinson") || parent.style.whiteSpace !== "pre") return box;
+    const parts = value.split("\n");
+    if (parts.length !== lines.length || !parts[index]?.trim()) return box;
+    inkContext.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    if ("fontKerning" in inkContext) inkContext.fontKerning = style.fontKerning;
+    const metrics = inkContext.measureText(parts[index]);
+    const ascent = metrics.fontBoundingBoxAscent;
+    const descent = metrics.fontBoundingBoxDescent;
+    const inkAscent = metrics.actualBoundingBoxAscent;
+    const inkDescent = metrics.actualBoundingBoxDescent;
+    if (
+      ![ascent, descent, inkAscent, inkDescent].every(Number.isFinite) ||
+      ascent + descent <= 0 ||
+      inkAscent + inkDescent <= 0 ||
+      inkAscent > ascent ||
+      inkDescent > descent
+    ) {
+      return box;
+    }
+    const scaleY = (box.bottom - box.top) / (ascent + descent);
+    const baseline = box.top + ascent * scaleY;
+    return { ...box, top: baseline - inkAscent * scaleY, bottom: baseline + inkDescent * scaleY };
+  }
+
+  // A locked outer frame may surround a genuinely scrollable panel (e.g. a modal).
+  // Only forgive an outer clip on an axis if a real intermediate scrollport has enough
+  // remaining scroll range to bring the complete line inside both its viewport and that frame.
+  function recoverable(box, clip, scrollports, axis) {
+    const vertical = axis === "y";
+    const start = vertical ? "top" : "left";
+    const end = vertical ? "bottom" : "right";
+    return scrollports.some(({ el, rect, style }) => {
+      const overflow = vertical ? style.overflowY : style.overflowX;
+      if (overflow !== "auto" && overflow !== "scroll") return false;
+      const current = vertical ? el.scrollTop : el.scrollLeft;
+      const maximum = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+      if (maximum <= 1 || current < 0) return false;
+      const low = Math.max(rect[start], clip[start]);
+      const high = Math.min(rect[end], clip[end]);
+      if (high - low < box[end] - box[start]) return false;
+      const minDelta = Math.max(box[end] - high, -current);
+      const maxDelta = Math.min(box[start] - low, maximum - current);
+      return minDelta <= maxDelta + 0.5;
+    });
+  }
   for (const scope of rootNodes) {
     const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -354,29 +406,48 @@ function auditPage({ root }) {
       const lines = Array.from(range.getClientRects()).filter((q) => q.width > 0.5 && q.height > 0.5);
       if (lines.length === 0) continue;
       const hardClips = [];
+      const scrollports = [];
       let truncates = getComputedStyle(parent).textOverflow === "ellipsis";
       for (let n = parent; n && n !== document.documentElement; n = n.parentElement) {
         const s = getComputedStyle(n);
-        if (s.overflowX === "hidden" || s.overflowY === "hidden" || s.overflowX === "clip" || s.overflowY === "clip") {
-          hardClips.push(n.getBoundingClientRect());
+        const rect = n.getBoundingClientRect();
+        const hardX = s.overflowX === "hidden" || s.overflowX === "clip";
+        const hardY = s.overflowY === "hidden" || s.overflowY === "clip";
+        if (hardX || hardY) {
+          hardClips.push({ rect, hardX, hardY, scrollports: [...scrollports] });
           if (s.textOverflow === "ellipsis") truncates = true;
+        }
+        if (["auto", "scroll"].includes(s.overflowX) || ["auto", "scroll"].includes(s.overflowY)) {
+          scrollports.push({ el: n, rect, style: s });
         }
       }
       let reportedClip = false;
       let reportedCover = false;
-      for (const line of lines) {
+      for (const [index, line] of lines.entries()) {
         const lineBox = { left: line.left, top: line.top, right: line.right, bottom: line.bottom };
-        const cut = hardClips.reduce((b, rect) => intersect(b, rect), lineBox);
+        const inkBox = skuInkBox(parent, node.nodeValue, lines, index, lineBox);
+        const cut = hardClips.reduce((b, { rect, hardX, hardY, scrollports }) => {
+          const x = hardX && !recoverable(inkBox, rect, scrollports, "x");
+          const y = hardY && !recoverable(inkBox, rect, scrollports, "y");
+          return {
+            left: x ? Math.max(b.left, rect.left) : b.left,
+            right: x ? Math.min(b.right, rect.right) : b.right,
+            top: y ? Math.max(b.top, rect.top) : b.top,
+            bottom: y ? Math.min(b.bottom, rect.bottom) : b.bottom,
+          };
+        }, inkBox);
         if (cut.right <= cut.left || cut.bottom <= cut.top) continue; // hidden away by a clipping box
         const cutW = cut.right - cut.left;
         const cutH = cut.bottom - cut.top;
-        if (!reportedClip && !truncates && (cutW < line.width - 1.5 || cutH < line.height - 1.5)) {
+        const inkW = inkBox.right - inkBox.left;
+        const inkH = inkBox.bottom - inkBox.top;
+        if (!reportedClip && !truncates && (cutW < inkW - 1.5 || cutH < inkH - 1.5)) {
           reportedClip = true;
           clipped.push({
             check: "clipped-text",
             label: short(node.nodeValue),
             selector: selectorOf(parent),
-            measured: `visible ${round(cutW)}x${round(cutH)} of ${round(line.width)}x${round(line.height)}`,
+            measured: `visible ${round(cutW)}x${round(cutH)} of ${round(inkW)}x${round(inkH)}`,
           });
         }
         if (reportedCover) continue;
@@ -514,6 +585,45 @@ async function checkState(page, surface, state) {
 
 test.use({ reducedMotion: "reduce" });
 test.setTimeout(120_000);
+
+// Positive and negative controls for the audit itself. Keep the full responsive matrix and its
+// assertions unchanged: genuine clipped text must still fail, including the sticker SKU.
+test("clipping audit distinguishes glyph ink and reachable scrolling from real clipping", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    await document.fonts.load('800 40px "BR Atkinson"');
+    const fixture = document.createElement("div");
+    fixture.id = "clip-audit-fixture";
+    fixture.style.cssText = "position:fixed;inset:0;background:white;color:black;z-index:9999;padding:12px";
+    fixture.innerHTML = `
+      <div style="font-family:'BR Atkinson',Arial,sans-serif;font-size:40px;font-weight:800;line-height:1.05;white-space:pre;overflow:hidden;width:400px">SKU-FIT-01</div>
+      <div style="font-family:'BR Atkinson',Arial,sans-serif;font-size:40px;font-weight:800;line-height:1.05;white-space:pre;overflow:hidden;width:400px;height:20px">SKU-VERTICAL-01</div>
+      <div style="font-family:'BR Atkinson',Arial,sans-serif;font-size:40px;font-weight:800;line-height:1.05;white-space:pre;overflow:hidden;width:90px">SKU-HORIZONTAL-01</div>
+      <div style="width:350px;height:80px;overflow:hidden">
+        <div id="audit-scrollport" style="height:80px;overflow:auto;font-size:18px;line-height:24px">
+          <div style="height:65px"></div>
+          <div>Reachable scroll text</div>
+          <div style="height:40px"></div>
+        </div>
+      </div>
+      <div style="overflow:hidden;height:12px;font-size:20px;line-height:24px">Permanently clipped text</div>
+    `;
+    document.body.append(fixture);
+  });
+  const audit = await page.evaluate(auditPage, { root: "#clip-audit-fixture" });
+  const labels = audit.clipped.map(({ label }) => label);
+  expect(labels).not.toContain("SKU-FIT-01");
+  expect(labels).not.toContain("Reachable scroll text");
+  expect(labels).toContain("SKU-VERTICAL-01");
+  expect(labels).toContain("SKU-HORIZONTAL-01");
+  expect(labels).toContain("Permanently clipped text");
+  const scrollable = page.locator("#audit-scrollport");
+  await scrollable.evaluate((el) => {
+    el.scrollTop = 65;
+  });
+  const text = scrollable.getByText("Reachable scroll text");
+  await expect(text).toBeInViewport({ ratio: 1 });
+});
 
 for (const surface of SURFACES) {
   test.describe(surface.title, () => {
