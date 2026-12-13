@@ -1,12 +1,21 @@
 import { TEMPLATES, suggestTemplate, labelCountFor, CATEGORIES } from "../config/tokens.js";
+import { isCustomTemplateId, parseCustomTemplate } from "./customTemplate.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { appendMultiSizeQueue, validateSizeVariants } from "./multiSizeQueue.js";
 import { expandQueue } from "./jobPlanner.js";
 import { checkJobIdentities } from "./assetIdentity.js";
 import { serializedCopiesError } from "./serialUnits.js";
+
+// Checks if a size ID is a known template or a valid custom size (parsable and valid geometry).
+export function isSizeId(id) {
+  if (Object.hasOwn(TEMPLATES, id)) return true;
+  if (!isCustomTemplateId(id)) return false;
+  // Also validate that the custom size parses correctly and has valid geometry
+  return parseCustomTemplate(id) !== null;
+}
 export function preferredSizes(item) {
   const ids = Array.isArray(item?.preferredStickerSizes)
-    ? [...new Set(item.preferredStickerSizes.filter((id) => Object.hasOwn(TEMPLATES, id)))]
+    ? [...new Set(item.preferredStickerSizes.filter((id) => isSizeId(id)))]
     : [];
   return ids.length ? ids : [suggestTemplate(item?.category, item?.name)];
 }
@@ -14,7 +23,7 @@ export function preferredSizes(item) {
 // always has something to queue. Rental OS units keep their authoritative sizes.
 export function togglePreferredSize(item, templateId) {
   if (isOsUnit(item)) throw Error("Rental OS unit sizes must be changed in the authoritative source.");
-  if (!Object.hasOwn(TEMPLATES, templateId)) throw Error("Unknown sticker size.");
+  if (!isSizeId(templateId)) throw Error("Unknown sticker size.");
   const current = preferredSizes(item);
   if (!current.includes(templateId)) return [...current, templateId];
   return current.length > 1 ? current.filter((id) => id !== templateId) : current;
@@ -38,9 +47,7 @@ export function libraryCategories(items = []) {
   return ["All", ...known, ...extra.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))];
 }
 export function normalizeBatchPreference(value) {
-  const sizes = Array.isArray(value?.sizes)
-    ? [...new Set(value.sizes.filter((id) => Object.hasOwn(TEMPLATES, id)))]
-    : [];
+  const sizes = Array.isArray(value?.sizes) ? [...new Set(value.sizes.filter((id) => isSizeId(id)))] : [];
   const mode = ["copies", "inventory", "inventory-copies"].includes(value?.mode) ? value.mode : "copies";
   if (!sizes.length || (mode === "inventory" && sizes.length !== 1)) return null;
   const quantities = Object.fromEntries(sizes.map((id) => [id, Number(value?.quantities?.[id] ?? 1)]));
@@ -80,9 +87,12 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
       !Array.isArray(sizes) ||
       !sizes.length ||
       new Set(sizes).size !== sizes.length ||
-      sizes.some((id) => !Object.hasOwn(TEMPLATES, id))
+      sizes.some((id) => !isSizeId(id))
     )
       throw Error("Choose valid sticker sizes.");
+    // Custom sizes are preview-only; refuse to queue them.
+    if (sizes.some((id) => isCustomTemplateId(id)))
+      throw Error("Custom sizes are preview-only for now. Choose a standard size.");
     if (!["copies", "inventory", "inventory-copies"].includes(mode)) throw Error("Choose a quantity mode.");
     if (mode === "inventory" && sizes.length !== 1)
       throw Error("Numbered inventory units require one size. For multiple sizes use same-asset copies.");
