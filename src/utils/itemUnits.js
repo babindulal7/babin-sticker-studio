@@ -143,6 +143,7 @@ export function skuChangeError(items, item, rawSku, queue = []) {
   if (!sku) return "Enter a SKU.";
   if (sku.length > 60) return "A SKU can be at most 60 characters.";
   if (CONTROL.test(sku)) return "A SKU cannot contain control characters.";
+  if (labelCountFor(item) > QUANTITY_MAX) return "Enter a whole quantity from 1 to 500.";
   const key = sku.toUpperCase();
   const own = item.id || item.sku;
   const wanted =

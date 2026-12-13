@@ -169,15 +169,14 @@ export function LibraryView({
   const categoryCount = (category) => items.filter((item) => matchesCategory(item, category)).length;
   const inCategory = items.filter((item) => matchesCategory(item, catFilter));
   const filtered = inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query));
-  const valueOf = (item) =>
-    sortKey === "quantity" ? labelCountFor(item) : String(item[sortKey] ?? "");
-  if (sortKey) filtered.sort((a, b) => {
-    const x = valueOf(a);
-    const y = valueOf(b);
-    const order =
-      typeof x === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
-    return sortDir === "asc" ? order : -order;
-  });
+  const valueOf = (item) => (sortKey === "quantity" ? labelCountFor(item) : String(item[sortKey] ?? ""));
+  if (sortKey)
+    filtered.sort((a, b) => {
+      const x = valueOf(a);
+      const y = valueOf(b);
+      const order = typeof x === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+      return sortDir === "asc" ? order : -order;
+    });
   const sortBy = (key) => {
     setSortDir((previous) => (sortKey === key && previous === "asc" ? "desc" : "asc"));
     setSortKey(key);
@@ -545,9 +544,7 @@ export function LibraryView({
       return false;
     }
     setItems((prev) =>
-      prev.map((i) =>
-        keyOf(i) === keyOf(item) ? { ...i, sku, ...(i.isPrinted ? { needsReprint: true } : {}) } : i
-      )
+      prev.map((i) => (keyOf(i) === keyOf(item) ? { ...i, sku, ...(i.isPrinted ? { needsReprint: true } : {}) } : i))
     );
     setRowError("");
     if (item.isPrinted) showToast("SKU updated. Existing printed labels still show the previous SKU.");
@@ -925,16 +922,26 @@ export function LibraryView({
                 </label>
               </th>
               <th scope="col" aria-sort={sortKey === "sku" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
-                <Button variant="ghost" size="sm" onClick={() => sortBy("sku")}>SKU</Button>
+                <Button variant="ghost" size="sm" onClick={() => sortBy("sku")}>
+                  SKU
+                </Button>
               </th>
               <th scope="col" aria-sort={sortKey === "name" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
-                <Button variant="ghost" size="sm" onClick={() => sortBy("name")}>Item</Button>
+                <Button variant="ghost" size="sm" onClick={() => sortBy("name")}>
+                  Item
+                </Button>
               </th>
               <th scope="col" className="lib-col-cat">
                 Category
               </th>
-              <th scope="col" className="lib-col-units" aria-sort={sortKey === "quantity" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
-                <Button variant="ghost" size="sm" onClick={() => sortBy("quantity")}>Units</Button>
+              <th
+                scope="col"
+                className="lib-col-units"
+                aria-sort={sortKey === "quantity" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+              >
+                <Button variant="ghost" size="sm" onClick={() => sortBy("quantity")}>
+                  Units
+                </Button>
               </th>
               <th scope="col" className="lib-col-sizes">
                 Sizes
@@ -1013,7 +1020,12 @@ export function LibraryView({
         <Button variant="secondary" aria-expanded={categoriesOpen} onClick={() => setCategoriesOpen((open) => !open)}>
           {categoriesOpen ? "Hide categories" : `Show categories · ${catFilter}`}
         </Button>
-        <div className="lib-cats" role="group" aria-label="Filter by category" style={categoriesOpen ? undefined : { display: "none" }}>
+        <div
+          className="lib-cats"
+          role="group"
+          aria-label="Filter by category"
+          style={categoriesOpen ? undefined : { display: "none" }}
+        >
           {categories.map((cat) => (
             <button
               key={cat}
@@ -1253,6 +1265,10 @@ export function LibraryView({
             try {
               const changedIdentity =
                 !editing || editing.sku !== savedItem.sku || labelCountFor(editing) !== labelCountFor(savedItem);
+              if (editing && isOsUnit(editing)) throw Error("Rental OS unit identity is read-only.");
+              if (editing && isQueued(editing) && editing.serial_number !== savedItem.serial_number) {
+                throw Error("Remove this equipment's queued labels before changing serial numbers.");
+              }
               if (changedIdentity) {
                 const problem = skuChangeError(
                   items,
@@ -1263,10 +1279,7 @@ export function LibraryView({
                 if (problem) throw Error(problem);
               }
               const fields = editing
-                ? unitFieldsForCount(
-                    { ...editing, serial_number: savedItem.serial_number },
-                    labelCountFor(savedItem)
-                  )
+                ? unitFieldsForCount({ ...editing, serial_number: savedItem.serial_number }, labelCountFor(savedItem))
                 : unitFieldsFor(savedItem, unitsOf(savedItem));
               const record = {
                 ...savedItem,
@@ -1293,9 +1306,16 @@ export function LibraryView({
           item={items.find((item) => keyOf(item) === unitEditKey)}
           onClose={() => setUnitEditKey(null)}
           onSave={(fields) => {
-            setItems((prev) => prev.map((item) => (keyOf(item) === unitEditKey ? { ...item, ...fields } : item)));
+            const current = items.find((item) => keyOf(item) === unitEditKey);
+            if (!current || isOsUnit(current)) throw Error("This equipment identity is read-only.");
+            if (isQueued(current)) throw Error("Remove this equipment's queued labels before changing serial numbers.");
+            setItems((prev) =>
+              prev.map((item) =>
+                keyOf(item) === unitEditKey ? { ...item, ...fields, ...(item.isPrinted ? { needsReprint: true } : {}) } : item
+              )
+            );
             setUnitEditKey(null);
-            showToast("Serial numbers saved. Existing queue entries keep their original label data.");
+            showToast("Serial numbers saved.");
           }}
         />
       )}

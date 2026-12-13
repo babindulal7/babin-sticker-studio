@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { STORE_KEYS } from "../src/config/tokens.js";
-import { applyProfileBackup, collectProfileBackup, pickProfileBackup, profileBackupErrors } from "../src/utils/profileBackup.js";
+import {
+  applyProfileBackup,
+  collectProfileBackup,
+  pickProfileBackup,
+  profileBackupErrors,
+} from "../src/utils/profileBackup.js";
 
 const label = (code) => ({ title: code, code, badge: "RACK", templateId: "t3", savedAt: null });
 const payload = (...codes) => ({ version: 1, labels: codes.map(label) });

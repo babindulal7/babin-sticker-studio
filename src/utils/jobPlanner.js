@@ -370,6 +370,10 @@ export function planJob(queue = [], opts = {}) {
     errors.push(error.message || "Invalid Rental OS label queue.");
   }
   for (const entry of queue) {
+    const template = layoutTemplate(entry.templateId);
+    if (cutter && (template.shape === "circle" || template.shape === "oval")) {
+      errors.push("Round and oval cutter paths are not verified. Print without cutter marks or use a rectangular size.");
+    }
     if (!isCustomTemplateId(entry.templateId)) continue;
     if (!parseCustomTemplate(entry.templateId))
       errors.push("Invalid custom label geometry. It must not be printed as a standard preset.");

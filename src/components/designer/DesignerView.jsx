@@ -538,9 +538,7 @@ export function DesignerView({
                     />
                   </label>
                 ))}
-                {manualProblems.length > 0 && (
-                  <InlineAlert tone="error">{manualProblems.join(" ")}</InlineAlert>
-                )}
+                {manualProblems.length > 0 && <InlineAlert tone="error">{manualProblems.join(" ")}</InlineAlert>}
                 <SavedManualLabels
                   fields={manualFields}
                   templateId={templateId}

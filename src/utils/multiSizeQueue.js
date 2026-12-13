@@ -4,7 +4,22 @@ import { TEMPLATES, makeSequencedSku } from "../config/tokens.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { serializedCopiesError } from "./serialUnits.js";
 // Append only: the original eleven ranges are persisted in job history.
-const SLOTS = Object.freeze(["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4", "tp", "tq", "tsq", "tcr", "tov"]);
+const SLOTS = Object.freeze([
+  "t1",
+  "t1l",
+  "t2",
+  "t2x",
+  "t2l",
+  "tc",
+  "t2m",
+  "t3",
+  "t4",
+  "tp",
+  "tq",
+  "tsq",
+  "tcr",
+  "tov",
+]);
 const norm = (s) =>
   String(s ?? "")
     .trim()

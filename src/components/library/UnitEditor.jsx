@@ -7,6 +7,7 @@ const fieldStyle = {
   width: "100%",
   boxSizing: "border-box",
   padding: "6px 10px",
+  minHeight: 44,
   background: "var(--surface2)",
   color: C.white,
   border: `1px solid ${C.border}`,
@@ -16,6 +17,7 @@ const fieldStyle = {
 
 const buttonStyle = {
   padding: "7px 14px",
+  minHeight: 44,
   background: "none",
   border: `1px solid ${C.border}`,
   borderRadius: 6,

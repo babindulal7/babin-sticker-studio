@@ -85,6 +85,11 @@ export function checkJobIdentities(labels = [], items = []) {
       if (key && !manualOwners.has(key)) manualOwners.set(key, [item]);
     }
   }
+  for (const label of labels) {
+    if (label.item?.manual === true) continue;
+    const key = normalizeSku(label.sku);
+    if (key && !manualOwners.has(key)) manualOwners.set(key, [label.item || {}]);
+  }
   labels.forEach((label) => {
     // A manual label (rack, shelf, case) is never gear: its code must not be any Library SKU, numbered or not,
     // and a new manual code is not a rental-system asset, so it gets no "add it to the rental system" warning.

@@ -6,7 +6,11 @@ describe("unit serial printing", () => {
     sku: "CAM-FX3",
     quantity: 3,
     serial_number: "legacy",
-    units: [{ id: "a", serial: "001" }, { id: "b", serial: "002" }, { id: "c", serial: "" }],
+    units: [
+      { id: "a", serial: "001" },
+      { id: "b", serial: "002" },
+      { id: "c", serial: "" },
+    ],
   };
 
   it("associates serials by canonical unit SKU even for a single reprint", () => {
