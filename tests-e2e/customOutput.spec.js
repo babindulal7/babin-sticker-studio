@@ -25,7 +25,12 @@ const line = (sku, templateId) => ({
 for (const paper of ["A4", "Roll"]) {
   test("actual Chromium PDF and " + paper + " custom geometry agree with shared plan", async ({ page, context }) => {
     await page.goto("/");
-    await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
+    await expect(
+      page
+        .getByText("CAM-FX3-01")
+        .or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" }))
+        .first()
+    ).toBeVisible();
     await page.locator("nav").getByRole("button", { name: "Production" }).click();
     await page.getByRole("button", { name: "Dimensions", exact: true }).click();
     await page.getByLabel("Width (mm)", { exact: true }).fill("55.5");

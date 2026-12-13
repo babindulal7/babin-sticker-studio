@@ -6,7 +6,12 @@ const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
 test("the import refuses copies above 1 of an item with a serial number, and says why", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
+  await expect(
+    page
+      .getByText("CAM-FX3-01")
+      .or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" }))
+      .first()
+  ).toBeVisible();
   await nav(page, /Import/).click();
   await page
     .getByLabel("Or paste rows from a spreadsheet")
@@ -24,7 +29,12 @@ test("the designer prints one label of a serialized item until its copies are nu
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
+  await expect(
+    page
+      .getByText("CAM-FX3-01")
+      .or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" }))
+      .first()
+  ).toBeVisible();
   await nav(page, /Import/).click();
   await page
     .getByLabel("Or paste rows from a spreadsheet")

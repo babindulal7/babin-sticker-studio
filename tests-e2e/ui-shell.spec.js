@@ -13,7 +13,12 @@ const SIZES = {
 async function openApp(page, size = SIZES.full) {
   await page.setViewportSize(size);
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
+  await expect(
+    page
+      .getByText("CAM-FX3-01")
+      .or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" }))
+      .first()
+  ).toBeVisible();
 }
 
 // Opens a page by its navigation name. On the phone bar Job history, Import and Production live in the More sheet.
@@ -265,7 +270,12 @@ test.describe("storage failure", () => {
     });
     await page.setViewportSize(SIZES.full);
     await page.goto("/");
-    await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
+    await expect(
+      page
+        .getByText("CAM-FX3-01")
+        .or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" }))
+        .first()
+    ).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
 
     await page.evaluate(() => {

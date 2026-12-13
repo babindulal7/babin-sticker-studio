@@ -74,6 +74,51 @@ const BATCH_MODE_HELP = {
 const keyOf = (item) => item.id || item.sku;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+// The SKU shows as text, so rows can be found and read by it. Tapping it opens the editable field, labelled
+// "SKU of <name>"; leaving the field (Enter, Escape or a click away) shows the text again.
+function SkuCell({ item, onCommit }) {
+  const [editing, setEditing] = useState(false);
+  const wrapRef = useRef(null);
+  useEffect(() => {
+    if (editing) wrapRef.current?.querySelector("input")?.focus();
+  }, [editing]);
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        title="Edit SKU"
+        onClick={() => setEditing(true)}
+        style={{
+          background: "none",
+          border: 0,
+          padding: 0,
+          font: "inherit",
+          color: "inherit",
+          textAlign: "left",
+          cursor: "text",
+          minWidth: 44,
+          minHeight: 44,
+          display: "inline-flex",
+          alignItems: "center",
+        }}
+      >
+        {item.sku}
+      </button>
+    );
+  }
+  return (
+    <span ref={wrapRef}>
+      <InlineField
+        value={item.sku}
+        ariaLabel={`SKU of ${item.name}`}
+        style={{ minWidth: 96 }}
+        onCommit={(sku) => onCommit(item, sku)}
+        onBlur={() => setEditing(false)}
+      />
+    </span>
+  );
+}
+
 const matchesCategory = (item, category) =>
   category === "All" ||
   String(item.category ?? "")
@@ -582,6 +627,7 @@ export function LibraryView({
           className="lib-link-button"
           data-testid="open-unit-editor"
           aria-label={`Serial numbers for ${item.sku}: ${label}`}
+          style={{ minWidth: 44, minHeight: 44 }}
           onClick={() => setUnitEditKey(keyOf(item))}
         >
           {label}
@@ -653,18 +699,7 @@ export function LibraryView({
             <input type="checkbox" checked={checked} onChange={() => toggleSelect(key)} />
           </label>
         </td>
-        <td className="lib-sku">
-          {locked ? (
-            item.sku
-          ) : (
-            <InlineField
-              value={item.sku}
-              ariaLabel={`SKU of ${item.name}`}
-              style={{ minWidth: 96 }}
-              onCommit={(sku) => commitSku(item, sku)}
-            />
-          )}
-        </td>
+        <td className="lib-sku">{locked ? item.sku : <SkuCell item={item} onCommit={commitSku} />}</td>
         <td>
           {locked ? (
             <div className="lib-name">{item.name}</div>

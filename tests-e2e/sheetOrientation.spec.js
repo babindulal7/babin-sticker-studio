@@ -8,7 +8,12 @@ const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 // Queues one sample item from the Library, the way the smoke tests do, and opens the Print Queue.
 async function queueOneLabel(page) {
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
+  await expect(
+    page
+      .getByText("CAM-FX3-01")
+      .or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" }))
+      .first()
+  ).toBeVisible();
   await page
     .locator("tr", { hasText: "CAM-FX3-01" })
     .getByRole("button", { name: /Design/ })

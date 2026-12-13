@@ -12,7 +12,12 @@ const TOOLS = ["Overview", "Verify / lookup", "Dimensions", "Costs", "Placement"
 async function openApp(page, size = SIZES.desktop) {
   await page.setViewportSize(size);
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
+  await expect(
+    page
+      .getByText("CAM-FX3-01")
+      .or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" }))
+      .first()
+  ).toBeVisible();
 }
 
 // Opens Production. On the phone bar Production lives in the More sheet.

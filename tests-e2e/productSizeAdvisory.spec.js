@@ -3,7 +3,12 @@ import { test, expect } from "@playwright/test";
 test("product size references remain advisory and do not change saved preferences or queue", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
+  await expect(
+    page
+      .getByText("CAM-FX3-01")
+      .or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" }))
+      .first()
+  ).toBeVisible();
 
   async function addAndOpen(name, sku) {
     await page.getByTestId("add-item").click();

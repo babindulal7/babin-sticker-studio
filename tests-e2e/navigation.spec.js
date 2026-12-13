@@ -6,7 +6,12 @@ const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
 async function openApp(page) {
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
+  await expect(
+    page
+      .getByText("CAM-FX3-01")
+      .or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" }))
+      .first()
+  ).toBeVisible();
 }
 
 test("Alt+2 switches to the Designer page and marks it current", async ({ page }) => {
