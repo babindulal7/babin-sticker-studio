@@ -451,6 +451,18 @@ describe("LibraryView: custom sizes", () => {
     expect(out).not.toContain("Add a custom size for OS-UNIT-1");
   });
 
+  it("offers no Edit control on a Rental OS unit row, so its metadata is changed only in the authoritative source", () => {
+    const osUnit = { id: "os-unit:1", sku: "OS-UNIT-1", name: "OS unit", category: "Camera", quantity: 1 };
+    const out = html(<LibraryView {...libraryProps({ items: [osUnit] })} />);
+    expect(out).not.toContain('aria-label="Edit OS unit"');
+    expect(out).not.toContain("Edit OS unit");
+  });
+
+  it("keeps the Edit control on an ordinary row", () => {
+    const out = html(<LibraryView {...libraryProps({ items: [ITEMS[1]] })} />);
+    expect(out).toContain(`aria-label="Edit ${ITEMS[1].name}"`);
+  });
+
   it("shows a stored custom size as a labelled chip with its Edit and Remove controls, without throwing", () => {
     const rows = [{ ...ITEMS[1], preferredStickerSizes: [custom, "t3"] }];
     const out = html(<LibraryView {...libraryProps({ items: rows })} />);

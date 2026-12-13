@@ -474,13 +474,14 @@ export function LibraryView({
     }
     const multi = rows.filter((item) => preferredSizes(item).length > 1);
     let added = 0;
+    let refused = false;
     if (multi.length) {
       const result = onAddLibraryBatch?.(multi.map(rowQueueRequest), { quiet: true });
-      if (!result) return null;
-      added += result.added;
+      if (result) added += result.added;
+      else refused = true;
     }
-    // Every other row is still queued. A refused row has already said why, so the result is null for the caller.
-    let refused = false;
+    // Every other row is still queued, even when a multi-size row was refused. A refused row has already said
+    // why, so the result is null for the caller.
     for (const item of rows) {
       if (preferredSizes(item).length !== 1) continue;
       const result = queueItem(item);
@@ -560,7 +561,13 @@ export function LibraryView({
   };
 
   const openAdd = () => setItemModal({ item: null });
-  const openEdit = (item) => setItemModal({ item });
+  const openEdit = (item) => {
+    if (isOsUnit(item)) {
+      setRowError("Rental OS units are changed in their authoritative source, not here.");
+      return;
+    }
+    setItemModal({ item });
+  };
 
   // A size chip on a row turns that size on or off for the item, and is remembered with it.
   const setRowSize = (item, templateId) => {
@@ -831,9 +838,11 @@ export function LibraryView({
             <IconButton ariaLabel="Sizes" className="lib-wide-only" onClick={() => openSizes([item])}>
               <Ruler size={16} aria-hidden="true" focusable="false" />
             </IconButton>
-            <IconButton ariaLabel={`Edit ${item.name}`} className="lib-wide-only" onClick={() => openEdit(item)}>
-              <Edit3 size={16} aria-hidden="true" focusable="false" />
-            </IconButton>
+            {!isOsUnit(item) && (
+              <IconButton ariaLabel={`Edit ${item.name}`} className="lib-wide-only" onClick={() => openEdit(item)}>
+                <Edit3 size={16} aria-hidden="true" focusable="false" />
+              </IconButton>
+            )}
             <div className="lib-narrow-only">
               <Menu
                 label="More"
@@ -841,7 +850,9 @@ export function LibraryView({
                 items={[
                   { id: "design", label: "Design", icon: Palette, onSelect: () => onOpenDesigner(item, suggested) },
                   { id: "sizes", label: "Sizes", onSelect: () => openSizes([item]) },
-                  { id: "edit", label: "Edit", icon: Edit3, onSelect: () => openEdit(item) },
+                  ...(isOsUnit(item)
+                    ? []
+                    : [{ id: "edit", label: "Edit", icon: Edit3, onSelect: () => openEdit(item) }]),
                 ]}
               />
             </div>
@@ -887,9 +898,11 @@ export function LibraryView({
             <Button variant="secondary" onClick={() => openSizes([item])}>
               Sizes
             </Button>
-            <IconButton ariaLabel={`Edit ${item.name}`} onClick={() => openEdit(item)}>
-              <Edit3 size={18} aria-hidden="true" focusable="false" />
-            </IconButton>
+            {!isOsUnit(item) && (
+              <IconButton ariaLabel={`Edit ${item.name}`} onClick={() => openEdit(item)}>
+                <Edit3 size={18} aria-hidden="true" focusable="false" />
+              </IconButton>
+            )}
           </div>
         </div>
       </div>
