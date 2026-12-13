@@ -128,7 +128,7 @@ export const PRINT_CSS = `
 .prt-check-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:var(--hit);font-size:13px;color:var(--text)}
 .prt-check{flex-shrink:0;width:20px;height:20px;margin:0;accent-color:var(--btn-bg);cursor:pointer}
 .prt-goto{width:auto;min-height:var(--hit)}
-.prt-thumb{flex-shrink:0;overflow:hidden;pointer-events:none;background:#fff;border-radius:var(--r-sm)}
+.prt-queue .prt-thumb{flex-shrink:0;overflow:hidden;pointer-events:none;background:#fff;border-radius:var(--r-sm)}
 .prt-undo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface2);font-size:13px;color:var(--text)}
 .prt-qty{display:flex;align-items:center;gap:4px}
 .prt-qty-input{width:64px;min-height:var(--hit);padding:4px 2px;text-align:center;font-variant-numeric:tabular-nums}
