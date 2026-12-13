@@ -5,10 +5,11 @@ import { SKIN_LAYOUT } from "../skinReference.js";
 export const LIBRARY_CSS = `
 .lib{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-width:0;min-height:0;overflow:hidden;background:var(--canvas)}
 .lib-controls{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px;border-right:1px solid var(--border);background:var(--surface)}
+.lib-controls>*{flex-shrink:0}
 .lib-content{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--canvas)}
 .lib-head{display:flex;flex-direction:column;gap:8px;flex-shrink:0;padding:12px 24px;border-bottom:1px solid var(--border);background:var(--surface)}
 .lib-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:var(--hit)}
-.lib-count{margin:0 auto 0 0;color:var(--text-2);font-size:14px;font-variant-numeric:tabular-nums}
+.lib-count{margin:0;color:var(--text-2);font-size:14px;font-variant-numeric:tabular-nums}
 .lib-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
 .lib-bulk{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:var(--hit);padding:4px 0}
 .lib-bulk-count{margin:0 auto 0 0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -29,6 +30,13 @@ export const LIBRARY_CSS = `
 .lib-table th,.lib-table td{padding-left:8px;padding-right:8px}
 .lib-table .lib-col-check{width:44px;padding:0 0 0 8px;text-align:center}
 .lib-table .lib-col-actions{text-align:right}
+/* Minimum widths, not preferred ones: the table takes its columns' minimum content, so each floor is set on the content.
+   The name input, the category stack and the size strip keep their text readable; the table scrolls sideways for the rest. */
+.lib-table .lib-cell-stack{min-width:108px}
+.lib-table .lib-sku .lib-sku-edit{white-space:nowrap}
+/* Table size chips stay on one line, so a row stays short; the strip scrolls sideways and fades at its end. */
+.lib-table .lib-col-sizes .lib-chips{flex-wrap:nowrap;width:0;min-width:184px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,black calc(100% - 24px),transparent);mask-image:linear-gradient(to right,black calc(100% - 24px),transparent)}
+.lib-table .lib-col-sizes .lib-chips>*{flex-shrink:0}
 .lib-sku{font-weight:600;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
 .lib-name{font-weight:600;color:var(--text);overflow-wrap:break-word}
 .lib-cat-inline{display:none;margin-top:4px}
@@ -40,9 +48,10 @@ export const LIBRARY_CSS = `
 .lib-card{align-items:flex-start;flex-shrink:0}
 .lib-card-main{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
 .lib-card-name{font-size:15px;font-weight:600;line-height:1.3;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.lib-card-ids{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
 .lib-card-meta{font-size:13px;color:var(--text-2)}
 .lib-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.lib-card-queue{flex:1 1 100%}
+.lib-card-queue{width:100%}
 
 /* Item modal (ItemModal.jsx) */
 .lib-form{display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -99,10 +108,17 @@ export const LIBRARY_CSS = `
 .lib-col-cat{display:none}
 .lib-cat-inline{display:block}
 .lib-wide-only{display:none!important}
+/* Below desktop the header reads: count and Add item on one row, the other header actions on the next. */
+.lib-count{order:1}
+.lib-add{order:2}
+.lib-actions{order:3;width:100%;margin-left:0}
 }
 @media(max-width:767px){
 .lib{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 .lib-controls{border-right:0;border-bottom:1px solid var(--border);max-height:44dvh;padding:12px}
+.lib-phone-row{display:flex;align-items:flex-end;gap:8px}
+.lib-phone-row>.ui-field{flex:1 1 0;min-width:0}
+.lib-phone-row>.ui-btn{flex:0 0 auto}
 .lib-tabs{flex-direction:row;overflow-x:auto;gap:4px;border-bottom:1px solid var(--border);scrollbar-width:none}
 .lib-tabs::-webkit-scrollbar{display:none}
 .lib-tabs>.ui-tab{width:auto;justify-content:initial;border-left:0;border-bottom:2px solid transparent}
