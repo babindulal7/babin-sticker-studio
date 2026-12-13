@@ -43,10 +43,11 @@ test.describe("layout modes", () => {
   test("desktop compact shell retains accessible navigation and header spacing", async ({ page }) => {
     await openApp(page, SIZES.full);
     const finePointer = await page.evaluate(() => matchMedia("(pointer:fine)").matches);
-    if (finePointer) {
-      await expect(page.locator(".app-header")).toHaveCSS("padding-left", "16px");
-      await expect(page.locator(".app-title")).toHaveCSS("font-size", "20px");
-    }
+    // The compact rules only apply with a fine pointer, so report a skip rather than pass silently.
+    test.skip(!finePointer, "compact desktop spacing applies only with a fine pointer");
+    // Values must match the @media (pointer:fine) block in src/config/css/shell.js.
+    await expect(page.locator(".app-header")).toHaveCSS("padding-left", "16px");
+    await expect(page.locator(".app-title")).toHaveCSS("font-size", "20px");
     const item = await page.locator(".app-nav-item").first().boundingBox();
     expect(item.height).toBeGreaterThanOrEqual(44);
     expect(await hasNoHorizontalScroll(page)).toBe(true);
