@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   layoutTemplate,
   resolveLayoutTemplateId,
-  resolveCodeType,
   getEquipmentType,
   parseContents,
   contentsCount,
@@ -19,7 +18,7 @@ import { STICKER_FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.j
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
 import { BarcodeSvg } from "./BarcodeSvg.jsx";
-import { labelQrGeometry } from "../../utils/codeGeometry.js";
+import { labelCodeType, labelQrGeometry } from "../../utils/codeGeometry.js";
 import { TypeBadge } from "./TypeBadge.jsx";
 
 export const STICKER_THEMES = {
@@ -78,7 +77,15 @@ export function StickerRender({
   const placement = logoPlacement !== "auto" ? logoPlacement : settings?.logoPlacement || "left";
   const sizeSetting = fontScale !== "auto" ? fontScale : settings?.fontScale || "standard";
   const mult = sizeSetting === "large" ? 1.1 : sizeSetting === "compact" ? 0.9 : 1;
-  const code = resolveCodeType({ templateId: id, requested: codeType, settings });
+  // A barcode too thin to scan on this label prints as a QR code instead (labelCodeType).
+  const code = labelCodeType({
+    templateId: id,
+    requested: codeType,
+    settings,
+    sku,
+    hasContents: t.h >= 45 && parseContents(item?.contents).length > 0,
+    logoHidden: placement === "hidden",
+  });
   // Every code sits on white. On black or yellow it gets a white panel with a quiet zone.
   const qz = codeQuietZoneMm(theme, t.h);
   const codeBox = {
