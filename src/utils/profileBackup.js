@@ -33,18 +33,58 @@ const loadOrThrow = async (key) => {
   return r.value;
 };
 
-/** The saved stock profiles and calibration, cleaned, ready to go into a backup file. Throws when a store cannot be read. */
-export async function collectProfileBackup(load = loadOrThrow) {
+/**
+ * The saved stock profiles and calibration, cleaned, ready to go into a backup file, and the saved calibration profiles
+ * that were left out because they are not valid (dropped). Throws when a store cannot be read.
+ */
+export async function collectProfileBackupWithNotes(load = loadOrThrow) {
   const [media, printer, cutter] = await Promise.all([
     load(STORE_KEYS.mediaProfiles),
     load(STORE_KEYS.printerCalibration),
     load(STORE_KEYS.cutterCalibration),
   ]);
+  const printerCalibration = normalizePrinterStore(printer);
+  const cutterCalibration = normalizeCutterStore(cutter);
   return {
-    mediaProfiles: normalizeMediaStore(media),
-    printerCalibration: normalizePrinterStore(printer),
-    cutterCalibration: normalizeCutterStore(cutter),
+    backup: { mediaProfiles: normalizeMediaStore(media), printerCalibration, cutterCalibration },
+    dropped: droppedProfiles(printer, printerCalibration, cutter, cutterCalibration),
   };
+}
+
+/** The saved stock profiles and calibration, cleaned, ready to go into a backup file. Throws when a store cannot be read. */
+export async function collectProfileBackup(load = loadOrThrow) {
+  return (await collectProfileBackupWithNotes(load)).backup;
+}
+
+/** Saved printer profiles that the cleaned store left out, because they are not valid. */
+export function printerProfilesLeftOut(rawPrinter, printer) {
+  const saved = Array.isArray(rawPrinter?.profiles) ? rawPrinter.profiles.length : 0;
+  const kept = Array.isArray(printer?.profiles) ? printer.profiles.length : 0;
+  return Math.max(0, saved - kept);
+}
+
+/** 1 when a saved cutter profile is present but the cleaned value has none, because it is not valid; otherwise 0. */
+export function cutterProfileLeftOut(rawCutter, cutterProfile) {
+  return rawCutter?.profile && !cutterProfile ? 1 : 0;
+}
+
+function droppedProfiles(rawPrinter, printer, rawCutter, cutter) {
+  return {
+    printer: printerProfilesLeftOut(rawPrinter, printer),
+    cutter: cutterProfileLeftOut(rawCutter, cutter.profile),
+  };
+}
+
+/** The note a backup or safety snapshot shows when it left saved calibration out, or null when it kept all of it. */
+export function leftOutNote(dropped) {
+  const printer = dropped?.printer || 0;
+  const cutter = dropped?.cutter || 0;
+  const total = printer + cutter;
+  if (!total) return null;
+  const parts = [];
+  if (printer) parts.push(`${printer} saved printer profile${printer === 1 ? "" : "s"}`);
+  if (cutter) parts.push("the saved cutter profile");
+  return `${parts.join(" and ")} ${total === 1 ? "is" : "are"} not valid, so ${total === 1 ? "it was" : "they were"} left out.`;
 }
 
 /**

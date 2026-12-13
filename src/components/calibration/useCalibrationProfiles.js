@@ -9,6 +9,7 @@ import {
   loadPrinterProfiles,
   loadCutterProfile,
 } from "../../utils/calibration.js";
+import { cutterProfileLeftOut, printerProfilesLeftOut } from "../../utils/profileBackup.js";
 import { storeLoadChecked } from "../../utils/storage.js";
 
 export const CALIBRATION_EVENT = "babin-calibration-changed";
@@ -21,16 +22,15 @@ const UNREADABLE = "The saved calibration could not be read.";
  */
 function droppedFrom(key, raw, value) {
   if (key === STORE_KEYS.printerCalibration) {
-    const saved = Array.isArray(raw?.profiles) ? raw.profiles.length : 0;
     const kept = Array.isArray(value?.profiles) ? value.profiles : [];
     const invalidKinds = PRINTER_KINDS.filter((kind) => {
       const id = raw?.active?.[kind];
       return Boolean(id) && !kept.some((p) => p.id === id && p.kind === kind);
     });
-    return { dropped: Math.max(0, saved - kept.length), invalidKinds };
+    return { dropped: printerProfilesLeftOut(raw, value), invalidKinds };
   }
   if (key === STORE_KEYS.cutterCalibration) {
-    const dropped = raw?.profile && !value ? 1 : 0;
+    const dropped = cutterProfileLeftOut(raw, value);
     return { dropped, invalidKinds: dropped ? ["cutter"] : [] };
   }
   return { dropped: 0, invalidKinds: [] };

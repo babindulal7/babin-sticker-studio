@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   collectJobHistoryBackup,
   collectProfileBackup,
+  collectProfileBackupWithNotes,
+  leftOutNote,
   applyProfileBackup,
   pickProfileBackup,
   profileBackupErrors,
@@ -289,5 +291,61 @@ describe("collectProfileBackup reads", () => {
       if (hadWindow) global.window = savedWindow;
       else delete global.window;
     }
+  });
+});
+
+describe("what a backup leaves out", () => {
+  const loadFrom = (values) => async (key) => values[key] ?? null;
+
+  it("reports a printer profile that is not valid as left out", async () => {
+    const load = loadFrom({ [STORE_KEYS.printerCalibration]: { profiles: [{ id: "bad", kind: "nope" }], active: {} } });
+    const { dropped } = await collectProfileBackupWithNotes(load);
+    expect(dropped).toEqual({ printer: 1, cutter: 0 });
+  });
+
+  it("reports a cutter profile that is not valid as left out", async () => {
+    const load = loadFrom({ [STORE_KEYS.cutterCalibration]: { schema: 1, profile: "garbage" } });
+    const { dropped } = await collectProfileBackupWithNotes(load);
+    expect(dropped).toEqual({ printer: 0, cutter: 1 });
+  });
+
+  it("reports nothing left out when nothing is saved", async () => {
+    const { dropped } = await collectProfileBackupWithNotes(loadFrom({}));
+    expect(dropped).toEqual({ printer: 0, cutter: 0 });
+  });
+
+  it("keeps collectProfileBackup's result to the backup itself", async () => {
+    const backup = await collectProfileBackup(loadFrom({}));
+    expect(backup).not.toHaveProperty("dropped");
+    expect(backup).toHaveProperty("printerCalibration");
+  });
+
+  it("words the note for one profile, several, and both kinds", () => {
+    expect(leftOutNote({ printer: 0, cutter: 0 })).toBeNull();
+    expect(leftOutNote({ printer: 1, cutter: 0 })).toBe("1 saved printer profile is not valid, so it was left out.");
+    expect(leftOutNote({ printer: 2, cutter: 0 })).toBe(
+      "2 saved printer profiles are not valid, so they were left out."
+    );
+    expect(leftOutNote({ printer: 0, cutter: 1 })).toBe("the saved cutter profile is not valid, so it was left out.");
+    expect(leftOutNote({ printer: 1, cutter: 1 })).toBe(
+      "1 saved printer profile and the saved cutter profile are not valid, so they were left out."
+    );
+  });
+});
+
+describe("what a backup does not leave out", () => {
+  const loadFrom = (values) => async (key) => values[key] ?? null;
+
+  it("does not count repeated valid printer profiles as left out", async () => {
+    const p = defaultPrinterProfile("a4");
+    const load = loadFrom({ [STORE_KEYS.printerCalibration]: { profiles: [p, { ...p }], active: { a4: p.id } } });
+    const { dropped } = await collectProfileBackupWithNotes(load);
+    expect(dropped).toEqual({ printer: 0, cutter: 0 });
+  });
+
+  it("does not count a valid but empty cutter profile as left out", async () => {
+    const load = loadFrom({ [STORE_KEYS.cutterCalibration]: { schema: 1, profile: {} } });
+    const { dropped } = await collectProfileBackupWithNotes(load);
+    expect(dropped).toEqual({ printer: 0, cutter: 0 });
   });
 });
