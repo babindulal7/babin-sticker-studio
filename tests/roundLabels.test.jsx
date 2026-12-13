@@ -63,18 +63,15 @@ describe("round and oval templates", () => {
 
 describe("StickerRender for round labels", () => {
   it("draws a circle with a fully round outline and the SKU", () => {
-    // Use t3 (70x30) which has room for the SKU; tcr (30mm circle) is too small
-    const html = renderToStaticMarkup(<StickerRender templateId="t3" item={item} />);
-    // Circle label has computed border-radius in pixels (not 50%), but the shape is circular via border-radius
-    expect(html).toContain("border-radius");
+    const html = renderToStaticMarkup(<StickerRender templateId="tcr" item={item} />);
+    expect(html).toContain("border-radius:50%");
     expect(html).toContain("CAM-FX3-01");
     expect(html).toContain("<svg");
   });
 
   it("draws an oval with the name beside the code", () => {
     const html = renderToStaticMarkup(<StickerRender templateId="tov" item={item} />);
-    // Oval has elliptical border-radius (horizontal/vertical), not 50%/50%
-    expect(html).toContain("border-radius");
+    expect(html).toContain("border-radius:50%");
     expect(html).toContain("Sony FX3");
   });
 
@@ -83,20 +80,11 @@ describe("StickerRender for round labels", () => {
     expect(html).not.toContain("border-radius:50%");
   });
 
-  it("omits the QR/barcode when codes are turned off", () => {
-    // Use t3 (70x30) which has room for the SKU
-    // Pass defaultCodeType in settings (not codeType) to match resolveCodeType expectations
+  it("omits the code when codes are turned off", () => {
     const html = renderToStaticMarkup(
-      <StickerRender templateId="t3" item={item} codeType="none" settings={{ defaultCodeType: "none" }} />
+      <StickerRender templateId="tcr" item={item} codeType="none" settings={{ codeType: "none" }} />
     );
     expect(html).toContain("CAM-FX3-01");
-    // QR code SVG has aria-label="Scan QR" and role="img"
-    // Barcode SVG would be from BarcodeSvg component
-    // Category icon (TypeBadge) is an inline SVG but not a QR/barcode
-    // Check that QR code and barcode are absent
-    expect(html).not.toContain('aria-label="Scan QR"');
-    expect(html).not.toContain('role="img"');
-    // BarcodeSvg renders a pattern of rects, check for its signature
-    expect(html).not.toContain('shape-rendering="crispEdges"');
+    expect(html).not.toContain("<svg");
   });
 });

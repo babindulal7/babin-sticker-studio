@@ -72,6 +72,30 @@ const BATCH_MODE_HELP = {
 const keyOf = (item) => item.id || item.sku;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+// The outline of a label's shape, for its size chip: rectangle, square, circle or oval.
+const shapeOf = (t) =>
+  t.shape === "circle" ? "circle" : t.shape === "oval" ? "oval" : t.w === t.h ? "square" : "rect";
+
+// A size chip's text. Round and square chips name their shape, since the dimensions alone do not show it.
+const chipText = (t) => {
+  if (t.shape === "circle") return `Round ${t.w}`;
+  if (t.shape === "oval") return `Oval ${t.w}×${t.h}`;
+  if (t.w === t.h) return `Square ${t.w}`;
+  return `${t.w}×${t.h}`;
+};
+
+function ShapeGlyph({ shape }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.2, "aria-hidden": "true" };
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" style={{ marginRight: 4, verticalAlign: "-1px" }}>
+      {shape === "circle" && <circle cx="5" cy="5" r="4" {...common} />}
+      {shape === "oval" && <ellipse cx="5" cy="5" rx="4.5" ry="2.6" {...common} />}
+      {shape === "square" && <rect x="1.5" y="1.5" width="7" height="7" {...common} />}
+      {shape === "rect" && <rect x="0.8" y="2.7" width="8.4" height="4.6" {...common} />}
+    </svg>
+  );
+}
+
 const matchesCategory = (item, category) =>
   category === "All" ||
   String(item.category ?? "")
@@ -570,7 +594,8 @@ export function LibraryView({
               disabled={locked}
               onClick={() => setRowSize(item, id)}
             >
-              {t.w}×{t.h}
+              <ShapeGlyph shape={shapeOf(t)} />
+              {chipText(t)}
               {id === suggested ? " ★" : ""}
             </button>
           );
