@@ -420,11 +420,6 @@ export function ImportView({
                 <p id="imp-drop-title" className="imp-dropzone-title">
                   Drop CSV or Excel spreadsheet here
                 </p>
-                <p className="imp-dropzone-hint">or choose a file from this computer (.csv, .xlsx, .xls)</p>
-                <p className="imp-dropzone-hint">
-                  Needs an Item Name column. A SKU / Item Code column is optional: the app makes one for each row that
-                  has none.
-                </p>
                 <div className="imp-row">
                   <Button variant="primary" tall onClick={chooseFile} disabled={Boolean(readingName)}>
                     Choose file
@@ -433,6 +428,11 @@ export function ImportView({
                     Download CSV template
                   </Button>
                 </div>
+                <p className="imp-dropzone-hint">or choose a file from this computer (.csv, .xlsx, .xls)</p>
+                <p className="imp-dropzone-hint">
+                  Needs an Item Name column. A SKU / Item Code column is optional: the app makes one for each row that
+                  has none.
+                </p>
                 {readingName && (
                   <p className="imp-dropzone-hint" role="status">
                     Reading {readingName}…

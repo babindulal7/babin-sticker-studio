@@ -177,22 +177,6 @@ export function ScanCheck({ manifest }) {
 
   return (
     <div className="imp-scan">
-      <div className="imp-scan-status">
-        <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
-        <p className="imp-line">{sessionReportText(session)}</p>
-        <div
-          className="imp-progress"
-          role="progressbar"
-          aria-label="Labels passed"
-          aria-valuemin={0}
-          aria-valuemax={summary.expectedLabels}
-          aria-valuenow={summary.passed}
-          aria-valuetext={`${summary.passed} of ${summary.expectedLabels} labels passed`}
-        >
-          <span className="imp-progress-bar" style={{ width: `${passedPercent}%` }} />
-        </div>
-      </div>
-
       <div className="imp-entry">
         <Field label="Scan or type" id="scan-input">
           <input
@@ -217,6 +201,22 @@ export function ScanCheck({ manifest }) {
         <Button variant="primary" onClick={readInput}>
           Record
         </Button>
+      </div>
+
+      <div className="imp-scan-status">
+        <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
+        <p className="imp-line">{sessionReportText(session)}</p>
+        <div
+          className="imp-progress"
+          role="progressbar"
+          aria-label="Labels passed"
+          aria-valuemin={0}
+          aria-valuemax={summary.expectedLabels}
+          aria-valuenow={summary.passed}
+          aria-valuetext={`${summary.passed} of ${summary.expectedLabels} labels passed`}
+        >
+          <span className="imp-progress-bar" style={{ width: `${passedPercent}%` }} />
+        </div>
       </div>
 
       {message && (

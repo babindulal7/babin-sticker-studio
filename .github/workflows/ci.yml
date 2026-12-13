@@ -4,20 +4,27 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, integration/sticker-studio-st-r01-r07-20261213]
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+
+env:
+  GIT_CONFIG_COUNT: "2"
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: "false"
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
 
 jobs:
   quality:
     name: Lint, format and typecheck
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 20
 
     steps:
@@ -36,24 +43,16 @@ jobs:
           ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
-      # The Windows runner reuses its checkout, and Git there wrote files with CRLF before
-      # .gitattributes asked for LF. Re-check out every file so Prettier sees LF endings.
-      - name: Re-check out files with LF line endings
-        if: runner.os == 'Windows'
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          git rm -r -q --cached .
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          git reset -q --hard
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: "22" # vitest 5 needs Node 22.12 or newer; Node 20 is past end of life
           cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
           package-manager-cache: false
+
+      - name: Verify LF checkout on Windows
+        if: runner.os == 'Windows'
+        run: node scripts/verify-ci-checkout-lf.mjs
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
@@ -70,7 +69,7 @@ jobs:
   node-matrix:
     name: Unit tests on Node ${{ matrix.node }}
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 30
 
     strategy:
@@ -111,7 +110,7 @@ jobs:
   test-and-build:
     name: Test & Build (Node 22, Ubuntu) # Legacy check name retained for branch protection; see runner receipt.
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 30
 
     steps:
@@ -166,7 +165,7 @@ jobs:
   coverage:
     name: Unit test coverage
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 30
 
     steps:
@@ -210,7 +209,7 @@ jobs:
     name: Browser acceptance (Chromium)
     # Playwright 1.60 does not support the newer ubuntu-latest image, so pin the release it supports.
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-24.04"]') }}
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-24.04"]') }}
     timeout-minutes: 60
 
     steps:
@@ -294,7 +293,7 @@ jobs:
           node scripts/capture-skin-evidence.mjs "$worktree" test-results/skin-evidence
 
       - name: Capture Skin before and after evidence (Windows)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213'
         shell: powershell
         timeout-minutes: 20
         run: |

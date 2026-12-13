@@ -117,6 +117,8 @@ export const COMPONENT_CSS = `
 .ui-card-body{padding:16px}
 details.ui-card>summary{display:flex;align-items:center;gap:8px;min-height:var(--hit);padding:0 16px;font-size:15px;font-weight:600;list-style:none;cursor:pointer}
 details.ui-card>summary::-webkit-details-marker{display:none}
+/* Closed disclosure bodies must not occupy layout or expose phantom hit targets. */
+.app-main details:not([open])>:not(summary),.ui-modal details:not([open])>:not(summary){display:none}
 details.ui-card>summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid var(--text-2);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
 details.ui-card[open]>summary{border-bottom:1px solid var(--border)}
 details.ui-card[open]>summary::after{transform:rotate(-135deg)}

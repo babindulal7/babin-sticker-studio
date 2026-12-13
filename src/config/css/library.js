@@ -119,9 +119,9 @@ export const LIBRARY_CSS = `
 .lib-phone-row{display:flex;align-items:flex-end;gap:8px}
 .lib-phone-row>.ui-field{flex:1 1 0;min-width:0}
 .lib-phone-row>.ui-btn{flex:0 0 auto}
-.lib-tabs{flex-direction:row;overflow-x:auto;gap:4px;border-bottom:1px solid var(--border);scrollbar-width:none}
+.lib-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;overflow:visible;border-bottom:1px solid var(--border)}
 .lib-tabs::-webkit-scrollbar{display:none}
-.lib-tabs>.ui-tab{width:auto;justify-content:initial;border-left:0;border-bottom:2px solid transparent}
+.lib-tabs>.ui-tab{width:100%;min-width:0;justify-content:space-between;white-space:normal;overflow-wrap:anywhere;padding:4px 8px;border-left:0;border-bottom:2px solid transparent}
 .lib-tabs>.ui-tab[aria-pressed="true"]{border-bottom-color:var(--text)}
 .lib-head{padding:12px 12px}
 .lib-scroll{padding:12px}
