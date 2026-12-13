@@ -244,7 +244,15 @@ export function LibraryView({
 
   useEffect(() => {
     if (!hydrated) return;
-    writeSavedView({ search, category: catFilter, status: statusFilter, sortKey, sortDir, categoriesOpen, filtersOpen });
+    writeSavedView({
+      search,
+      category: catFilter,
+      status: statusFilter,
+      sortKey,
+      sortDir,
+      categoriesOpen,
+      filtersOpen,
+    });
   }, [hydrated, search, catFilter, statusFilter, sortKey, sortDir, categoriesOpen, filtersOpen]);
 
   // The saved sticker-size defaults for bulk selections. A corrupt value is reported, and never overwritten here.
@@ -1325,8 +1333,9 @@ export function LibraryView({
           onSave={(fields) => {
             const current = items.find((item) => keyOf(item) === unitEditKey);
             if (!current || isOsUnit(current)) throw Error("This equipment identity is read-only.");
-            if (isQueued(current))
+            if (isQueued(current)) {
               throw Error("Remove this equipment's queued labels before changing serial numbers.");
+            }
             setItems((prev) =>
               prev.map((item) =>
                 keyOf(item) === unitEditKey
