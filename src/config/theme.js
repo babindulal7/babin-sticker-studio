@@ -159,6 +159,23 @@ const ROOT_CSS = `:root{color-scheme:light;${vars(LIGHT)}${vars(LEGACY)}${LAYOUT
 @media(max-height:800px) and (pointer:fine){:root{--header-h:56px}}
 @media(prefers-contrast:more){:root:root{--border:var(--input-line)}}`;
 
+// Desktop-only compact Skin spacing. Scope to visible app chrome; never apply to print media or artwork.
+const SKIN_COMPACT_CSS = `
+@media screen and (min-width:1280px) and (pointer:fine){
+.app-main{--skin-gutter:16px;--skin-gap:8px}
+.app-main .lib-head{padding-inline:var(--skin-gutter)}
+.app-main .lib-scroll{padding:12px var(--skin-gutter) var(--skin-gutter)}
+.app-main .lib-dock,.app-main .lib-alert{padding-inline:var(--skin-gutter)}
+.app-main .lib-controls{gap:var(--skin-gap)}
+.app-main .studio-preview-scroll{padding:var(--skin-gutter)}
+.app-main .studio-controls .dsg-section{padding-block:12px}
+.app-main .studio-controls .dsg-title{margin-bottom:var(--skin-gap)}
+.app-main .studio-controls .prt-body,.app-main .studio-controls .prt-disclosure-body{padding-block:12px;gap:var(--skin-gap)}
+.app-main .studio-production-content{padding:var(--skin-gutter)}
+.app-main .imp-library,.app-main .imp-source-body{padding:12px;gap:var(--skin-gap)}
+}
+`;
+
 export const APP_CSS = [
   FONT_FACE_CSS,
   ROOT_CSS,
@@ -171,6 +188,7 @@ export const APP_CSS = [
   PRINT_CSS,
   IMPORT_CSS,
   PRODUCTION_CSS,
+  SKIN_COMPACT_CSS,
 ].join("\n");
 
 /** Explicit saved choice wins; new profiles start light grey (owner ruling, docs/LIGHT-GREY-WORKSPACE.md). */
