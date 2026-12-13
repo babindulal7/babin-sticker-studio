@@ -1,28 +1,19 @@
-import React, { useState, useEffect, useRef, useCallback, useReducer } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo, useReducer } from "react";
 import { EMPTY_TOASTS, SUCCESS_TOAST_MS, makeToast, toastReducer } from "./src/utils/toastSlots.js";
-import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
-import {
-  PRINT_SECTIONS,
-  isDialogOpen,
-  isEditableTarget,
-  isSettingsShortcut,
-  pageForShortcut,
-  shortcutHint,
-} from "./src/utils/navigation.js";
-
-// The header tooltip: the entry's own description, plus its keyboard shortcut when it has one.
-function tabTitle(tab) {
-  const hint = shortcutHint(tab.id);
-  const base = tab.title || tab.label;
-  return hint ? `${base} (${hint})` : base;
-}
+import { PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
+import { isDialogOpen, isEditableTarget, isSettingsShortcut, pageForShortcut } from "./src/utils/navigation.js";
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
-import { APP_CSS, initialAppTheme } from "./src/config/theme.js";
+import { APP_CSS, DARK, LIGHT, initialAppTheme } from "./src/config/theme.js";
+import { useViewport } from "./src/config/useViewport.js";
+import { AppShell } from "./src/components/shell/AppShell.jsx";
+import { pageHeading } from "./src/components/shell/navItems.js";
+import { Button } from "./src/components/common/Button.jsx";
+import { InlineAlert } from "./src/components/common/InlineAlert.jsx";
 import { CONCEPT_ICONS, Icon } from "./src/components/common/Icon.jsx";
 
 import { ImportView } from "./src/components/import/ImportView.jsx";
@@ -57,20 +48,15 @@ import { PLACEMENT_CHANGED } from "./src/utils/placementRecords.js";
 const DIRECT_SHEET_MARGIN_MM = 5;
 const DIRECT_SHEET_GAP_MM = 1.5;
 
-function useViewportWidth() {
-  const [width, setWidth] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1280));
-  useEffect(() => {
-    const handleResize = () => setWidth(window.innerWidth);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-  return width;
+// The whole stylesheet, mounted once per render path (the load-error screen or the app, never both).
+function AppStyles() {
+  return <style>{APP_CSS}</style>;
 }
 
 export default function App() {
-  const viewportWidth = useViewportWidth();
-  const isMobile = viewportWidth <= 900;
-  const isPhone = viewportWidth <= 640;
+  const { isPhone, isCompact, navMode } = useViewport();
+  // Deprecated: `isMobile` is "narrower than the desktop band" (< 1280). New code uses the CSS bands instead.
+  const isMobile = isCompact;
 
   // App State
   const [page, setPage] = useState("library");
@@ -79,9 +65,17 @@ export default function App() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  // Success and error toasts occupy separate slots (src/utils/toastSlots.js).
   const [toasts, dispatchToast] = useReducer(toastReducer, EMPTY_TOASTS);
   const [theme, setTheme] = useState(() => initialAppTheme());
   const toastTimerRef = useRef(null);
+  // The phone bar's More sheet (held here so the keyboard shortcuts can stay out of its way).
+  const [moreOpen, setMoreOpen] = useState(false);
+  // Storage: "idle" before the first save, "saved" with the time of the last one, "error" while a save is failing.
+  const [saveState, setSaveState] = useState({ status: "idle" });
+  const failedKeysRef = useRef(new Map());
+  // Bumped by "Try again" so every save effect below runs again with the current data.
+  const [saveNonce, setSaveNonce] = useState(0);
 
   // Designer State
   const [designerItem, setDesignerItem] = useState(null);
@@ -99,21 +93,45 @@ export default function App() {
   const isPrintingRef = useRef(false);
 
   // Toast Helper
-  // Errors stay until dismissed and have their own slot, so a confirmation can neither wipe one out nor be
-  // hidden behind it. Each message gets its own id so it animates in again.
-  // The slot rules live in src/utils/toastSlots.js; this only adds the auto-hide timer for successes.
-  const showToast = useCallback((message, type = "success") => {
-    const next = makeToast(message, type);
+  // Toasts. A success and an error have separate slots, so a confirmation can neither wipe an error out nor hide
+  // behind it. An error stays until it is dismissed. A success hides itself after a while, and keyboard focus on it
+  // holds that timer until focus leaves. Each message gets its own id so it animates in again. An optional third
+  // argument { label, onAction } adds an action button (for example "Undo").
+  const showToast = useCallback((message, type = "success", action = null) => {
+    const withAction = action && action.label && typeof action.onAction === "function" ? action : null;
+    const next = { ...makeToast(message, type), action: withAction };
     if (next.type !== "error") {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = setTimeout(() => dispatchToast({ type: "dismiss", kind: "success" }), SUCCESS_TOAST_MS);
+      toastTimerRef.current = setTimeout(
+        () => dispatchToast({ type: "dismiss", kind: "success" }),
+        withAction ? 6000 : SUCCESS_TOAST_MS
+      );
     }
     dispatchToast({ type: "show", toast: next });
   }, []);
 
-  const dismissToast = useCallback((type) => {
-    if (type !== "error" && toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    dispatchToast({ type: "dismiss", kind: type });
+  const dismissToast = useCallback((kind = "success") => {
+    if (kind !== "error" && toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    dispatchToast({ type: "dismiss", kind });
+  }, []);
+
+  const holdToast = useCallback((on) => {
+    if (on) {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    } else {
+      toastTimerRef.current = setTimeout(() => dispatchToast({ type: "dismiss", kind: "success" }), 2000);
+    }
+  }, []);
+
+  // Every save goes through here, so the header can show "Saved 14:02". A failed save is reported by storeSave
+  // itself (the storage error event below), which is what raises the banner.
+  const persist = useCallback(async (key, data) => {
+    const result = await storeSave(key, data);
+    if (result?.ok) {
+      failedKeysRef.current.delete(key);
+      setSaveState({ status: failedKeysRef.current.size ? "error" : "saved", at: Date.now() });
+    }
+    return result;
   }, []);
 
   // Load Persisted Data on Mount
@@ -211,60 +229,77 @@ export default function App() {
   // Save changes to storage
   useEffect(() => {
     if (!loaded) return;
-    storeSave(STORE_KEYS.items, items);
-  }, [items, loaded]);
+    persist(STORE_KEYS.items, items);
+  }, [items, loaded, persist, saveNonce]);
 
   useEffect(() => {
     if (!loaded) return;
-    storeSave(STORE_KEYS.queue, queue);
-  }, [queue, loaded]);
+    persist(STORE_KEYS.queue, queue);
+  }, [queue, loaded, persist, saveNonce]);
 
   useEffect(() => {
     if (!loaded) return;
-    storeSave(STORE_KEYS.settings, settings);
-  }, [settings, loaded]);
+    persist(STORE_KEYS.settings, settings);
+  }, [settings, loaded, persist, saveNonce]);
 
   useEffect(() => {
     if (!loaded) return;
-    storeSave(STORE_KEYS.page, page);
-  }, [page, loaded]);
+    persist(STORE_KEYS.page, page);
+  }, [page, loaded, persist, saveNonce]);
 
   useEffect(() => {
     if (!loaded) return;
-    storeSave(STORE_KEYS.designerTemplate, designerTemplate);
-  }, [designerTemplate, loaded]);
+    persist(STORE_KEYS.designerTemplate, designerTemplate);
+  }, [designerTemplate, loaded, persist, saveNonce]);
 
   useEffect(() => {
     if (!loaded) return;
     if (designerItem) {
-      storeSave(STORE_KEYS.designerItemRef, { id: designerItem.id, sku: designerItem.sku });
+      persist(STORE_KEYS.designerItemRef, { id: designerItem.id, sku: designerItem.sku });
     }
-  }, [designerItem, loaded]);
+  }, [designerItem, loaded, persist, saveNonce]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    if (loaded) storeSave(STORE_KEYS.theme, theme);
-  }, [theme, loaded]);
+    // The browser's own chrome (address bar on a phone) follows the theme.
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", (theme === "dark" ? DARK : LIGHT).canvas);
+    if (loaded) persist(STORE_KEYS.theme, theme);
+  }, [theme, loaded, persist, saveNonce]);
 
-  // Global Keyboard Shortcuts (Ctrl+/ opens Quick Search & Barcode Scanner)
+  // "Try again" on the save-failure banner: forget the failures and save everything again.
+  const retrySave = useCallback(() => {
+    failedKeysRef.current.clear();
+    setSaveState((prev) => ({ status: "idle", at: prev.at }));
+    setSaveNonce((n) => n + 1);
+  }, []);
+
+  // The More sheet only exists on the phone bar.
+  useEffect(() => {
+    if (navMode !== "bar") setMoreOpen(false);
+  }, [navMode]);
+
+  // Global Keyboard Shortcuts (Ctrl+/ opens Quick Search & Barcode Scanner). A bare "/" types a character, so it never
+  // triggers this. It ignores Alt combinations, stays off while any dialog is open so it never stacks on one, and
+  // never steals the key from a text field.
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // A bare character never triggers it, and it stays off while any dialog is open, so it never stacks on one and can't discard what is typed there.
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key !== "/") return;
-      if (isDialogOpen(document)) return;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+      if (isSettingsOpen || isSearchOpen || moreOpen || isDialogOpen(document)) return;
+      if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
       e.preventDefault();
       setIsSearchOpen(true);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [isSettingsOpen, isSearchOpen, moreOpen]);
 
-  // ST-20: Alt+1 to Alt+5 switch pages, Ctrl+, opens App Settings. Ignored while any dialog is open, including
-  // ones a page owns (the item editor), so a shortcut never discards what is being typed there.
+  // ST-20: Alt+1 to Alt+5 switch pages, Ctrl+, opens App Settings. Ignored while any dialog is open, including ones a
+  // page owns (the item editor), so a shortcut never discards what is being typed there.
   useEffect(() => {
     const handleNavShortcut = (e) => {
-      if (isDialogOpen(document)) return;
+      if (isSettingsOpen || isSearchOpen || moreOpen || isDialogOpen(document)) return;
       // Page shortcuts never steal keys from a text field (Option+digit types a character on a Mac).
       const target = isEditableTarget(e.target) ? null : pageForShortcut(e);
       if (target) {
@@ -279,7 +314,7 @@ export default function App() {
     };
     window.addEventListener("keydown", handleNavShortcut);
     return () => window.removeEventListener("keydown", handleNavShortcut);
-  }, []);
+  }, [isSettingsOpen, isSearchOpen, moreOpen]);
 
   // ST-20: the header's Job history and Verify entries open the print page with that section expanded. The
   // sequence number makes a repeat click open it again. The request is cleared when another page is shown, so a
@@ -340,8 +375,10 @@ export default function App() {
     [queue, settings, showToast]
   );
 
+  // Returns true when the sizes were queued, or { ok: false, message } when they could not be. The failure is also
+  // shown as a toast (a temporary shim) unless the caller shows it inline and passes { quiet: true }.
   const handleAddSizesToQueue = useCallback(
-    (item, templateIds, qty, options) => {
+    (item, templateIds, qty, options, { quiet = false } = {}) => {
       try {
         const result = appendMultiSizeQueue(queue, { item, templateIds, qty, options });
         setQueue(result.queue);
@@ -352,13 +389,14 @@ export default function App() {
         );
         return true;
       } catch (error) {
-        showToast(error.message, "error");
-        return false;
+        if (!quiet) showToast(error.message, "error");
+        return { ok: false, message: error.message };
       }
     },
     [queue, showToast]
   );
 
+  // Returns true when the reviewed smart sizes were queued. A refusal is shown as an error toast and returns false.
   const handleSmartQueue = useCallback(
     (request, reviewedKey) => {
       try {
@@ -380,8 +418,9 @@ export default function App() {
     [queue, items, showToast]
   );
 
+  // Adds the Library batch to the queue. Returns { added } on success and false on error. quiet leaves the success
+  // message to the caller.
   const handleLibraryBatch = useCallback(
-    // Returns { added } on success and false on error. quiet leaves the success message to the caller.
     (requests, { quiet = false } = {}) => {
       try {
         const result = appendLibraryBatch(queue, requests, defaultQueueOptions(settings), items);
@@ -402,19 +441,23 @@ export default function App() {
 
   // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
   const { store: mediaStore } = useMediaStore();
+  // The job history: Print Now records its job here, as the Print page does.
   const { recordAll: recordHistory } = useJobHistory();
 
-  // Instant Single Print Handler (direct label print - independent from print queue)
+  // Instant Single Print Handler (direct label print - independent from print queue).
+  // Returns { ok: true } when the job was staged, or { ok: false, message } when it was refused. A refusal is also
+  // shown as a toast (a temporary shim) unless the caller shows it inline and passes { quiet: true }.
   const handleDirectPrintItem = useCallback(
-    (item, templateId, qty, sequenceConfig, options, reservedWindow = null) => {
+    (item, templateId, qty, sequenceConfig, options, reservedWindow = null, { quiet = false } = {}) => {
       if (isPrintingRef.current) {
         if (reservedWindow && !reservedWindow.closed) {
           try {
             reservedWindow.close();
           } catch (_) {}
         }
-        showToast("A print job is already being prepared, please wait...", "error");
-        return;
+        const message = "A print job is already being prepared, please wait...";
+        if (!quiet) showToast(message, "error");
+        return { ok: false, message };
       }
 
       // Print Now runs the same planner and checks as the Print page.
@@ -426,7 +469,7 @@ export default function App() {
       // Print Now follows the orientation chosen on the Print page; a roll is never turned.
       const orientation = paperSize === "Roll" ? "portrait" : savedSheetOrientation();
       // The one line Print Now sends. Its history is recorded from this queue, as the Print page records its own.
-      const queue = [
+      const directQueue = [
         {
           item,
           templateId,
@@ -436,7 +479,7 @@ export default function App() {
           copies: !seq.enabled && count > 1,
         },
       ];
-      const plan = planJob(queue, {
+      const plan = planJob(directQueue, {
         paperSize,
         orientation,
         sheetMargin: media?.marginMm ?? DIRECT_SHEET_MARGIN_MM,
@@ -451,8 +494,9 @@ export default function App() {
             reservedWindow.close();
           } catch (_) {}
         }
-        showToast(planBlockReason(plan) || "No stickers to print", "error");
-        return;
+        const message = planBlockReason(plan) || "No stickers to print";
+        if (!quiet) showToast(message, "error");
+        return { ok: false, message };
       }
 
       isPrintingRef.current = true;
@@ -468,28 +512,23 @@ export default function App() {
         orientation,
         reservedWindow,
         plan,
-        queue,
+        queue: directQueue,
       });
+      return { ok: true };
     },
     [settings, showToast, items, mediaStore]
   );
 
-  // A failed save is shown to the user, never left silent. Repeats are shown at most once every 8 seconds.
-  const lastStorageErrorAtRef = useRef(0);
+  // A failed save is shown to the user, never left silent: a banner stays up while any save is failing (it replaces
+  // the repeating error toast) and the header says "Not saved".
   useEffect(() => {
     const onStorageError = (event) => {
-      const now = Date.now();
-      if (now - lastStorageErrorAtRef.current < 8000) return;
-      lastStorageErrorAtRef.current = now;
-      const reason = event?.detail?.error ? ` (${event.detail.error})` : "";
-      showToast(
-        `Could not save your changes${reason}. The last saved copy is still in place. Try the change again.`,
-        "error"
-      );
+      failedKeysRef.current.set(event?.detail?.key || "unknown", event?.detail?.error || "");
+      setSaveState((prev) => ({ status: "error", at: prev.at, reason: event?.detail?.error || "" }));
     };
     window.addEventListener(STORAGE_ERROR_EVENT, onStorageError);
     return () => window.removeEventListener(STORAGE_ERROR_EVENT, onStorageError);
-  }, [showToast]);
+  }, []);
 
   // Process direct print staging job once DOM and SVGs are mounted
   useEffect(() => {
@@ -592,283 +631,254 @@ export default function App() {
   // Count total stickers in queue
   const totalQueuedStickers = queue.reduce((acc, q) => acc + (q.qty || 1), 0);
 
+  // The ids and SKUs of the items that are in the print queue, so the Library can show an "In queue" status.
+  const queuedKeys = useMemo(() => {
+    const keys = new Set();
+    for (const entry of queue) {
+      if (entry?.item?.id != null) keys.add(String(entry.item.id));
+      if (entry?.item?.sku) keys.add(String(entry.item.sku));
+    }
+    return keys;
+  }, [queue]);
+
+  const heading = pageHeading(page, {
+    itemCount: items.length,
+    queuedLabels: totalQueuedStickers,
+    queueEntries: queue.length,
+    designerItemName: designerItem?.name || "",
+  });
+
   if (loadError) {
     return (
-      <div
-        role="alert"
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 12,
-          height: "100dvh",
-          padding: 24,
-          textAlign: "center",
-          background: C.bg,
-          color: C.white,
-        }}
-      >
-        <style>{APP_CSS}</style>
-        <h1 style={{ fontSize: 18 }}>Your saved data could not be opened</h1>
-        <p style={{ fontSize: 13, maxWidth: 480, lineHeight: 1.6 }}>
-          Nothing has been changed. Close any other program that may be using the file, then try again. {loadError}
-        </p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          style={{
-            padding: "8px 16px",
-            background: C.red,
-            border: "none",
-            borderRadius: 6,
-            color: "#FFFFFF",
-            fontWeight: 700,
-          }}
-        >
-          Try again
-        </button>
+      <div className="app-loaderror">
+        <AppStyles />
+        <div className="ui-card ui-card--pad app-loaderror-card">
+          <h1 className="app-loaderror-title">Your saved data could not be opened</h1>
+          <InlineAlert tone="error" title="Nothing has been changed">
+            Close any other program that may be using the file, then try again. {loadError}
+          </InlineAlert>
+          <Button variant="primary" tall onClick={() => window.location.reload()}>
+            Try again
+          </Button>
+        </div>
       </div>
     );
   }
 
+  const saveBanner =
+    saveState.status === "error" ? (
+      <InlineAlert
+        tone="error"
+        title="Changes are not being saved"
+        actions={
+          <Button size="sm" variant="secondary" onClick={retrySave}>
+            Try again
+          </Button>
+        }
+      >
+        Your last saved copy is still in place.{saveState.reason ? ` (${saveState.reason})` : ""}
+      </InlineAlert>
+    ) : null;
+
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100dvh",
-        background: C.bg,
-        color: C.white,
-        overflow: "hidden",
-      }}
-    >
-      <style>{APP_CSS}</style>
-      {/* Top Application Header */}
-      <header className="studio-header">
-        {/* Brand logo */}
-        <button
-          type="button"
-          title="Go to Library"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            flexShrink: 0,
-            cursor: "pointer",
-            background: "transparent",
-            border: "none",
-            padding: 0,
-          }}
-          onClick={() => setPage("library")}
-        >
-          <img
-            src={settings?.customLogo || STICKER_LOGO}
-            alt={settings?.brand || "Babin Rentals"}
-            style={{
-              height: isPhone ? 30 : 40,
-              width: "auto",
-              display: "block",
-              ...(settings?.customLogo
-                ? {}
-                : theme === "dark"
-                  ? { filter: "invert(1)", mixBlendMode: "screen" }
-                  : { mixBlendMode: "multiply" }),
-            }}
-          />
-          {viewportWidth > 1100 && (
-            <span
-              style={{
-                borderLeft: `1px solid ${C.border}`,
-                paddingLeft: 10,
-                fontSize: 13,
-                fontWeight: 700,
-                color: C.muted,
-                whiteSpace: "nowrap",
-              }}
-            >
-              Sticker Studio
-            </span>
-          )}
-        </button>
-
-        {/* Center Navigation Links */}
-        <nav style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          {[
-            {
-              id: "library",
-              label: "Library",
-              icon: CONCEPT_ICONS.library,
-              count: items.length,
-              countNouns: ["item", "items"],
-            },
-            { id: "designer", label: "Designer", icon: CONCEPT_ICONS.designer },
-            {
-              id: "print",
-              label: "Print Queue",
-              icon: CONCEPT_ICONS.printQueue,
-              count: totalQueuedStickers,
-              countNouns: ["sticker", "stickers"],
-              badgeColor: C.red,
-            },
-            { id: "import", label: "Import", icon: CONCEPT_ICONS.import },
-            { id: "production", label: "Production", icon: CONCEPT_ICONS.production },
-            {
-              id: PRINT_SECTIONS.JOB_HISTORY,
-              label: "Job history",
-              icon: CONCEPT_ICONS.history,
-              title: "Job history on the print page (Print Queue)",
-              onSelect: () => openPrintSection(PRINT_SECTIONS.JOB_HISTORY),
-            },
-            {
-              id: PRINT_SECTIONS.SCAN_CHECK,
-              label: "Verify",
-              icon: CONCEPT_ICONS.verify,
-              title: "Scan check after printing (Print Queue)",
-              onSelect: () => openPrintSection(PRINT_SECTIONS.SCAN_CHECK),
-            },
-          ].map((tab) => {
-            const active = page === tab.id;
-            const hasCount = tab.count != null && tab.count > 0;
-            // The count is part of the name, because aria-label replaces the badge text for assistive technology.
-            const accessibleName = hasCount
-              ? `${tab.label}, ${tab.count} ${tab.count === 1 ? tab.countNouns[0] : tab.countNouns[1]}`
-              : tab.label;
-            return (
-              <button
-                key={tab.id}
-                aria-label={accessibleName}
-                title={tabTitle(tab)}
-                aria-current={active ? "page" : undefined}
-                onClick={tab.onSelect || (() => setPage(tab.id))}
-                style={{
-                  padding: isPhone ? "6px 8px" : "6px 14px",
-                  background: active ? "var(--control)" : "transparent",
-                  border: `1px solid ${active ? C.border : "transparent"}`,
-                  borderRadius: 6,
-                  color: active ? C.white : C.muted,
-                  fontSize: 12,
-                  fontWeight: active ? 700 : 500,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  transition: "all .15s",
-                }}
-              >
-                <Icon as={tab.icon} size="md" />
-                <span className="studio-nav-label">{isPhone && tab.id === "print" ? "Print" : tab.label}</span>
-                {hasCount && (
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      padding: "1px 6px",
-                      borderRadius: 10,
-                      background: tab.badgeColor || "var(--wash)",
-                      color: tab.badgeColor ? "#fff" : C.white,
-                    }}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Global tools sit at the right of the main navigation. */}
-        <div className="studio-global-tools">
-          {/* Barcode Quick Scan Trigger */}
-          <button
-            onClick={() => setIsSearchOpen(true)}
-            style={{
-              padding: "6px 12px",
-              background: "var(--control)",
-              border: `1px solid ${C.border}`,
-              borderRadius: 6,
-              color: C.white,
-              fontSize: 12,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-            }}
-            aria-label="Quick Scan"
-            title="Scan barcode or press Ctrl+/ to quickly find and print"
-          >
-            <Icon as={CONCEPT_ICONS.quickScan} size="md" color={C.red} />
-            {viewportWidth > 1000 && <span style={{ whiteSpace: "nowrap" }}>Quick Scan</span>}
-            {viewportWidth > 1000 && (
-              <kbd
-                style={{
-                  background: "var(--control2)",
-                  padding: "1px 5px",
-                  borderRadius: 3,
-                  fontSize: 10,
-                  color: C.muted,
-                  fontFamily: "inherit",
-                }}
-              >
-                Ctrl /
-              </kbd>
-            )}
-          </button>
-
-          <button
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            style={{
-              padding: "6px 10px",
-              background: "transparent",
-              border: `1px solid ${C.border}`,
-              borderRadius: 6,
-              color: C.white,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-            }}
-            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-          >
-            <Icon as={theme === "dark" ? CONCEPT_ICONS.switchToLight : CONCEPT_ICONS.switchToDark} size="md" />
-          </button>
-
-          {/* Settings Trigger */}
-          <button
-            onClick={() => setIsSettingsOpen(true)}
-            style={{
-              padding: "6px 10px",
-              background: isSettingsOpen ? "var(--control)" : "transparent",
-              border: `1px solid ${C.border}`,
-              borderRadius: 6,
-              color: C.white,
-              fontSize: 14,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-            aria-label="App Settings & Branding"
-            title="App Settings & Branding"
-          >
-            <Icon as={CONCEPT_ICONS.settings} size="md" />
-          </button>
-        </div>
-      </header>
-
-      {/* Main View Area */}
-      <main
-        ref={mainRef}
-        onPointerDown={(e) => e.currentTarget.removeAttribute("tabindex")}
-        style={{
-          outline: "none",
-          flex: 1,
-          minHeight: 0,
-          minWidth: 0,
-          display: "flex",
-          overflow: "hidden",
-          position: "relative",
+    <>
+      <AppStyles />
+      <AppShell
+        navMode={navMode}
+        density={settings?.density === "floor" ? "floor" : undefined}
+        page={page}
+        title={heading.title}
+        subtitle={heading.subtitle}
+        counts={{ library: items.length, print: totalQueuedStickers }}
+        brand={{
+          name: settings?.brand || "Babin Rentals",
+          logoSrc: settings?.customLogo || STICKER_LOGO,
+          custom: Boolean(settings?.customLogo),
         }}
+        theme={theme}
+        onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
+        onOpenSearch={() => setIsSearchOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onGoHome={() => setPage("library")}
+        onNavigate={setPage}
+        onOpenSection={openPrintSection}
+        moreOpen={moreOpen}
+        onMoreOpenChange={setMoreOpen}
+        saveState={loaded ? saveState : { status: "idle" }}
+        banner={saveBanner}
+        mainRef={mainRef}
+        extras={
+          <>
+            {/* Quick Search & Barcode Scan Modal */}
+            <QuickSearchModal
+              isOpen={isSearchOpen}
+              onClose={() => setIsSearchOpen(false)}
+              items={items}
+              onAddToQueue={handleAddToQueue}
+              onOpenInDesigner={handleOpenDesigner}
+              onOpenImport={() => setPage("import")}
+              settings={settings}
+              isPhone={isPhone}
+            />
+
+            {/* App & Brand Settings Modal */}
+            <SettingsModal
+              isOpen={isSettingsOpen}
+              onClose={() => setIsSettingsOpen(false)}
+              showToast={showToast}
+              isPhone={isPhone}
+              settings={settings}
+              onSaveSettings={setSettings}
+              allItems={items}
+              allQueue={queue}
+              onRestoreBackup={(backup, mode = "replace") => {
+                // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
+                applyProfileBackup(backup, mode)
+                  .then(({ written, skipped }) => {
+                    if (written.length) {
+                      announceMediaChange();
+                      announceCalibrationChange();
+                    }
+                    // The job history is merged, never replaced: a restore adds the events the backup has.
+                    if (written.includes("job history")) announceJobHistoryChange();
+                    if (written.includes("placement guides")) window.dispatchEvent(new Event(PLACEMENT_CHANGED));
+                    if (skipped.includes("placement guides"))
+                      showToast("Placement guides were not restored; local guides are unchanged.", "error");
+                    if (skipped.includes("job history")) {
+                      showToast(
+                        "The backup's job history was not restored. The job history on this computer is unchanged.",
+                        "error"
+                      );
+                    }
+                  })
+                  .catch(() => showToast("The backup's stock profiles or calibration could not be saved.", "error"));
+                if (mode === "merge") {
+                  const merged = mergeBackupData({
+                    currentItems: items,
+                    currentQueue: queue,
+                    currentSettings: settings,
+                    backupData: backup,
+                  });
+                  setSettings(merged.settings);
+                  setItems(merged.items);
+                  setQueue(merged.queue);
+                  showToast(`Merged ${backup.items?.length || 0} item(s) from backup`);
+                } else {
+                  if (backup.settings) setSettings(backup.settings);
+                  if (Array.isArray(backup.items)) setItems(backup.items);
+                  if (Array.isArray(backup.queue)) setQueue(backup.queue);
+                  showToast(`Restored ${backup.items?.length || 0} item(s) from backup`);
+                }
+              }}
+            />
+
+            {/* Toast Notification. The live region is always mounted so screen readers announce each new message. */}
+            <div className="app-toast-region" role="status" aria-live="polite" aria-atomic="false">
+              {[toasts.error, toasts.success].filter(Boolean).map((toast) => {
+                const isError = toast.type === "error";
+                return (
+                  <div
+                    key={toast.id}
+                    className={`app-toast ${isError ? "app-toast-error" : "app-toast-success"}`}
+                    // A success hides itself; focus on it holds that timer until focus leaves.
+                    onFocus={isError ? undefined : () => holdToast(true)}
+                    onBlur={
+                      isError
+                        ? undefined
+                        : (e) => {
+                            if (!e.currentTarget.contains(e.relatedTarget)) holdToast(false);
+                          }
+                    }
+                  >
+                    <Icon
+                      as={isError ? CONCEPT_ICONS.error : CONCEPT_ICONS.success}
+                      size="md"
+                      className="app-toast-icon"
+                      aria-hidden="true"
+                    />
+                    <span className="app-toast-text">{toast.message}</span>
+                    {toast.action && (
+                      <button
+                        type="button"
+                        className="app-toast-action"
+                        onClick={() => {
+                          toast.action.onAction?.();
+                          dismissToast(toast.type);
+                        }}
+                      >
+                        {toast.action.label}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="app-toast-close"
+                      aria-label="Dismiss notification"
+                      title="Dismiss notification"
+                      onClick={() => dismissToast(toast.type)}
+                    >
+                      <Icon as={CONCEPT_ICONS.close} size="sm" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Offscreen Staging Container for Direct / Instant Printing */}
+            {directPrintJob && (
+              <div
+                style={{
+                  position: "fixed",
+                  left: -99999,
+                  top: -99999,
+                  pointerEvents: "none",
+                  opacity: 0,
+                }}
+              >
+                <div ref={directPrintRef}>
+                  {directPrintJob.sheets
+                    ? directPrintJob.sheets.map((placedItems, pIdx) => (
+                        <div key={pIdx} className="page-sheet" style={{ padding: 0 }}>
+                          {placedItems.map((placed) => (
+                            <PlacedSticker
+                              key={placed.entry._uniqueId}
+                              placed={placed}
+                              k={3.7795}
+                              entry={placed.entry}
+                              theme={placed.entry.options?.theme || settings.defaultTheme || "light"}
+                              codeType={placed.entry.options?.codeType || settings.defaultCodeType || "qr"}
+                              logoPlacement={placed.entry.options?.logoPlacement || settings.logoPlacement || "left"}
+                              fontScale={placed.entry.options?.fontScale || settings.fontScale || "standard"}
+                              showCutMarks={settings?.showCutMarks || false}
+                              outline
+                              settings={settings}
+                            />
+                          ))}
+                        </div>
+                      ))
+                    : directPrintJob.labels.map((entry) => (
+                        <div
+                          key={entry._uniqueId}
+                          className="roll-label"
+                          style={{ page: rollPageName(entry.templateId) }}
+                        >
+                          <StickerRender
+                            templateId={entry.templateId}
+                            item={entry.item}
+                            scale={3.7795}
+                            theme={entry.options?.theme || settings.defaultTheme || "light"}
+                            codeType={entry.options?.codeType || settings.defaultCodeType || "qr"}
+                            logoPlacement={entry.options?.logoPlacement || settings.logoPlacement || "left"}
+                            fontScale={entry.options?.fontScale || settings.fontScale || "standard"}
+                            showCutMarks={settings?.showCutMarks || false}
+                            settings={settings}
+                          />
+                        </div>
+                      ))}
+                </div>
+              </div>
+            )}
+          </>
+        }
       >
         {page === "library" && (
           <LibraryView
@@ -883,6 +893,9 @@ export default function App() {
             isMobile={isMobile}
             isPhone={isPhone}
             settings={settings}
+            loaded={loaded}
+            queuedKeys={queuedKeys}
+            onOpenImport={() => setPage("import")}
           />
         )}
 
@@ -902,6 +915,7 @@ export default function App() {
             isMobile={isMobile}
             isPhone={isPhone}
             settings={settings}
+            onOpenImport={() => setPage("import")}
           />
         )}
 
@@ -916,6 +930,7 @@ export default function App() {
             items={items}
             focusSection={printSection}
             dialogOpen={isSettingsOpen || isSearchOpen}
+            onOpenLibrary={() => setPage("library")}
           />
         )}
 
@@ -937,148 +952,7 @@ export default function App() {
             settings={settings}
           />
         )}
-      </main>
-
-      {/* Quick Search & Barcode Scan Modal */}
-      <QuickSearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-        items={items}
-        onAddToQueue={handleAddToQueue}
-        onOpenInDesigner={handleOpenDesigner}
-        settings={settings}
-        isPhone={isPhone}
-      />
-
-      {/* App & Brand Settings Modal */}
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        showToast={showToast}
-        isPhone={isPhone}
-        settings={settings}
-        onSaveSettings={setSettings}
-        allItems={items}
-        allQueue={queue}
-        onRestoreBackup={(backup, mode = "replace") => {
-          // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
-          applyProfileBackup(backup, mode)
-            .then(({ written, skipped }) => {
-              if (written.length) {
-                announceMediaChange();
-                announceCalibrationChange();
-              }
-              // The job history is merged, never replaced: a restore adds the events the backup has.
-              if (written.includes("job history")) announceJobHistoryChange();
-              if (written.includes("placement guides")) window.dispatchEvent(new Event(PLACEMENT_CHANGED));
-              if (skipped.includes("placement guides"))
-                showToast("Placement guides were not restored; local guides are unchanged.", "error");
-              if (skipped.includes("job history")) {
-                showToast(
-                  "The backup's job history was not restored. The job history on this computer is unchanged.",
-                  "error"
-                );
-              }
-            })
-            .catch(() => showToast("The backup's stock profiles or calibration could not be saved.", "error"));
-          if (mode === "merge") {
-            const merged = mergeBackupData({
-              currentItems: items,
-              currentQueue: queue,
-              currentSettings: settings,
-              backupData: backup,
-            });
-            setSettings(merged.settings);
-            setItems(merged.items);
-            setQueue(merged.queue);
-            showToast(`Merged ${backup.items?.length || 0} item(s) from backup`);
-          } else {
-            if (backup.settings) setSettings(backup.settings);
-            if (Array.isArray(backup.items)) setItems(backup.items);
-            if (Array.isArray(backup.queue)) setQueue(backup.queue);
-            showToast(`Restored ${backup.items?.length || 0} item(s) from backup`);
-          }
-        }}
-      />
-
-      {/* Toast Notification */}
-      {/* The live region is always mounted so screen readers announce each new message. */}
-      <div className="app-toast-region" role="status" aria-live="polite" aria-atomic="false">
-        {[toasts.error, toasts.success].filter(Boolean).map((toast) => (
-          <div
-            key={toast.id}
-            className={`app-toast ${toast.type === "error" ? "app-toast-error" : "app-toast-success"}`}
-          >
-            <Icon
-              as={toast.type === "error" ? CONCEPT_ICONS.error : CONCEPT_ICONS.success}
-              size="md"
-              className="app-toast-icon"
-              aria-hidden="true"
-            />
-            <span className="app-toast-text">{toast.message}</span>
-            <button
-              type="button"
-              className="app-toast-close"
-              aria-label="Dismiss notification"
-              title="Dismiss notification"
-              onClick={() => dismissToast(toast.type)}
-            >
-              <Icon as={CONCEPT_ICONS.close} />
-            </button>
-          </div>
-        ))}
-      </div>
-
-      {/* Offscreen Staging Container for Direct / Instant Printing */}
-      {directPrintJob && (
-        <div
-          style={{
-            position: "fixed",
-            left: -99999,
-            top: -99999,
-            pointerEvents: "none",
-            opacity: 0,
-          }}
-        >
-          <div ref={directPrintRef}>
-            {directPrintJob.sheets
-              ? directPrintJob.sheets.map((placedItems, pIdx) => (
-                  <div key={pIdx} className="page-sheet" style={{ padding: 0 }}>
-                    {placedItems.map((placed) => (
-                      <PlacedSticker
-                        key={placed.entry._uniqueId}
-                        placed={placed}
-                        k={3.7795}
-                        entry={placed.entry}
-                        theme={placed.entry.options?.theme || settings.defaultTheme || "light"}
-                        codeType={placed.entry.options?.codeType || settings.defaultCodeType || "qr"}
-                        logoPlacement={placed.entry.options?.logoPlacement || settings.logoPlacement || "left"}
-                        fontScale={placed.entry.options?.fontScale || settings.fontScale || "standard"}
-                        showCutMarks={settings?.showCutMarks || false}
-                        outline
-                        settings={settings}
-                      />
-                    ))}
-                  </div>
-                ))
-              : directPrintJob.labels.map((entry) => (
-                  <div key={entry._uniqueId} className="roll-label" style={{ page: rollPageName(entry.templateId) }}>
-                    <StickerRender
-                      templateId={entry.templateId}
-                      item={entry.item}
-                      scale={3.7795}
-                      theme={entry.options?.theme || settings.defaultTheme || "light"}
-                      codeType={entry.options?.codeType || settings.defaultCodeType || "qr"}
-                      logoPlacement={entry.options?.logoPlacement || settings.logoPlacement || "left"}
-                      fontScale={entry.options?.fontScale || settings.fontScale || "standard"}
-                      showCutMarks={settings?.showCutMarks || false}
-                      settings={settings}
-                    />
-                  </div>
-                ))}
-          </div>
-        </div>
-      )}
-    </div>
+      </AppShell>
+    </>
   );
 }

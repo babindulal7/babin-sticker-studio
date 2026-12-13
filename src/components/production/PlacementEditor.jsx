@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import { C, STORE_KEYS } from "../../config/tokens.js";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { STORE_KEYS } from "../../config/tokens.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { AVOID_ZONES, placementAdvice } from "../../utils/placementGuide.js";
 import { PlacementSizeReference } from "./PlacementSizeReference.jsx";
@@ -11,18 +11,8 @@ import {
   MAX_PHOTO_CHARS,
   PLACEMENT_CHANGED,
 } from "../../utils/placementRecords.js";
-const control = {
-  display: "block",
-  width: "100%",
-  minHeight: 44,
-  boxSizing: "border-box",
-  marginTop: 4,
-};
-const grid = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))",
-  gap: 12,
-};
+import { Button, Field, InlineAlert, Skeleton } from "../common/index.js";
+
 const blank = () => ({
   surface: "flat",
   widthMm: "",
@@ -36,8 +26,6 @@ const blank = () => ({
 const num = (v) => (String(v).trim() === "" ? NaN : Number(v));
 // Places where an error is shown next to the control that caused it. Any other error shows at the bottom.
 const INLINE_ERRORS = ["photo", "save", "apply"];
-const ALTERNATIVE_NOTE =
-  "Saved decision is a safer alternative. Only a candidate clear surface can be recorded as applied.";
 async function resizePhoto(file) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024)
     throw Error("Choose a JPEG, PNG or WebP photo under 8 MB.");
@@ -66,6 +54,9 @@ async function resizePhoto(file) {
     URL.revokeObjectURL(url);
   }
 }
+
+// Equipment placement guide. Five numbered sections on one card. Errors are inline alerts; the saved
+// confirmation is a status line. The disabled save button always states why it is disabled.
 export function PlacementEditor({ items = [], history }) {
   const [asset, A] = useState(""),
     [form, F] = useState(blank),
@@ -75,7 +66,8 @@ export function PlacementEditor({ items = [], history }) {
     [working, Working] = useState(""),
     [message, M] = useState(""),
     [error, Err] = useState(""),
-    [errorAt, ErrAt] = useState("");
+    [errorAt, ErrAt] = useState(""),
+    [filter, Filter] = useState("");
   // Sets the error message and the control it belongs to ("photo", "save", "apply" or "" for the page).
   const fail = (msg, at = "") => {
     ErrAt(at);
@@ -93,6 +85,15 @@ export function PlacementEditor({ items = [], history }) {
   };
   const [copy, Copy] = useState(""),
     [confirmed, Confirm] = useState(false);
+  const ids = {
+    preview: useId(),
+    equipment: useId(),
+    surface: useId(),
+    protect: useId(),
+    photo: useId(),
+    save: useId(),
+    apply: useId(),
+  };
   const selected = items.find((i) => placementKey(i) === asset);
   const unique =
     selected &&
@@ -206,13 +207,6 @@ export function PlacementEditor({ items = [], history }) {
       Working("");
     }
   };
-  const saveBlocked = form.choice === "candidate" ? !advice.ok : !advice.alternative || !form.note.trim();
-  const saveReason =
-    form.choice === "alternative" && !form.note.trim()
-      ? "Add placement instructions to save a safer alternative."
-      : form.choice === "alternative"
-        ? "Save a safer alternative only after the measurements above suggest a clear surface."
-        : "Resolve the placement advice above before saving a candidate clear surface.";
   const eligible =
     expected && history?.status === "ready"
       ? [...history.view.labels.values()].filter((l) => l.sku === expected.sku && l.status === "verified")
@@ -256,132 +250,218 @@ export function PlacementEditor({ items = [], history }) {
     }
   };
   const marker = (x, y) => set("marker", { x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) });
-  const field = (label, k) => (
-    <label>
-      {label}
-      <input style={control} type="number" value={form[k]} disabled={busy} onChange={(e) => set(k, e.target.value)} />
-    </label>
-  );
-  const inlineError = (at) => error && errorAt === at && <p role="alert">{error}</p>;
+  const needle = filter.trim().toLowerCase();
+  const options = items
+    .map((i, n) => ({ i, n }))
+    .filter(
+      ({ i }) => !needle || `${i.name ?? ""} ${i.sku ?? ""}`.toLowerCase().includes(needle) || placementKey(i) === asset
+    );
+  const saveBlocked = busy || (form.choice === "candidate" ? !advice.ok : !advice.alternative || !form.note.trim());
+  const saveReason = busy
+    ? "Saving…"
+    : form.choice === "candidate"
+      ? advice.ok
+        ? "Saved on this device only."
+        : "Resolve the advice in section 3 before saving."
+      : !advice.alternative
+        ? "Resolve the advice in section 3 before saving."
+        : !form.note.trim()
+          ? "Add placement instructions to save the safer alternative."
+          : "Saved on this device only.";
+  const inlineError = (at) => error && errorAt === at && <InlineAlert>{error}</InlineAlert>;
+  const applyBlocked = !chosen || !confirmed || busy || expected?.choice !== "candidate";
+  const applyReason = !chosen
+    ? "Choose a verified printed copy first."
+    : !confirmed
+      ? "Tick the confirmation to record the application."
+      : expected?.choice !== "candidate"
+        ? "Only a candidate clear surface can be recorded."
+        : "";
   return (
-    <section
-      style={{
-        padding: 16,
-        border: "1px solid " + C.border,
-        borderRadius: 8,
-        background: C.card,
-        minWidth: 0,
-      }}
-    >
-      <h2>Equipment placement guide</h2>
-      <p>Measure the actual clear surface. Guidance is not confirmation of safe or physical application.</p>
-      <div className="studio-tool-split">
-        <div className="studio-tool-controls" data-testid="placement-controls">
-          <label>
-            Equipment
-            <select
-              aria-label="Equipment"
-              style={control}
-              value={asset}
-              disabled={busy}
-              onChange={(e) => A(e.target.value)}
-            >
-              <option value="">Choose equipment (optional)</option>
-              {items.map((i, n) => (
-                <option key={n} value={placementKey(i)}>
-                  {i.name} — {i.sku}
-                </option>
-              ))}
-            </select>
-          </label>
-          {selected && !unique && (
-            <p role="alert">Equipment identity is ambiguous. Resolve duplicate records before saving.</p>
+    <div className="prod-placement" aria-busy={busy ? "true" : undefined}>
+      <div className="prod-split">
+        <section
+          className="ui-card ui-card--pad prod-card-section"
+          aria-labelledby={ids.preview}
+          data-testid="placement-preview"
+        >
+          <h3 id={ids.preview} className="ui-card-title">
+            Placement preview
+          </h3>
+          <InlineAlert tone={advice.ok ? "ok" : "warn"}>{advice.message}</InlineAlert>
+          {advice.sizeMm && <p className="prod-result">Suggested size: {advice.sizeMm.join(" × ")} mm</p>}
+          {advice.alternative && <p className="prod-note">{advice.alternative}</p>}
+          {selected && unique && (
+            <PlacementSizeReference
+              name={selected.name}
+              widthMm={num(form.widthMm)}
+              heightMm={num(form.heightMm)}
+              placementOk={advice.ok}
+            />
           )}
-          {selected && !loaded && (
-            <button style={{ minHeight: 44 }} disabled={busy} onClick={() => load(asset)}>
-              Reopen guide
-            </button>
-          )}
-          <div style={grid}>
-            <label>
-              Surface
-              <select
-                style={control}
-                value={form.surface}
-                disabled={busy}
-                onChange={(e) => set("surface", e.target.value)}
-              >
-                <option value="flat">Flat</option>
-                <option value="curved">Curved</option>
-                <option value="tiny">Tiny</option>
-                <option value="case">Case</option>
-              </select>
-            </label>
-            {field("Clear width (mm)", "widthMm")}
-            {field("Clear height (mm)", "heightMm")}
-          </div>
-          <fieldset disabled={busy}>
-            <legend>Protected zones in the candidate area</legend>
-            {AVOID_ZONES.map((z) => (
-              <label key={z} style={{ display: "block", padding: 6 }}>
+        </section>
+        <div className="prod-placement prod-split-controls" data-testid="placement-controls">
+          <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.equipment}>
+            <h3 id={ids.equipment} className="ui-card-title">
+              Equipment placement guide
+            </h3>
+            <p className="prod-note">
+              Measure the actual clear surface. Guidance is not confirmation of safe or physical application.
+            </p>
+            <div className="prod-fields">
+              <Field label="Filter equipment">
                 <input
-                  type="checkbox"
-                  checked={form.avoid.includes(z)}
-                  onChange={(e) =>
-                    set("avoid", e.target.checked ? [...form.avoid, z] : form.avoid.filter((v) => v !== z))
-                  }
-                />{" "}
-                {z.replaceAll("_", " ")}
-              </label>
-            ))}
-          </fieldset>
-          {selected && unique && loaded && (
-            <>
-              <label>
-                Placement decision
-                <select
-                  style={control}
-                  value={form.choice}
+                  className="ui-input"
+                  value={filter}
+                  placeholder="Name or SKU"
                   disabled={busy}
-                  onChange={(e) => set("choice", e.target.value)}
-                >
-                  <option value="candidate">Candidate clear surface</option>
-                  <option value="alternative">Safer alternative (not yet approved)</option>
-                </select>
-              </label>
-              <label>
-                Placement instructions
-                {form.choice === "alternative" && <span> (required for a safer alternative)</span>}
-                <textarea
-                  style={control}
-                  maxLength={500}
-                  required={form.choice === "alternative"}
-                  value={form.note}
-                  disabled={busy}
-                  onChange={(e) => set("note", e.target.value)}
+                  onChange={(e) => Filter(e.target.value)}
                 />
-              </label>
-              <label>
-                Equipment photo
+              </Field>
+              <Field label="Equipment">
+                <select
+                  aria-label="Equipment"
+                  className="ui-select"
+                  value={asset}
+                  disabled={busy}
+                  onChange={(e) => A(e.target.value)}
+                >
+                  <option value="">Choose equipment (optional)</option>
+                  {options.map(({ i, n }) => (
+                    <option key={n} value={placementKey(i)}>
+                      {i.name} — {i.sku}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            {selected && !unique && (
+              <InlineAlert>Equipment identity is ambiguous. Resolve duplicate records before saving.</InlineAlert>
+            )}
+            {selected && !loaded && error && (
+              <div className="prod-row">
+                <Button variant="secondary" disabled={busy} onClick={() => load(asset)}>
+                  Reopen guide
+                </Button>
+              </div>
+            )}
+            {selected && !loaded && !error && <Skeleton height={44} count={2} />}
+          </section>
+
+          {/* Sections 2 and 3 are always shown, as before: the measurements and the advice do not need equipment. */}
+          <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.surface}>
+            <h4 id={ids.surface} className="ui-card-title">
+              2 · Clear surface
+            </h4>
+            <div className="prod-fields">
+              <Field label="Surface">
+                <select
+                  className="ui-select"
+                  value={form.surface}
+                  disabled={busy}
+                  onChange={(e) => set("surface", e.target.value)}
+                >
+                  <option value="flat">Flat</option>
+                  <option value="curved">Curved</option>
+                  <option value="tiny">Tiny</option>
+                  <option value="case">Case</option>
+                </select>
+              </Field>
+              <Field label="Clear width (mm)">
+                <input
+                  className="ui-input"
+                  type="number"
+                  inputMode="decimal"
+                  value={form.widthMm}
+                  disabled={busy}
+                  onChange={(e) => set("widthMm", e.target.value)}
+                />
+              </Field>
+              <Field label="Clear height (mm)">
+                <input
+                  className="ui-input"
+                  type="number"
+                  inputMode="decimal"
+                  value={form.heightMm}
+                  disabled={busy}
+                  onChange={(e) => set("heightMm", e.target.value)}
+                />
+              </Field>
+            </div>
+          </section>
+
+          <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.protect}>
+            <h4 id={ids.protect} className="ui-card-title">
+              3 · Protected zones
+            </h4>
+            <fieldset disabled={busy} className="prod-zones">
+              <legend>Protected zones in the candidate area</legend>
+              {AVOID_ZONES.map((z) => (
+                <label key={z} className="ui-check">
+                  <input
+                    type="checkbox"
+                    checked={form.avoid.includes(z)}
+                    onChange={(e) =>
+                      set("avoid", e.target.checked ? [...form.avoid, z] : form.avoid.filter((v) => v !== z))
+                    }
+                  />
+                  <span>{z.replaceAll("_", " ")}</span>
+                </label>
+              ))}
+            </fieldset>
+          </section>
+
+          {selected && unique && loaded && (
+            <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.photo}>
+              <h4 id={ids.photo} className="ui-card-title">
+                4 · Photo and marker
+              </h4>
+              <Field label="Equipment photo">
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
-                  style={control}
+                  className="prod-file"
                   disabled={busy}
                   onChange={upload}
                 />
-              </label>
-              {busy && working === "photo" && <p>Processing photo…</p>}
+              </Field>
+              {busy && working === "photo" && <p className="prod-note">Processing photo…</p>}
               {inlineError("photo")}
               {form.photo && (
                 <>
-                  <div style={grid}>
+                  <p className="prod-note">Click the photo or enter percentages to mark the intended position.</p>
+                  <button
+                    type="button"
+                    className="prod-photo-btn"
+                    disabled={busy}
+                    aria-label="Mark sticker position on equipment placement reference photo"
+                    onClick={(e) => {
+                      // Keyboard activation has no pointer position, so the marker is left unchanged.
+                      // Keyboard users set it with the labelled Marker X and Marker Y inputs.
+                      if (e.detail === 0) return;
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      marker(
+                        ((e.clientX - rect.left) / rect.width) * 100,
+                        ((e.clientY - rect.top) / rect.height) * 100
+                      );
+                    }}
+                  >
+                    <img className="prod-photo-img" alt="Equipment placement reference" src={form.photo} />
+                    {form.marker && (
+                      <span
+                        aria-hidden="true"
+                        className="prod-marker"
+                        style={{ left: form.marker.x + "%", top: form.marker.y + "%" }}
+                      />
+                    )}
+                  </button>
+                  <div className="prod-fields">
                     {["x", "y"].map((axis) => (
-                      <label key={axis}>
-                        Marker {axis.toUpperCase()} (%)
+                      <Field key={axis} label={`Marker ${axis.toUpperCase()} (%)`}>
                         <input
-                          style={control}
+                          className="ui-input"
                           type="number"
+                          inputMode="decimal"
                           min="0"
                           max="100"
                           disabled={busy}
@@ -395,48 +475,92 @@ export function PlacementEditor({ items = [], history }) {
                               );
                           }}
                         />
-                      </label>
+                      </Field>
                     ))}
                   </div>
-                  <button
-                    style={{ minHeight: 44 }}
-                    disabled={busy}
-                    onClick={() => F((old) => ({ ...old, photo: null, marker: null }))}
-                  >
-                    Remove photo
-                  </button>
+                  <div className="prod-row">
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => F((old) => ({ ...old, photo: null, marker: null }))}
+                    >
+                      Remove photo
+                    </Button>
+                  </div>
                 </>
               )}
-              <p>
-                Photos are resized and saved on this device and included in backup. Avoid people and customer details in
+              <p className="prod-note">
+                Photos are resized and saved on this device and included in backup. Avoid people and client details in
                 photos.
               </p>
-              {saveBlocked && !busy && <p id="placement-save-reason">{saveReason}</p>}
-              {busy && working === "save" && <p>Saving placement guide…</p>}
-              <button
-                type="button"
-                style={{ minHeight: 44, padding: "8px 12px" }}
-                disabled={busy || saveBlocked}
-                aria-describedby={saveBlocked && !busy ? "placement-save-reason" : undefined}
-                onClick={save}
-              >
-                {busy && working === "save" ? "Saving…" : "Save placement guide"}
-              </button>
-              {inlineError("save")}
-            </>
+            </section>
           )}
+
+          {selected && unique && loaded && (
+            <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.save}>
+              <h4 id={ids.save} className="ui-card-title">
+                5 · Save
+              </h4>
+              <Field label="Placement decision">
+                <select
+                  className="ui-select"
+                  value={form.choice}
+                  disabled={busy}
+                  onChange={(e) => set("choice", e.target.value)}
+                >
+                  <option value="candidate">Candidate clear surface</option>
+                  <option value="alternative">Safer alternative (not yet approved)</option>
+                </select>
+              </Field>
+              <Field
+                label="Placement instructions"
+                help={form.choice === "alternative" ? "Required for a safer alternative." : undefined}
+              >
+                <textarea
+                  className="ui-textarea"
+                  maxLength={500}
+                  required={form.choice === "alternative"}
+                  value={form.note}
+                  disabled={busy}
+                  onChange={(e) => set("note", e.target.value)}
+                />
+              </Field>
+              {busy && working === "save" && <p className="prod-note">Saving placement guide…</p>}
+              {message && <InlineAlert tone="ok">{message}</InlineAlert>}
+              <div className="ui-actionbar ui-actionbar--page">
+                <p id={ids.save + "-reason"} className="ui-actionbar-info">
+                  {saveReason}
+                </p>
+                <div className="ui-actionbar-row">
+                  <Button
+                    variant="primary"
+                    tall
+                    block
+                    disabled={saveBlocked}
+                    aria-describedby={ids.save + "-reason"}
+                    onClick={save}
+                  >
+                    Save placement guide
+                  </Button>
+                </div>
+              </div>
+              {inlineError("save")}
+            </section>
+          )}
+
           {selected && unique && loaded && expected && (
-            <div style={{ borderTop: "1px solid " + C.border, marginTop: 16, paddingTop: 12 }}>
-              <h3>Confirm application using saved guide</h3>
-              <p>
+            <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.apply}>
+              <h4 id={ids.apply} className="ui-card-title">
+                Confirm application using saved guide
+              </h4>
+              <p className="prod-note">
                 Save any edits first. This explicit action requires a verified sticker, successful current scan and a
                 measured clear surface. Existing manual history controls are unchanged.
               </p>
-              <label>
-                Verified sticker
+              <Field label="Verified sticker">
                 <select
                   aria-label="Verified sticker"
-                  style={control}
+                  className="ui-select"
                   disabled={busy}
                   value={copy}
                   onChange={(ev) => {
@@ -451,115 +575,39 @@ export function PlacementEditor({ items = [], history }) {
                     </option>
                   ))}
                 </select>
-              </label>
-              {history?.status !== "ready" && (
-                <p>
-                  Print history is not loaded yet. Open print history to load the verified printed copies for this SKU.
-                </p>
-              )}
-              {history?.status === "ready" && eligible.length === 0 && (
-                <p>
-                  No verified printed copy of {expected.sku} is in print history. Verify a printed copy in print
-                  history, then return here.
-                </p>
-              )}
-              <label>
+              </Field>
+              <label className="ui-check">
                 <input
                   type="checkbox"
                   checked={confirmed}
                   disabled={!chosen || busy}
                   onChange={(ev) => Confirm(ev.target.checked)}
-                />{" "}
-                I physically applied the verified sticker in the saved clear area after checking clearance, adhesion and
-                scan.
-              </label>
-              {expected.choice === "alternative" && <p id="placement-record-reason">{ALTERNATIVE_NOTE}</p>}
-              {busy && working === "apply" && <p>Recording application…</p>}
-              <button
-                type="button"
-                style={{ minHeight: 44 }}
-                disabled={!chosen || !confirmed || busy || expected.choice !== "candidate"}
-                aria-describedby={expected.choice === "alternative" ? "placement-record-reason" : undefined}
-                onClick={apply}
-              >
-                {busy && working === "apply" ? "Recording…" : "Record physical application"}
-              </button>
-              {inlineError("apply")}
-            </div>
-          )}
-          {error && !INLINE_ERRORS.includes(errorAt) && <p role="alert">{error}</p>}
-          {message && <p role="status">{message}</p>}
-        </div>
-        <div className="studio-tool-result" data-testid="placement-preview">
-          <h3>Placement preview</h3>
-          <p role="status">{advice.message}</p>
-          {advice.sizeMm && <p>Suggested size: {advice.sizeMm.join(" × ")} mm</p>}
-          {advice.alternative && <p>{advice.alternative}</p>}
-          {selected && unique && (
-            <PlacementSizeReference
-              name={selected.name}
-              widthMm={num(form.widthMm)}
-              heightMm={num(form.heightMm)}
-              placementOk={advice.ok}
-            />
-          )}
-          {form.photo && (
-            <>
-              <p>Click the photo or enter percentages to mark the intended position.</p>
-              <button
-                type="button"
-                disabled={busy}
-                aria-label="Mark sticker position on equipment placement reference photo"
-                onClick={(e) => {
-                  // Keyboard activation has no pointer position, so the marker is left unchanged.
-                  // Keyboard users set it with the labelled Marker X and Marker Y inputs.
-                  if (e.detail === 0) return;
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  marker(((e.clientX - rect.left) / rect.width) * 100, ((e.clientY - rect.top) / rect.height) * 100);
-                }}
-                style={{
-                  display: "block",
-                  position: "relative",
-                  padding: 0,
-                  border: 0,
-                  maxWidth: "100%",
-                  width: "fit-content",
-                  lineHeight: 0,
-                  cursor: "crosshair",
-                }}
-              >
-                <img
-                  alt="Equipment placement reference"
-                  src={form.photo}
-                  style={{ display: "block", maxWidth: "100%", height: "auto" }}
                 />
-                {form.marker && (
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      position: "absolute",
-                      left: form.marker.x + "%",
-                      top: form.marker.y + "%",
-                      transform: "translate(-50%,-50%)",
-                      width: 20,
-                      height: 20,
-                      border: "3px solid #d71920",
-                      borderRadius: "50%",
-                      boxShadow: "0 0 0 2px white",
-                      pointerEvents: "none",
-                    }}
-                  />
-                )}
-              </button>
-            </>
+                <span>
+                  I physically applied the verified sticker in the saved clear area after checking clearance, adhesion
+                  and scan.
+                </span>
+              </label>
+              <div className="prod-row">
+                <Button
+                  variant="secondary"
+                  disabled={applyBlocked}
+                  aria-describedby={ids.apply + "-reason"}
+                  onClick={apply}
+                >
+                  Record physical application
+                </Button>
+              </div>
+              {busy && working === "apply" && <p className="prod-note">Recording application…</p>}
+              <p id={ids.apply + "-reason"} className="prod-reason">
+                {applyBlocked && !busy ? applyReason : ""}
+              </p>
+              {inlineError("apply")}
+            </section>
           )}
-          {!form.photo && (
-            <div className="studio-tool-placeholder">
-              No reference photo. Select equipment and upload a photo to mark the intended position.
-            </div>
-          )}
+          {error && !INLINE_ERRORS.includes(errorAt) && <InlineAlert>{error}</InlineAlert>}
         </div>
       </div>
-    </section>
+    </div>
   );
 }
