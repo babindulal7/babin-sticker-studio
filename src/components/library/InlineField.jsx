@@ -30,6 +30,8 @@ export function InlineField({ value, onCommit, ariaLabel, list, type = "text", w
     <input
       className="library-inline-field"
       aria-label={ariaLabel}
+      // A value too long for its cell ends in an ellipsis; hovering shows all of it.
+      title={type === "text" ? saved : undefined}
       list={list}
       type={type}
       min={type === "number" ? 1 : undefined}
@@ -55,6 +57,7 @@ export function InlineField({ value, onCommit, ariaLabel, list, type = "text", w
         background: "transparent",
         color: C.white,
         font: "inherit",
+        textOverflow: "ellipsis",
         ...style,
       }}
     />

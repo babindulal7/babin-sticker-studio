@@ -9,7 +9,7 @@ import {
   uid,
   labelCountFor,
 } from "../../config/tokens.js";
-import { CategoryTypeBadge } from "../common/Icons.jsx";
+import { CategoryTypeBadge, CategoryTypeIcon } from "../common/Icons.jsx";
 import { CONCEPT_ICONS, Icon } from "../common/Icon.jsx";
 import { Modal } from "../common/Modal.jsx";
 import { CustomSizeEditor } from "./CustomSizeEditor.jsx";
@@ -110,6 +110,7 @@ export function LibraryView({
   const [catFilter, setCatFilter] = useState("All");
   const [categoriesOpen, setCategoriesOpen] = useState(true);
   const [customEdit, setCustomEdit] = useState(null); // { item, id } where id is null for a new custom size
+  const [openSizeRows, setOpenSizeRows] = useState(new Set()); // rows showing every size, not only the chosen ones
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [statusFilter, setStatusFilter] = useState("all"); // "all" | "printed" | "unprinted"
@@ -438,21 +439,48 @@ export function LibraryView({
     }
   };
 
+  const toggleSizeRow = (key) =>
+    setOpenSizeRows((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+
+  // A row lists only its chosen sizes, as plain labels, so it stays one line tall. "+N" opens the full set to change.
   const renderSizeChips = (item) => {
+    const rowKey = item.id || item.sku;
     const chosen = preferredSizes(item);
     const suggested = suggestTemplate(item.category, item.name);
     const groupIds = SIZE_GROUPS.map((g) => g.templateId);
-    const ids = [...groupIds, ...chosen.filter((id) => !groupIds.includes(id))];
+    const allIds = [...groupIds, ...chosen.filter((id) => !groupIds.includes(id))];
     const locked = isOsUnit(item);
+    const open = !locked && openSizeRows.has(rowKey);
+    const ids = open ? allIds : allIds.filter((id) => chosen.includes(id));
+    const hiddenCount = allIds.length - chosen.length;
     return (
       <div
         role="group"
         aria-label={`Sticker sizes for ${item.sku}`}
-        style={{ display: "flex", flexWrap: "wrap", gap: 4, maxWidth: 230 }}
+        style={{ display: "flex", flexWrap: "wrap", gap: 4, minWidth: open ? 230 : 116, maxWidth: 230 }}
       >
         {ids.map((id) => {
           const custom = isCustomTemplateId(id);
           const t = custom ? parseCustomTemplate(id) : TEMPLATES[id];
+          const label = (
+            <>
+              <ShapeGlyph shape={shapeOf(t)} />
+              {chipText(t)}
+              {id === suggested ? " ★" : ""}
+            </>
+          );
+          const title = `${t.name} (${t.size})${id === suggested ? " · suggested" : ""}${locked ? " · set by Rental OS" : ""}${custom ? " · preview only" : ""}`;
+          if (!open) {
+            return (
+              <span key={id} className="library-size-chip library-size-chosen" title={title}>
+                {label}
+              </span>
+            );
+          }
           return (
             <span key={id} style={{ display: "inline-flex", gap: 2 }}>
               <button
@@ -460,15 +488,12 @@ export function LibraryView({
                 className="library-size-chip"
                 aria-pressed={chosen.includes(id)}
                 aria-label={`${t.name} for ${item.sku}`}
-                title={`${t.name} (${t.size})${id === suggested ? " · suggested" : ""}${locked ? " · set by Rental OS" : ""}${custom ? " · preview only" : ""}`}
-                disabled={locked}
+                title={title}
                 onClick={() => setRowSize(item, id)}
               >
-                <ShapeGlyph shape={shapeOf(t)} />
-                {chipText(t)}
-                {id === suggested ? " ★" : ""}
+                {label}
               </button>
-              {custom && !locked && (
+              {custom && (
                 <>
                   <button
                     type="button"
@@ -491,7 +516,7 @@ export function LibraryView({
             </span>
           );
         })}
-        {!locked && (
+        {open && (
           <button
             type="button"
             className="library-size-chip"
@@ -500,6 +525,19 @@ export function LibraryView({
             onClick={() => setCustomEdit({ item, id: null })}
           >
             + Custom Size
+          </button>
+        )}
+        {!locked && (
+          <button
+            key="toggle-sizes"
+            type="button"
+            className="library-size-chip"
+            aria-expanded={open}
+            aria-label={`${open ? "Show fewer" : "Change"} sizes for ${item.sku}`}
+            title={open ? "Show only the chosen sizes" : "Show every size"}
+            onClick={() => toggleSizeRow(rowKey)}
+          >
+            {open ? "Less" : hiddenCount > 0 ? `+${hiddenCount}` : "Change"}
           </button>
         )}
       </div>
@@ -1371,6 +1409,7 @@ export function LibraryView({
                               fontFamily: "'BR Inter', sans-serif",
                               color: C.yellow,
                               fontWeight: 600,
+                              whiteSpace: "nowrap",
                             }}
                           >
                             {item.sku}
@@ -1382,6 +1421,7 @@ export function LibraryView({
                               fontWeight: 600,
                               color: C.white,
                               minWidth: 220,
+                              width: "40%",
                             }}
                           >
                             {isOsUnit(item) ? (
@@ -1398,7 +1438,8 @@ export function LibraryView({
                             {isOsUnit(item) ? (
                               <CategoryTypeBadge category={item.category} name={item.name} />
                             ) : (
-                              <div style={{ display: "grid", gap: 4 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                <CategoryTypeIcon category={item.category} name={item.name} />
                                 <InlineField
                                   value={item.category || "Other"}
                                   ariaLabel={`Category of ${item.sku}`}
@@ -1406,7 +1447,6 @@ export function LibraryView({
                                   onCommit={(category) => commitField(item, { category })}
                                   style={{ fontSize: 12 }}
                                 />
-                                <CategoryTypeBadge category={item.category} name={item.name} compact />
                               </div>
                             )}
                           </td>
@@ -1424,7 +1464,7 @@ export function LibraryView({
                             )}
                           </td>
                           <td style={{ padding: "10px 14px" }}>{renderSizeChips(item)}</td>
-                          <td style={{ padding: "10px 14px" }}>
+                          <td style={{ padding: "10px 14px", whiteSpace: "nowrap" }}>
                             {item.needsReprint ? (
                               <span
                                 style={{

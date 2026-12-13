@@ -91,7 +91,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .library-inline-field:hover{border-color:var(--border)!important}
 .library-inline-field:focus{border-color:var(--blue)!important;background:var(--control)!important;outline:none}
 .library-size-chip{padding:2px 6px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:10px;font-weight:600;line-height:1.4;white-space:nowrap}
-.library-size-chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#FFFFFF}
+.library-size-chosen,.library-size-chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#FFFFFF}
 .library-size-chip:disabled{cursor:default}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -111,9 +111,10 @@ button:not(:disabled):active{transform:translateY(1px) scale(.985)}
 .studio-header>button:not(:disabled):hover{filter:none}
 .ui-modal-overlay{animation:overlayIn .15s ease}
 .ui-modal{animation:dialogIn .18s ease}
-.app-toast-region{position:fixed;right:24px;bottom:24px;z-index:99999;display:flex;flex-direction:column;gap:10px;pointer-events:none;max-width:calc(100vw - 48px)}
+.app-toast-region{position:fixed;left:24px;bottom:24px;z-index:99999;display:flex;flex-direction:column;gap:10px;pointer-events:none;max-width:calc(100vw - 48px)}
 .app-toast{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;min-width:260px;max-width:420px;padding:12px 12px 12px 16px;border:1px solid;border-radius:8px;font-size:13px;font-weight:600;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:toastIn .25s ease}
 .app-toast-success{background:var(--tint-green);border-color:var(--green);color:var(--text)}
+.app-toast-info{background:var(--surface);border-color:var(--border);color:var(--text)}
 .app-toast-error{background:var(--red);border-color:var(--red-dim);color:#FFFFFF}
 .app-toast-icon{flex-shrink:0;margin-top:1px}
 .app-toast-text{flex:1;min-width:0;overflow-wrap:anywhere}

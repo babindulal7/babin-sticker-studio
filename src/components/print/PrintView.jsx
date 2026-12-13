@@ -303,12 +303,15 @@ export function PrintView({
     if (!pendingSection || dialogOpen || historyLoading || stockLoading) return;
     if (pendingSection === PRINT_SECTIONS.SCAN_CHECK) {
       if (!scanCheckRef.current) {
-        showToast?.(
-          activeQueue.length > 0 && !plan.ok
-            ? "The scan check is not available while the print job is blocked. The reason is shown by the Print button."
-            : "The scan check appears once a print job with labels is queued.",
-          "error"
-        );
+        // A blocked job is a problem to fix. An empty queue is not: the hint is neutral and hides by itself.
+        if (activeQueue.length > 0 && !plan.ok) {
+          showToast?.(
+            "The scan check is not available while the print job is blocked. The reason is shown by the Print button.",
+            "error"
+          );
+        } else {
+          showToast?.("The scan check appears once a print job with labels is queued.", "info");
+        }
         setPendingSection(null);
         return;
       }

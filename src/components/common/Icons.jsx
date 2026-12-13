@@ -8,6 +8,17 @@ export function getTypeIcon(type, color = C.white, size = ICON_SIZE.xs, stroke =
   return <Glyph size={size} color={color} strokeWidth={stroke} aria-hidden="true" focusable="false" />;
 }
 
+/** The category's icon alone, for places that already show the category as text. */
+export function CategoryTypeIcon({ category = "", name = "" }) {
+  const type = getEquipmentType(category, name);
+  const color = TYPE_COLORS[type] || TYPE_COLORS.Other || C.white;
+  return (
+    <span aria-hidden="true" style={{ display: "inline-flex", color, flexShrink: 0 }}>
+      {getTypeIcon(type, color, ICON_SIZE.sm)}
+    </span>
+  );
+}
+
 export function CategoryTypeBadge({ category = "", name = "", compact = false, forceLabel = "" }) {
   const type = getEquipmentType(category, name);
   const color = TYPE_COLORS[type] || TYPE_COLORS.Other || C.white;

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useReducer } from "react";
-import { EMPTY_TOASTS, SUCCESS_TOAST_MS, makeToast, toastReducer } from "./src/utils/toastSlots.js";
+import { EMPTY_TOASTS, INFO_TOAST_MS, SUCCESS_TOAST_MS, makeToast, toastReducer } from "./src/utils/toastSlots.js";
 import { C, PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
 import {
   PRINT_SECTIONS,
@@ -32,6 +32,7 @@ import { DesignerView } from "./src/components/designer/DesignerView.jsx";
 import { PrintView } from "./src/components/print/PrintView.jsx";
 import { SettingsModal } from "./src/components/common/SettingsModal.jsx";
 import { QuickSearchModal } from "./src/components/common/QuickSearchModal.jsx";
+import { ErrorBoundary } from "./src/components/common/ErrorBoundary.jsx";
 import { StickerRender } from "./src/components/sticker/StickerRender.jsx";
 import {
   buildPrintDocumentHtml,
@@ -66,6 +67,13 @@ function useViewportWidth() {
   }, []);
   return width;
 }
+
+// How each kind of toast looks. An unknown kind is shown as a success, the default.
+const TOAST_STYLES = {
+  success: { className: "app-toast-success", icon: CONCEPT_ICONS.success },
+  info: { className: "app-toast-info", icon: CONCEPT_ICONS.info },
+  error: { className: "app-toast-error", icon: CONCEPT_ICONS.error },
+};
 
 export default function App() {
   const viewportWidth = useViewportWidth();
@@ -106,7 +114,10 @@ export default function App() {
     const next = makeToast(message, type);
     if (next.type !== "error") {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = setTimeout(() => dispatchToast({ type: "dismiss", kind: "success" }), SUCCESS_TOAST_MS);
+      toastTimerRef.current = setTimeout(
+        () => dispatchToast({ type: "dismiss", kind: "success" }),
+        next.type === "info" ? INFO_TOAST_MS : SUCCESS_TOAST_MS
+      );
     }
     dispatchToast({ type: "show", toast: next });
   }, []);
@@ -871,71 +882,85 @@ export default function App() {
         }}
       >
         {page === "library" && (
-          <LibraryView
-            items={items}
-            onOpenPrintQueue={() => setPage("print")}
-            setItems={setItems}
-            onOpenDesigner={handleOpenDesigner}
-            onOpenDesignerBatch={handleOpenDesignerBatch}
-            onAddToQueue={handleAddToQueue}
-            onAddLibraryBatch={handleLibraryBatch}
-            showToast={showToast}
-            isMobile={isMobile}
-            isPhone={isPhone}
-            settings={settings}
-          />
+          <ErrorBoundary resetKeys={[page, items.length]}>
+            <LibraryView
+              items={items}
+              onOpenPrintQueue={() => setPage("print")}
+              setItems={setItems}
+              onOpenDesigner={handleOpenDesigner}
+              onOpenDesignerBatch={handleOpenDesignerBatch}
+              onAddToQueue={handleAddToQueue}
+              onAddLibraryBatch={handleLibraryBatch}
+              showToast={showToast}
+              isMobile={isMobile}
+              isPhone={isPhone}
+              settings={settings}
+            />
+          </ErrorBoundary>
         )}
 
         {page === "designer" && (
-          <DesignerView
-            items={items}
-            selectedItem={designerItem}
-            batch={designerBatch}
-            setSelectedItem={setDesignerItem}
-            templateId={designerTemplate}
-            setTemplateId={setDesignerTemplate}
-            onAddToQueue={handleAddToQueue}
-            onAddSizesToQueue={handleAddSizesToQueue}
-            onAddSmartToQueue={handleSmartQueue}
-            onDirectPrintItem={handleDirectPrintItem}
-            showToast={showToast}
-            isMobile={isMobile}
-            isPhone={isPhone}
-            settings={settings}
-          />
+          <ErrorBoundary resetKeys={[page, designerItem?.id]}>
+            <DesignerView
+              items={items}
+              selectedItem={designerItem}
+              batch={designerBatch}
+              setSelectedItem={setDesignerItem}
+              templateId={designerTemplate}
+              setTemplateId={setDesignerTemplate}
+              onAddToQueue={handleAddToQueue}
+              onAddSizesToQueue={handleAddSizesToQueue}
+              onAddSmartToQueue={handleSmartQueue}
+              onDirectPrintItem={handleDirectPrintItem}
+              showToast={showToast}
+              isMobile={isMobile}
+              isPhone={isPhone}
+              settings={settings}
+            />
+          </ErrorBoundary>
         )}
 
         {page === "print" && (
-          <PrintView
-            queue={queue}
-            setQueue={setQueue}
-            showToast={showToast}
-            isMobile={isMobile}
-            isPhone={isPhone}
-            settings={settings}
-            items={items}
-            focusSection={printSection}
-            dialogOpen={isSettingsOpen || isSearchOpen}
-          />
+          <ErrorBoundary resetKeys={[page, queue.length]}>
+            <PrintView
+              queue={queue}
+              setQueue={setQueue}
+              showToast={showToast}
+              isMobile={isMobile}
+              isPhone={isPhone}
+              settings={settings}
+              items={items}
+              focusSection={printSection}
+              dialogOpen={isSettingsOpen || isSearchOpen}
+            />
+          </ErrorBoundary>
         )}
 
         {page === "production" && (
-          <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} rollDpi={loadedRollDpi(mediaStore)} />
+          <ErrorBoundary resetKeys={[page]}>
+            <ProductionWorkspace
+              items={items}
+              onOpenPrint={() => setPage("print")}
+              rollDpi={loadedRollDpi(mediaStore)}
+            />
+          </ErrorBoundary>
         )}
 
         {page === "import" && (
-          <ImportView
-            queue={queue}
-            setQueue={setQueue}
-            onOpenPrintQueue={() => setPage("print")}
-            items={items}
-            setItems={setItems}
-            showToast={showToast}
-            onDone={() => setPage("library")}
-            isMobile={isMobile}
-            isPhone={isPhone}
-            settings={settings}
-          />
+          <ErrorBoundary resetKeys={[page]}>
+            <ImportView
+              queue={queue}
+              setQueue={setQueue}
+              onOpenPrintQueue={() => setPage("print")}
+              items={items}
+              setItems={setItems}
+              showToast={showToast}
+              onDone={() => setPage("library")}
+              isMobile={isMobile}
+              isPhone={isPhone}
+              settings={settings}
+            />
+          </ErrorBoundary>
         )}
       </main>
 
@@ -1007,10 +1032,10 @@ export default function App() {
         {[toasts.error, toasts.success].filter(Boolean).map((toast) => (
           <div
             key={toast.id}
-            className={`app-toast ${toast.type === "error" ? "app-toast-error" : "app-toast-success"}`}
+            className={`app-toast ${TOAST_STYLES[toast.type]?.className ?? TOAST_STYLES.success.className}`}
           >
             <Icon
-              as={toast.type === "error" ? CONCEPT_ICONS.error : CONCEPT_ICONS.success}
+              as={TOAST_STYLES[toast.type]?.icon ?? TOAST_STYLES.success.icon}
               size="md"
               className="app-toast-icon"
               aria-hidden="true"
