@@ -34,6 +34,7 @@ import {
 import { planJob, planBlockReason } from "./src/utils/jobPlanner.js";
 import { PlacedSticker } from "./src/components/print/PlacedSticker.jsx";
 import { mergeBackupData } from "./src/utils/backupUtils.js";
+import { isCustomTemplateId } from "./src/utils/customTemplate.js";
 import { activePrinterProfile, loadPrinterProfiles } from "./src/utils/calibration.js";
 import { applyProfileBackup } from "./src/utils/profileBackup.js";
 import { announceMediaChange, useMediaStore } from "./src/components/print/useMediaProfiles.js";
@@ -350,6 +351,10 @@ export default function App() {
   // Add Item to Queue Handler
   const handleAddToQueue = useCallback(
     (item, templateId, qty = 1, sequenceConfig = null, options = null, { wholeSet = false } = {}) => {
+      if (isCustomTemplateId(templateId)) {
+        showToast("Custom sizes are preview-only until print geometry is verified.", "error");
+        return false;
+      }
       const resolved = resolveTemplateId(templateId);
       // Fill in the defaults first, so a second add of the same item matches the entry the first one made.
       const opts = options || defaultQueueOptions(settings);
@@ -898,6 +903,7 @@ export default function App() {
             loaded={loaded}
             queuedKeys={queuedKeys}
             queue={queue}
+            onSaveSettings={setSettings}
             onOpenImport={() => setPage("import")}
           />
         )}

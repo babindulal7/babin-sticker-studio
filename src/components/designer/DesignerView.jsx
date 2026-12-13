@@ -853,6 +853,10 @@ export function DesignerView({
                     This size prints without a code. Small labels need Codes on small labels turned on in Settings.
                   </InlineAlert>
                 )}
+                {codeType === "barcode" &&
+                  selectedSizes.some((id) => TEMPLATES[id]?.shape === "circle" || TEMPLATES[id]?.shape === "oval") && (
+                    <InlineAlert tone="info">Round and oval sizes use QR codes rather than barcodes.</InlineAlert>
+                  )}
                 {blackOnThermal(settings?.paperSize, [theme]) && (
                   <InlineAlert tone="warn">
                     A full black sticker on a roll printer prints patchy and wears the print head.

@@ -50,6 +50,8 @@ import { isOsUnit } from "../../utils/osUnitImport.js";
 import { InlineField } from "./InlineField.jsx";
 import { ItemModal } from "./ItemModal.jsx";
 import { UnitEditor } from "./UnitEditor.jsx";
+import { CustomSizeEditor } from "./CustomSizeEditor.jsx";
+import { parseCustomTemplate } from "../../utils/customTemplate.js";
 import { serialSummary, skuChangeError, unitFieldsFor, unitFieldsForCount, unitsOf } from "../../utils/itemUnits.js";
 import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
 
@@ -129,9 +131,13 @@ export function LibraryView({
   loaded = true,
   queuedKeys = NO_QUEUED_KEYS,
   queue = [],
+  settings = {},
+  onSaveSettings,
   onOpenImport,
 }) {
-  const [sortKey, setSortKey] = useState("sku");
+  const [sortKey, setSortKey] = useState("");
+  const [customManager, setCustomManager] = useState(false);
+  const [customEditor, setCustomEditor] = useState(null);
   const [sortDir, setSortDir] = useState("asc");
   const [categoriesOpen, setCategoriesOpen] = useState(true);
   const [search, setSearch] = useState("");
@@ -165,7 +171,7 @@ export function LibraryView({
   const filtered = inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query));
   const valueOf = (item) =>
     sortKey === "quantity" ? labelCountFor(item) : String(item[sortKey] ?? "");
-  filtered.sort((a, b) => {
+  if (sortKey) filtered.sort((a, b) => {
     const x = valueOf(a);
     const y = valueOf(b);
     const order =
@@ -227,14 +233,17 @@ export function LibraryView({
       if (typeof saved.category === "string") setCatFilter(saved.category);
       if (STATUS_IDS.includes(saved.status)) setStatusFilter(saved.status);
       if (typeof saved.scrollTop === "number") pendingScrollRef.current = saved.scrollTop;
+      if (["", "sku", "name", "category", "quantity"].includes(saved.sortKey)) setSortKey(saved.sortKey);
+      if (["asc", "desc"].includes(saved.sortDir)) setSortDir(saved.sortDir);
+      if (typeof saved.categoriesOpen === "boolean") setCategoriesOpen(saved.categoriesOpen);
     }
     setHydrated(true);
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
-    writeSavedView({ search, category: catFilter, status: statusFilter });
-  }, [hydrated, search, catFilter, statusFilter]);
+    writeSavedView({ search, category: catFilter, status: statusFilter, sortKey, sortDir, categoriesOpen });
+  }, [hydrated, search, catFilter, statusFilter, sortKey, sortDir, categoriesOpen]);
 
   // The saved sticker-size defaults for bulk selections. A corrupt value is reported, and never overwritten here.
   useEffect(() => {
@@ -625,7 +634,7 @@ export function LibraryView({
               disabled={locked}
               onClick={() => setRowSize(item, id)}
             >
-              {t.w}×{t.h}
+              {t.shape === "circle" ? `Round ${t.w}` : t.shape === "oval" ? `Oval ${t.w}×${t.h}` : `${t.w}×${t.h}`}
               {id === suggested ? " ★" : ""}
             </button>
           );
@@ -983,6 +992,24 @@ export function LibraryView({
 
         {/* The only category filter: one chip per category (custom ones included). The chips wrap onto more rows.
             The count is for sighted users only. */}
+        {isPhone && (
+          <Select
+            label="Sort Library"
+            value={sortKey ? `${sortKey}:${sortDir}` : ""}
+            onChange={(value) => {
+              const [key, direction = "asc"] = value.split(":");
+              setSortKey(key);
+              setSortDir(direction);
+            }}
+            options={[
+              { value: "", label: "Original order" },
+              { value: "sku:asc", label: "SKU A–Z" },
+              { value: "sku:desc", label: "SKU Z–A" },
+              { value: "name:asc", label: "Name A–Z" },
+              { value: "quantity:desc", label: "Most units first" },
+            ]}
+          />
+        )}
         <Button variant="secondary" aria-expanded={categoriesOpen} onClick={() => setCategoriesOpen((open) => !open)}>
           {categoriesOpen ? "Hide categories" : `Show categories · ${catFilter}`}
         </Button>
@@ -1036,6 +1063,11 @@ export function LibraryView({
                 Showing {filtered.length} of {plural(items.length, "item", "items")}
               </p>
               <div className="lib-actions">
+                {onSaveSettings && (
+                  <Button variant="secondary" size="sm" onClick={() => setCustomManager(true)}>
+                    Custom sizes
+                  </Button>
+                )}
                 <Menu label="Export" icon={Download} items={exportItems} />
                 <Menu
                   label="More"
@@ -1074,6 +1106,51 @@ export function LibraryView({
 
         {selectedCount > 0 && isPhone && <div className="lib-dock">{bulkBar}</div>}
       </div>
+
+      {customManager && customEditor === null && (
+        <Modal
+          isOpen
+          title="Reusable custom sizes"
+          description="Saved with your settings and backups. Custom geometry is preview-only until verified for printing."
+          onClose={() => setCustomManager(false)}
+        >
+          <div className="lib-form">
+            {(Array.isArray(settings?.customSizePresets) ? settings.customSizePresets : [])
+              .filter((id) => parseCustomTemplate(id))
+              .map((id) => (
+                <Button key={id} variant="secondary" onClick={() => setCustomEditor({ id })}>
+                  Edit {parseCustomTemplate(id).name} · {parseCustomTemplate(id).size}
+                </Button>
+              ))}
+            <Button variant="primary" onClick={() => setCustomEditor({ id: null })}>
+              Add custom size
+            </Button>
+          </div>
+        </Modal>
+      )}
+
+      {customEditor && (
+        <CustomSizeEditor
+          initialId={customEditor.id}
+          onClose={() => setCustomEditor(null)}
+          onSave={(id) => {
+            if (!parseCustomTemplate(id)) return;
+            onSaveSettings?.((previous) => ({
+              ...previous,
+              customSizePresets: [
+                ...new Set([
+                  ...(Array.isArray(previous?.customSizePresets) ? previous.customSizePresets : []).filter(
+                    (entry) => entry !== customEditor.id
+                  ),
+                  id,
+                ]),
+              ],
+            }));
+            setCustomEditor(null);
+            showToast("Custom preview size saved.");
+          }}
+        />
+      )}
 
       {batchTarget !== null && (
         <Modal

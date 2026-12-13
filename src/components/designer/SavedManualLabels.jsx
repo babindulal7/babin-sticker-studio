@@ -2,7 +2,12 @@ import React, { useEffect, useState } from "react";
 import { C, STORE_KEYS, TEMPLATES } from "../../config/tokens.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { normalizeSku } from "../../utils/importUtils.js";
-import { readSavedManualLabels, removeSavedManualLabel, saveManualLabel } from "../../utils/savedManualLabels.js";
+import {
+  readSavedManualLabels,
+  removeSavedManualLabel,
+  saveManualLabel,
+  SAVED_MANUAL_VERSION,
+} from "../../utils/savedManualLabels.js";
 
 const small = { fontSize: 11, lineHeight: 1.4, margin: 0 };
 const button = {
@@ -30,6 +35,7 @@ export function SavedManualLabels({ fields, templateId, items, onUse }) {
   const read = async () => {
     const r = await storeLoadChecked(STORE_KEYS.manualLabels);
     if (!r.ok) throw Error(r.error || "Saved labels could not be read.");
+    if (r.value != null && r.value.version !== SAVED_MANUAL_VERSION) throw Error("Unsupported saved-label version.");
     return readSavedManualLabels(r.value);
   };
 

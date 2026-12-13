@@ -29,13 +29,16 @@ export function pickProfileBackup(source = {}) {
 }
 
 /** The saved stock profiles and calibration, cleaned, ready to go into a backup file. */
-export async function collectProfileBackup(load = storeLoad) {
+export async function collectProfileBackup(
+  load = storeLoad,
+  loadChecked = load === storeLoad ? storeLoadChecked : async (key) => ({ ok: true, value: await load(key) })
+) {
   const [media, printer, cutter] = await Promise.all([
     load(STORE_KEYS.mediaProfiles),
     load(STORE_KEYS.printerCalibration),
     load(STORE_KEYS.cutterCalibration),
   ]);
-  const manual = await storeLoadChecked(STORE_KEYS.manualLabels);
+  const manual = await loadChecked(STORE_KEYS.manualLabels);
   if (!manual.ok) throw Error(manual.error || "Saved manual labels could not be read.");
   if (manual.value != null && manual.value.version !== SAVED_MANUAL_VERSION) {
     throw Error("Unsupported saved manual label version.");
