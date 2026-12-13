@@ -19,6 +19,7 @@ function tabTitle(tab) {
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
+import { normalizeItemsUnits } from "./src/utils/itemUnits.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
@@ -149,7 +150,8 @@ export default function App() {
         savedTheme,
       ] = results.map((result) => result.value);
 
-      const restoredItems = Array.isArray(savedItems) ? savedItems : [];
+      // Older saved items get their unit records here; the save effect then writes them back in the new shape.
+      const restoredItems = Array.isArray(savedItems) ? normalizeItemsUnits(savedItems) : [];
       const restoredQueue = Array.isArray(savedQueue) ? savedQueue : [];
 
       // A saved empty library stays empty: the samples are only for a first run.
@@ -875,6 +877,7 @@ export default function App() {
             items={items}
             onOpenPrintQueue={() => setPage("print")}
             setItems={setItems}
+            queue={queue}
             onOpenDesigner={handleOpenDesigner}
             onOpenDesignerBatch={handleOpenDesignerBatch}
             onAddToQueue={handleAddToQueue}
@@ -989,12 +992,12 @@ export default function App() {
               backupData: backup,
             });
             setSettings(merged.settings);
-            setItems(merged.items);
+            setItems(normalizeItemsUnits(merged.items));
             setQueue(merged.queue);
             showToast(`Merged ${backup.items?.length || 0} item(s) from backup`);
           } else {
             if (backup.settings) setSettings(backup.settings);
-            if (Array.isArray(backup.items)) setItems(backup.items);
+            if (Array.isArray(backup.items)) setItems(normalizeItemsUnits(backup.items));
             if (Array.isArray(backup.queue)) setQueue(backup.queue);
             showToast(`Restored ${backup.items?.length || 0} item(s) from backup`);
           }

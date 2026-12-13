@@ -27,6 +27,8 @@ import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
 import { makeSku, takenSkus } from "../../utils/skuGenerator.js";
+import { serialSummary, unitsOf, unitFieldsFor, unitFieldsForCount, skuChangeError } from "../../utils/itemUnits.js";
+import { UnitEditor } from "./UnitEditor.jsx";
 
 // A quantity typed into the item form: whole number, never below 1.
 const parseQuantity = (text) => {
@@ -45,6 +47,7 @@ export function LibraryView({
   isPhone,
   settings,
   onOpenPrintQueue,
+  queue = [],
 }) {
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
@@ -52,6 +55,7 @@ export function LibraryView({
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [unitEditKey, setUnitEditKey] = useState(null);
   const [batchTarget, setBatchTarget] = useState(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [batchSizes, setBatchSizes] = useState([]);
@@ -328,12 +332,59 @@ export function LibraryView({
         ...patch,
       });
       const fields = Object.fromEntries(Object.keys(patch).map((k) => [k, changed[k]]));
+      // A new quantity also resizes the unit list, and is refused when that would drop a serial.
+      if (Object.hasOwn(patch, "quantity")) Object.assign(fields, unitFieldsForCount(item, changed.quantity));
       setItems((prev) => prev.map((i) => (i.id === item.id && i.sku === item.sku ? { ...i, ...fields } : i)));
       return true;
     } catch (error) {
       showToast(error.message, "error");
       return false;
     }
+  };
+
+  // Changes a row's SKU after checking it against the other items, their unit SKUs and any queued labels.
+  const commitSku = (item, rawSku) => {
+    const problem = skuChangeError(items, item, rawSku, queue);
+    if (problem) {
+      showToast(problem, "error");
+      return false;
+    }
+    const sku = rawSku.trim();
+    setItems((prev) => prev.map((i) => (i.id === item.id && i.sku === item.sku ? { ...i, sku } : i)));
+    if (item.isPrinted) {
+      showToast(`SKU is now ${sku}. Labels already printed still show ${item.sku}; reprint them to update.`);
+    }
+    return true;
+  };
+
+  // The serial count for a row, opening the unit editor. Rental OS units are read-only here.
+  const renderSerialCell = (item) => {
+    const { filled, total, unassigned } = serialSummary(item);
+    const label = `${filled}/${total} serial${total === 1 ? "" : "s"}`;
+    if (isOsUnit(item)) return <span style={{ color: C.muted }}>{label}</span>;
+    return (
+      <div style={{ display: "grid", gap: 4, justifyItems: "start" }}>
+        <button
+          type="button"
+          data-testid="open-unit-editor"
+          aria-label={`Serial numbers for ${item.sku}: ${label}`}
+          onClick={() => setUnitEditKey(item.id || item.sku)}
+          style={{
+            padding: "4px 8px",
+            background: "var(--surface2)",
+            color: filled === total ? C.green : C.white,
+            border: `1px solid ${C.border}`,
+            borderRadius: 6,
+            cursor: "pointer",
+            fontSize: 12,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {label}
+        </button>
+        {unassigned && <span style={{ fontSize: 11, color: C.yellow }}>1 older serial to assign</span>}
+      </div>
+    );
   };
 
   const renderSizeChips = (item) => {
@@ -1081,7 +1132,7 @@ export function LibraryView({
                         aria-label="Select all visible items"
                       />
                     </th>
-                    {["SKU", "Equipment Name", "Category", "Qty", "Sizes", "Status", "Actions"].map((h) => (
+                    {["SKU", "Equipment Name", "Category", "Qty", "Serials", "Sizes", "Status", "Actions"].map((h) => (
                       <th
                         key={h}
                         style={{
@@ -1102,7 +1153,7 @@ export function LibraryView({
                 <tbody>
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={8} style={{ padding: 60, textAlign: "center", color: C.muted, fontSize: 13 }}>
+                      <td colSpan={9} style={{ padding: 60, textAlign: "center", color: C.muted, fontSize: 13 }}>
                         No equipment found matching criteria. Click "+ Add Item" or import a spreadsheet.
                       </td>
                     </tr>
@@ -1137,7 +1188,16 @@ export function LibraryView({
                               fontWeight: 600,
                             }}
                           >
-                            {item.sku}
+                            {isOsUnit(item) ? (
+                              item.sku
+                            ) : (
+                              <InlineField
+                                value={item.sku}
+                                ariaLabel={`SKU of ${item.name}`}
+                                onCommit={(sku) => commitSku(item, sku)}
+                                style={{ fontSize: 12, fontFamily: "'BR Inter', sans-serif", fontWeight: 600 }}
+                              />
+                            )}
                           </td>
                           <td
                             style={{
@@ -1187,6 +1247,7 @@ export function LibraryView({
                               />
                             )}
                           </td>
+                          <td style={{ padding: "10px 14px", fontSize: 12 }}>{renderSerialCell(item)}</td>
                           <td style={{ padding: "10px 14px" }}>{renderSizeChips(item)}</td>
                           <td style={{ padding: "10px 14px" }}>
                             {item.needsReprint ? (
@@ -1323,18 +1384,41 @@ export function LibraryView({
           item={editingItem}
           existingItems={items}
           onSave={(savedItem) => {
-            if (editingItem) {
-              setItems((prev) =>
-                prev.map((i) => ((i.id || i.sku) === (editingItem.id || editingItem.sku) ? savedItem : i))
-              );
-              showToast("Item updated successfully");
-            } else {
-              setItems((prev) => [savedItem, ...prev]);
-              showToast("New item created successfully");
+            try {
+              // The unit list follows the saved quantity and serial; a refused change keeps the form open.
+              const stored = editingItem
+                ? items.find((i) => (i.id || i.sku) === (editingItem.id || editingItem.sku))
+                : null;
+              const unitFields = stored
+                ? unitFieldsForCount({ ...stored, serial_number: savedItem.serial_number }, labelCountFor(savedItem))
+                : unitFieldsFor(savedItem, unitsOf(savedItem));
+              const record = { ...savedItem, ...unitFields };
+              if (editingItem) {
+                setItems((prev) =>
+                  prev.map((i) => ((i.id || i.sku) === (editingItem.id || editingItem.sku) ? record : i))
+                );
+                showToast("Item updated successfully");
+              } else {
+                setItems((prev) => [record, ...prev]);
+                showToast("New item created successfully");
+              }
+              setShowAddModal(false);
+            } catch (error) {
+              showToast(error.message, "error");
             }
-            setShowAddModal(false);
           }}
           settings={settings}
+        />
+      )}
+      {unitEditKey && items.find((i) => (i.id || i.sku) === unitEditKey) && (
+        <UnitEditor
+          item={items.find((i) => (i.id || i.sku) === unitEditKey)}
+          onClose={() => setUnitEditKey(null)}
+          onSave={(fields) => {
+            setItems((prev) => prev.map((i) => ((i.id || i.sku) === unitEditKey ? { ...i, ...fields } : i)));
+            setUnitEditKey(null);
+            showToast("Serial numbers saved");
+          }}
         />
       )}
     </div>
@@ -1591,7 +1675,8 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
               placeholder="e.g. 5012345"
             />
             <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
-              Printed on labels 29 mm tall and up, for one unit only. Numbered units leave it off.
+              Printed on labels 29 mm tall and up, for one unit only. With more than one unit, enter each serial from
+              the Serials column.
             </div>
           </div>
           <div>
