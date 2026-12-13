@@ -36,6 +36,18 @@ jobs:
           ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
+      # The Windows runner reuses its checkout, and Git there wrote files with CRLF before
+      # .gitattributes asked for LF. Re-check out every file so Prettier sees LF endings.
+      - name: Re-check out files with LF line endings
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git rm -r -q --cached .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git reset -q --hard
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
         with:
