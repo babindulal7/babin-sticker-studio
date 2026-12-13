@@ -58,15 +58,16 @@ test.describe("selection is limited to the rows on screen", () => {
 });
 
 test.describe("item dialog validates inline", () => {
-  test("an empty save names each problem under its field and focuses the first one", async ({ page }) => {
+  test("an empty save names the problem under its field and focuses it", async ({ page }) => {
     await openLibrary(page);
     await page.getByTestId("add-item").click();
     const dialog = page.getByRole("dialog", { name: "New equipment item" });
     await expect(dialog).toBeVisible();
+    // The SKU is made from the category, so only the name is missing.
+    await expect(page.getByTestId("item-sku-input")).not.toHaveValue("");
     await dialog.getByRole("button", { name: "Save Item", exact: true }).click();
 
     await expect(dialog.getByText("Enter the name.")).toBeVisible();
-    await expect(dialog.getByText("Enter the SKU.")).toBeVisible();
     await expect(page.getByTestId("item-name-input")).toBeFocused();
     await expect(page.getByTestId("item-name-input")).toHaveAttribute("aria-invalid", "true");
     await expect(page.getByRole("alert")).toHaveCount(0);

@@ -587,6 +587,7 @@ export function LibraryView({
       tall={tall}
       className={className}
       disabled={queued}
+      ariaLabel={`Add ${item.name || item.sku || "item"} to print queue`}
       leftIcon={queued ? <CheckCircle2 size={16} /> : <Plus size={16} />}
       onClick={() => handleQueueOne(item)}
     >

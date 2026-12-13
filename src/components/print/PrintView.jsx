@@ -129,6 +129,20 @@ const writePref = (key, value) => {
     /* preference only */
   }
 };
+// The nearest ancestor that scrolls vertically (the print controls' column).
+const scrollingAncestor = (el) => {
+  for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
+  }
+  return null;
+};
+// Brings the job history into view. "nearest" aligns the top edge of a panel taller than its column, which leaves
+// its bottom out of view; such a panel is shown from its end instead. Its summary keeps the focus without a scroll.
+const revealJobHistory = (panel) => {
+  const column = scrollingAncestor(panel);
+  const tall = Boolean(column) && panel.getBoundingClientRect().height > column.clientHeight;
+  panel.scrollIntoView({ block: tall ? "end" : "nearest" });
+};
 import {
   SHEET_ORIENTATIONS,
   buildPrintDocumentHtml,
@@ -195,6 +209,8 @@ export function PrintView({
   const [jobHistoryOpen, setJobHistoryOpen] = useState(false);
   const [scanCheckOpen, setScanCheckOpen] = useState(false);
   const [pendingSection, setPendingSection] = useState(null);
+  // Set once the header's request has been honoured for the job history; cleared by the user's own input.
+  const [followJobHistory, setFollowJobHistory] = useState(false);
   const jobHistoryRef = useRef(null);
   const scanCheckRef = useRef(null);
   useEffect(() => {
@@ -372,8 +388,15 @@ export function PrintView({
       return;
     }
     if (!jobHistoryRef.current || !jobHistoryOpen) return;
-    jobHistoryRef.current.scrollIntoView({ block: "nearest" });
-    jobHistoryRef.current.querySelector("summary")?.focus({ preventScroll: true });
+    // The first scroll waits for a frame, so the section is laid out before it is measured. The follow effect below
+    // keeps it in view while the layout above and inside it still changes.
+    const panel = jobHistoryRef.current;
+    requestAnimationFrame(() => {
+      if (!panel.isConnected) return;
+      revealJobHistory(panel);
+      panel.querySelector("summary")?.focus({ preventScroll: true });
+    });
+    setFollowJobHistory(true);
     setPendingSection(null);
   }, [
     pendingSection,
@@ -386,6 +409,37 @@ export function PrintView({
     plan,
     showToast,
   ]);
+
+  // Keeps the job history in view while the stock list and the history load and change the height of what is above
+  // it. Any input from the user ends the follow, so the page does not move under them afterwards.
+  useEffect(() => {
+    const panel = jobHistoryRef.current;
+    if (!followJobHistory || !jobHistoryOpen || !panel || typeof ResizeObserver !== "function") return undefined;
+    let active = true;
+    const stop = () => {
+      active = false;
+      setFollowJobHistory(false);
+    };
+    const follow = () => {
+      if (active && panel.isConnected) revealJobHistory(panel);
+    };
+    // The panel and each box above it, up to the scrolling column: a change in any of them moves the panel.
+    const column = scrollingAncestor(panel);
+    const boxes = [panel];
+    for (let node = panel.parentElement; node && node !== column && node !== document.body; node = node.parentElement) {
+      boxes.push(node);
+    }
+    if (column) boxes.push(column);
+    const observer = new ResizeObserver(() => requestAnimationFrame(follow));
+    boxes.forEach((box) => observer.observe(box));
+    const inputs = ["pointerdown", "wheel", "touchstart", "keydown"];
+    inputs.forEach((type) => window.addEventListener(type, stop, { capture: true, passive: true }));
+    return () => {
+      active = false;
+      observer.disconnect();
+      inputs.forEach((type) => window.removeEventListener(type, stop, { capture: true }));
+    };
+  }, [followJobHistory, jobHistoryOpen]);
 
   const stickerList = plan.labels;
   // The orientation the job prints in is the planned page: a trimmed piece is turned by its own shape (see planJob).
