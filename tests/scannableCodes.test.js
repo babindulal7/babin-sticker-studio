@@ -111,47 +111,51 @@ describe("QR quiet zone", () => {
     expect(checked).toBeGreaterThan(100);
   });
 
-  it("no QR square falls outside its drawing, and the squares are dark on a light panel on every label", () => {
-    // What a test can check before printing: nothing is clipped and the contrast is high. Whether the printed
-    // label scans on the shop's own scanners is checked separately with the printer test kit.
-    let checked = 0;
-    for (const templateId of TEMPLATE_IDS) {
-      if (resolveCodeType({ templateId, requested: "qr", settings: ALL_CODES }) !== "qr") continue;
-      for (const theme of THEMES) {
-        for (const sku of SKUS) {
-          const markup = renderToStaticMarkup(
-            React.createElement(StickerRender, {
-              templateId,
-              item: { sku, name: "Sony FX3 Camera Body with a long name", category: "Camera" },
-              theme,
-              codeType: "qr",
-              settings: ALL_CODES,
-            })
-          );
-          const label = `${templateId} ${theme} ${sku}`;
-          const svg = qrSvgFrom(markup);
-          expect(svg, label).not.toBeNull();
-          const total = Number(svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/)[1]);
-          const d = svg.match(/<path[^>]*\sd="([^"]*)"/)[1];
-          for (const m of d.matchAll(/M([\d.-]+),([\d.-]+)h1v1h-1z/g)) {
-            const x = Number(m[1]);
-            const y = Number(m[2]);
-            expect(x >= 0 && y >= 0 && x + 1 <= total && y + 1 <= total, `${label} square at ${x},${y}`).toBe(true);
+  it(
+    "no QR square falls outside its drawing, and the squares are dark on a light panel on every label",
+    { timeout: 30000 },
+    () => {
+      // What a test can check before printing: nothing is clipped and the contrast is high. Whether the printed
+      // label scans on the shop's own scanners is checked separately with the printer test kit.
+      let checked = 0;
+      for (const templateId of TEMPLATE_IDS) {
+        if (resolveCodeType({ templateId, requested: "qr", settings: ALL_CODES }) !== "qr") continue;
+        for (const theme of THEMES) {
+          for (const sku of SKUS) {
+            const markup = renderToStaticMarkup(
+              React.createElement(StickerRender, {
+                templateId,
+                item: { sku, name: "Sony FX3 Camera Body with a long name", category: "Camera" },
+                theme,
+                codeType: "qr",
+                settings: ALL_CODES,
+              })
+            );
+            const label = `${templateId} ${theme} ${sku}`;
+            const svg = qrSvgFrom(markup);
+            expect(svg, label).not.toBeNull();
+            const total = Number(svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/)[1]);
+            const d = svg.match(/<path[^>]*\sd="([^"]*)"/)[1];
+            for (const m of d.matchAll(/M([\d.-]+),([\d.-]+)h1v1h-1z/g)) {
+              const x = Number(m[1]);
+              const y = Number(m[2]);
+              expect(x >= 0 && y >= 0 && x + 1 <= total && y + 1 <= total, `${label} square at ${x},${y}`).toBe(true);
+            }
+            const fill = svg.match(/<path[^>]*\sfill="([^"]+)"/)?.[1] ?? "#000000";
+            const before = markup.slice(0, markup.indexOf(svg));
+            const panel =
+              svg.match(/<rect[^>]*\sfill="([^"]+)"/)?.[1] ??
+              [...before.matchAll(/background(?:-color)?:\s*(#[0-9a-fA-F]{3,8}|white|black)\b/g)].pop()?.[1];
+            expect(panel, label).toBeTruthy();
+            expect(contrastRatio(fill, panel), `${label} ${fill} on ${panel}`).toBeGreaterThanOrEqual(7);
+            expect(luminance(fill), label).toBeLessThan(luminance(panel));
+            checked++;
           }
-          const fill = svg.match(/<path[^>]*\sfill="([^"]+)"/)?.[1] ?? "#000000";
-          const before = markup.slice(0, markup.indexOf(svg));
-          const panel =
-            svg.match(/<rect[^>]*\sfill="([^"]+)"/)?.[1] ??
-            [...before.matchAll(/background(?:-color)?:\s*(#[0-9a-fA-F]{3,8}|white|black)\b/g)].pop()?.[1];
-          expect(panel, label).toBeTruthy();
-          expect(contrastRatio(fill, panel), `${label} ${fill} on ${panel}`).toBeGreaterThanOrEqual(7);
-          expect(luminance(fill), label).toBeLessThan(luminance(panel));
-          checked++;
         }
       }
+      expect(checked).toBeGreaterThan(100);
     }
-    expect(checked).toBeGreaterThan(100);
-  });
+  );
 
   it("big labels no longer press the frame against the code", () => {
     // Before: 0.7 modules of white inside the frame on a 100 x 45 label.

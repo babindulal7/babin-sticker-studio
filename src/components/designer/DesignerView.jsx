@@ -1,55 +1,126 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
-import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
-import { ZoomIn, ZoomOut, Eye, EyeOff, Plus, Minus } from "lucide-react";
-import { Icon, CONCEPT_ICONS } from "../common/Icon.jsx";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Palette, Plus, Printer, Search, Star, X, ZoomIn, ZoomOut } from "lucide-react";
 import {
-  C,
   TEMPLATES,
   SIZE_GROUPS,
   MORE_TEMPLATE_IDS,
   STICKER_COLOURS,
+  blackOnThermal,
+  labelCountFor,
   makeSequencedSku,
   parseSkuSeed,
+  resolveCodeType,
   suggestTemplate,
-  labelCountFor,
 } from "../../config/tokens.js";
+import { Button, IconButton } from "../common/Button.jsx";
 import { CategoryTypeBadge } from "../common/Icons.jsx";
+import { EmptyState } from "../common/EmptyState.jsx";
+import { InlineAlert } from "../common/InlineAlert.jsx";
+import { QuantityStepper } from "../common/QuantityStepper.jsx";
+import { Input, Select } from "../common/Input.jsx";
+import { StatusChip } from "../common/StatusChip.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { reservePrintWindow } from "../../utils/printUtils.js";
+import { batchKey } from "../../utils/designerBatch.js";
+import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
 import { smartSizePlan, smartReviewKey, smartSizeChoices } from "../../utils/smartSizes.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
 import { neighbourRecord, recordPosition } from "../../utils/recordStepping.js";
 import { isSerialized, serializedCopiesError } from "../../utils/serialUnits.js";
-import { batchKey } from "../../utils/designerBatch.js";
 import { PREVIEW_SAMPLES, previewSampleItem } from "../../utils/previewSamples.js";
 import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
+import { clampZoom, previewShortcut } from "../../utils/previewNavigation.js";
 import { MANUAL_LIMITS, manualLabelItem, manualLabelProblems } from "../../utils/manualLabels.js";
 
-const chip = (active) => ({
-  padding: "5px 10px",
-  background: active ? C.red : "var(--control)",
-  border: `1px solid ${active ? C.red : C.border}`,
-  borderRadius: 6,
-  color: active ? "#FFFFFF" : C.muted,
-  fontSize: 11,
-  fontWeight: active ? 700 : 500,
-  cursor: "pointer",
-  whiteSpace: "nowrap",
-});
+// Appearance choices survive a trip to another page (sessionStorage, read in an effect). Quantity and the
+// numbering sequence are not stored (DESIGN_PLAN G10).
+const PREFS_KEY = "bsa.ui.designer";
+const THEME_IDS = STICKER_COLOURS.map((colour) => colour.id);
+const CODE_TYPES = ["qr", "barcode", "none"];
+const LOGO_PLACEMENTS = ["left", "header", "hidden"];
+const FONT_SCALES = ["compact", "standard", "large"];
+const ZOOM_MIN = 0.6;
+// Auto-fit never goes above 250% (FIT_MAX_ZOOM). Manual zoom (keys, buttons, Ctrl+wheel) can go up to 300%
+// (ZOOM_MANUAL_MAX), so + still changes the readout when the preview is fitted at 250%.
+const FIT_MAX_ZOOM = 2.5;
+const ZOOM_MANUAL_MAX = 3;
+const ZOOM_STEP = 0.1;
+const ZOOM_BUTTON_STEP = 0.2;
+const MM_TO_PX = 3.78;
+const PHONE_SCALE = 0.55;
+const STAGE_GAP_PX = 24;
+const CAPTION_PX = 28;
+const MAX_QTY = 9999;
+const MIXED_MAX_QTY = 500;
+const MINI_LONG_EDGE_PX = 28;
 
-const control = {
-  padding: "5px 10px",
-  background: "var(--control)",
-  border: `1px solid ${C.border}`,
-  borderRadius: 6,
-  color: C.white,
-  fontSize: 11,
-  outline: "none",
-};
+const COLOUR_WORDS = { light: "white", dark: "black", warning: "yellow" };
+const COLOUR_NAMES = { light: "White", dark: "Black", warning: "Yellow" };
+const CODE_WORDS = { qr: "QR code", barcode: "barcode", none: "no code" };
 
-// Used only when the Library has no equipment. It keeps the code below type-safe;
-// hasItem gates every control that would print or queue it.
-const NO_ITEM = { id: null, name: "", sku: "", category: "" };
+function roundZoom(value) {
+  return Math.round(value * 100) / 100;
+}
+
+function readPrefs() {
+  try {
+    const raw = window.sessionStorage.getItem(PREFS_KEY);
+    if (!raw) return {};
+    const data = JSON.parse(raw);
+    const prefs = {};
+    if (THEME_IDS.includes(data.theme)) prefs.theme = data.theme;
+    if (CODE_TYPES.includes(data.codeType)) prefs.codeType = data.codeType;
+    if (LOGO_PLACEMENTS.includes(data.logoPlacement)) prefs.logoPlacement = data.logoPlacement;
+    if (FONT_SCALES.includes(data.fontScale)) prefs.fontScale = data.fontScale;
+    if (typeof data.zoom === "number" && data.zoom >= ZOOM_MIN && data.zoom <= ZOOM_MANUAL_MAX) prefs.zoom = data.zoom;
+    // Auto-fit is stored too: a zoom chosen by hand stays until Auto-fit or Fit preview is used again.
+    if (typeof data.autoFit === "boolean") prefs.autoFit = data.autoFit;
+    return prefs;
+  } catch (_) {
+    return {};
+  }
+}
+
+function writePrefs(prefs) {
+  try {
+    window.sessionStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch (_) {
+    // Storage can be full or blocked; the choices then last only for this visit.
+  }
+}
+
+// App handlers answer `true` / `{ ok: false, message }` (and older ones `false`). Returns the failure text, or null.
+function failureMessage(result, fallback) {
+  if (result === false) return fallback;
+  if (result && typeof result === "object" && result.ok === false) return result.message || fallback;
+  return null;
+}
+
+// Moves a roving selection with the arrow keys (APG radio group): +1 or -1, wrapping; null for other keys.
+function stepFor(key, index, count) {
+  if (key === "ArrowRight" || key === "ArrowDown") return (index + 1) % count;
+  if (key === "ArrowLeft" || key === "ArrowUp") return (index - 1 + count) % count;
+  return null;
+}
+
+// The size of a size card's mini rectangle: the longest edge is always MINI_LONG_EDGE_PX.
+function miniSize(template) {
+  const scale = MINI_LONG_EDGE_PX / Math.max(template.w, template.h);
+  return {
+    width: Math.max(4, Math.round(template.w * scale)),
+    height: Math.max(4, Math.round(template.h * scale)),
+  };
+}
+
+function sequenceFor(sku) {
+  const seed = parseSkuSeed(sku);
+  return {
+    enabled: false,
+    prefix: seed?.prefix ?? (sku ? `${sku}-` : "SKU-"),
+    start: seed?.start ?? 1,
+    pad: seed?.pad ?? 2,
+  };
+}
 
 export function DesignerView({
   items = [],
@@ -62,54 +133,56 @@ export function DesignerView({
   onAddSizesToQueue,
   onAddSmartToQueue,
   onDirectPrintItem,
-  showToast,
+  onOpenImport,
   isPhone,
   settings,
 }) {
-  const realItem = selectedItem || items[0] || null;
+  // No demo fallback: an empty Library shows an empty state (DESIGN_PLAN D2 task 4).
+  const libraryItem = selectedItem || items[0] || null;
   // What the label is made from: a Library item, or text typed here (a manual rack, shelf or case label).
   const [source, setSource] = useState("equipment");
   const manualMode = source === "manual";
   const [manualFields, setManualFields] = useState({ title: "", badge: "", code: "" });
   const manualItem = useMemo(() => manualLabelItem(manualFields), [manualFields]);
   // A manual label always has something to preview; whether it can print is decided by manualProblems below.
-  const hasItem = manualMode || Boolean(realItem);
-  // The empty item is kept between renders, so the preview is only redrawn when something it shows changes.
-  const currentItem = useMemo(
-    () => (manualMode ? manualItem : realItem || NO_ITEM),
-    [manualMode, manualItem, realItem]
-  );
-  // Touch targets: phones get at least 36px tall controls (the size-chip minimum).
-  const phoneMinHeight = isPhone ? { minHeight: 36 } : null;
-  const phoneTouch = isPhone ? { minHeight: 36, padding: "8px 12px" } : null;
+  const currentItem = manualMode ? manualItem : libraryItem;
+  const currentSku = currentItem?.sku;
 
-  const [theme, setTheme] = useState(() => settings?.defaultTheme || "light");
-  const [codeType, setCodeType] = useState(() => settings?.defaultCodeType || "qr");
-  const [logoPlacement, setLogoPlacement] = useState(() => settings?.logoPlacement || "left");
-  const [fontScale, setFontScale] = useState(() => settings?.fontScale || "standard");
+  // Appearance preferences. Initial values come from Settings; a stored choice from this session replaces them.
+  const [prefs, setPrefs] = useState(() => ({
+    theme: settings?.defaultTheme || "light",
+    codeType: settings?.defaultCodeType || "qr",
+    logoPlacement: settings?.logoPlacement || "left",
+    fontScale: settings?.fontScale || "standard",
+    zoom: 1.3,
+  }));
+  const prefsRef = useRef(prefs);
+  const { theme, codeType, logoPlacement, fontScale, zoom } = prefs;
+
   const [showDielines, setShowDielines] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showCutMarks, setShowCutMarks] = useState(false);
-  const [zoom, setZoom] = useState(1.3);
-  const previewViewport = useRef(null);
   const [qty, setQty] = useState(1);
-  // Raw text while the quantity field is being typed in; null when not editing.
-  const [qtyDraft, setQtyDraft] = useState(null);
   const [multiSize, setMultiSize] = useState(false);
   const [pickedSizes, setPickedSizes] = useState([]);
   const [smartSize, setSmartSize] = useState(false);
   const [reviewedSmart, setReviewedSmart] = useState("");
-  const normalSizes = multiSize && pickedSizes.length ? pickedSizes : [templateId];
+  const [moreOpen, setMoreOpen] = useState(() => MORE_TEMPLATE_IDS.includes(templateId));
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [notice, setNotice] = useState(null);
   const [search, setSearch] = useState("");
+  // The preview draws the record, or a sample of it that tests the label's text room. A sample is a copy.
+  const [sample, setSample] = useState("record");
+  const [shortened, setShortened] = useState([]);
 
-  // Sequencing state
-  const seed = parseSkuSeed(currentItem.sku);
-  const [sequenceConfig, setSequenceConfig] = useState({
-    enabled: false,
-    prefix: seed?.prefix ?? (currentItem.sku ? `${currentItem.sku}-` : "SKU-"),
-    start: seed?.start ?? 1,
-    pad: seed?.pad ?? 2,
-  });
+  const normalSizes = multiSize && pickedSizes.length ? pickedSizes : [templateId];
+
+  const [sequenceConfig, setSequenceConfig] = useState(() => sequenceFor(currentSku));
+  const prevSkuRef = useRef(currentSku);
+  const previewRef = useRef(null);
+  const navRef = useRef(null);
+  const colourRefs = useRef([]);
+  const sizeGroupRef = useRef(null);
 
   // Opt-in smart sizes: a reviewed, exact breakdown is required before anything is queued.
   const smartRequest = {
@@ -140,36 +213,100 @@ export function DesignerView({
     isSerialized(currentItem) ||
     smartSizeChoices(templateId).length < 2;
   const selectedSizes = smartSize && smartRows.length ? smartRows.map((row) => row.templateId) : normalSizes;
-  // Size chips show the chosen base size while smart sizes are on; the breakdown lists the rest.
+  // Size cards show the chosen base size while smart sizes are on; the breakdown lists the rest.
   const chipSizes = smartSize ? [templateId] : selectedSizes;
   const mixed = selectedSizes.length > 1;
-  const previewFactor = 3.78 * (isPhone ? 0.55 : 1);
+  const previewFactor = MM_TO_PX * (isPhone ? PHONE_SCALE : 1);
   const previewTemplates = selectedSizes.map((id) => TEMPLATES[id] || TEMPLATES.t3);
-  const navigation = usePreviewNavigation({
-    viewport: previewViewport,
-    zoom,
-    setZoom,
-    maxZoom: 2.5,
-    baseWidth: Math.max(...previewTemplates.map((t) => t.w)) * previewFactor,
-    baseHeight: previewTemplates.reduce((n, t) => n + t.h, 0) * previewFactor,
-    extraHeight: previewTemplates.length * 24 + Math.max(0, previewTemplates.length - 1) * 12,
-  });
-
-  // The preview draws the record, or a sample of it that tests the label's text room. A sample is a copy: the record
-  // is never changed. Text cut short on the drawn label is marked on the label and named under the preview, after
-  // each redraw.
-  const [sample, setSample] = useState("record");
+  const sizesKey = selectedSizes.join(",");
   // Samples test a Library record against the library; a manual label previews what was typed.
   const previewItem = useMemo(
     () => (manualMode ? currentItem : previewSampleItem(sample, currentItem, items)),
     [manualMode, sample, currentItem, items]
   );
-  const [shortened, setShortened] = useState([]);
-  const sizesKey = selectedSizes.join(",");
+
+  // The preview is fitted to the window until a zoom is chosen by hand. The hook owns Auto-fit, pan and the
+  // preview keys; the zoom value itself lives in prefs so it can be kept between visits.
+  // The setter is stable. The hook's Auto-fit effect re-runs whenever its callbacks change, and a changing setter would
+  // re-fit the preview on every render, so a keyboard or button zoom could be overwritten by the fitted value.
+  const setPreviewZoom = useCallback((value) => {
+    const current = prefsRef.current.zoom;
+    const next = roundZoom(typeof value === "function" ? value(current) : value);
+    if (next === current) return;
+    const nextPrefs = { ...prefsRef.current, zoom: next };
+    prefsRef.current = nextPrefs;
+    setPrefs(nextPrefs);
+  }, []);
+  const navigation = usePreviewNavigation({
+    viewport: previewRef,
+    zoom,
+    setZoom: setPreviewZoom,
+    maxZoom: FIT_MAX_ZOOM,
+    baseWidth:
+      previewTemplates.reduce((sum, t) => sum + t.w, 0) * previewFactor +
+      STAGE_GAP_PX * Math.max(0, previewTemplates.length - 1),
+    baseHeight: Math.max(...previewTemplates.map((t) => t.h)) * previewFactor,
+    extraHeight: CAPTION_PX,
+  });
+  useEffect(() => {
+    navRef.current = navigation;
+  });
+
+  // Manual zoom from the buttons and the keys. It leaves Auto-fit and may go one step past the fitted ceiling.
+  const zoomBy = (delta) => {
+    navigation.setAutoFit(false);
+    setPreviewZoom((z) => clampZoom(z + delta, ZOOM_MANUAL_MAX));
+  };
+  // The hook's keys clamp at the fit ceiling, so + and - are taken here; F, 0 and PageUp/PageDown stay with the hook.
+  const onPreviewKeyDown = (e) => {
+    const action = previewShortcut(e);
+    if (action === "in" || action === "out") {
+      e.preventDefault();
+      zoomBy(action === "in" ? ZOOM_BUTTON_STEP : -ZOOM_BUTTON_STEP);
+      return;
+    }
+    navigation.panProps.onKeyDown(e);
+  };
+  const previewPanProps = { ...navigation.panProps, onKeyDown: onPreviewKeyDown };
+
+  // Saved choices: a stored zoom is only put back when the user had turned Auto-fit off.
+  useEffect(() => {
+    const saved = readPrefs();
+    const { autoFit: savedAutoFit, zoom: savedZoom, ...choices } = saved;
+    if (!Object.keys(saved).length) return;
+    const next = { ...prefsRef.current, ...choices };
+    if (savedAutoFit === false && savedZoom !== undefined) {
+      next.zoom = savedZoom;
+      navRef.current.setAutoFit(false);
+    }
+    prefsRef.current = next;
+    setPrefs(next);
+  }, []);
+
+  // Ctrl plus wheel zooms the preview by hand. A native listener is needed to call preventDefault on the wheel.
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!el) return undefined;
+    function onWheel(e) {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      navRef.current.setAutoFit(false);
+      setPreviewZoom((z) => clampZoom(z + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP), ZOOM_MANUAL_MAX));
+    }
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [setPreviewZoom]);
+
+  // Stored with the appearance choices, so a page change brings back the same zoom mode.
+  useEffect(() => {
+    writePrefs({ ...prefsRef.current, autoFit: navigation.autoFit });
+  }, [navigation.autoFit, zoom]);
+
+  // Text cut short on the drawn label is marked on the label and named under the preview, after each redraw.
   useEffect(() => {
     // Measured again once the sticker font and the labels' images have loaded, since either can change the layout.
     const measure = () => {
-      const found = markShortenedText(previewViewport.current);
+      const found = markShortenedText(previewRef.current);
       setShortened((old) =>
         old.length === found.length && old.every((v, i) => v.full === found[i].full && v.printed === found[i].printed)
           ? old
@@ -177,7 +314,7 @@ export function DesignerView({
       );
     };
     measure();
-    return onLabelSettled(previewViewport.current, measure);
+    return onLabelSettled(previewRef.current, measure);
   }, [
     previewItem,
     sizesKey,
@@ -192,20 +329,51 @@ export function DesignerView({
     isPhone,
   ]);
 
-  // Synchronize sequence config when currentItem changes
-  const prevSkuRef = useRef(currentItem.sku);
+  // A new item starts with numbering off and the sequence the SKU implies.
   useEffect(() => {
-    if (prevSkuRef.current !== currentItem.sku) {
-      prevSkuRef.current = currentItem.sku;
-      const newSeed = parseSkuSeed(currentItem.sku);
-      setSequenceConfig({
-        enabled: false,
-        prefix: newSeed?.prefix ?? (currentItem.sku ? `${currentItem.sku}-` : "SKU-"),
-        start: newSeed?.start ?? 1,
-        pad: newSeed?.pad ?? 2,
-      });
+    if (prevSkuRef.current !== currentSku) {
+      prevSkuRef.current = currentSku;
+      setSequenceConfig(sequenceFor(currentSku));
     }
-  }, [currentItem.sku]);
+  }, [currentSku]);
+
+  function savePrefs(patch) {
+    const next = { ...prefsRef.current, ...patch };
+    prefsRef.current = next;
+    setPrefs(next);
+    writePrefs({ ...next, autoFit: navRef.current?.autoFit !== false });
+  }
+
+  const setTheme = (value) => savePrefs({ theme: value });
+  const setCodeType = (value) => savePrefs({ codeType: value });
+  const setLogoPlacement = (value) => savePrefs({ logoPlacement: value });
+  const setFontScale = (value) => savePrefs({ fontScale: value });
+
+  function onColourKeyDown(e, index) {
+    const next = stepFor(e.key, index, STICKER_COLOURS.length);
+    if (next === null) return;
+    e.preventDefault();
+    setTheme(STICKER_COLOURS[next].id);
+    colourRefs.current[next]?.focus();
+  }
+
+  // Size cards in single-choice mode are buttons (as on main, so each is found by its name). Only the chosen card is a
+  // tab stop, and the arrow keys move to the next card and choose it. Keys pressed anywhere else in the group (the
+  // "More sizes" summary, its select) keep their native behaviour.
+  function onSizeKeyDown(e) {
+    const radios = Array.from(sizeGroupRef.current?.querySelectorAll("[data-size-id]") || []).filter((el) => {
+      const details = el.closest("details");
+      return !details || details.open;
+    });
+    const index = radios.indexOf(e.target);
+    if (index < 0) return;
+    const next = stepFor(e.key, index, radios.length);
+    if (next === null) return;
+    e.preventDefault();
+    const target = radios[next];
+    target.focus();
+    chooseSize(target.dataset.sizeId);
+  }
 
   const filteredItems = items.filter((i) => {
     const q = search.trim().toLowerCase();
@@ -213,17 +381,13 @@ export function DesignerView({
   });
 
   // Previous and Next step through the equipment list in the order it is shown.
-  const previousRecord = neighbourRecord(filteredItems, currentItem, -1);
-  const nextRecord = neighbourRecord(filteredItems, currentItem, 1);
-  const recordLabel = recordPosition(filteredItems, currentItem);
-  const chooseEquipment = (item) => {
-    setSelectedItem(item);
-    const newSeed = parseSkuSeed(item.sku);
-    if (newSeed)
-      setSequenceConfig((prev) => ({ ...prev, prefix: newSeed.prefix, start: newSeed.start, pad: newSeed.pad }));
-  };
+  const previousRecord = currentItem ? neighbourRecord(filteredItems, currentItem, -1) : null;
+  const nextRecord = currentItem ? neighbourRecord(filteredItems, currentItem, 1) : null;
+  const recordLabel = currentItem ? recordPosition(filteredItems, currentItem) : "";
 
-  const suggestedId = suggestTemplate(currentItem.category, currentItem.name);
+  const suggestedId = currentItem ? suggestTemplate(currentItem.category, currentItem.name) : null;
+  // In single-choice mode the chosen size is the one tab stop, so a chosen "More sizes" card keeps its group open.
+  const choiceIsInMore = !multiSize && MORE_TEMPLATE_IDS.includes(templateId);
 
   const chooseSize = (id) => {
     if (!multiSize) {
@@ -235,831 +399,756 @@ export function DesignerView({
     setPickedSizes(next);
     setTemplateId(next.includes(id) ? id : next[next.length - 1]);
   };
+
+  // Chooses an equipment record and starts its numbering sequence from its SKU.
+  const chooseEquipment = (item) => {
+    setSelectedItem(item);
+    const newSeed = parseSkuSeed(item.sku);
+    if (newSeed) {
+      setSequenceConfig((prev) => ({ ...prev, prefix: newSeed.prefix, start: newSeed.start, pad: newSeed.pad }));
+    }
+  };
+
   const totalQty = smartSize ? qty : qty * selectedSizes.length;
   // A serialized item is one physical unit: several copies of it are refused unless its labels are numbered as units.
-  const serialRefusal = serializedCopiesError(currentItem, qty, Boolean(sequenceConfig.enabled));
-  const mixedBlocked = mixed && (Boolean(sequenceConfig.enabled) || qty > 500);
+  const serialRefusal = currentItem ? serializedCopiesError(currentItem, qty, Boolean(sequenceConfig.enabled)) : null;
+  const mixedBlocked = !smartSize && mixed && (Boolean(sequenceConfig.enabled) || qty > MIXED_MAX_QTY);
+  const blockReason = mixedBlocked ? "Turn off numbering and use at most 500 copies per size." : null;
   // A manual label is checked as typed: text, a code no equipment uses, and a count the queue takes.
   const manualProblems = manualMode ? manualLabelProblems(manualFields, { qty, sequenceConfig, items }) : [];
-  const blocked = smartSize
-    ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue
-    : mixedBlocked || Boolean(serialRefusal) || manualProblems.length > 0;
-  const actionsDisabled = blocked || !hasItem;
+  const blocked =
+    Boolean(serialRefusal) ||
+    manualProblems.length > 0 ||
+    (smartSize ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue : mixedBlocked);
+  const appearance = { theme, codeType, logoPlacement, fontScale };
+  const soloAction = mixed || smartSize;
+
   const handleQueueStickers = () => {
-    if (!hasItem) return;
+    if (!currentItem) return;
+    setNotice(null);
     if (smartSize) {
       if (!blocked && onAddSmartToQueue(smartRequest, reviewedSmart)) setReviewedSmart("");
       return;
     }
     if (mixed) {
-      if (!blocked)
-        onAddSizesToQueue?.(currentItem, selectedSizes, qty, {
-          theme,
-          codeType,
-          logoPlacement,
-          fontScale,
-        });
+      if (blocked || !onAddSizesToQueue) return;
+      const result = onAddSizesToQueue(currentItem, selectedSizes, qty, appearance, { quiet: true });
+      const message = failureMessage(result, "These sticker sizes could not be added to the queue.");
+      if (message) setNotice(message);
       return;
     }
-    const added = onAddToQueue(currentItem, templateId, qty, sequenceConfig, {
-      theme,
-      codeType,
-      logoPlacement,
-      fontScale,
-    });
-    // A refused add has already said why, so it gets no success message.
-    if (added === false) return;
-    showToast(`Added ${qty} sticker(s) of "${currentItem.name}" to print queue`);
+    // The App confirms the add (and says when the item was already queued): no second toast here.
+    onAddToQueue(currentItem, templateId, qty, sequenceConfig, appearance);
   };
 
   const handleInstantPrint = () => {
-    if (!hasItem) return;
+    if (!currentItem) return;
     // Smart sizes and mixed sizes always go through the reviewed print queue, never straight to a printer.
     if (smartSize || mixed) {
       handleQueueStickers();
       return;
     }
     if (onDirectPrintItem) {
+      setNotice(null);
       // Synchronously reserve print window inside click gesture to prevent browser popup blocking
       const reservedWindow = reservePrintWindow();
-      onDirectPrintItem(
-        currentItem,
-        templateId,
-        qty,
-        sequenceConfig,
-        { theme, codeType, logoPlacement, fontScale },
-        reservedWindow
-      );
+      const result = onDirectPrintItem(currentItem, templateId, qty, sequenceConfig, appearance, reservedWindow, {
+        quiet: true,
+      });
+      const message = failureMessage(result, "The stickers could not be sent to the printer.");
+      if (message) setNotice(message);
     } else {
       handleQueueStickers();
     }
   };
 
+  const pickItem = (item) => {
+    chooseEquipment(item);
+    setPickerOpen(false);
+  };
+
+  const renderSizeCard = (id, label, suggested) => {
+    const t = TEMPLATES[id];
+    const picked = chipSizes.includes(id);
+    const mini = miniSize(t);
+    const shared = {
+      type: "button",
+      className: "ui-choice dsg-size",
+      title: `${t.name}: ${t.desc}`,
+      "data-size-id": id,
+      onClick: () => chooseSize(id),
+    };
+    const choiceState = multiSize ? {} : { tabIndex: picked ? 0 : -1 };
+    return (
+      <button key={id} {...shared} aria-pressed={picked} {...choiceState}>
+        <span className="dsg-size-mini" aria-hidden="true" style={{ width: mini.width, height: mini.height }} />
+        <span className="dsg-size-text">
+          <span className="dsg-size-name">{label}</span>
+          {suggested && (
+            <StatusChip tone="blue" icon={Star}>
+              Suggested
+            </StatusChip>
+          )}
+        </span>
+      </button>
+    );
+  };
+
+  const colourName = COLOUR_NAMES[theme] || "White";
+  const colourWord = COLOUR_WORDS[theme] || "white";
+  const previewSizesWord = `${selectedSizes.length} ${selectedSizes.length === 1 ? "size" : "sizes"}`;
+
   return (
     <div className="studio-workspace" data-testid="designer-workspace">
       <aside className="studio-controls" data-testid="designer-controls" aria-label="Designer controls">
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
-          <section className="studio-section">
-            <h2 className="studio-section-title">{manualMode ? "Manual label" : "Equipment"}</h2>
-            <div
-              role="group"
-              aria-label="Label source"
-              style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 8 }}
-            >
+          <section className="dsg-section">
+            <h2 className="dsg-title">{manualMode ? "Manual label" : "Equipment"}</h2>
+            <div role="group" aria-label="Label source" className="dsg-record">
               <button
                 type="button"
+                className="ui-choice"
                 aria-pressed={!manualMode}
                 onClick={() => setSource("equipment")}
-                style={{ ...chip(!manualMode), ...phoneTouch }}
               >
                 From Library
               </button>
               <button
                 type="button"
+                className="ui-choice"
                 aria-pressed={manualMode}
                 onClick={() => {
                   setSource("manual");
                   setSmartSize(false);
                 }}
-                style={{ ...chip(manualMode), ...phoneTouch }}
               >
                 Manual label
               </button>
             </div>
             {manualMode && (
-              <div data-testid="manual-label-form" style={{ display: "grid", gap: 8 }}>
-                <p style={{ fontSize: 11, color: C.muted, margin: 0, lineHeight: 1.4 }}>
+              <div data-testid="manual-label-form" className="dsg-stack">
+                <p className="ui-help">
                   For racks, shelves, cases and places. Not added to the Library, and its code is never an equipment
                   code.
                 </p>
-                {[
-                  {
-                    key: "title",
-                    label: "Label text",
-                    placeholder: "Rack A, shelf 3",
-                    max: MANUAL_LIMITS.titleChars,
-                  },
-                  {
-                    key: "code",
-                    label: "Code (in the QR or barcode)",
-                    placeholder: "RACK-A-03",
-                    max: MANUAL_LIMITS.codeChars,
-                  },
-                  {
-                    key: "badge",
-                    label: "Corner word (optional)",
-                    placeholder: "RACK",
-                    max: MANUAL_LIMITS.badgeChars,
-                  },
-                ].map((f) => (
-                  <label key={f.key} style={{ display: "grid", gap: 4, fontSize: 12, color: C.muted }}>
-                    {f.label}
-                    <input
-                      value={manualFields[f.key]}
-                      maxLength={f.max}
-                      placeholder={f.placeholder}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        setManualFields((prev) => ({ ...prev, [f.key]: value }));
-                      }}
-                      style={{ ...control, minHeight: 36 }}
-                    />
-                  </label>
-                ))}
-                <p style={{ fontSize: 11, color: C.muted, margin: 0, lineHeight: 1.4 }}>
+                <Input
+                  name="manual-title"
+                  label="Label text"
+                  placeholder="Rack A, shelf 3"
+                  maxLength={MANUAL_LIMITS.titleChars}
+                  value={manualFields.title}
+                  onChange={(value) => setManualFields((prev) => ({ ...prev, title: value }))}
+                />
+                <Input
+                  name="manual-code"
+                  label="Code (in the QR or barcode)"
+                  placeholder="RACK-A-03"
+                  maxLength={MANUAL_LIMITS.codeChars}
+                  value={manualFields.code}
+                  onChange={(value) => setManualFields((prev) => ({ ...prev, code: value }))}
+                />
+                <Input
+                  name="manual-badge"
+                  label="Corner word (optional)"
+                  placeholder="RACK"
+                  maxLength={MANUAL_LIMITS.badgeChars}
+                  value={manualFields.badge}
+                  onChange={(value) => setManualFields((prev) => ({ ...prev, badge: value }))}
+                />
+                <p className="ui-help">
                   To number a series, end the code with zero-padded digits (BR-0007), set the quantity and tick Number
                   each copy.
                 </p>
                 {manualProblems.length > 0 && (
-                  <ul
-                    data-testid="manual-label-problems"
-                    style={{ margin: 0, paddingLeft: 18, fontSize: 11, lineHeight: 1.4, color: C.yellow }}
-                  >
-                    {manualProblems.map((p) => (
-                      <li key={p}>{p}</li>
-                    ))}
-                  </ul>
+                  <InlineAlert tone="warn" data-testid="manual-label-problems">
+                    <ul style={{ margin: 0, paddingLeft: 18 }}>
+                      {manualProblems.map((p) => (
+                        <li key={p}>{p}</li>
+                      ))}
+                    </ul>
+                  </InlineAlert>
                 )}
               </div>
             )}
-            {!manualMode && batch.length > 1 && (
-              <div
-                role="group"
-                aria-label="Items opened together from the Library"
-                style={{ display: "grid", gap: 4, marginBottom: 8 }}
+            {!manualMode && !currentItem && (
+              <EmptyState
+                icon={Palette}
+                title="No equipment yet"
+                actions={
+                  onOpenImport ? (
+                    <Button variant="secondary" onClick={onOpenImport}>
+                      Import items
+                    </Button>
+                  ) : null
+                }
               >
-                {batch.map((item) => {
-                  const active = batchKey(item) === batchKey(currentItem);
-                  return (
-                    <button
-                      key={batchKey(item)}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => chooseEquipment(item)}
-                      style={{ ...chip(active), textAlign: "left", whiteSpace: "normal", minHeight: 40 }}
-                    >
-                      {item.name}
-                      <span style={{ display: "block", fontSize: 11, opacity: 0.8 }}>{item.sku}</span>
-                    </button>
-                  );
-                })}
-              </div>
+                Add items in the Library or import a spreadsheet, then choose one to design, or make a manual label.
+              </EmptyState>
             )}
-            {!hasItem && (
-              <p style={{ fontSize: 12, color: C.muted, margin: "4px 0 8px" }}>
-                No equipment yet. Add items in the Library, or make a manual label.
-              </p>
-            )}
-            {hasItem && !manualMode && (
-              <>
-                <div
-                  data-testid="designer-equipment-name"
-                  style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}
-                >
-                  {currentItem.name}
+            {!manualMode && currentItem && (
+              <div className="dsg-stack">
+                {batch.length > 1 && (
+                  <div role="group" aria-label="Items opened together from the Library" className="dsg-stack">
+                    {batch.map((item) => {
+                      const active = batchKey(item) === batchKey(currentItem);
+                      return (
+                        <button
+                          key={batchKey(item)}
+                          type="button"
+                          className="ui-choice dsg-stack-choice"
+                          aria-pressed={active}
+                          onClick={() => chooseEquipment(item)}
+                        >
+                          {item.name}
+                          <span className="ui-choice-sub">{item.sku}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <div>
+                  <p className="dsg-item-name" data-testid="designer-equipment-name">
+                    {currentItem.name}
+                  </p>
+                  <div className="dsg-item-meta">
+                    <span>{currentItem.sku}</span>
+                    <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
+                  </div>
                 </div>
-                <div style={{ fontSize: 12, color: C.muted, margin: "4px 0 8px" }}>
-                  {currentItem.sku} ·{" "}
-                  <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
-                  <button
-                    type="button"
+                <div className="dsg-record">
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     aria-label="Previous equipment record"
                     disabled={!previousRecord}
                     onClick={() => previousRecord && chooseEquipment(previousRecord)}
-                    style={{ ...control, minHeight: 32, opacity: previousRecord ? 1 : 0.5 }}
                   >
                     Previous
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     aria-label="Next equipment record"
                     disabled={!nextRecord}
                     onClick={() => nextRecord && chooseEquipment(nextRecord)}
-                    style={{ ...control, minHeight: 32, opacity: nextRecord ? 1 : 0.5 }}
                   >
                     Next
-                  </button>
+                  </Button>
                   {recordLabel && (
-                    <span data-testid="record-position" style={{ fontSize: 11, color: C.muted }}>
+                    <span data-testid="record-position" className="ui-help">
                       {recordLabel}
                     </span>
                   )}
                 </div>
-                <details>
-                  <summary style={{ fontSize: 12, color: C.blue, fontWeight: 650 }}>Change equipment</summary>
-                  <div style={{ position: "relative", marginTop: 8 }}>
-                    <Icon
-                      as={CONCEPT_ICONS.search}
-                      color={C.muted}
-                      style={{ position: "absolute", left: 10, top: 12, pointerEvents: "none" }}
-                    />
-                    <input
-                      aria-label="Search equipment"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Search equipment..."
-                      style={{ ...control, width: "100%", minHeight: 36, paddingLeft: 30 }}
-                    />
-                  </div>
-                  <div style={{ maxHeight: 180, overflowY: "auto", marginTop: 6, display: "grid", gap: 4 }}>
-                    {filteredItems.map((item) => (
-                      <button
-                        key={item.id || item.sku}
-                        type="button"
-                        aria-pressed={(item.id || item.sku) === (currentItem.id || currentItem.sku)}
-                        onClick={() => chooseEquipment(item)}
-                        style={{
-                          ...chip((item.id || item.sku) === (currentItem.id || currentItem.sku)),
-                          textAlign: "left",
-                          whiteSpace: "normal",
-                          minHeight: 40,
-                        }}
-                      >
-                        {item.name}
-                        <span style={{ display: "block", fontSize: 11, opacity: 0.8 }}>{item.sku}</span>
-                      </button>
-                    ))}
-                    {!filteredItems.length && <p style={{ fontSize: 12, color: C.muted }}>No matching equipment.</p>}
+                <details
+                  className="dsg-disclosure"
+                  open={pickerOpen}
+                  onToggle={(e) => setPickerOpen(e.currentTarget.open)}
+                >
+                  <summary>Change equipment</summary>
+                  <div className="dsg-stack">
+                    <div className="ui-search">
+                      <Search size={16} aria-hidden="true" focusable="false" />
+                      <input
+                        type="text"
+                        className="ui-input"
+                        aria-label="Search equipment"
+                        placeholder="Search equipment..."
+                        autoComplete="off"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
+                      {search && (
+                        <button
+                          type="button"
+                          className="ui-search-clear"
+                          aria-label="Clear equipment search"
+                          onClick={() => setSearch("")}
+                        >
+                          <X size={16} aria-hidden="true" focusable="false" />
+                        </button>
+                      )}
+                    </div>
+                    <p className="dsg-count">
+                      {search.trim()
+                        ? `${filteredItems.length} of ${items.length} items`
+                        : `${items.length} ${items.length === 1 ? "item" : "items"}`}
+                    </p>
+                    <div className="dsg-list">
+                      {filteredItems.map((item) => {
+                        const key = item.id || item.sku;
+                        const active = key === (currentItem.id || currentItem.sku);
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            className="ui-choice dsg-stack-choice"
+                            aria-pressed={active}
+                            onClick={() => pickItem(item)}
+                          >
+                            {item.name}
+                            <span className="ui-choice-sub">{item.sku}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {!filteredItems.length && <p className="ui-help">No matching equipment.</p>}
                   </div>
                 </details>
-              </>
+              </div>
             )}
           </section>
-          <section className="studio-section">
-            <h2 className="studio-section-title">Sticker size & appearance</h2>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1, minWidth: 0 }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}>
-                <input
-                  type="checkbox"
-                  checked={multiSize}
-                  disabled={smartSize}
-                  onChange={(e) => {
-                    setMultiSize(e.target.checked);
-                    setPickedSizes([templateId]);
-                  }}
-                />{" "}
-                Select multiple sticker sizes
-              </label>
-              <div className="studio-size-grid">
-                {SIZE_GROUPS.map((g) => {
-                  const t = TEMPLATES[g.templateId];
-                  const isSuggested = suggestedId === g.templateId;
-                  return (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => chooseSize(g.templateId)}
-                      aria-pressed={chipSizes.includes(g.templateId)}
-                      title={`${t.name}: ${t.desc}`}
-                      style={chip(chipSizes.includes(g.templateId))}
-                    >
-                      {g.label} · {t.w}×{t.h} mm{isSuggested ? " ★" : ""}
-                    </button>
-                  );
-                })}
-                {!multiSize && (
-                  <select
-                    value={MORE_TEMPLATE_IDS.includes(templateId) ? templateId : ""}
-                    onChange={(e) => {
-                      if (e.target.value) setTemplateId(e.target.value);
-                    }}
-                    style={{
-                      ...control,
-                      borderColor: MORE_TEMPLATE_IDS.includes(templateId) ? C.red : C.border,
-                    }}
-                    aria-label="More sticker sizes"
-                  >
-                    <option value="">More sizes…</option>
-                    {MORE_TEMPLATE_IDS.map((id) => (
-                      <option key={id} value={id}>
-                        {TEMPLATES[id].name} ({TEMPLATES[id].size})
-                      </option>
-                    ))}
-                  </select>
-                )}
-                {multiSize &&
-                  MORE_TEMPLATE_IDS.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={selectedSizes.includes(id)}
-                      style={chip(selectedSizes.includes(id))}
-                      onClick={() => chooseSize(id)}
-                    >
-                      {TEMPLATES[id].name} · {TEMPLATES[id].w}×{TEMPLATES[id].h} mm
-                    </button>
-                  ))}
-                <span style={{ fontSize: 11, color: C.muted }}>★ suggested for this item</span>
-                {mixed && !smartSize && (
-                  <span role="status" style={{ fontSize: 12, color: C.white }}>
-                    {selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview includes all
-                    selected sizes. Mixed sizes use the print queue; use A4/Letter or separate thermal stock.{" "}
-                    {mixedBlocked ? "Turn off numbering and use at most 500 copies per size." : ""}
-                  </span>
-                )}
-              </div>
 
-              {/* Everyday choices: colour, code, and the advanced toggle */}
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <div role="group" aria-label="Sticker colour" style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                  {STICKER_COLOURS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={theme === c.id}
-                      onClick={() => setTheme(c.id)}
-                      style={{
-                        ...chip(theme === c.id),
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        ...phoneTouch,
-                      }}
-                    >
-                      <span
-                        aria-hidden="true"
-                        style={{
-                          width: 12,
-                          height: 12,
-                          borderRadius: 3,
-                          background: c.swatch,
-                          border: "1px solid #888",
-                        }}
-                      />
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
-                <select
-                  value={codeType}
-                  onChange={(e) => setCodeType(e.target.value)}
-                  style={{ ...control, ...phoneTouch }}
-                  aria-label="Code type"
-                >
-                  <option value="qr">QR code</option>
-                  <option value="barcode">Barcode</option>
-                  <option value="none">Text only</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setShowAdvanced(!showAdvanced)}
-                  aria-expanded={showAdvanced}
-                  style={{ ...chip(showAdvanced), ...phoneTouch }}
-                >
-                  Advanced {showAdvanced ? "▴" : "▾"}
-                </button>
-              </div>
-
-              {showAdvanced && (
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <select
-                    value={logoPlacement}
-                    onChange={(e) => setLogoPlacement(e.target.value)}
-                    style={control}
-                    title="Logo position inside the sticker"
-                  >
-                    <option value="left">Logo: Left column</option>
-                    <option value="header">Logo: Top bar</option>
-                    <option value="hidden">Logo: Hidden</option>
-                  </select>
-                  <select
-                    value={fontScale}
-                    onChange={(e) => setFontScale(e.target.value)}
-                    style={control}
-                    title="Text size"
-                  >
-                    <option value="standard">Text: Standard</option>
-                    <option value="large">Text: Large</option>
-                    <option value="compact">Text: Compact</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setShowDielines(!showDielines)}
-                    aria-pressed={showDielines}
-                    title="Show bleed and safe-area guides"
-                    style={{
-                      ...control,
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 5,
-                      cursor: "pointer",
-                      background: showDielines ? "var(--tint-blue)" : "var(--control)",
-                      borderColor: showDielines ? C.cyan : C.border,
-                      color: showDielines ? C.cyan : C.muted,
-                    }}
-                  >
-                    <Icon as={showDielines ? Eye : EyeOff} />
-                    <span>Guides</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </section>
-          <section className="studio-section">
-            <h2 className="studio-section-title">Quantity</h2>
-            {!manualMode && (
-              <button
-                type="button"
-                style={{ ...chip(false), marginBottom: 8 }}
-                onClick={() => {
-                  setQty(labelCountFor(currentItem));
-                  setSequenceConfig((prev) => ({ ...prev, enabled: false }));
-                }}
-              >
-                Use inventory quantity ({labelCountFor(currentItem)}) as copies
-              </button>
-            )}
-            {/* Quantity & Sequencing */}
-            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: C.muted,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Quantity:
-                </span>
-                <div style={{ display: "flex", alignItems: "center" }}>
-                  <button
-                    type="button"
-                    onClick={() => setQty((q) => Math.max(1, q - 1))}
-                    style={{
-                      padding: "6px 8px",
-                      background: "var(--control)",
-                      border: `1px solid ${C.border}`,
-                      borderRight: "none",
-                      borderRadius: "6px 0 0 6px",
-                      color: C.white,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      ...phoneMinHeight,
-                    }}
-                    aria-label="Decrease quantity"
-                    title="Decrease quantity"
-                  >
-                    <Icon as={Minus} />
-                  </button>
-                  <input
-                    type="number"
-                    aria-label="Sticker quantity"
-                    min="1"
-                    value={qtyDraft ?? qty}
-                    onChange={(e) => {
-                      // Keep the typed text as-is so a cleared field can be retyped; only valid numbers update qty.
-                      setQtyDraft(e.target.value);
-                      const n = parseInt(e.target.value, 10);
-                      if (Number.isFinite(n)) setQty(Math.max(1, n));
-                    }}
-                    onBlur={() => setQtyDraft(null)}
-                    style={{
-                      width: 50,
-                      textAlign: "center",
-                      padding: "6px 0",
-                      background: "var(--surface2)",
-                      border: `1px solid ${C.border}`,
-                      color: C.white,
-                      fontWeight: 700,
-                      fontSize: 13,
-                      outline: "none",
-                      ...phoneMinHeight,
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setQty((q) => q + 1)}
-                    style={{
-                      padding: "6px 8px",
-                      background: "var(--control)",
-                      border: `1px solid ${C.border}`,
-                      borderLeft: "none",
-                      borderRadius: "0 6px 6px 0",
-                      color: C.white,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      ...phoneMinHeight,
-                    }}
-                    aria-label="Increase quantity"
-                    title="Increase quantity"
-                  >
-                    <Icon as={Plus} />
-                  </button>
-                </div>
-              </div>
-
-              {serialRefusal && (
-                <p
-                  role="alert"
-                  data-testid="serial-copies-note"
-                  style={{ margin: 0, fontSize: 11, lineHeight: 1.4, color: C.yellow }}
-                >
-                  {serialRefusal} Tick Number each copy to print a series of units.
-                </p>
-              )}
-              {/* Optional numbering for several copies */}
-              {qty > 1 && (
-                <label
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    fontSize: 12,
-                    color: C.muted,
-                    cursor: "pointer",
-                  }}
-                >
+          {currentItem && (
+            <section className="dsg-section">
+              <h2 className="dsg-title">Sticker size</h2>
+              <div className="dsg-stack">
+                <label className="ui-check">
                   <input
                     type="checkbox"
-                    checked={Boolean(sequenceConfig.enabled)}
+                    checked={multiSize}
                     disabled={smartSize}
-                    onChange={(e) => setSequenceConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
+                    onChange={(e) => {
+                      setMultiSize(e.target.checked);
+                      setPickedSizes([templateId]);
+                    }}
                   />
-                  <span>Number each copy</span>
-                  {sequenceConfig.enabled && (
-                    <span style={{ color: C.yellow, fontWeight: 700 }}>
-                      {makeSequencedSku(currentItem.sku, sequenceConfig, 0)} →{" "}
-                      {makeSequencedSku(currentItem.sku, sequenceConfig, qty - 1)}
-                    </span>
-                  )}
+                  <span>Select multiple sticker sizes</span>
                 </label>
-              )}
-            </div>
-          </section>
-          <section className="studio-section">
-            <h2 className="studio-section-title">Optional smart sizes</h2>
-            <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
-              <input
-                type="checkbox"
-                checked={smartSize}
-                disabled={!smartSize && smartUnavailable}
-                onChange={(e) => {
-                  setSmartSize(e.target.checked);
-                  setReviewedSmart("");
-                }}
-              />{" "}
-              Smart 7-step size distribution
-            </label>
-            <p style={{ fontSize: 11, color: C.muted, margin: "6px 0" }}>
-              Off by default. This uses your total quantity: up to 7 at the starting size, 7 at the next smaller size,
-              and the rest at the final supported size. Every copy keeps the same SKU. Choose a larger ordinary preset
-              to enable it; numbered, multi-select and Rental OS units are excluded.
-            </p>
-            {smartSize && (
-              <div data-testid="smart-size-breakdown" style={{ display: "grid", gap: 6, fontSize: 12 }}>
-                {smartError ? (
-                  <p role="alert" style={{ color: C.red }}>
-                    {smartError}
-                  </p>
-                ) : (
-                  <>
-                    {smartRows.map((row) => (
-                      <div
-                        key={row.templateId}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          gap: 6,
-                          borderBottom: `1px solid ${C.border}`,
-                          paddingBottom: 5,
-                        }}
-                      >
-                        <span>
-                          {TEMPLATES[row.templateId].name} · {row.w} × {row.h} mm
-                        </span>
-                        <strong>{row.qty} copies</strong>
+                <div
+                  ref={sizeGroupRef}
+                  role="group"
+                  aria-label={multiSize ? "Sticker sizes" : "Sticker size"}
+                  className="dsg-stack"
+                  onKeyDown={multiSize ? undefined : onSizeKeyDown}
+                >
+                  <div className="dsg-sizes">
+                    {SIZE_GROUPS.map((g) =>
+                      renderSizeCard(
+                        g.templateId,
+                        `${g.label} · ${TEMPLATES[g.templateId].w}×${TEMPLATES[g.templateId].h} mm`,
+                        suggestedId === g.templateId
+                      )
+                    )}
+                  </div>
+                  {/* The labelled select for the other sizes stays visible: inside the closed disclosure it could not be
+                      reached by keyboard, screen reader or test. Choosing from it is the same as choosing a card. */}
+                  {!multiSize && (
+                    <Select
+                      label="More sticker sizes"
+                      name="more-sticker-sizes"
+                      value={MORE_TEMPLATE_IDS.includes(templateId) ? templateId : ""}
+                      onChange={(id) => {
+                        if (id) chooseSize(id);
+                      }}
+                      options={[
+                        { value: "", label: "More sizes…" },
+                        ...MORE_TEMPLATE_IDS.map((id) => ({
+                          value: id,
+                          label: `${TEMPLATES[id].name} (${TEMPLATES[id].size})`,
+                        })),
+                      ]}
+                    />
+                  )}
+                  <details
+                    className="dsg-disclosure"
+                    open={moreOpen || choiceIsInMore}
+                    onToggle={(e) => setMoreOpen(e.currentTarget.open)}
+                  >
+                    {/* The chosen size is a tab stop; it must stay visible, so the disclosure cannot close over it. */}
+                    <summary
+                      onClick={(e) => {
+                        if (choiceIsInMore) e.preventDefault();
+                      }}
+                    >
+                      More sizes ({MORE_TEMPLATE_IDS.length})
+                    </summary>
+                    <div className="dsg-stack">
+                      <div className="dsg-sizes">
+                        {MORE_TEMPLATE_IDS.map((id) =>
+                          renderSizeCard(
+                            id,
+                            `${TEMPLATES[id].name} · ${TEMPLATES[id].w}×${TEMPLATES[id].h} mm`,
+                            suggestedId === id
+                          )
+                        )}
                       </div>
-                    ))}
-                    <strong>{totalQty} total copies</strong>
-                    <p style={{ fontSize: 11, color: C.muted, margin: 0 }}>
-                      These are current presets, not the old app’s dimensions. Mixed thermal sizes need separate stock.
-                      Nothing is sent directly to the printer.
-                    </p>
-                    <label style={{ display: "flex", alignItems: "start", gap: 6 }}>
-                      <input
-                        type="checkbox"
-                        checked={smartReviewed}
-                        onChange={(e) => setReviewedSmart(e.target.checked ? reviewKey : "")}
-                      />{" "}
-                      I reviewed the exact sizes and quantities
-                    </label>
-                  </>
+                    </div>
+                  </details>
+                </div>
+                {mixed && !smartSize && (
+                  <p role="status" className="ui-help">
+                    {selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview includes all
+                    selected sizes. Mixed sizes use the print queue; use A4/Letter or separate thermal stock.
+                  </p>
                 )}
               </div>
-            )}
-          </section>
-          <section className="studio-section">
-            <h2 className="studio-section-title">Preview controls</h2>
-            <div className="studio-control-group">
-              <button
-                type="button"
-                onClick={() => navigation.manualZoom((z) => z - 0.2)}
-                style={{ ...chip(false), ...phoneMinHeight }}
-                aria-label="Zoom out"
-                title="Zoom out"
-              >
-                <Icon as={ZoomOut} />
-              </button>
-              <span data-testid="designer-zoom" style={{ fontSize: 12, fontWeight: 650 }}>
-                {Math.round(zoom * 100)}%
-              </span>
-              <button
-                type="button"
-                onClick={() => navigation.manualZoom((z) => z + 0.2)}
-                style={{ ...chip(false), ...phoneMinHeight }}
-                aria-label="Zoom in"
-                title="Zoom in"
-              >
-                <Icon as={ZoomIn} />
-              </button>
-              <button type="button" onClick={navigation.reset} style={{ ...chip(false), ...phoneMinHeight }}>
-                100%
-              </button>
-              <button type="button" onClick={navigation.fitNow} style={{ ...chip(false), ...phoneMinHeight }}>
-                Fit preview
-              </button>
-              <label style={{ fontSize: 12 }}>
-                <input
-                  type="checkbox"
-                  checked={navigation.autoFit}
-                  onChange={(e) => navigation.setAutoFit(e.target.checked)}
-                />{" "}
-                Auto-fit preview
-              </label>
-              <label style={{ fontSize: 12 }}>
-                <input type="checkbox" checked={showCutMarks} onChange={(e) => setShowCutMarks(e.target.checked)} /> Cut
-                marks
-              </label>
-            </div>
-            <p className="studio-preview-hint">Drag preview to pan. Focus canvas: + / −, F to fit, 0 to reset.</p>
-          </section>
+            </section>
+          )}
+
+          {currentItem && (
+            <section className="dsg-section">
+              <h2 className="dsg-title">Appearance</h2>
+              <div className="dsg-stack">
+                <div role="radiogroup" aria-label="Sticker colour" className="dsg-colours">
+                  {STICKER_COLOURS.map((c, index) => {
+                    const picked = theme === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        ref={(el) => {
+                          colourRefs.current[index] = el;
+                        }}
+                        type="button"
+                        role="radio"
+                        aria-checked={picked}
+                        tabIndex={picked ? 0 : -1}
+                        className="ui-choice dsg-colour"
+                        onClick={() => setTheme(c.id)}
+                        onKeyDown={(e) => onColourKeyDown(e, index)}
+                      >
+                        <span className="dsg-swatch" aria-hidden="true" style={{ background: c.swatch }} />
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <Select
+                  label="Code type"
+                  name="code-type"
+                  value={codeType}
+                  onChange={setCodeType}
+                  options={[
+                    { value: "qr", label: "QR code" },
+                    { value: "barcode", label: "Barcode" },
+                    { value: "none", label: "Text only" },
+                  ]}
+                />
+                <details
+                  className="dsg-disclosure"
+                  open={showAdvanced}
+                  onToggle={(e) => setShowAdvanced(e.currentTarget.open)}
+                >
+                  <summary>Logo, text and guides</summary>
+                  <div className="dsg-stack">
+                    <Select
+                      label="Logo position"
+                      name="logo-placement"
+                      value={logoPlacement}
+                      onChange={setLogoPlacement}
+                      options={[
+                        { value: "left", label: "Left column" },
+                        { value: "header", label: "Top bar" },
+                        { value: "hidden", label: "Hidden" },
+                      ]}
+                    />
+                    <Select
+                      label="Text size"
+                      name="font-scale"
+                      value={fontScale}
+                      onChange={setFontScale}
+                      options={[
+                        { value: "standard", label: "Standard" },
+                        { value: "large", label: "Large" },
+                        { value: "compact", label: "Compact" },
+                      ]}
+                    />
+                    <label className="ui-check" title="Show bleed and safe-area guides">
+                      <input
+                        type="checkbox"
+                        checked={showDielines}
+                        onChange={(e) => setShowDielines(e.target.checked)}
+                      />
+                      <span>Show guides</span>
+                    </label>
+                  </div>
+                </details>
+                {codeType !== "none" && resolveCodeType({ templateId, requested: codeType, settings }) === "none" && (
+                  <InlineAlert tone="info">
+                    This size prints without a code. Small labels need Codes on small labels turned on in Settings.
+                  </InlineAlert>
+                )}
+                {blackOnThermal(settings?.paperSize, [theme]) && (
+                  <InlineAlert tone="warn">
+                    A full black sticker on a roll printer prints patchy and wears the print head.
+                  </InlineAlert>
+                )}
+              </div>
+            </section>
+          )}
+
+          {currentItem && (
+            <section className="dsg-section">
+              <h2 className="dsg-title">Quantity</h2>
+              <div className="dsg-stack">
+                {!manualMode && (
+                  <div className="dsg-row">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={smartSize}
+                      onClick={() => {
+                        setQty(labelCountFor(currentItem));
+                        setSequenceConfig((prev) => ({ ...prev, enabled: false }));
+                      }}
+                    >
+                      Use inventory quantity ({labelCountFor(currentItem)}) as copies
+                    </Button>
+                  </div>
+                )}
+                <div
+                  className="dsg-row"
+                  onChange={(e) => {
+                    // Main applies a typed number as it is typed. The stepper commits its text on blur or Enter, so a
+                    // valid entry is applied here too; the stepper still clamps and tidies the text when it commits.
+                    const typed = parseInt(e.target.value, 10);
+                    if (Number.isFinite(typed)) setQty(Math.min(MAX_QTY, Math.max(1, typed)));
+                  }}
+                >
+                  <QuantityStepper
+                    value={qty}
+                    onChange={setQty}
+                    min={1}
+                    max={MAX_QTY}
+                    label="stickers"
+                    inputLabel="Sticker quantity"
+                  />
+                </div>
+                {qty >= MAX_QTY && <p className="ui-help">Up to {MAX_QTY} stickers per size.</p>}
+                {serialRefusal && (
+                  <p role="alert" id="designer-serial-note" data-testid="serial-copies-note" className="dsg-reason">
+                    {serialRefusal} Tick Number each copy to print a series of units.
+                  </p>
+                )}
+                {qty > 1 && (
+                  <label className="ui-check">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(sequenceConfig.enabled)}
+                      disabled={smartSize}
+                      onChange={(e) => setSequenceConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
+                    />
+                    <span>
+                      Number each copy
+                      {sequenceConfig.enabled && (
+                        <>
+                          {" "}
+                          <span className="dsg-seq">
+                            {makeSequencedSku(currentItem.sku, sequenceConfig, 0)} →{" "}
+                            {makeSequencedSku(currentItem.sku, sequenceConfig, qty - 1)}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </label>
+                )}
+              </div>
+            </section>
+          )}
+
+          {currentItem && (
+            <section className="dsg-section">
+              <h2 className="dsg-title">Optional smart sizes</h2>
+              <div className="dsg-stack">
+                <label className="ui-check">
+                  <input
+                    type="checkbox"
+                    checked={smartSize}
+                    disabled={!smartSize && smartUnavailable}
+                    onChange={(e) => {
+                      setSmartSize(e.target.checked);
+                      setReviewedSmart("");
+                    }}
+                  />
+                  <span>Smart 7-step size distribution</span>
+                </label>
+                <p className="ui-help">
+                  Off by default. This uses your total quantity: up to 7 at the starting size, 7 at the next smaller
+                  size, and the rest at the final supported size. Every copy keeps the same SKU. Choose a larger
+                  ordinary preset to enable it; numbered, multi-select and Rental OS units are excluded.
+                </p>
+                {smartSize && (
+                  <div data-testid="smart-size-breakdown" className="dsg-smart">
+                    {smartError ? (
+                      <p role="alert" className="dsg-reason">
+                        {smartError}
+                      </p>
+                    ) : (
+                      <>
+                        {smartRows.map((row) => (
+                          <div key={row.templateId} className="dsg-smart-row">
+                            <span>
+                              {TEMPLATES[row.templateId].name} · {row.w} × {row.h} mm
+                            </span>
+                            <strong>{row.qty} copies</strong>
+                          </div>
+                        ))}
+                        <strong>{totalQty} total copies</strong>
+                        <p className="ui-help">
+                          These are current presets, not the old app&apos;s dimensions. Mixed thermal sizes need
+                          separate stock. Nothing is sent directly to the printer.
+                        </p>
+                        <label className="ui-check">
+                          <input
+                            type="checkbox"
+                            checked={smartReviewed}
+                            onChange={(e) => setReviewedSmart(e.target.checked ? reviewKey : "")}
+                          />
+                          <span>I reviewed the exact sizes and quantities</span>
+                        </label>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {currentItem && (
+            <section className="dsg-section">
+              <h2 className="dsg-title">Preview controls</h2>
+              <div className="dsg-stack">
+                <div className="dsg-zoom" role="group" aria-label="Zoom">
+                  <IconButton ariaLabel="Zoom out" onClick={() => zoomBy(-ZOOM_BUTTON_STEP)}>
+                    <ZoomOut size={18} aria-hidden="true" focusable="false" />
+                  </IconButton>
+                  <span className="dsg-zoom-read" aria-live="polite" data-testid="designer-zoom">
+                    {Math.round(zoom * 100)}%
+                  </span>
+                  <IconButton ariaLabel="Zoom in" onClick={() => zoomBy(ZOOM_BUTTON_STEP)}>
+                    <ZoomIn size={18} aria-hidden="true" focusable="false" />
+                  </IconButton>
+                  <Button variant="secondary" size="sm" onClick={navigation.reset}>
+                    Actual size
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={navigation.fitNow}>
+                    Fit preview
+                  </Button>
+                </div>
+                <label className="ui-check">
+                  <input
+                    type="checkbox"
+                    checked={navigation.autoFit}
+                    onChange={(e) => navigation.setAutoFit(e.target.checked)}
+                  />
+                  <span>Auto-fit preview</span>
+                </label>
+                <label className="ui-check">
+                  <input type="checkbox" checked={showCutMarks} onChange={(e) => setShowCutMarks(e.target.checked)} />
+                  <span>Cut marks</span>
+                </label>
+                <p className="ui-help">Drag the preview to pan. Focus it, then + or − to zoom, F to fit, 0 to reset.</p>
+              </div>
+            </section>
+          )}
         </div>
-        <div className="studio-action-bar" data-testid="designer-action-bar">
-          <div style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>
-            {selectedSizes.length} {selectedSizes.length === 1 ? "size" : "sizes"} · {totalQty}{" "}
-            {totalQty === 1 ? "sticker" : "stickers"}
-          </div>
-          {/* Action Buttons */}
-          <div style={{ display: "grid", gap: 8 }}>
-            <div style={{ display: "grid", gap: 4 }}>
-              <button
-                type="button"
-                onClick={handleInstantPrint}
-                disabled={actionsDisabled}
-                aria-describedby="designer-print-now-help"
-                style={{
-                  padding: "10px 16px",
-                  background: "var(--tint-blue)",
-                  border: `1px solid color-mix(in srgb, ${C.blue} 33%, transparent)`,
-                  borderRadius: 8,
-                  color: C.blue,
-                  fontSize: 13,
-                  fontWeight: 700,
-                  cursor: actionsDisabled ? "not-allowed" : "pointer",
-                  opacity: actionsDisabled ? 0.6 : 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minHeight: 44,
-                  gap: 6,
-                }}
-                title={
-                  smartSize || mixed
-                    ? "Add the reviewed labels to the print queue"
-                    : "Print directly to roll label printer or single sheet without going to queue"
+
+        {currentItem && (
+          <div className="ui-actionbar" data-testid="designer-action-bar">
+            <p className="ui-actionbar-info" aria-live="polite">
+              {selectedSizes.length} {selectedSizes.length === 1 ? "size" : "sizes"} · {totalQty}{" "}
+              {totalQty === 1 ? "sticker" : "stickers"}
+            </p>
+            {blockReason && (
+              <p id="designer-block-reason" className="dsg-reason">
+                {blockReason}
+              </p>
+            )}
+            {notice && (
+              <InlineAlert data-testid="designer-notice" tone="error" onDismiss={() => setNotice(null)}>
+                {notice}
+              </InlineAlert>
+            )}
+            <div className={`dsg-actions${soloAction ? " dsg-actions--solo" : ""}`}>
+              <Button
+                tall
+                onClick={handleQueueStickers}
+                disabled={blocked}
+                leftIcon={<Plus size={18} strokeWidth={2.5} />}
+                aria-describedby={
+                  blockReason ? "designer-block-reason" : serialRefusal ? "designer-serial-note" : undefined
                 }
               >
-                <Icon as={CONCEPT_ICONS.printQueue} />{" "}
-                {smartSize || mixed ? `Queue ${totalQty} for printing` : `Print Now (${qty})`}
-              </button>
-              <p id="designer-print-now-help" style={{ fontSize: 11, color: C.muted, margin: 0, textAlign: "center" }}>
-                {smartSize || mixed ? "These sizes go to the queue for review" : "Prints now, skips the queue"}
-              </p>
-            </div>
-
-            <div style={{ display: "grid", gap: 4 }}>
-              <button
-                type="button"
-                onClick={handleQueueStickers}
-                disabled={actionsDisabled}
-                aria-describedby="designer-queue-help"
-                style={{
-                  padding: "10px 22px",
-                  background: C.red,
-                  border: "none",
-                  borderRadius: 8,
-                  color: "#FFFFFF",
-                  fontSize: 13,
-                  fontWeight: 800,
-                  cursor: actionsDisabled ? "not-allowed" : "pointer",
-                  opacity: actionsDisabled ? 0.6 : 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minHeight: 44,
-                  gap: 6,
-                  boxShadow: "none",
-                }}
-              >
-                <Icon as={CONCEPT_ICONS.queue} /> Add {totalQty} to Print Queue
-              </button>
-              <p id="designer-queue-help" style={{ fontSize: 11, color: C.muted, margin: 0, textAlign: "center" }}>
-                Saves for the Print page
-              </p>
+                Add {totalQty} to Print Queue
+              </Button>
+              {!soloAction && (
+                <Button
+                  variant="secondary"
+                  onClick={handleInstantPrint}
+                  disabled={blocked}
+                  leftIcon={<Printer size={16} />}
+                  title="Print directly to roll label printer or single sheet without going to queue"
+                  aria-describedby={
+                    blockReason ? "designer-block-reason" : serialRefusal ? "designer-serial-note" : undefined
+                  }
+                >
+                  Print Now ({qty})
+                </Button>
+              )}
             </div>
           </div>
-        </div>
+        )}
       </aside>
-      <section className="studio-preview" data-testid="designer-preview" aria-label="Sticker preview">
+
+      <section
+        className="studio-preview studio-preview--dots"
+        data-testid="designer-preview"
+        aria-label="Sticker preview"
+      >
         <div className="studio-preview-head">
           <span>Live preview</span>
           <span>
-            {selectedSizes.length} {selectedSizes.length === 1 ? "size" : "sizes"} ·{" "}
-            {theme === "dark" ? "Black" : theme === "warning" ? "Yellow" : "White"}
+            {previewSizesWord} · {colourName}
           </span>
         </div>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: 8,
-            padding: "6px 18px 0",
-            fontSize: 11,
-            color: C.muted,
-          }}
-        >
-          <label style={{ display: manualMode ? "none" : "flex", alignItems: "center", gap: 6 }}>
-            Sample text
-            <select
-              aria-label="Preview sample text"
-              value={sample}
-              onChange={(e) => setSample(e.target.value)}
-              style={{ ...control, minHeight: 30, padding: "4px 8px", fontSize: 11 }}
-            >
-              {PREVIEW_SAMPLES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="dsg-preview-tools" hidden={manualMode}>
+          <Select
+            name="preview-sample"
+            aria-label="Preview sample text"
+            label="Sample text"
+            value={sample}
+            onChange={setSample}
+            options={PREVIEW_SAMPLES.map((s) => ({ value: s.id, label: s.label }))}
+          />
         </div>
-        <p
-          data-testid="shortened-report"
-          role="status"
-          style={{
-            margin: 0,
-            padding: "4px 18px 6px",
-            fontSize: 11,
-            lineHeight: 1.4,
-            color: shortened.length ? C.yellow : C.muted,
-          }}
-        >
+        <p data-testid="shortened-report" role="status" className="dsg-shortened">
           {cutShortReport(shortened)}
         </p>
+        {/* The preview is a focusable pan region; its keys are a shortcut, and the zoom buttons are the accessible control. */}
         <div
-          ref={previewViewport}
+          ref={previewRef}
           className="studio-preview-scroll studio-pan-canvas"
+          role="region"
           data-testid="designer-preview-canvas"
-          {...navigation.panProps}
+          aria-keyshortcuts="+ - 0 F"
+          {...previewPanProps}
+          aria-label="Sticker artwork. Drag to pan; plus or minus to zoom; F to fit; zero to reset."
         >
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 12,
-              alignItems: "center",
-              justifyContent: "center",
-              margin: "auto",
-              flexShrink: 0,
-              minWidth: 0,
-            }}
-          >
-            {!hasItem && (
-              <p style={{ fontSize: 13, color: C.muted, textAlign: "center" }}>
-                No equipment yet. Add items in the Library.
-              </p>
-            )}
-            {hasItem &&
-              selectedSizes.map((id) => {
+          {!currentItem && (
+            <EmptyState icon={Palette} title="Nothing to preview" className="dsg-empty">
+              Choose equipment from the Library to see its stickers here.
+            </EmptyState>
+          )}
+          {currentItem && (
+            <div className="dsg-stage">
+              {selectedSizes.map((id) => {
                 const t = TEMPLATES[id] || TEMPLATES.t3;
+                const code = resolveCodeType({ templateId: id, requested: codeType, settings });
                 const copies = smartSize ? smartRows.find((row) => row.templateId === id)?.qty : undefined;
                 return (
-                  <div key={id} style={{ display: "grid", gap: 8, justifyItems: "center", flexShrink: 0 }}>
-                    <div style={{ fontSize: 11, color: C.muted, fontWeight: 650 }}>
+                  <div key={id} className="dsg-piece">
+                    <p className="dsg-caption">
                       {t.name} · {t.w} × {t.h} mm{copies ? ` · ${copies} copies` : ""}
-                    </div>
-                    <div style={{ boxShadow: "0 4px 16px rgba(0,0,0,.14)" }}>
+                    </p>
+                    <div
+                      className="dsg-sticker"
+                      role="img"
+                      aria-label={`${currentItem.name}, ${t.w} × ${t.h} mm, ${colourWord}, ${CODE_WORDS[code] || "no code"}, SKU ${currentItem.sku}`}
+                    >
                       <StickerRender
                         templateId={id}
                         item={previewItem}
-                        scale={3.78 * zoom * (isPhone ? 0.55 : 1)}
+                        scale={MM_TO_PX * zoom * (isPhone ? PHONE_SCALE : 1)}
                         showDielines={showDielines}
                         showCutMarks={showCutMarks}
                         theme={theme}
@@ -1072,7 +1161,8 @@ export function DesignerView({
                   </div>
                 );
               })}
-          </div>
+            </div>
+          )}
         </div>
       </section>
     </div>

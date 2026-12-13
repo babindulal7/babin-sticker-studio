@@ -1,11 +1,12 @@
 import { layoutTemplate, resolveLayoutTemplateId, makeSequencedSku, unitItem } from "../config/tokens.js";
 import { FONT_FACE_CSS } from "../config/fonts.js";
 import { printerCalibrationCss } from "./calibration.js";
+import type { PrinterProfile } from "./calibration.js";
 
 /**
  * Escapes unsafe characters for HTML embedding
  */
-export function escapeHtml(str) {
+export function escapeHtml(str: string | null | undefined): string {
   if (str == null) return "";
   return String(str)
     .replace(/&/g, "&amp;")
@@ -13,6 +14,21 @@ export function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+export interface SequenceConfig {
+  enabled: boolean;
+  prefix?: string;
+  start?: number;
+  pad?: number;
+}
+
+export interface LabelEntry {
+  templateId: string;
+  item: { sku: string; [key: string]: unknown };
+  options: Record<string, unknown>;
+  _sequenceIndex: number;
+  _uniqueKey: string;
 }
 
 /**
@@ -25,16 +41,23 @@ export function expandSequencedLabels({
   qty = 1,
   sequenceConfig = { enabled: true },
   options = {},
-}) {
-  const count = Math.max(1, parseInt(qty, 10) || 1);
+}: {
+  item: { sku: string; [key: string]: unknown } | null | undefined;
+  templateId?: string;
+  qty?: number;
+  sequenceConfig?: SequenceConfig;
+  options?: Record<string, unknown>;
+}): LabelEntry[] {
+  const count = Math.max(1, parseInt(String(qty), 10) || 1);
   const resolvedTemplate = resolveLayoutTemplateId(templateId);
 
   const numbered = Boolean(sequenceConfig?.enabled) && count > 1;
   return Array.from({ length: count }, (_, idx) => {
     const sequencedSku = makeSequencedSku(item?.sku, sequenceConfig, idx);
+    const baseItem = (item ?? { sku: "" }) as { sku: string; serial_number?: string; [key: string]: unknown };
     return {
       templateId: resolvedTemplate,
-      item: unitItem(item, sequencedSku, numbered),
+      item: unitItem(baseItem, sequencedSku, numbered),
       options: { ...options },
       _sequenceIndex: idx,
       _uniqueKey: `${item?.sku || "item"}-${idx}-${Date.now()}-${Math.random()}`,
@@ -42,11 +65,17 @@ export function expandSequencedLabels({
   });
 }
 
+export interface PaperDimensions {
+  w: number;
+  h: number;
+  name: string;
+}
+
 /**
  * Returns physical paper dimensions in millimeters.
  * When paperSize is "Roll" and a templateId is provided, matches the exact dimensions of that template.
  */
-export function getPaperDimensions(paperSize = "A4", templateId = null) {
+export function getPaperDimensions(paperSize: string = "A4", templateId: string | null = null): PaperDimensions {
   if (paperSize === "A3") return { w: 297, h: 420, name: "A3 Sheet" };
   if (paperSize === "Letter") return { w: 215.9, h: 279.4, name: "US Letter" };
   if (paperSize === "Roll") {
@@ -68,11 +97,12 @@ export function getPaperDimensions(paperSize = "A4", templateId = null) {
 
 // Sheet orientation: portrait is the sheet as it is named (A4 is 210 x 297 mm). Landscape turns the
 // sheet round (A4 is 297 x 210 mm). A roll has no orientation: its page is the label itself.
-export const SHEET_ORIENTATIONS = ["portrait", "landscape"];
+export type SheetOrientation = "portrait" | "landscape";
+export const SHEET_ORIENTATIONS: readonly SheetOrientation[] = ["portrait", "landscape"];
 const SHEET_ORIENTATION_KEY = "babin_sheet_orientation";
 
 /** The orientation the operator last chose on the Print page (and Print Now follows). Portrait unless landscape was chosen. */
-export function savedSheetOrientation() {
+export function savedSheetOrientation(): SheetOrientation {
   try {
     return globalThis.localStorage?.getItem(SHEET_ORIENTATION_KEY) === "landscape" ? "landscape" : "portrait";
   } catch {
@@ -81,7 +111,7 @@ export function savedSheetOrientation() {
 }
 
 /** Remembers the chosen orientation. Keeping the choice is a convenience, so a storage failure is not an error. */
-export function saveSheetOrientation(value) {
+export function saveSheetOrientation(value: SheetOrientation): void {
   try {
     globalThis.localStorage?.setItem(SHEET_ORIENTATION_KEY, value === "landscape" ? "landscape" : "portrait");
   } catch {
@@ -93,7 +123,11 @@ export function saveSheetOrientation(value) {
  * The page a job prints on, in mm, for a paper in the chosen orientation. Rolls are never turned, and
  * an orientation that is not known is read as portrait (the planner reports it as an error).
  */
-export function sheetDimensions(paperSize = "A4", orientation = "portrait", templateId = null) {
+export function sheetDimensions(
+  paperSize: string = "A4",
+  orientation: SheetOrientation = "portrait",
+  templateId: string | null = null
+): PaperDimensions {
   const dims = getPaperDimensions(paperSize, templateId);
   if (paperSize === "Roll" || orientation !== "landscape") return dims;
   return { ...dims, w: dims.h, h: dims.w, name: `${dims.name}, landscape` };
@@ -103,18 +137,31 @@ export function sheetDimensions(paperSize = "A4", orientation = "portrait", temp
  * Name of the printed page a roll label of this size goes on. Each size gets its own named @page,
  * so a roll queue that mixes sizes prints every label on a page of its own size.
  */
-export function rollPageName(templateId) {
+export function rollPageName(templateId: string): string {
   return `br-${resolveLayoutTemplateId(templateId)}`;
 }
 
 /** @page rules for every label size in a roll job. */
-export function rollPageRules(templateIds = []) {
+export function rollPageRules(templateIds: string[] = []): string {
   return [...new Set(templateIds.map(resolveLayoutTemplateId))]
     .map((id) => {
       const t = layoutTemplate(id);
       return `@page ${rollPageName(id)} { size: ${t.w}mm ${t.h}mm; margin: 0mm; }`;
     })
     .join("\n      ");
+}
+
+export interface BuildPrintDocumentHtmlOptions {
+  contentHtml?: string;
+  paperSize?: string;
+  paperDims?: PaperDimensions;
+  sheetMargin?: number;
+  title?: string;
+  brandName?: string;
+  autoClose?: boolean;
+  suppressWindowPrint?: boolean;
+  rollTemplateIds?: string[];
+  calibration?: PrinterProfile | null;
 }
 
 /**
@@ -128,15 +175,15 @@ export function rollPageRules(templateIds = []) {
 export function buildPrintDocumentHtml({
   contentHtml = "",
   paperSize = "Roll",
-  paperDims = { w: 62, h: 100 },
+  paperDims = { w: 62, h: 100, name: "Thermal Roll (Standard 62x100mm)" },
   sheetMargin = 5,
   title = "Print Stickers",
   brandName = "Babin Rentals",
   autoClose = true,
   suppressWindowPrint = false,
   rollTemplateIds = [],
-  calibration = null, // printer profile from calibration.js; none = no change to the page
-}) {
+  calibration = null,
+}: BuildPrintDocumentHtmlOptions): string {
   const calibrationCss = printerCalibrationCss(calibration);
   const isRoll = paperSize === "Roll";
   const pageSizeCss = `@page { size: ${paperDims.w}mm ${paperDims.h}mm; margin: 0mm; }${
@@ -265,10 +312,10 @@ export function buildPrintDocumentHtml({
  * when rendering takes more than 0ms.
  * In Electron environments, returns null (Electron routes via native IPC).
  */
-export function reservePrintWindow() {
+export function reservePrintWindow(): Window | null {
   if (typeof window === "undefined" || !window.open) return null;
   // If running in Electron with native print capability, don't open child window
-  if (window.desktopPrint?.isElectron) return null;
+  if ((window as Window & { desktopPrint?: { isElectron?: boolean } }).desktopPrint?.isElectron) return null;
 
   try {
     const win = window.open("", "_blank", "width=1100,height=800,menubar=no,toolbar=no");
@@ -287,6 +334,16 @@ export function reservePrintWindow() {
   }
 }
 
+export interface ExecutePrintHtmlOptions {
+  landscape?: boolean;
+}
+
+export interface PrintResult {
+  ok: boolean;
+  error?: string;
+  cancelled?: boolean;
+}
+
 /**
  * Dispatches HTML to print window (or Electron desktopPrint API if available).
  * If a reservedWindow from a prior click gesture is provided, it writes to it directly.
@@ -294,18 +351,30 @@ export function reservePrintWindow() {
  * Portrait sends exactly the payload it always did.
  * Returns { ok: boolean, error?: string, cancelled?: boolean }.
  */
-export async function executePrintHtml(html, title = "Print Stickers", reservedWindow = null, options = {}) {
+export async function executePrintHtml(
+  html: string,
+  title: string = "Print Stickers",
+  reservedWindow: Window | null = null,
+  options: ExecutePrintHtmlOptions = {}
+): Promise<PrintResult> {
   // If running in Electron with desktopPrint API
-  if (typeof window !== "undefined" && window.desktopPrint?.printHtml) {
+  const win = window as Window & {
+    desktopPrint?: {
+      printHtml: (payload: { html: string; title: string; landscape?: boolean }) => Promise<PrintResult | null>;
+      isElectron?: boolean;
+    };
+  };
+
+  if (typeof window !== "undefined" && win.desktopPrint?.printHtml) {
     if (reservedWindow && !reservedWindow.closed) {
       try {
         reservedWindow.close();
       } catch (_) {}
     }
     try {
-      const payload = { html, title };
+      const payload: { html: string; title: string; landscape?: boolean } = { html, title };
       if (options?.landscape === true) payload.landscape = true;
-      const res = await window.desktopPrint.printHtml(payload);
+      const res = await win.desktopPrint.printHtml(payload);
       return res || { ok: true };
     } catch (err) {
       console.error("Desktop print invocation failed:", err);
@@ -335,7 +404,7 @@ export async function executePrintHtml(html, title = "Print Stickers", reservedW
     printWin.document.close();
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err.message || "Failed to write print document" };
+    return { ok: false, error: err instanceof Error ? err.message : "Failed to write print document" };
   }
 }
 
@@ -344,20 +413,38 @@ export async function executePrintHtml(html, title = "Print Stickers", reservedW
  * pages take the sizes the document's @page rules give, which is what the job bundle checks.
  * Returns { ok: true, bytes: Uint8Array } or { ok: false, error }. Only the desktop app can make one.
  */
-export async function renderPrintPdf(html, title = "Babin job") {
-  if (typeof window === "undefined" || typeof window.desktopPrint?.printPdf !== "function") {
+export interface RenderPrintPdfResult {
+  ok: boolean;
+  bytes?: Uint8Array;
+  error?: string;
+}
+
+export async function renderPrintPdf(html: string, title: string = "Babin job"): Promise<RenderPrintPdfResult> {
+  // Check for window first: under Node (tests, scripts) there is no window and this must not throw.
+  if (typeof window === "undefined") {
+    return {
+      ok: false,
+      error: "The print-ready PDF is made by the Babin desktop app. Open the app to export a job bundle.",
+    };
+  }
+  const win = window as Window & {
+    desktopPrint?: {
+      printPdf: (payload: { html: string; title: string }) => Promise<{ ok: boolean; error?: string; bytes?: unknown }>;
+    };
+  };
+  if (typeof win.desktopPrint?.printPdf !== "function") {
     return {
       ok: false,
       error: "The print-ready PDF is made by the Babin desktop app. Open the app to export a job bundle.",
     };
   }
   try {
-    const res = await window.desktopPrint.printPdf({ html, title });
+    const res = await win.desktopPrint.printPdf({ html, title });
     if (!res?.ok) return { ok: false, error: res?.error || "The PDF could not be made." };
-    const bytes = res.bytes instanceof Uint8Array ? res.bytes : new Uint8Array(res.bytes || []);
+    const bytes = res.bytes instanceof Uint8Array ? res.bytes : new Uint8Array((res.bytes as number[]) || []);
     if (!bytes.length) return { ok: false, error: "The PDF came back empty." };
     return { ok: true, bytes };
   } catch (err) {
-    return { ok: false, error: err?.message || "The PDF could not be made." };
+    return { ok: false, error: err instanceof Error ? err.message : "The PDF could not be made." };
   }
 }
