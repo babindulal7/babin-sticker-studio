@@ -895,6 +895,7 @@ export default function App() {
             settings={settings}
             loaded={loaded}
             queuedKeys={queuedKeys}
+            queue={queue}
             onOpenImport={() => setPage("import")}
           />
         )}

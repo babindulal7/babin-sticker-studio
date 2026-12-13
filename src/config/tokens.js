@@ -574,7 +574,15 @@ export function labelCountFor(item) {
 // left off labels numbered across several units, where it would be wrong on all but one.
 export function unitItem(item, sku, numbered) {
   const unit = { ...item, sku };
-  if (numbered) delete unit.serial_number;
+  if (labelCountFor(item) > 1 && Array.isArray(item?.units)) {
+    delete unit.serial_number;
+    // Resolve by the actual canonical unit SKU, not the position in a partial or reordered job.
+    const index = item.units.findIndex(
+      (_, i) => i < labelCountFor(item) && makeSequencedSku(item.sku, { enabled: true }, i) === sku
+    );
+    const serial = index >= 0 ? String(item.units[index]?.serial ?? "").trim() : "";
+    if (serial) unit.serial_number = serial;
+  } else if (numbered) delete unit.serial_number;
   return unit;
 }
 

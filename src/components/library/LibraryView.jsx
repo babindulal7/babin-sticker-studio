@@ -49,6 +49,8 @@ import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
 import { InlineField } from "./InlineField.jsx";
 import { ItemModal } from "./ItemModal.jsx";
+import { UnitEditor } from "./UnitEditor.jsx";
+import { serialSummary, skuChangeError, unitFieldsFor, unitFieldsForCount, unitsOf } from "../../utils/itemUnits.js";
 import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
 
 const STORAGE_KEY = "bsa.ui.library";
@@ -126,12 +128,14 @@ export function LibraryView({
   onOpenPrintQueue,
   loaded = true,
   queuedKeys = NO_QUEUED_KEYS,
+  queue = [],
   onOpenImport,
 }) {
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [unitEditKey, setUnitEditKey] = useState(null);
   const [itemModal, setItemModal] = useState(null); // null when closed, otherwise { item: null | item }
   const [confirm, setConfirm] = useState(null); // null, or { kind: "delete", keys, count } | { kind: "queue" }
   const [hydrated, setHydrated] = useState(false);
@@ -493,6 +497,11 @@ export function LibraryView({
         ...patch,
       });
       const fields = Object.fromEntries(Object.keys(patch).map((k) => [k, changed[k]]));
+      if (Object.hasOwn(patch, "quantity") && changed.quantity !== labelCountFor(item)) {
+        const problem = skuChangeError(items, { ...item, quantity: changed.quantity }, item.sku, queue);
+        if (problem) throw Error(problem);
+        Object.assign(fields, unitFieldsForCount(item, changed.quantity));
+      }
       setRowError("");
       setItems((prev) => prev.map((i) => (i.id === item.id && i.sku === item.sku ? { ...i, ...fields } : i)));
       return true;
@@ -500,6 +509,36 @@ export function LibraryView({
       setRowError(error.message);
       return false;
     }
+  };
+
+  const commitSku = (item, rawSku) => {
+    const sku = String(rawSku ?? "").trim();
+    if (sku === item.sku) return true;
+    const problem = skuChangeError(items, item, sku, queue);
+    if (isOsUnit(item) || problem) {
+      setRowError(problem || "Rental OS unit identity is read-only.");
+      return false;
+    }
+    setItems((prev) =>
+      prev.map((i) =>
+        keyOf(i) === keyOf(item) ? { ...i, sku, ...(i.isPrinted ? { needsReprint: true } : {}) } : i
+      )
+    );
+    setRowError("");
+    if (item.isPrinted) showToast("SKU updated. Existing printed labels still show the previous SKU.");
+    return true;
+  };
+
+  const renderSerials = (item) => {
+    const { filled, total, unassigned } = serialSummary(item);
+    const label = `${filled}/${total} serials`;
+    if (isOsUnit(item)) return <span className="ui-help">{label}</span>;
+    return (
+      <Button variant="secondary" size="sm" onClick={() => setUnitEditKey(keyOf(item))}>
+        {label}
+        {unassigned ? " · unassigned serial" : ""}
+      </Button>
+    );
   };
 
   const exportItems = [
@@ -610,7 +649,13 @@ export function LibraryView({
             <input type="checkbox" checked={checked} onChange={() => toggleSelect(key)} />
           </label>
         </td>
-        <td className="lib-sku">{item.sku}</td>
+        <td className="lib-sku">
+          {locked ? (
+            item.sku
+          ) : (
+            <InlineField value={item.sku} ariaLabel={`SKU of ${item.name}`} onCommit={(sku) => commitSku(item, sku)} />
+          )}
+        </td>
         <td>
           {locked ? (
             <div className="lib-name">{item.name}</div>
@@ -623,6 +668,7 @@ export function LibraryView({
               onCommit={(name) => commitField(item, { name })}
             />
           )}
+          {renderSerials(item)}
           <div className="lib-cat-inline">
             <CategoryTypeBadge category={item.category} name={item.name} compact neutral />
           </div>
@@ -704,7 +750,14 @@ export function LibraryView({
           <div className="lib-card-name" title={item.name}>
             {item.name}
           </div>
-          <div className="lib-sku">{item.sku}</div>
+          <div className="lib-sku">
+            {isOsUnit(item) ? (
+              item.sku
+            ) : (
+              <InlineField value={item.sku} ariaLabel={`SKU of ${item.name}`} onCommit={(sku) => commitSku(item, sku)} />
+            )}
+          </div>
+          {renderSerials(item)}
           <div className="lib-card-meta">
             {chosen.length > 1
               ? `${chosen.length} sizes`
@@ -1097,14 +1150,52 @@ export function LibraryView({
           existingItems={items}
           onSave={(savedItem) => {
             const editing = itemModal.item;
-            if (editing) {
-              setItems((prev) => prev.map((i) => (keyOf(i) === keyOf(editing) ? savedItem : i)));
-              showToast("Item updated successfully");
-            } else {
-              setItems((prev) => [savedItem, ...prev]);
-              showToast("New item created successfully");
+            try {
+              const changedIdentity =
+                !editing || editing.sku !== savedItem.sku || labelCountFor(editing) !== labelCountFor(savedItem);
+              if (changedIdentity) {
+                const problem = skuChangeError(
+                  items,
+                  { ...savedItem, id: editing?.id || savedItem.id },
+                  savedItem.sku,
+                  editing ? queue : []
+                );
+                if (problem) throw Error(problem);
+              }
+              const fields = editing
+                ? unitFieldsForCount(
+                    { ...editing, serial_number: savedItem.serial_number },
+                    labelCountFor(savedItem)
+                  )
+                : unitFieldsFor(savedItem, unitsOf(savedItem));
+              const record = {
+                ...savedItem,
+                ...fields,
+                ...(editing?.isPrinted && editing.sku !== savedItem.sku ? { needsReprint: true } : {}),
+              };
+              if (editing) {
+                setItems((prev) => prev.map((i) => (keyOf(i) === keyOf(editing) ? record : i)));
+                showToast("Item updated successfully");
+              } else {
+                setItems((prev) => [record, ...prev]);
+                showToast("New item created successfully");
+              }
+              setItemModal(null);
+            } catch (error) {
+              showToast(error.message, "error");
             }
-            setItemModal(null);
+          }}
+        />
+      )}
+
+      {unitEditKey && items.find((item) => keyOf(item) === unitEditKey) && (
+        <UnitEditor
+          item={items.find((item) => keyOf(item) === unitEditKey)}
+          onClose={() => setUnitEditKey(null)}
+          onSave={(fields) => {
+            setItems((prev) => prev.map((item) => (keyOf(item) === unitEditKey ? { ...item, ...fields } : item)));
+            setUnitEditKey(null);
+            showToast("Serial numbers saved. Existing queue entries keep their original label data.");
           }}
         />
       )}
