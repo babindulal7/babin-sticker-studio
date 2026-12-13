@@ -1,13 +1,13 @@
 // Designer + Print shared grid (DESIGN_PLAN B5). All existing class names and data-testid hooks are kept.
 export const WORKSPACE_CSS = `
-.studio-workspace{display:grid;flex:1;grid-template-columns:minmax(0,1fr) clamp(340px,27vw,420px);grid-template-areas:"preview controls";min-width:0;min-height:0;overflow:hidden;background:var(--canvas)}
-.studio-controls{grid-area:controls;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-left:1px solid var(--border);background:var(--surface)}
-.studio-controls-scroll{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.studio-workspace{display:grid;flex:1;grid-template-columns:minmax(0,1fr) clamp(340px,27vw,420px);grid-template-areas:"preview controls";min-width:0;min-height:0;overflow:auto;background:var(--canvas)}
+.studio-controls{grid-area:controls;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;border-left:1px solid var(--border);background:var(--surface)}
+.studio-controls-scroll{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 .studio-controls select,.studio-controls input:not([type=checkbox]):not([type=range]):not([type=radio]){max-width:100%;box-sizing:border-box}
 .studio-controls button,.studio-controls summary{max-width:100%}
 .studio-controls summary{cursor:pointer;line-height:1.4}
-.studio-preview{grid-area:preview;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--preview-bg)}
-.studio-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--hit);padding:0 16px;border-bottom:1px solid var(--border);background:var(--surface);color:var(--text-2);font-size:13px;font-weight:600}
+.studio-preview{grid-area:preview;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;background:var(--preview-bg)}
+.studio-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--hit);flex-shrink:0;padding:0 16px;border-bottom:1px solid var(--border);background:var(--surface);color:var(--text-2);font-size:13px;font-weight:600}
 .studio-preview-scroll{display:flex;align-items:safe center;justify-content:safe center;flex:1;min-width:0;min-height:0;overflow:auto;padding:24px}
 .studio-preview--dots .studio-preview-scroll{background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:16px 16px}
 @media(min-width:768px) and (max-width:1279px){

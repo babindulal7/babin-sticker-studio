@@ -3,7 +3,7 @@
 import { SKIN_LAYOUT } from "../skinReference.js";
 
 export const SHELL_CSS = `
-.app{--side-w:${SKIN_LAYOUT.sidebar};box-sizing:border-box;display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);overflow:hidden;background:var(--canvas);color:var(--text)}
+.app{--side-w:${SKIN_LAYOUT.sidebar};box-sizing:border-box;display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);overflow:auto;background:var(--canvas);color:var(--text)}
 .app[data-nav="rail"]{--side-w:${SKIN_LAYOUT.tablet}}
 .app[data-nav="bar"]{--side-w:0px;--tabbar-h:58px;--header-h:56px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
 .app[data-density="floor"]{--hit:48px}
@@ -61,6 +61,7 @@ export const SHELL_CSS = `
 .app[data-nav="bar"] .app-nav-label{max-width:100%}
 .app[data-nav="bar"] .app-nav-count{position:absolute;top:4px;left:calc(50% + 6px);margin:0}
 
+/* Structural boxes provide a scroll fallback at small heights/zoom; nested view scrollports remain primary. */
 /* ----- header + main ----- */
 .app-body{display:flex;flex-direction:column;min-width:0;min-height:0}
 .app-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;height:var(--header-h);padding:0 24px;border-bottom:1px solid var(--border);background:var(--surface)}
@@ -77,7 +78,7 @@ export const SHELL_CSS = `
 .app[data-nav="bar"] .app-header{padding:0 12px}
 .app[data-nav="bar"] .app-title{font-size:18px}
 .app[data-nav="bar"] .app-subtitle{display:none}
-.app-main{position:relative;display:flex;flex:1;min-width:0;min-height:0;overflow:hidden;outline:none}
+.app-main{position:relative;display:flex;flex:1;min-width:0;min-height:0;overflow:auto;outline:none}
 .app-banner{flex-shrink:0;padding:12px 24px 0}
 .app[data-nav="bar"] .app-banner{padding:8px 12px 0}
 

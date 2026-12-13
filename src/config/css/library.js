@@ -3,10 +3,10 @@
 import { SKIN_LAYOUT } from "../skinReference.js";
 
 export const LIBRARY_CSS = `
-.lib{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-width:0;min-height:0;overflow:hidden;background:var(--canvas)}
+.lib{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-width:0;min-height:0;overflow:auto;background:var(--canvas)}
 .lib-controls{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px;border-right:1px solid var(--border);background:var(--surface)}
 .lib-controls>*{flex-shrink:0}
-.lib-content{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--canvas)}
+.lib-content{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;background:var(--canvas)}
 .lib-head{display:flex;flex-direction:column;gap:8px;flex-shrink:0;padding:12px 24px;border-bottom:1px solid var(--border);background:var(--surface)}
 .lib-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:var(--hit)}
 .lib-count{margin:0;color:var(--text-2);font-size:14px;font-variant-numeric:tabular-nums}
@@ -115,16 +115,16 @@ export const LIBRARY_CSS = `
 }
 @media(max-width:767px){
 .lib{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-.lib-controls{border-right:0;border-bottom:1px solid var(--border);max-height:44dvh;padding:12px}
+.lib-controls{border-right:0;border-bottom:1px solid var(--border);box-sizing:border-box;max-height:28dvh;padding:8px 12px;gap:8px}
 .lib-phone-row{display:flex;align-items:flex-end;gap:8px}
 .lib-phone-row>.ui-field{flex:1 1 0;min-width:0}
 .lib-phone-row>.ui-btn{flex:0 0 auto}
-.lib-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;overflow:visible;border-bottom:1px solid var(--border)}
-.lib-tabs::-webkit-scrollbar{display:none}
-.lib-tabs>.ui-tab{width:100%;min-width:0;justify-content:space-between;white-space:normal;overflow-wrap:anywhere;padding:4px 8px;border-left:0;border-bottom:2px solid transparent}
+.lib-tabs{display:flex;flex-direction:row;gap:4px;overflow:auto;border-bottom:1px solid var(--border)}
+.lib-tabs::-webkit-scrollbar{height:6px}
+.lib-tabs>.ui-tab{width:auto;min-width:var(--hit);justify-content:space-between;white-space:nowrap;padding:4px 8px;border-left:0;border-bottom:2px solid transparent}
 .lib-tabs>.ui-tab[aria-pressed="true"]{border-bottom-color:var(--text)}
-.lib-head{padding:12px 12px}
-.lib-scroll{padding:12px}
+.lib-head{padding:8px 12px;gap:6px}
+.lib-scroll{padding:8px 12px}
 .lib-alert{padding:8px 12px 0}
 .lib-qs-row{flex-wrap:wrap}
 .lib-qs-option{flex:1 1 100%}
