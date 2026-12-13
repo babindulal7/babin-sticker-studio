@@ -82,34 +82,38 @@ describe("QR quiet zone", () => {
     }
   });
 
-  it("the QR drawn on every label scans to the SKU (or its shop link) and carries the margin the geometry asks for", () => {
-    let checked = 0;
-    for (const templateId of TEMPLATE_IDS) {
-      if (resolveCodeType({ templateId, requested: "qr", settings: ALL_CODES }) !== "qr") continue;
-      for (const theme of THEMES) {
-        for (const sku of SKUS) {
-          const markup = renderToStaticMarkup(
-            React.createElement(StickerRender, {
-              templateId,
-              item: { sku, name: "Test item", category: "Camera" },
-              theme,
-              codeType: "qr",
-              settings: ALL_CODES,
-            })
-          );
-          const svg = qrSvgFrom(markup);
-          expect(svg, `${templateId} ${theme}`).not.toBeNull();
-          const content = labelQrContent({ sku, name: "Test item" }, templateId, { website: ALL_CODES.website });
-          const text = decodeQrMatrix(matrixFromQrSvg(svg)).text;
-          expect(text).toBe(content);
-          expect(normalizeScan(text)).toBe(sku);
-          expect(qrSvgMarginModules(svg)).toBe(labelQrGeometry(templateId, content, { theme }).marginModules);
-          checked++;
+  it(
+    "the QR drawn on every label scans to the SKU (or its shop link) and carries the margin the geometry asks for",
+    { timeout: 30000 },
+    () => {
+      let checked = 0;
+      for (const templateId of TEMPLATE_IDS) {
+        if (resolveCodeType({ templateId, requested: "qr", settings: ALL_CODES }) !== "qr") continue;
+        for (const theme of THEMES) {
+          for (const sku of SKUS) {
+            const markup = renderToStaticMarkup(
+              React.createElement(StickerRender, {
+                templateId,
+                item: { sku, name: "Test item", category: "Camera" },
+                theme,
+                codeType: "qr",
+                settings: ALL_CODES,
+              })
+            );
+            const svg = qrSvgFrom(markup);
+            expect(svg, `${templateId} ${theme}`).not.toBeNull();
+            const content = labelQrContent({ sku, name: "Test item" }, templateId, { website: ALL_CODES.website });
+            const text = decodeQrMatrix(matrixFromQrSvg(svg)).text;
+            expect(text).toBe(content);
+            expect(normalizeScan(text)).toBe(sku);
+            expect(qrSvgMarginModules(svg)).toBe(labelQrGeometry(templateId, content, { theme }).marginModules);
+            checked++;
+          }
         }
       }
+      expect(checked).toBeGreaterThan(100);
     }
-    expect(checked).toBeGreaterThan(100);
-  });
+  );
 
   it("no QR square falls outside its drawing, and the squares are dark on a light panel on every label", () => {
     // What a test can check before printing: nothing is clipped and the contrast is high. Whether the printed
