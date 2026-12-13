@@ -48,6 +48,7 @@ import {
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
 import { InlineField } from "./InlineField.jsx";
+import { SkuField } from "./SkuField.jsx";
 import { ItemModal } from "./ItemModal.jsx";
 import { UnitEditor } from "./UnitEditor.jsx";
 import { CustomSizeEditor } from "./CustomSizeEditor.jsx";
@@ -140,6 +141,7 @@ export function LibraryView({
   const [customEditor, setCustomEditor] = useState(null);
   const [sortDir, setSortDir] = useState("asc");
   const [categoriesOpen, setCategoriesOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(true);
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -235,14 +237,15 @@ export function LibraryView({
       if (["", "sku", "name", "category", "quantity"].includes(saved.sortKey)) setSortKey(saved.sortKey);
       if (["asc", "desc"].includes(saved.sortDir)) setSortDir(saved.sortDir);
       if (typeof saved.categoriesOpen === "boolean") setCategoriesOpen(saved.categoriesOpen);
+      if (typeof saved.filtersOpen === "boolean") setFiltersOpen(saved.filtersOpen);
     }
     setHydrated(true);
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
-    writeSavedView({ search, category: catFilter, status: statusFilter, sortKey, sortDir, categoriesOpen });
-  }, [hydrated, search, catFilter, statusFilter, sortKey, sortDir, categoriesOpen]);
+    writeSavedView({ search, category: catFilter, status: statusFilter, sortKey, sortDir, categoriesOpen, filtersOpen });
+  }, [hydrated, search, catFilter, statusFilter, sortKey, sortDir, categoriesOpen, filtersOpen]);
 
   // The saved sticker-size defaults for bulk selections. A corrupt value is reported, and never overwritten here.
   useEffect(() => {
@@ -675,7 +678,7 @@ export function LibraryView({
           {locked ? (
             item.sku
           ) : (
-            <InlineField value={item.sku} ariaLabel={`SKU of ${item.name}`} onCommit={(sku) => commitSku(item, sku)} />
+            <SkuField value={item.sku} name={item.name} onCommit={(sku) => commitSku(item, sku)} />
           )}
         </td>
         <td>
@@ -776,7 +779,7 @@ export function LibraryView({
             {isOsUnit(item) ? (
               item.sku
             ) : (
-              <InlineField value={item.sku} ariaLabel={`SKU of ${item.name}`} onCommit={(sku) => commitSku(item, sku)} />
+              <SkuField value={item.sku} name={item.name} onCommit={(sku) => commitSku(item, sku)} />
             )}
           </div>
           {renderSerials(item)}
@@ -959,7 +962,7 @@ export function LibraryView({
   }
 
   return (
-    <div className="lib">
+    <div className="lib" data-filters-collapsed={!isPhone && !filtersOpen ? "true" : undefined}>
       <datalist id="library-category-options">
         {categories
           .filter((c) => c !== "All")
@@ -969,7 +972,7 @@ export function LibraryView({
       </datalist>
 
       {/* Left column (the filters). On phones it stacks above the content. */}
-      <aside className="lib-controls" data-testid="library-controls" aria-label="Library filters">
+      <aside id="library-filters" className="lib-controls" data-testid="library-controls" aria-label="Library filters">
         <div className="ui-search lib-search">
           <Search size={18} aria-hidden="true" focusable="false" />
           <input
@@ -1075,6 +1078,17 @@ export function LibraryView({
                 Showing {filtered.length} of {plural(items.length, "item", "items")}
               </p>
               <div className="lib-actions">
+                {!isPhone && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-expanded={filtersOpen}
+                    aria-controls="library-filters"
+                    onClick={() => setFiltersOpen((open) => !open)}
+                  >
+                    {filtersOpen ? "Hide filters" : "Show filters"}
+                  </Button>
+                )}
                 {onSaveSettings && (
                   <Button variant="secondary" size="sm" onClick={() => setCustomManager(true)}>
                     Custom sizes

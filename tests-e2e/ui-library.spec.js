@@ -215,3 +215,25 @@ test.describe("touch targets", () => {
     expect(small).toEqual([]);
   });
 });
+
+test("compact Library retains SKU editing and filters across viewport changes", async ({ page }) => {
+  await openLibrary(page);
+  for (const width of [1440, 820, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByText(SAMPLE_SKU, { exact: true }).first()).toBeVisible();
+    const edit = page.getByRole("button", { name: /Edit SKU of/ }).first();
+    await edit.click();
+    const input = page.getByRole("textbox", { name: /SKU of/ }).first();
+    await expect(input).toBeFocused();
+    await input.press("Escape");
+    await expect(edit).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Hide filters" }).click();
+  await expect(page.getByTestId("library-controls")).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Show filters" })).toBeVisible();
+  await page.getByRole("button", { name: "Show filters" }).click();
+  await expect(page.getByTestId("library-controls")).toBeVisible();
+});

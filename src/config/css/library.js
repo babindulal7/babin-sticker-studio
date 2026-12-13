@@ -85,6 +85,10 @@ export const LIBRARY_CSS = `
 
 /* Breakpoints: 768 px is the phone line (below it the filters stack above the content and phones get cards);
    1280 px is the desktop line (the table drops its Category column below it; the name cell shows it). */
+@media(min-width:768px){
+.lib[data-filters-collapsed=true]{grid-template-columns:minmax(0,1fr)}
+.lib[data-filters-collapsed=true]>.lib-controls{display:none}
+}
 @media(min-width:1280px){
 .lib{grid-template-columns:260px minmax(0,1fr)}
 .lib-narrow-only{display:none!important}
@@ -112,6 +116,7 @@ export const LIBRARY_CSS = `
 .lib-bulk-actions{width:100%}
 .lib-form-grid{grid-template-columns:minmax(0,1fr)}
 }
+.lib-sku-edit{max-width:100%;min-width:44px;min-height:var(--hit);overflow-wrap:anywhere;white-space:normal;text-align:left}
 .library-inline-field:hover{border-color:var(--border)!important}
 .library-inline-field:focus{border-color:var(--blue)!important;background:var(--control)!important;outline:none}
 .library-inline-field{min-height:var(--hit)!important;margin:0!important;padding:8px 6px!important;box-sizing:border-box}
