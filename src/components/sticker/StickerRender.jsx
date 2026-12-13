@@ -8,13 +8,10 @@ import {
   contentsCount,
   labelQrContent,
   labelName,
-  fitLabelName,
   codeQuietZoneMm,
   qrOuterMm,
   labelPadMm,
   QR_FRAME_MM,
-  isRoundTemplate,
-  roundCodeMm,
 } from "../../config/tokens.js";
 import { STICKER_FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
@@ -209,13 +206,7 @@ export function StickerRender({
         // The thin outline shows the label's edge on screen; a sheet going to the cutter
         // leaves it off, since the blade cuts the edge.
         border: outline ? `1px solid ${colors.border}` : "none",
-        borderRadius: isRoundTemplate(t)
-          ? "50%"
-          : t.custom
-            ? px(t.radius)
-            : id === "tc"
-              ? 0
-              : px(Math.min(2, t.h * 0.12)),
+        borderRadius: t.custom ? px(t.radius) : id === "tc" ? 0 : px(Math.min(2, t.h * 0.12)),
         fontFamily: STICKER_FONT_FAMILY,
         WebkitPrintColorAdjust: "exact",
         printColorAdjust: "exact",
@@ -226,7 +217,6 @@ export function StickerRender({
           style={{
             position: "absolute",
             inset: -1,
-            borderRadius: isRoundTemplate(t) ? "50%" : undefined,
             border: "1px dashed rgba(128,128,128,0.5)",
             pointerEvents: "none",
           }}
@@ -238,7 +228,6 @@ export function StickerRender({
             style={{
               position: "absolute",
               inset: px(-t.bleed),
-              borderRadius: isRoundTemplate(t) ? "50%" : undefined,
               border: "1.5px dashed #E8A13A",
               pointerEvents: "none",
             }}
@@ -247,7 +236,6 @@ export function StickerRender({
             style={{
               position: "absolute",
               inset: px(t.safe),
-              borderRadius: isRoundTemplate(t) ? "50%" : undefined,
               border: "1px dashed #39B6D8",
               pointerEvents: "none",
             }}
@@ -260,65 +248,6 @@ export function StickerRender({
 
   // Text sized to fill a width, no larger than maxMm.
   const fitMm = (str, widthMm, maxMm) => Math.min(maxMm, (widthMm - 0.6) / Math.max(emWidth(str), 1));
-
-  // A phone number that is cut short is useless, so every phone line shrinks to fit its width.
-  const phoneLine = (str, widthMm, maxMm) => (
-    <div style={text(fitMm(str, widthMm, maxMm), { fontWeight: 800 })}>{str}</div>
-  );
-
-  // Round and oval labels: the code sits inside the curve, the SKU (and, on the oval, the name) beside or under it.
-  // Positions are fixed fractions of the label, so the code's corners clear the curve at every size.
-  if (isRoundTemplate(t)) {
-    const side = roundCodeMm(t);
-    const circle = t.shape === "circle";
-    const codeLeft = circle ? (t.w - side) / 2 : t.w * 0.1;
-    const codeTop = circle ? t.h * 0.15 : (t.h - side) / 2;
-    const textLeft = codeLeft + side + 1.5;
-    const textWidth = t.w - textLeft - t.w * 0.06;
-    return frame(
-      <>
-        {code !== "none" && (
-          <div style={{ position: "absolute", left: px(codeLeft), top: px(codeTop) }}>
-            <QrCodeSvg value={qrValue} size={px(side)} margin={qrMargin()} {...qrBox} />
-          </div>
-        )}
-        {circle ? (
-          <div
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: px(t.h * 0.74),
-              display: "flex",
-              justifyContent: "center",
-            }}
-          >
-            {skuLine(t.w * 0.7, 3)}
-          </div>
-        ) : (
-          <div
-            style={{
-              position: "absolute",
-              left: px(textLeft),
-              width: px(textWidth),
-              top: 0,
-              bottom: 0,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              gap: px(0.4),
-            }}
-          >
-            {skuLine(textWidth, 3.4)}
-            <div style={text(fitMm(labelName(item, 1.9, textWidth), textWidth, 1.9), { fontWeight: 700 })}>
-              {labelName(item, 1.9, textWidth)}
-            </div>
-          </div>
-        )}
-      </>,
-      0
-    );
-  }
 
   // Hidden property tag 32x10: a second label out of sight, so ownership can be proved if the
   // main label is peeled off. Owner, SKU and phone; no logo and no code.
@@ -391,7 +320,9 @@ export function StickerRender({
             {!((width - 0.7) / emWidth(sku) < 2.2 && sku.includes("-")) && (
               <div style={text(1.7, { fontWeight: 700 })}>{labelName(item, 1.7, width)}</div>
             )}
-            {phoneLine(codeMm ? phone : [brand.toUpperCase(), phone].filter(Boolean).join(" "), width, 1.6)}
+            <div style={text(1.6, { fontWeight: 800 })}>
+              {codeMm ? phone : [brand.toUpperCase(), phone].filter(Boolean).join(" ")}
+            </div>
           </>
         )}
         {codeMm > 0 && <QrCodeSvg value={qrValue} size={px(codeMm)} margin={qrMargin()} {...qrBox} />}
@@ -436,7 +367,7 @@ export function StickerRender({
                 {cableLength && (
                   <div style={text(fitMm(cableLength, textW, 2.6), { fontWeight: 800 })}>{cableLength}</div>
                 )}
-                {phoneLine(phone, textW, smallMm(textW))}
+                <div style={text(smallMm(textW), { fontWeight: 800 })}>{phone}</div>
                 {!cableLength && <div style={text(smallMm(textW), { fontWeight: 800 })}>{website}</div>}
               </>
             )}
@@ -457,7 +388,7 @@ export function StickerRender({
               {column(
                 <>
                   {skuLine(panel - t.h + 1.8, 3.4)}
-                  {phoneLine(phone, panel - t.h + 1.8, 2.1)}
+                  <div style={text(2.1, { fontWeight: 800 })}>{phone}</div>
                   <div style={text(2.1, { fontWeight: 800 })}>{website}</div>
                 </>
               )}
@@ -467,7 +398,9 @@ export function StickerRender({
               <>
                 {skuLine(panel, 4)}
                 {code === "barcode" && <BarcodeSvg value={sku} height={px(4)} width={1} {...barBox} />}
-                {phoneLine([brand.toUpperCase(), phone].filter(Boolean).join(" "), panel, 2.1)}
+                <div style={text(2.1, { fontWeight: 800 })}>
+                  {[brand.toUpperCase(), phone].filter(Boolean).join(" ")}
+                </div>
                 {code !== "barcode" && <div style={text(2.1, { fontWeight: 800 })}>{website}</div>}
               </>
             )
@@ -542,13 +475,12 @@ export function StickerRender({
   const footMm = baseFootMm * fitH;
   const nameMm = baseNameMm * fitH;
   // Phone and website share the footer line, shrinking to fit the text column. Below 1.1 mm the
-  // website would be too small to read, so the footer keeps the phone alone, at a size that shows every digit.
+  // website would be too small to read, so the footer keeps the phone alone.
   const footerFull = [phone, website].filter(Boolean).join(" · ");
   const footerFitMm = (textW - 0.6) / Math.max(emWidth(footerFull), 1);
   const websiteInFooter = footerFitMm >= 1.1;
   const footerText = websiteInFooter ? footerFull : phone;
-  const footerMm = websiteInFooter ? Math.min(footMm, footerFitMm) : fitMm(phone, textW, footMm);
-  const nameFit = fitLabelName(item, nameMm, textW, nameLines);
+  const footerMm = websiteInFooter ? Math.min(footMm, footerFitMm) : footMm;
   // flexShrink 0 keeps a two-line name from being squashed by the SKU
 
   const details = (
@@ -556,14 +488,14 @@ export function StickerRender({
       {showName && (
         <div
           style={{
-            ...text(nameFit.sizeMm, { fontWeight: 700, whiteSpace: "normal" }),
+            ...text(nameMm, { fontWeight: 700, whiteSpace: "normal" }),
             display: "-webkit-box",
             flexShrink: 0,
             WebkitBoxOrient: "vertical",
-            WebkitLineClamp: nameFit.lines,
+            WebkitLineClamp: nameLines,
           }}
         >
-          {nameFit.text}
+          {labelName(item, nameMm, textW, nameLines)}
         </div>
       )}
       {skuLine(textW, Math.max(3.4, t.h * 0.17) * fitH)}
@@ -592,7 +524,7 @@ export function StickerRender({
             })}
           >{`S/N ${serial}`}</div>
         )}
-        {showIfFound && phone && phoneLine("IF FOUND, PLEASE CALL", textW, footMm)}
+        {showIfFound && phone && <div style={text(footMm, { fontWeight: 800 })}>IF FOUND, PLEASE CALL</div>}
         <div style={text(footerMm, { fontWeight: 800 })}>{footerText}</div>
       </div>
     </>
@@ -615,7 +547,7 @@ export function StickerRender({
             ) : (
               <div style={text(smallMm(lineW), { fontWeight: 700 })}>{labelName(item, smallMm(lineW), lineW)}</div>
             )}
-            {phoneLine(phone, lineW, smallMm(lineW))}
+            <div style={text(smallMm(lineW), { fontWeight: 800 })}>{phone}</div>
             <div style={text(webMm, { fontWeight: 800 })}>{website}</div>
           </>
         )}

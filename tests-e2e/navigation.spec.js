@@ -33,11 +33,7 @@ test("the Job history entry opens the print page with the job history expanded",
 test("Verify says so when no print job with labels is queued", async ({ page }) => {
   await openApp(page);
   await nav(page, /Verify/).click();
-  const hint = page.getByText("The scan check appears once a print job with labels is queued.");
-  await expect(hint).toBeVisible();
-  await expect(page.locator(".app-toast-info")).toHaveCount(1);
-  // A hint, not an error: it goes away by itself.
-  await expect(hint).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByText("The scan check appears once a print job with labels is queued.")).toBeVisible();
   await expect(page.locator("details#scan-check")).toHaveCount(0);
 });
 

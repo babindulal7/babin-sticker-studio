@@ -2,10 +2,7 @@
 // an error stays until it is dismissed, and a success message never replaces it.
 // A new success replaces the previous success; a new error replaces the previous error.
 
-// An "info" toast is a neutral hint. It shares the success slot, so it also hides by itself.
-
 export const SUCCESS_TOAST_MS = 3200;
-export const INFO_TOAST_MS = 6000;
 
 export const EMPTY_TOASTS = Object.freeze({ success: null, error: null });
 

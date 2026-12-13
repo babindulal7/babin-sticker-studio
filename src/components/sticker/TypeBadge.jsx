@@ -103,25 +103,6 @@ const ICONS = {
       />
     </>
   ),
-  Cable: () => (
-    <>
-      <path
-        fillRule="evenodd"
-        d="M12 3.5A3 3 0 1 0 12 9.5A3 3 0 1 0 12 3.5Z M12 5.5A1.5 1.5 0 1 0 12 7.5A1.5 1.5 0 1 0 12 5.5Z"
-      />
-      <path d="M12 9.5V20M8 16H16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </>
-  ),
-  "Cables & Connectivity": () => ICONS.Cable(),
-  Cables: () => ICONS.Cable(),
-  Adapter: () => ICONS.Accessories(),
-  Case: () => ICONS.Grip(),
-  Gimbal: () => ICONS.Camera(),
-  Light: () => ICONS.Lighting(),
-  Tripod: () => ICONS.Grip(),
-  "Wireless Video": () => ICONS.Wireless(),
-  Battery: () => ICONS["Battery / Power"](),
-  "V-Mount Battery": () => ICONS["Battery / Power"](),
 };
 
 export const TYPE_ICON_KEYS = Object.keys(ICONS);

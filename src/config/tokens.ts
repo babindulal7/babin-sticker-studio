@@ -19,7 +19,35 @@ export type ColorToken =
   | "green"
   | "cyan"
   | "blue"
-  | "purple";
+  | "purple"
+  // Skin/design tokens (DESIGN_PLAN B7)
+  | "canvas"
+  | "previewBg"
+  | "surface"
+  | "surface2"
+  | "surface3"
+  | "control"
+  | "control2"
+  | "text"
+  | "text2"
+  | "disabled"
+  | "inputLine"
+  | "btnBg"
+  | "btnText"
+  | "link"
+  | "navActive"
+  | "wash"
+  | "onAccent"
+  | "redFg"
+  | "greenFg"
+  | "blueFg"
+  | "amberFg"
+  | "orangeFg"
+  | "tintGreen"
+  | "tintBlue"
+  | "tintRed"
+  | "tintAmber"
+  | "tintGray";
 
 // Values are CSS variables so the app can switch light/dark (see theme.js).
 export const C: Record<ColorToken, string> = {
