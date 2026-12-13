@@ -381,116 +381,117 @@ export function ImportView({
         <ImportSteps step={step} />
 
         {step === "upload" && (
-          <div data-testid="import-content">
-            <h2 ref={headingRef} tabIndex={-1} className="imp-title">
-              Import equipment data
-            </h2>
-            <p className="imp-lede">
-              Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects
-              existing items: unique IDs, print history, and custom notes are strictly preserved.
-            </p>
-
-            {fileError && (
-              <InlineAlert
-                title="This file was not imported"
-                actions={
-                  <Button variant="secondary" onClick={chooseFile}>
-                    Choose another file
-                  </Button>
-                }
-              >
-                {fileError}
-              </InlineAlert>
-            )}
-
-            <div
-              className="ui-dropzone imp-dropzone"
-              role="group"
-              aria-labelledby="imp-drop-title"
-              data-drag={dragging ? "true" : undefined}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={handleDrop}
-            >
-              <UploadCloud size={40} className="imp-dropzone-icon" aria-hidden="true" focusable="false" />
-              <p id="imp-drop-title" className="imp-dropzone-title">
-                Drop CSV or Excel spreadsheet here
+          <div className="imp-layout">
+            <div className="imp-main" data-testid="import-content">
+              <h2 ref={headingRef} tabIndex={-1} className="imp-title">
+                Import equipment data
+              </h2>
+              <p className="imp-lede">
+                Upload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects
+                existing items: unique IDs, print history, and custom notes are strictly preserved.
               </p>
-              <p className="imp-dropzone-hint">or choose a file from this computer (.csv, .xlsx, .xls)</p>
-              <p className="imp-dropzone-hint">
-                Needs an Item Name column. A SKU / Item Code column is optional: the app makes one for each row that has
-                none.
-              </p>
-              <div className="imp-row">
-                <Button variant="primary" tall onClick={chooseFile} disabled={Boolean(readingName)}>
-                  Choose file
-                </Button>
-                <Button variant="ghost" onClick={downloadTemplate}>
-                  Download CSV template
-                </Button>
-              </div>
-              {readingName && (
-                <p className="imp-dropzone-hint" role="status">
-                  Reading {readingName}…
-                </p>
+
+              {fileError && (
+                <InlineAlert
+                  title="This file was not imported"
+                  actions={
+                    <Button variant="secondary" onClick={chooseFile}>
+                      Choose another file
+                    </Button>
+                  }
+                >
+                  {fileError}
+                </InlineAlert>
               )}
-              <input
-                data-testid="inventory-file-input"
-                ref={fileRef}
-                type="file"
-                accept=".csv,.xlsx,.xls"
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden="true"
-                onChange={(e) => {
-                  const picked = e.target.files?.[0];
-                  e.target.value = "";
-                  if (picked) parseFile(picked);
-                }}
-              />
-            </div>
 
-            <Field
-              label="Or paste rows from a spreadsheet"
-              help="Copy the header row and the data rows from Excel or Sheets, then paste them here. The first line must hold the column headers."
-            >
-              <textarea
-                className="ui-textarea"
-                value={pasteText}
-                onChange={(e) => {
-                  setPasteText(e.target.value);
-                  setPasteError("");
+              <div
+                className="ui-dropzone imp-dropzone"
+                role="group"
+                aria-labelledby="imp-drop-title"
+                data-drag={dragging ? "true" : undefined}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
                 }}
-                rows={6}
-                spellCheck={false}
-                placeholder={"Item Name\tSKU\tCategory"}
-              />
-            </Field>
-            <div className="imp-row">
-              <Button variant="secondary" disabled={!pasteText.trim()} onClick={usePasted}>
-                Use pasted rows
-              </Button>
-            </div>
-            {pasteError && <InlineAlert>{pasteError}</InlineAlert>}
-
-            {items.length > 0 && (
-              <div className="ui-card imp-library">
-                <div className="imp-library-text">
-                  <p className="imp-line imp-line--strong">{items.length} items currently in your library</p>
-                  <p className="ui-help">
-                    Reimporting will safely merge by SKU without erasing print status or custom attributes.
-                  </p>
+                onDragLeave={() => setDragging(false)}
+                onDrop={handleDrop}
+              >
+                <UploadCloud size={40} className="imp-dropzone-icon" aria-hidden="true" focusable="false" />
+                <p id="imp-drop-title" className="imp-dropzone-title">
+                  Drop CSV or Excel spreadsheet here
+                </p>
+                <p className="imp-dropzone-hint">or choose a file from this computer (.csv, .xlsx, .xls)</p>
+                <p className="imp-dropzone-hint">
+                  Needs an Item Name column. A SKU / Item Code column is optional: the app makes one for each row that
+                  has none.
+                </p>
+                <div className="imp-row">
+                  <Button variant="primary" tall onClick={chooseFile} disabled={Boolean(readingName)}>
+                    Choose file
+                  </Button>
+                  <Button variant="ghost" onClick={downloadTemplate}>
+                    Download CSV template
+                  </Button>
                 </div>
-                <Button variant="secondary" onClick={onDone} rightIcon={<ArrowRight size={14} aria-hidden="true" />}>
-                  View Library
+                {readingName && (
+                  <p className="imp-dropzone-hint" role="status">
+                    Reading {readingName}…
+                  </p>
+                )}
+                <input
+                  data-testid="inventory-file-input"
+                  ref={fileRef}
+                  type="file"
+                  accept=".csv,.xlsx,.xls"
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(e) => {
+                    const picked = e.target.files?.[0];
+                    e.target.value = "";
+                    if (picked) parseFile(picked);
+                  }}
+                />
+              </div>
+
+              <Field
+                label="Or paste rows from a spreadsheet"
+                help="Copy the header row and the data rows from Excel or Sheets, then paste them here. The first line must hold the column headers."
+              >
+                <textarea
+                  className="ui-textarea"
+                  value={pasteText}
+                  onChange={(e) => {
+                    setPasteText(e.target.value);
+                    setPasteError("");
+                  }}
+                  rows={6}
+                  spellCheck={false}
+                  placeholder={"Item Name\tSKU\tCategory"}
+                />
+              </Field>
+              <div className="imp-row">
+                <Button variant="secondary" disabled={!pasteText.trim()} onClick={usePasted}>
+                  Use pasted rows
                 </Button>
               </div>
-            )}
+              {pasteError && <InlineAlert>{pasteError}</InlineAlert>}
 
-            <section className="imp-group" aria-labelledby="imp-other-title" data-testid="import-controls">
+              {items.length > 0 && (
+                <div className="ui-card imp-library">
+                  <div className="imp-library-text">
+                    <p className="imp-line imp-line--strong">{items.length} items currently in your library</p>
+                    <p className="ui-help">
+                      Reimporting will safely merge by SKU without erasing print status or custom attributes.
+                    </p>
+                  </div>
+                  <Button variant="secondary" onClick={onDone} rightIcon={<ArrowRight size={14} aria-hidden="true" />}>
+                    View Library
+                  </Button>
+                </div>
+              )}
+            </div>
+            <section className="imp-group imp-sources" aria-labelledby="imp-other-title" data-testid="import-controls">
               <h3 id="imp-other-title" className="imp-group-title">
                 Other import sources
               </h3>

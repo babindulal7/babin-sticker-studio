@@ -138,4 +138,8 @@ export const IMPORT_CSS = `
 .imp-legacy-muted{color:var(--text-2);font-size:13px}
 .imp-legacy-hint{margin:0;font-size:12px;color:var(--text-2)}
 .imp-legacy-list{max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-md);padding:8px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.imp-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;min-width:0}
+.imp-main,.imp-sources{min-width:0}
+.imp-main{display:flex;flex-direction:column;gap:12px}
+@media(min-width:768px){.imp-layout{grid-template-columns:minmax(240px,300px) minmax(0,1fr)}.imp-sources{grid-column:1;grid-row:1}.imp-main{grid-column:2;grid-row:1}}
 `;
