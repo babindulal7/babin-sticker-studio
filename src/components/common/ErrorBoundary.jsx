@@ -1,5 +1,6 @@
 import React from "react";
 import { Icon, CONCEPT_ICONS } from "./Icon.jsx";
+import { Button } from "./Button.jsx";
 import { C } from "../../config/tokens.js";
 
 export class ErrorBoundary extends React.Component {
@@ -44,7 +45,18 @@ export class ErrorBoundary extends React.Component {
               This section encountered an error and couldn't render. Your data is safe.
             </p>
             <details style={{ textAlign: "left", maxWidth: 500, margin: "0 auto 16px" }}>
-              <summary style={{ cursor: "pointer", color: C.muted, fontSize: 12 }}>Technical details</summary>
+              <summary
+                style={{
+                  cursor: "pointer",
+                  color: C.muted,
+                  fontSize: 12,
+                  minHeight: 44,
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
+                Technical details
+              </summary>
               <pre
                 style={{
                   marginTop: 8,
@@ -63,37 +75,13 @@ export class ErrorBoundary extends React.Component {
               </pre>
             </details>
             <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
-              <button
-                type="button"
-                onClick={this.reset}
-                style={{
-                  padding: "10px 20px",
-                  background: C.red,
-                  border: "none",
-                  borderRadius: 6,
-                  color: "#FFFFFF",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
+              <Button variant="primary" onClick={this.reset}>
                 Try again
-              </button>
+              </Button>
               {resetKeys.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => window.location.reload()}
-                  style={{
-                    padding: "10px 20px",
-                    background: "var(--control)",
-                    border: `1px solid ${C.border}`,
-                    borderRadius: 6,
-                    color: C.white,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
+                <Button variant="secondary" onClick={() => window.location.reload()}>
                   Reload page
-                </button>
+                </Button>
               )}
             </div>
           </div>

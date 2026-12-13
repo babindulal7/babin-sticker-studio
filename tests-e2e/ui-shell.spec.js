@@ -1,5 +1,6 @@
 // Browser checks for the app shell (DESIGN_PLAN C6, F3.7): the three layout modes, the phone More sheet, keyboard
 // order, the Ctrl+/ shortcut guard, no horizontal scroll, touch-target size, and the save-failure banner.
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
@@ -78,6 +79,29 @@ test.describe("layout modes", () => {
     expect(await hasNoHorizontalScroll(page)).toBe(true);
   });
 
+  test("collapsing keeps focus on the toggle, and the collapsed sidebar is remembered on the next visit", async ({
+    page,
+  }) => {
+    await openApp(page, SIZES.full);
+    const toggle = page.getByRole("button", { name: "Collapse navigation" });
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".app")).toHaveAttribute("data-desktop-collapsed", "true");
+    await expect(page.getByRole("button", { name: "Expand navigation" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Expand navigation" })).toHaveAttribute("aria-expanded", "false");
+
+    await page.reload();
+    await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+    await expect(page.locator(".app")).toHaveAttribute("data-desktop-collapsed", "true");
+    expect(Math.round((await page.locator("aside.app-side").boundingBox()).width)).toBe(60);
+
+    await page.getByRole("button", { name: "Expand navigation" }).click();
+    await page.reload();
+    await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+    await expect(page.locator(".app")).not.toHaveAttribute("data-desktop-collapsed", "true");
+    expect(Math.round((await page.locator("aside.app-side").boundingBox()).width)).toBe(216);
+  });
+
   test("the bands change exactly at 768 and 1280", async ({ page }) => {
     await openApp(page, { width: 1280, height: 800 });
     await expect(page.locator(".app")).toHaveAttribute("data-nav", "full");
@@ -104,6 +128,52 @@ test.describe("layout modes", () => {
     await expect(page.locator("nav").getByRole("button", { name: "More" })).toBeVisible();
     await expect(nav(page, /Import/)).toBeHidden();
     await expect(nav(page, /Production/)).toBeHidden();
+  });
+});
+
+// Settings: the category list is a column from 1280 px and a row of tabs below it. Every category stays reachable, and
+// Software update is read-only and shows the version this build reports.
+const APP_VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
+test.describe("settings", () => {
+  const SETTINGS_SIZES = {
+    phone: { width: 375, height: 667 },
+    tablet: { width: 820, height: 1180 },
+    "desktop short": { width: 1024, height: 768 },
+    "rail edge": { width: 1279, height: 800 },
+    "side list edge": { width: 1280, height: 800 },
+    desktop: { width: 1440, height: 900 },
+  };
+  for (const [mode, size] of Object.entries(SETTINGS_SIZES)) {
+    test(`every settings category is reachable in ${mode} mode (${size.width} x ${size.height})`, async ({ page }) => {
+      await openApp(page, size);
+      await page.getByRole("button", { name: "App Settings & Branding" }).click();
+      const dialog = page.getByRole("dialog", { name: "App & Sticker Settings" });
+      await expect(dialog).toBeVisible();
+      const tabs = dialog.getByRole("tab");
+      await expect(tabs).toHaveCount(3);
+      const list = await dialog.getByRole("tablist").boundingBox();
+      const boxes = [];
+      for (const tab of await tabs.all()) {
+        const box = await tab.boundingBox();
+        boxes.push(box);
+        expect(box.x).toBeGreaterThanOrEqual(list.x - 0.5);
+        expect(box.x + box.width).toBeLessThanOrEqual(list.x + list.width + 0.5);
+      }
+      if (size.width >= 1280) expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
+      else expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
+      expect(await hasNoHorizontalScroll(page)).toBe(true);
+    });
+  }
+
+  test("Software update is read-only and shows the current application version", async ({ page }) => {
+    await openApp(page, SIZES.full);
+    await page.getByRole("button", { name: "App Settings & Branding" }).click();
+    const dialog = page.getByRole("dialog", { name: "App & Sticker Settings" });
+    await dialog.getByRole("tab", { name: "Backup" }).click();
+    const update = dialog.getByRole("group", { name: "Software update" });
+    await expect(update).toContainText(`Current application version: ${APP_VERSION}`);
+    await expect(update.locator("button, input, select, textarea")).toHaveCount(0);
   });
 });
 

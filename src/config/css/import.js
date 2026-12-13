@@ -131,6 +131,8 @@ export const IMPORT_CSS = `
 .imp-legacy-note{margin:0 0 10px;font-size:13px;color:var(--text-2)}
 .imp-legacy-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .imp-legacy-label{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);min-height:var(--hit)}
+.imp-legacy-pick{flex:1 1 220px;flex-wrap:wrap;min-width:0;max-width:100%}
+.imp-legacy-file{box-sizing:border-box;flex:1 1 180px;width:100%;min-width:0;max-width:100%;min-height:var(--hit);font-size:13px;color:var(--text)}
 .imp-legacy-stack{display:grid;gap:8px;margin-top:10px;min-width:0}
 .imp-legacy-template{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;min-width:0}
 .imp-legacy-template .imp-legacy-width{width:88px;flex:0 0 auto}
