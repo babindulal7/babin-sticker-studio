@@ -16,6 +16,7 @@ import {
   Tabs,
   Textarea,
 } from "../src/components/common/index.js";
+import { ConfirmDialog } from "../src/components/common/Modal.jsx";
 
 const html = (node) => renderToStaticMarkup(node);
 
@@ -203,13 +204,20 @@ describe("QuantityStepper", () => {
     expect(out).toContain('value="3"');
   });
 
-  it("disables decrease at the minimum and increase at the maximum", () => {
+  it("marks decrease at the minimum and increase at the maximum as aria-disabled, and keeps them focusable", () => {
+    // A native disabled button drops keyboard focus at its limit, so the limit is marked with aria-disabled.
     const atMin = html(<QuantityStepper value={1} min={1} max={5} onChange={() => {}} />);
     expect(atMin).toMatch(
+      /<button[^>]*aria-disabled="true"[^>]*aria-label="Decrease quantity"|<button[^>]*aria-label="Decrease quantity"[^>]*aria-disabled="true"/
+    );
+    expect(atMin).not.toMatch(
       /<button[^>]*disabled=""[^>]*aria-label="Decrease quantity"|<button[^>]*aria-label="Decrease quantity"[^>]*disabled=""/
     );
     const atMax = html(<QuantityStepper value={5} min={1} max={5} onChange={() => {}} />);
     expect(atMax).toMatch(
+      /aria-label="Increase quantity"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*aria-label="Increase quantity"/
+    );
+    expect(atMax).not.toMatch(
       /aria-label="Increase quantity"[^>]*disabled=""|disabled=""[^>]*aria-label="Increase quantity"/
     );
   });
@@ -235,5 +243,44 @@ describe("Skeleton and EmptyState", () => {
     expect(out).toContain("Add items from the Library.");
     expect(out).toContain("Open Library");
     expect(out).toContain("<svg");
+  });
+});
+
+// The tag of the button whose label is given, so its disabled state can be read on its own.
+const buttonOpenTag = (markup, label) => {
+  const at = markup.indexOf(label);
+  const open = markup.lastIndexOf("<button", at);
+  return markup.slice(open, markup.indexOf(">", open) + 1);
+};
+
+describe("ConfirmDialog", () => {
+  const dialog = (confirmDisabled) =>
+    html(
+      <ConfirmDialog
+        isOpen
+        onClose={() => {}}
+        onConfirm={() => {}}
+        title="Replace all local data?"
+        message="Replaces data."
+        confirmText="Replace all data"
+        cancelText="Keep local data"
+        confirmDisabled={confirmDisabled}
+      >
+        <label className="ui-check">
+          <input type="checkbox" />
+          <span>I understand the safety snapshot.</span>
+        </label>
+      </ConfirmDialog>
+    );
+
+  it("keeps the confirm button disabled while the acknowledgement is not given, and never disables cancel", () => {
+    const markup = dialog(true);
+    expect(buttonOpenTag(markup, "Replace all data")).toContain('disabled=""');
+    expect(buttonOpenTag(markup, "Keep local data")).not.toContain("disabled");
+    expect(markup).toContain("I understand the safety snapshot.");
+  });
+
+  it("enables the confirm button once confirmDisabled is false", () => {
+    expect(buttonOpenTag(dialog(false), "Replace all data")).not.toContain("disabled");
   });
 });

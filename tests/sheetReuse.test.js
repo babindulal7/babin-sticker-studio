@@ -1,5 +1,55 @@
 import { describe, it, expect } from "vitest";
-import { cellsToRects, rectsToCells } from "../src/components/print/SheetReuseEditor.jsx";
+import {
+  SAVED_SHEETS_READ_ERROR,
+  TAP_SLOP_PX,
+  cellsToRects,
+  isTapMove,
+  readSavedSheets,
+  rectsToCells,
+} from "../src/components/print/SheetReuseEditor.jsx";
+
+describe("saved sheets read", () => {
+  it("a successful read with nothing saved is an empty list and no error", () => {
+    expect(readSavedSheets({ ok: true, value: null, error: null })).toEqual({ ok: true, list: [], error: "" });
+  });
+
+  it("a successful read returns the saved list as it is", () => {
+    const list = [{ name: "Shelf sheet 3", paperSize: "A4", orientation: "portrait", used: [] }];
+    expect(readSavedSheets({ ok: true, value: list, error: null })).toEqual({ ok: true, list, error: "" });
+  });
+
+  it("a failed read is not ok, shows the error, and does not pretend the saved list is empty", () => {
+    const read = readSavedSheets({ ok: false, value: null, error: "The saved data could not be read (disk)." });
+    expect(read.ok).toBe(false);
+    expect(read.error).toBe(SAVED_SHEETS_READ_ERROR);
+    expect(read.error).toMatch(/nothing is written over them/);
+    expect(read.list).toEqual([]);
+  });
+
+  it("a saved value that is not a list is treated as an unreadable list, so nothing is written over it", () => {
+    const read = readSavedSheets({ ok: true, value: { name: "not a list" }, error: null });
+    expect(read.ok).toBe(false);
+    expect(read.error).toBe(SAVED_SHEETS_READ_ERROR);
+  });
+
+  it("a missing result is not ok", () => {
+    expect(readSavedSheets(undefined).ok).toBe(false);
+  });
+});
+
+describe("touch tap or scroll", () => {
+  const start = { x: 100, y: 100 };
+
+  it("a touch that does not move is a tap", () => {
+    expect(isTapMove(start, { x: 100, y: 100 })).toBe(false);
+    expect(isTapMove(start, { x: 100 + TAP_SLOP_PX, y: 100 })).toBe(false);
+  });
+
+  it("a touch that moves past the slop is a scroll, not a tap", () => {
+    expect(isTapMove(start, { x: 100, y: 100 + TAP_SLOP_PX + 1 })).toBe(true);
+    expect(isTapMove(start, { x: 60, y: 60 })).toBe(true);
+  });
+});
 
 describe("used-area grid", () => {
   it("turns runs of used cells into rectangles clipped to the page", () => {
