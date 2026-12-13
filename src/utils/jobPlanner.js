@@ -12,7 +12,6 @@ import {
   resolveLayoutTemplateId,
   makeSequencedSku,
   unitItem,
-  resolveCodeType,
   labelQrValue,
   labelQrContent,
   qrSizeMm,
@@ -22,7 +21,7 @@ import { packSheets, packingStats } from "./sheetPacking.js";
 import { getPaperDimensions, sheetDimensions, SHEET_ORIENTATIONS } from "./printUtils.js";
 import { cutterKeepClear } from "./cutterUtils.js";
 import { checkJobIdentities } from "./assetIdentity.js";
-import { labelBarcodeGeometry, labelQrGeometry, minBarMm } from "./codeGeometry.js";
+import { labelBarcodeGeometry, labelCodeType, labelQrGeometry, minBarMm } from "./codeGeometry.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { checkLabelsForStock } from "./mediaProfiles.js";
 import { validateSizeVariants } from "./multiSizeQueue.js";
@@ -550,21 +549,23 @@ export function planJob(queue = [], opts = {}) {
   labels.forEach((label) => {
     if (!labelQrValue(label.sku))
       errors.push(`A ${sizeText(layoutTemplate(label.templateId))} label has no SKU, so its code would be empty.`);
-    const code = resolveCodeType({
+    const hasContents = String(label.item?.contents || "").trim().length > 0;
+    const placement =
+      label.options?.logoPlacement && label.options.logoPlacement !== "auto"
+        ? label.options.logoPlacement
+        : settings?.logoPlacement;
+    const logoHidden = placement === "hidden";
+    // The code the label really prints: a barcode too thin to scan has already become a QR code.
+    const code = labelCodeType({
       templateId: label.templateId,
       requested: label.options?.codeType,
       settings,
+      sku: label.sku,
+      hasContents,
+      logoHidden,
     });
-    const hasContents = String(label.item?.contents || "").trim().length > 0;
     if (code === "barcode") {
-      const placement =
-        label.options?.logoPlacement && label.options.logoPlacement !== "auto"
-          ? label.options.logoPlacement
-          : settings?.logoPlacement;
-      const bar = labelBarcodeGeometry(label.templateId, label.sku, {
-        hasContents,
-        logoHidden: placement === "hidden",
-      });
+      const bar = labelBarcodeGeometry(label.templateId, label.sku, { hasContents, logoHidden });
       if (bar && bar.barMm < barMin - EPS)
         thinBarcode.set(`${label.templateId}|${label.sku}`, { label, barMm: bar.barMm });
       return;

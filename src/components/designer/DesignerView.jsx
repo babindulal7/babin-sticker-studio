@@ -9,6 +9,7 @@ import {
   labelCountFor,
   makeSequencedSku,
   parseSkuSeed,
+  parseContents,
   resolveCodeType,
   suggestTemplate,
 } from "../../config/tokens.js";
@@ -21,6 +22,7 @@ import { Select } from "../common/Input.jsx";
 import { StatusChip } from "../common/StatusChip.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { reservePrintWindow } from "../../utils/printUtils.js";
+import { labelCodeType } from "../../utils/codeGeometry.js";
 import { batchKey } from "../../utils/designerBatch.js";
 import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
 import { smartSizePlan, smartReviewKey, smartSizeChoices } from "../../utils/smartSizes.js";
@@ -1048,12 +1050,23 @@ export function DesignerView({
             <div className="dsg-stage">
               {selectedSizes.map((id) => {
                 const t = TEMPLATES[id] || TEMPLATES.t3;
-                const code = resolveCodeType({ templateId: id, requested: codeType, settings });
+                const settled = resolveCodeType({ templateId: id, requested: codeType, settings });
+                const code = labelCodeType({
+                  templateId: id,
+                  requested: codeType,
+                  settings,
+                  sku: previewItem?.sku || currentItem.sku || "SKU-XXXX",
+                  hasContents: t.h >= 45 && parseContents(previewItem?.contents).length > 0,
+                  logoHidden: (logoPlacement !== "auto" ? logoPlacement : settings?.logoPlacement) === "hidden",
+                });
+                // A barcode too thin to scan on this size prints as a QR code; say so under the preview.
+                const barcodeSwapped = settled === "barcode" && code === "qr";
                 const copies = smartSize ? smartRows.find((row) => row.templateId === id)?.qty : undefined;
                 return (
                   <div key={id} className="dsg-piece">
                     <p className="dsg-caption">
                       {t.name} · {t.w} × {t.h} mm{copies ? ` · ${copies} copies` : ""}
+                      {barcodeSwapped ? " · QR code: a barcode would be too thin to scan here" : ""}
                     </p>
                     <div
                       className="dsg-sticker"
