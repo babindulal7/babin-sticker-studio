@@ -8,23 +8,61 @@ export function getTypeIcon(type, color = C.white, size = ICON_SIZE.xs, stroke =
   return <Glyph size={size} color={color} strokeWidth={stroke} aria-hidden="true" focusable="false" />;
 }
 
-/**
- * A small badge with the equipment type's icon and the category name.
- * `neutral` draws the icon and ring in grey instead of the category colour, for places where several
- * colours would compete with a status (for example a row that also carries a status chip).
- */
-export function CategoryTypeBadge({ category = "", name = "", compact = false, forceLabel = "", neutral = false }) {
+/** The category's icon alone, for places that already show the category as text. */
+export function CategoryTypeIcon({ category = "", name = "" }) {
   const type = getEquipmentType(category, name);
-  const color = neutral ? "var(--text-2)" : TYPE_COLORS[type] || TYPE_COLORS.Other || C.white;
+  const color = TYPE_COLORS[type] || TYPE_COLORS.Other || C.white;
+  return (
+    <span aria-hidden="true" style={{ display: "inline-flex", color, flexShrink: 0 }}>
+      {getTypeIcon(type, color, ICON_SIZE.sm)}
+    </span>
+  );
+}
+
+export function CategoryTypeBadge({ category = "", name = "", compact = false, forceLabel = "" }) {
+  const type = getEquipmentType(category, name);
+  const color = TYPE_COLORS[type] || TYPE_COLORS.Other || C.white;
   const label = forceLabel || category || type || "Other";
+  const iconSize = ICON_SIZE.xs;
   return (
     <span
       title={label}
-      className={`ui-typebadge${compact ? " ui-typebadge--compact" : ""}${neutral ? " ui-typebadge--neutral" : ""}`}
-      style={{ "--tb": color }}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        background: "var(--wash)",
+        border: `1px solid color-mix(in srgb, ${color} 40%, transparent)`,
+        borderRadius: 6,
+        padding: compact ? "2px 7px" : "3px 8px",
+        maxWidth: "100%",
+        minWidth: 0,
+      }}
     >
-      <span className="ui-typebadge-icon">{getTypeIcon(type, color, ICON_SIZE.xs)}</span>
-      <span className="ui-typebadge-label">{label}</span>
+      <span
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color,
+          flexShrink: 0,
+        }}
+      >
+        {getTypeIcon(type, color, iconSize)}
+      </span>
+      <span
+        style={{
+          fontSize: compact ? 10 : 11,
+          fontWeight: 600,
+          color: C.white,
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          minWidth: 0,
+        }}
+      >
+        {label}
+      </span>
     </span>
   );
 }

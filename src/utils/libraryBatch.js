@@ -4,9 +4,17 @@ import { appendMultiSizeQueue, validateSizeVariants } from "./multiSizeQueue.js"
 import { expandQueue } from "./jobPlanner.js";
 import { checkJobIdentities } from "./assetIdentity.js";
 import { serializedCopiesError } from "./serialUnits.js";
+import { isCustomTemplateId, parseCustomTemplate } from "./customTemplate.js";
+
+// A saved size id: a standard preset, or a valid custom label. Custom labels can be chosen and shown on a row,
+// but the queue refuses them until their output is approved (appendLibraryBatch and addToQueue).
+export function isSizeId(id) {
+  return Object.hasOwn(TEMPLATES, id) || Boolean(parseCustomTemplate(id));
+}
+
 export function preferredSizes(item) {
   const ids = Array.isArray(item?.preferredStickerSizes)
-    ? [...new Set(item.preferredStickerSizes.filter((id) => Object.hasOwn(TEMPLATES, id)))]
+    ? [...new Set(item.preferredStickerSizes.filter((id) => isSizeId(id)))]
     : [];
   return ids.length ? ids : [suggestTemplate(item?.category, item?.name)];
 }
@@ -14,7 +22,7 @@ export function preferredSizes(item) {
 // always has something to queue. Rental OS units keep their authoritative sizes.
 export function togglePreferredSize(item, templateId) {
   if (isOsUnit(item)) throw Error("Rental OS unit sizes must be changed in the authoritative source.");
-  if (!Object.hasOwn(TEMPLATES, templateId)) throw Error("Unknown sticker size.");
+  if (!isSizeId(templateId)) throw Error("Unknown sticker size.");
   const current = preferredSizes(item);
   if (!current.includes(templateId)) return [...current, templateId];
   return current.length > 1 ? current.filter((id) => id !== templateId) : current;
@@ -38,9 +46,7 @@ export function libraryCategories(items = []) {
   return ["All", ...known, ...extra.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))];
 }
 export function normalizeBatchPreference(value) {
-  const sizes = Array.isArray(value?.sizes)
-    ? [...new Set(value.sizes.filter((id) => Object.hasOwn(TEMPLATES, id)))]
-    : [];
+  const sizes = Array.isArray(value?.sizes) ? [...new Set(value.sizes.filter((id) => isSizeId(id)))] : [];
   const mode = ["copies", "inventory", "inventory-copies"].includes(value?.mode) ? value.mode : "copies";
   if (!sizes.length || (mode === "inventory" && sizes.length !== 1)) return null;
   const quantities = Object.fromEntries(sizes.map((id) => [id, Number(value?.quantities?.[id] ?? 1)]));
@@ -76,6 +82,9 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
     if (isOsUnit(item)) throw Error("Use Rental OS unit-label import for authoritative unit tags.");
     if (!item?.sku?.trim() || !item.id || seen.has(item.id)) throw Error("Missing or repeated equipment identity.");
     seen.add(item.id);
+    if (Array.isArray(sizes) && sizes.some((id) => isCustomTemplateId(id))) {
+      throw Error("Custom sizes are preview-only for now. Remove them to queue this equipment.");
+    }
     if (
       !Array.isArray(sizes) ||
       !sizes.length ||

@@ -151,7 +151,7 @@ describe("QR quiet zone", () => {
       }
     }
     expect(checked).toBeGreaterThan(100);
-  });
+  }, 30000); // renders every label QR code; slower than the 5 s default when the suite runs in parallel
 
   it("big labels no longer press the frame against the code", () => {
     // Before: 0.7 modules of white inside the frame on a 100 x 45 label.
