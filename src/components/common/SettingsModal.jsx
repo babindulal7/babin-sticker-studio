@@ -276,10 +276,16 @@ export function SettingsModal({
     } else {
       // The last snapshot on record is not the one for this restore, so its timestamp, and Roll Back with it, go.
       setSnapshotTimestamp(null);
-      if (mode === "replace") {
-        // The acknowledgement in the Replace dialog is the gate. The restore goes ahead, and a note says it cannot be rolled back.
-        setSnapshotMissing(snapshotResult.error || "No safety snapshot was saved.");
-      }
+      setSnapshotWarning(null);
+      setSnapshotMissing(null);
+    }
+
+    // Acknowledgement is not a substitute for a recoverable safety copy.
+    if (mode === "replace" && (!snapshotResult.ok || profilesUnreadable || Boolean(left))) {
+      setBackupError(
+        "Replace all data was blocked: a complete safety snapshot could not be saved. No inventory was replaced."
+      );
+      return;
     }
 
     // 2. Restore. The snapshot warning is not cleared here: it stays until the user dismisses it or a new snapshot replaces it.
@@ -771,7 +777,7 @@ export function SettingsModal({
         isOpen={replaceOpen}
         onClose={closeReplaceConfirm}
         title="Replace all local data?"
-        message="This overwrites every item, setting, queued label, stock profile and calibration on this computer with the backup file. Job history is merged, not replaced. A safety snapshot is saved first when it can be."
+        message="This overwrites every item, setting, queued label, stock profile and calibration on this computer with the backup file. Job history is merged, not replaced. A complete safety snapshot is required before replacing data."
         confirmText="Replace all data"
         cancelText="Keep local data"
         confirmDisabled={!replaceAcknowledged}
