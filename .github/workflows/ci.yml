@@ -47,7 +47,7 @@ jobs:
             exit 1
           fi
           case "$RUNNER_NAME" in
-            BABIN-MAC-STICKER|Babins-Mac-mini) ;;
+            BABIN-MAC-STICKER|Babins-Mac-mini|BABIN-MAC-FULL-CI) ;;
             *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
           esac
           printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
@@ -61,7 +61,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "22" # vitest 5 needs Node 22.12 or newer; Node 20 is past end of life
-          cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
+          cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
           package-manager-cache: false
 
       - name: Verify LF checkout on Windows
@@ -112,7 +112,7 @@ jobs:
             exit 1
           fi
           case "$RUNNER_NAME" in
-            BABIN-MAC-STICKER|Babins-Mac-mini) ;;
+            BABIN-MAC-STICKER|Babins-Mac-mini|BABIN-MAC-FULL-CI) ;;
             *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
           esac
           printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
@@ -126,7 +126,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-          cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
+          cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
           package-manager-cache: false
 
       - name: Install dependencies
@@ -220,7 +220,7 @@ jobs:
             exit 1
           fi
           case "$RUNNER_NAME" in
-            BABIN-MAC-STICKER|Babins-Mac-mini) ;;
+            BABIN-MAC-STICKER|Babins-Mac-mini|BABIN-MAC-FULL-CI) ;;
             *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
           esac
           printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
@@ -234,7 +234,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "22"
-          cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
+          cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
           package-manager-cache: false
 
       - name: Install dependencies
@@ -387,4 +387,80 @@ jobs:
         with:
           name: playwright-report
           path: playwright-report/
+          retention-days: 7
+
+  mac-full-ci:
+    name: Full CI (dedicated macOS ARM64)
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213'
+    runs-on: [self-hosted, macOS, ARM64, sticker-full-ci]
+    timeout-minutes: 90
+    steps:
+      - name: Verify dedicated full-CI Mac runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 || "$RUNNER_NAME" != BABIN-MAC-FULL-CI ]]; then
+            echo "Unexpected full-CI Mac runner; refusing to execute." >&2
+            exit 1
+          fi
+          printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
+
+      - name: Checkout exact PR head
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          HUSKY: "0"
+
+      - name: Full static, unit, build and desktop security verification
+        run: npm run verify
+
+      - name: Unit test coverage
+        run: npm run test:coverage
+
+      - name: Repository hygiene
+        run: node scripts/check-repo-hygiene.mjs --base origin/main
+
+      - name: Dependency audit (report only)
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Install Chromium in isolated runner cache
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/sticker-full-ci-browsers
+        run: npx playwright install chromium
+
+      - name: Browser acceptance (synthetic data only)
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/sticker-full-ci-browsers
+          STICKER_E2E_PORT: "43273"
+        run: npm run test:e2e
+
+      - name: Upload Mac coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-full-ci-coverage
+          path: coverage/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload Mac browser report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-full-ci-playwright
+          path: playwright-report/
+          if-no-files-found: warn
           retention-days: 7
