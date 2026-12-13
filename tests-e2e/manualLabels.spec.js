@@ -57,3 +57,46 @@ test("designer makes a numbered manual label series without touching the Library
   await expect(page.getByText("BR-0007")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+// ST-C07 for manual labels: a typed label can be saved, survives a reload, fills the form again with its size, and
+// can be removed. Saving never adds it to the Library.
+test("designer saves a manual label and fills it in again after a reload", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.goto("/");
+  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await nav(page, /Designer/).click();
+
+  const controls = page.getByTestId("designer-controls");
+  await controls.getByRole("button", { name: "Manual label" }).click();
+  const form = controls.getByTestId("manual-label-form");
+  await form.getByLabel("Label text").fill("Rack A, shelf 3");
+  await form.getByLabel("Code (in the QR or barcode)").fill("RACK-A-03");
+  await form.getByLabel("Corner word (optional)").fill("Rack");
+  await form.getByRole("button", { name: "Save label" }).click();
+  await expect(form.getByRole("status")).toContainText("Label RACK-A-03 saved.");
+  const saved = form.getByRole("group", { name: "Saved labels" });
+  await expect(saved).toContainText("Rack A, shelf 3");
+
+  // Saving the same code again updates the saved label instead of adding a second one.
+  await expect(form.getByRole("button", { name: "Update saved label" })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await nav(page, /Designer/).click();
+  await controls.getByRole("button", { name: "Manual label" }).click();
+  await expect(form.getByLabel("Label text")).toHaveValue("");
+  await saved.getByRole("button", { name: /Rack A, shelf 3/ }).click();
+  await expect(form.getByLabel("Label text")).toHaveValue("Rack A, shelf 3");
+  await expect(form.getByLabel("Code (in the QR or barcode)")).toHaveValue("RACK-A-03");
+  await expect(form.getByLabel("Corner word (optional)")).toHaveValue("Rack");
+  await expect(page.getByTestId("designer-preview-canvas")).toContainText("Rack A, shelf 3");
+
+  await saved.getByRole("button", { name: "Remove saved label RACK-A-03" }).click();
+  await expect(form.getByRole("status")).toContainText("Saved label RACK-A-03 removed.");
+  await expect(form.getByRole("group", { name: "Saved labels" })).toHaveCount(0);
+
+  await nav(page, /Library/).click();
+  await expect(page.getByText("RACK-A-03")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

@@ -219,6 +219,8 @@ export const STORE_KEYS = {
   jobHistory: "babin_job_history",
   placementGuides: "babin_placement_guides",
   layoutDrafts: "babin_layout_drafts",
+  // Saved manual labels (rack, shelf, case) to print again; see src/utils/savedManualLabels.js
+  manualLabels: "babin_manual_labels",
 };
 
 export const DEFAULT_SETTINGS = {

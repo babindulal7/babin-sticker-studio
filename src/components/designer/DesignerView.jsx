@@ -24,6 +24,7 @@ import { batchKey } from "../../utils/designerBatch.js";
 import { PREVIEW_SAMPLES, previewSampleItem } from "../../utils/previewSamples.js";
 import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
 import { MANUAL_LIMITS, manualLabelItem, manualLabelProblems } from "../../utils/manualLabels.js";
+import { SavedManualLabels } from "./SavedManualLabels.jsx";
 
 const chip = (active) => ({
   padding: "5px 10px",
@@ -380,6 +381,20 @@ export function DesignerView({
                     ))}
                   </ul>
                 )}
+                <SavedManualLabels
+                  fields={manualFields}
+                  templateId={templateId}
+                  items={items}
+                  onUse={(entry) => {
+                    setManualFields({ title: entry.title, badge: entry.badge, code: entry.code });
+                    // A saved label brings back the one approved size it was saved with.
+                    if (entry.templateId) {
+                      setMultiSize(false);
+                      setPickedSizes([]);
+                      setTemplateId(entry.templateId);
+                    }
+                  }}
+                />
               </div>
             )}
             {!manualMode && batch.length > 1 && (
