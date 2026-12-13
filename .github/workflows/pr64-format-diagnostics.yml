@@ -1,0 +1,39 @@
+name: PR64 format diagnostics
+
+on:
+  push:
+    branches: [verify/pr64-prettier-242-20261213]
+
+permissions:
+  contents: read
+
+jobs:
+  format-diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Run actual Prettier and emit patch
+        run: |
+          ./node_modules/.bin/prettier --write src/components/library/LibraryView.jsx
+          git diff -- src/components/library/LibraryView.jsx
+          echo FORMAT_PATCH_BEGIN
+          git diff -- src/components/library/LibraryView.jsx | base64 -w0
+          echo
+          echo FORMAT_PATCH_END
+      - name: Full formatting check
+        run: npm run format:check
+      - name: ESLint
+        if: success() || failure()
+        run: npm run lint:ci
+      - name: Typecheck
+        if: success() || failure()
+        run: npm run typecheck
