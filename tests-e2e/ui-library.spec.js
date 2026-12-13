@@ -11,6 +11,20 @@ async function openLibrary(page) {
 
 const selectionBar = (page) => page.getByRole("region", { name: "Selection actions" });
 
+test("Skin compact library uses desktop gutters without shrinking selection targets", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openLibrary(page);
+  await expect(page.locator(".lib-head")).toHaveCSS("padding-left", "16px");
+  await expect(page.locator(".lib-scroll")).toHaveCSS("padding-top", "12px");
+  const target = await page.locator(".lib-hit").first().boundingBox();
+  expect(target.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByText(SAMPLE_SKU).first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test.describe("selection is limited to the rows on screen", () => {
   test("a filter that hides a selected row drops it from the selection", async ({ page }) => {
     await openLibrary(page);
