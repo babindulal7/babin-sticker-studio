@@ -1412,11 +1412,11 @@ export function LibraryView({
                       type="checkbox"
                       checked={batchSizes.includes(id)}
                       onChange={() => toggleSize(id)}
-                      aria-label={`Select size ${TEMPLATES[id].name}`}
+                      aria-label={`Select size ${sizeOf(id).name}`}
                     />
                     <span>
-                      {TEMPLATES[id].name}
-                      <span className="lib-size-dim">{TEMPLATES[id].size}</span>
+                      {sizeOf(id).name}
+                      <span className="lib-size-dim">{sizeOf(id).size}</span>
                     </span>
                   </label>
                   {batchMode === "copies" && batchSizes.includes(id) && (
@@ -1427,7 +1427,7 @@ export function LibraryView({
                       max="500"
                       value={qtyFor(id)}
                       onChange={(e) => setBatchQty((prev) => ({ ...prev, [id]: e.target.value }))}
-                      aria-label={`Copies of ${TEMPLATES[id].name}`}
+                      aria-label={`Copies of ${sizeOf(id).name}`}
                     />
                   )}
                 </div>

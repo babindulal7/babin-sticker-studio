@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
-import { LibraryView } from "../src/components/library/LibraryView.jsx";
+import { LibraryView, cycleSort, sortItems } from "../src/components/library/LibraryView.jsx";
 import { ItemModal, parseQuantity, quantityNeedsWarning } from "../src/components/library/ItemModal.jsx";
 import { QuickSearchModal } from "../src/components/common/QuickSearchModal.jsx";
 import { LIBRARY_CSS } from "../src/config/css/library.js";
@@ -323,6 +323,193 @@ describe("QuickSearchModal", () => {
   it("does not offer the import without a handler", () => {
     const out = html(<QuickSearchModal isOpen onClose={noop} items={[]} settings={settings} />);
     expect(out).not.toContain("Import items");
+  });
+});
+
+describe("LibraryView: sortable columns", () => {
+  it("makes SKU, Item, Category, Units and Status headings sort buttons, with aria-sort on each cell", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    for (const key of ["sku", "name", "category", "qty", "status"]) {
+      expect(out, key).toContain(`data-testid="sort-${key}"`);
+    }
+    expect(out).toMatch(/<th[^>]*aria-sort="none"[^>]*><button[^>]*data-testid="sort-sku"/);
+    expect(out).toMatch(/<th[^>]*aria-sort="none"[^>]*><button[^>]*data-testid="sort-status"/);
+  });
+
+  it("leaves the Sizes and Actions headings unsorted, with no aria-sort and no button", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toContain('<th scope="col" class="lib-col-sizes">');
+    expect(out).toContain('<th scope="col" class="lib-col-actions">');
+    expect(out).not.toMatch(/data-testid="sort-(sizes|actions)"/);
+  });
+
+  it("cycles a heading ascending, then descending, then back to the list's own order", () => {
+    let sort = { key: null, dir: "asc" };
+    sort = cycleSort(sort, "sku");
+    expect(sort).toEqual({ key: "sku", dir: "asc" });
+    sort = cycleSort(sort, "sku");
+    expect(sort).toEqual({ key: "sku", dir: "desc" });
+    sort = cycleSort(sort, "sku");
+    expect(sort).toEqual({ key: null, dir: "asc" });
+  });
+
+  it("starts a different heading ascending when another column is clicked", () => {
+    expect(cycleSort({ key: "sku", dir: "desc" }, "qty")).toEqual({ key: "qty", dir: "asc" });
+  });
+
+  it("sorts a copy of the list, not the list it is given", () => {
+    const copy = [...ITEMS];
+    sortItems(ITEMS, { key: "sku", dir: "desc" });
+    expect(ITEMS).toEqual(copy);
+  });
+
+  it("keeps the list's own order when no column is chosen", () => {
+    expect(sortItems(ITEMS, { key: null, dir: "asc" })).toBe(ITEMS);
+  });
+
+  it("sorts SKUs naturally, so 2 comes before 10, and reverses for descending", () => {
+    const list = [
+      { id: "a", sku: "CAM-FX3-10", name: "B", category: "Camera" },
+      { id: "b", sku: "CAM-FX3-2", name: "A", category: "Camera" },
+    ];
+    expect(sortItems(list, { key: "sku", dir: "asc" }).map((i) => i.id)).toEqual(["b", "a"]);
+    expect(sortItems(list, { key: "sku", dir: "desc" }).map((i) => i.id)).toEqual(["a", "b"]);
+  });
+
+  it("sorts quantity as a number, and keeps equal values in their order", () => {
+    const list = [
+      { id: "a", sku: "1", quantity: 10 },
+      { id: "b", sku: "2", quantity: 2 },
+      { id: "c", sku: "3", quantity: 2 },
+    ];
+    expect(sortItems(list, { key: "qty", dir: "asc" }).map((i) => i.id)).toEqual(["b", "c", "a"]);
+    expect(sortItems(list, { key: "qty", dir: "desc" }).map((i) => i.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("sorts status as not printed, then printed, then needs reprint", () => {
+    const list = [
+      { id: "p", sku: "P", isPrinted: true },
+      { id: "r", sku: "R", isPrinted: true, needsReprint: true },
+      { id: "n", sku: "N", isPrinted: false },
+    ];
+    expect(sortItems(list, { key: "status", dir: "asc" }).map((i) => i.id)).toEqual(["n", "p", "r"]);
+  });
+});
+
+describe("LibraryView: filter panel and category disclosure", () => {
+  it("offers a Hide panel control on desktop, expanded and tied to the filter panel", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toMatch(
+      /<button[^>]*data-testid="sidebar-toggle"[^>]*aria-expanded="true"[^>]*aria-controls="library-filters"/
+    );
+    expect(out).toContain('id="library-filters"');
+    expect(out).toContain("Hide filters");
+  });
+
+  it("offers no panel toggle on phones, where the filters stack above the content", () => {
+    const out = html(<LibraryView {...libraryProps({ isPhone: true })} />);
+    expect(out).not.toContain('data-testid="sidebar-toggle"');
+  });
+
+  it("keeps the hidden-panel layout on desktop only, with the 44 px toggle", () => {
+    const css = source("../src/config/css/library.js");
+    expect(css).toContain('data-filters-collapsed');
+  });
+
+  it("gives the Categories disclosure aria-expanded and the chip group it controls", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toMatch(
+      /<button[^>]*data-testid="category-toggle"[^>]*aria-expanded="true"[^>]*aria-controls="library-category-chips"/
+    );
+    expect(out).toContain("Hide categories");
+    expect(out).toContain('id="library-category-chips"');
+    expect(out).not.toMatch(/id="library-category-chips"[^>]*hidden/);
+    expect(out).toContain('class="lib-cats" role="group" aria-label="Filter by category"');
+    expect(out).toContain('aria-pressed="false"');
+  });
+
+  it("folds the chip group with the hidden attribute, which the stylesheet lets win", () => {
+    const css = source("../src/config/css/library.js");
+    expect(css).toMatch(/\.lib-cats\[hidden\]\{display:none\}/);
+    expect(css).toMatch(/\.lib-cat-toggle\{[^}]*min-height:var\(--hit\)/);
+  });
+});
+
+describe("LibraryView: custom sizes", () => {
+  const custom = "custom-rect-700-300-0";
+
+  it("gives every row an Add custom size entry point, labelled with its SKU", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out.match(/data-testid="add-custom-size"/g)).toHaveLength(ITEMS.length);
+    expect(out).toContain('aria-label="Add a custom size for TEST-LENS-01"');
+  });
+
+  it("offers no custom size on a Rental OS unit row, whose sizes the OS sets", () => {
+    const osUnit = { id: "os-unit:1", sku: "OS-UNIT-1", name: "OS unit", category: "Camera", quantity: 1 };
+    const out = html(<LibraryView {...libraryProps({ items: [osUnit] })} />);
+    expect(out).not.toContain("Add a custom size for OS-UNIT-1");
+  });
+
+  it("offers no Edit control on a Rental OS unit row, so its metadata is changed only in the authoritative source", () => {
+    const osUnit = { id: "os-unit:1", sku: "OS-UNIT-1", name: "OS unit", category: "Camera", quantity: 1 };
+    const out = html(<LibraryView {...libraryProps({ items: [osUnit] })} />);
+    expect(out).not.toContain('aria-label="Edit OS unit"');
+    expect(out).not.toContain("Edit OS unit");
+  });
+
+  it("keeps the Edit control on an ordinary row", () => {
+    const out = html(<LibraryView {...libraryProps({ items: [ITEMS[1]] })} />);
+    expect(out).toContain(`aria-label="Edit ${ITEMS[1].name}"`);
+  });
+
+  it("shows a stored custom size as a labelled chip with its Edit and Remove controls, without throwing", () => {
+    const rows = [{ ...ITEMS[1], preferredStickerSizes: [custom, "t3"] }];
+    const out = html(<LibraryView {...libraryProps({ items: rows })} />);
+    expect(out).toContain("Custom 70×30");
+    expect(out).toContain('aria-label="Custom label for TEST-LENS-01"');
+    expect(out).toContain('aria-label="Edit Custom label for TEST-LENS-01"');
+    expect(out).toContain('aria-label="Remove Custom label for TEST-LENS-01"');
+  });
+
+  it("shows a stored custom size on a phone card without throwing", () => {
+    const rows = [{ ...ITEMS[1], preferredStickerSizes: [custom] }];
+    const out = html(<LibraryView {...libraryProps({ items: rows, isPhone: true })} />);
+    expect(out).toContain("Custom label · 70 x 30 mm");
+    expect(out).toContain('aria-label="Custom label for TEST-LENS-01"');
+  });
+
+  it("skips ids it cannot resolve, and keeps the row and its valid sizes", () => {
+    const rows = [{ ...ITEMS[1], preferredStickerSizes: ["custom-rect-bad", "custom-cable-980-150-0", "t9z", custom] }];
+    for (const isPhone of [false, true]) {
+      const out = html(<LibraryView {...libraryProps({ items: rows, isPhone })} />);
+      expect(out, String(isPhone)).toContain("TEST-LENS-01");
+      expect(out, String(isPhone)).toContain("Custom");
+      expect(out, String(isPhone)).not.toContain("custom-rect-bad");
+    }
+  });
+
+  it("falls back to the suggested size when every stored id is unresolvable", () => {
+    const rows = [{ ...ITEMS[1], preferredStickerSizes: ["custom-cable-980-150-0", "t9z"] }];
+    const out = html(<LibraryView {...libraryProps({ items: rows })} />);
+    expect(out).toContain('aria-label="Sticker sizes for TEST-LENS-01"');
+    expect(out).not.toContain("Custom label for TEST-LENS-01");
+  });
+
+  it("keeps the queue guard: a batch with a custom size is refused with the preview-only message", () => {
+    const text = source("../src/components/library/LibraryView.jsx");
+    expect(text).toContain("Custom sizes are preview only for now. Remove them from the row to queue it.");
+    expect(text).toMatch(/if \(rows\.some\(hasCustomSize\)\)/);
+    expect(text).toMatch(/const handleQueueOne = \(item\) => \{\s*if \(hasCustomSize\(item\)\)/);
+  });
+
+  it("uses the shape labels for round, square and oval sizes, with their outline glyphs", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toContain("Round 30");
+    expect(out).toContain("Square 40");
+    expect(out).toContain("Oval 51×25");
+    expect(out).toContain('class="lib-shape-glyph"');
+    expect(out).toMatch(/<circle /);
+    expect(out).toMatch(/<ellipse /);
   });
 });
 
