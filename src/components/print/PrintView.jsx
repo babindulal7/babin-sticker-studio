@@ -32,6 +32,7 @@ import {
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { PlacedSticker } from "./PlacedSticker.jsx";
 import { SheetReuseEditor } from "./SheetReuseEditor.jsx";
+import { SheetThumbnails } from "./SheetThumbnails.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
 import { ScanCheck } from "../verify/ScanCheck.jsx";
 import { planJob, planBlockReason, rollLengthText } from "../../utils/jobPlanner.js";
@@ -1073,6 +1074,16 @@ export function PrintView({
                     ))}
                   </select>
                 </label>
+              )}
+              {paperSize !== "Roll" && (
+                <SheetThumbnails
+                  pages={previewPages}
+                  pageW={paperDims.w}
+                  pageH={paperDims.h}
+                  usedAreas={plan.usedAreas}
+                  activeIndex={activePageIdx}
+                  onPick={setPreviewPage}
+                />
               )}
               <p className="prt-mute">Drag to pan. Focus canvas: + / −, F, 0, Page Up / Down.</p>
             </div>
