@@ -1,0 +1,52 @@
+name: Sticker self-hosted runner readiness
+
+on:
+  push:
+    branches: [verify/self-hosted-runner-readiness-20261213]
+    paths: ['.github/workflows/sticker-runner-readiness.yml']
+
+permissions: {}
+
+concurrency:
+  group: sticker-runner-readiness
+  cancel-in-progress: false
+
+jobs:
+  mac:
+    name: Read-only Mac runner probe
+    if: github.repository == 'babindulal7/babin-sticker-studio' && github.ref == 'refs/heads/verify/self-hosted-runner-readiness-20261213'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 3
+    steps:
+      - name: Verify runner platform and existing tools
+        shell: bash
+        run: |
+          set -eu
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          printf 'Runner: %s\n' "$RUNNER_NAME"
+          command -v node
+          node --version
+          npm --version
+          git --version
+          echo 'Read-only probe; no checkout, installs, credentials, application data, or hosted fallback.'
+  windows:
+    name: Read-only Windows runner probe
+    if: github.repository == 'babindulal7/babin-sticker-studio' && github.ref == 'refs/heads/verify/self-hosted-runner-readiness-20261213'
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 3
+    steps:
+      - name: Verify runner platform and existing tools
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64') { throw 'Unexpected runner' }
+          Write-Output "Runner: $env:RUNNER_NAME"
+          node --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Output 'Read-only probe; no checkout, installs, credentials, application data, or hosted fallback.'
