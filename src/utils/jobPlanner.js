@@ -372,7 +372,9 @@ export function planJob(queue = [], opts = {}) {
   for (const entry of queue) {
     const template = layoutTemplate(entry.templateId);
     if (cutter && (template.shape === "circle" || template.shape === "oval")) {
-      errors.push("Round and oval cutter paths are not verified. Print without cutter marks or use a rectangular size.");
+      errors.push(
+        "Round and oval cutter paths are not verified. Print without cutter marks or use a rectangular size."
+      );
     }
     if (!isCustomTemplateId(entry.templateId)) continue;
     if (!parseCustomTemplate(entry.templateId))

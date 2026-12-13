@@ -929,7 +929,10 @@ export function LibraryView({
                   SKU
                 </Button>
               </th>
-              <th scope="col" aria-sort={sortKey === "name" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+              <th
+                scope="col"
+                aria-sort={sortKey === "name" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+              >
                 <Button variant="ghost" size="sm" onClick={() => sortBy("name")}>
                   Item
                 </Button>
@@ -1322,10 +1325,13 @@ export function LibraryView({
           onSave={(fields) => {
             const current = items.find((item) => keyOf(item) === unitEditKey);
             if (!current || isOsUnit(current)) throw Error("This equipment identity is read-only.");
-            if (isQueued(current)) throw Error("Remove this equipment's queued labels before changing serial numbers.");
+            if (isQueued(current))
+              throw Error("Remove this equipment's queued labels before changing serial numbers.");
             setItems((prev) =>
               prev.map((item) =>
-                keyOf(item) === unitEditKey ? { ...item, ...fields, ...(item.isPrinted ? { needsReprint: true } : {}) } : item
+                keyOf(item) === unitEditKey
+                  ? { ...item, ...fields, ...(item.isPrinted ? { needsReprint: true } : {}) }
+                  : item
               )
             );
             setUnitEditKey(null);
