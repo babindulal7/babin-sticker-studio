@@ -94,6 +94,8 @@ export const PRINT_CSS = `
 .prt-reuse{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--border);padding-top:12px}
 .prt-lattice-wrap{overflow:auto;max-width:100%}
 .prt-lattice{display:inline-flex;flex-direction:column;gap:1px;padding:1px;border:1px solid var(--border);background:var(--border);user-select:none;touch-action:none}
+/* Touch-action none keeps mouse and pen drag-painting. On a touch screen (coarse pointer) a touch pans the page or grid instead; a tap still toggles a square. */
+@media(pointer:coarse){.prt-lattice{touch-action:manipulation}}
 .prt-lattice-row{display:grid;grid-template-columns:repeat(var(--prt-cols,14),var(--prt-cell,18px));gap:1px}
 .prt-cell{box-sizing:border-box;width:var(--prt-cell,18px);height:var(--prt-cell,18px);margin:0;padding:0;border:0;border-radius:0;background:var(--surface);cursor:pointer}
 .prt-cell[aria-pressed="true"]{background:repeating-linear-gradient(45deg,var(--text-2) 0 3px,var(--surface-2) 3px 6px)}

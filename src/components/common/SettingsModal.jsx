@@ -141,6 +141,7 @@ export function SettingsModal({
     reader.readAsDataURL(file);
   };
 
+  // Resolves to true only when the backup file was actually downloaded. Callers that need a real copy use this.
   const handleBackupExport = async () => {
     setBackupError(null);
     let profiles;
@@ -148,21 +149,21 @@ export function SettingsModal({
       profiles = await collectProfileBackup();
     } catch (_) {
       setBackupError("The backup was not made: the saved stock profiles and calibration could not be read.");
-      return;
+      return false;
     }
     let jobHistory;
     try {
       jobHistory = await collectJobHistoryBackup();
     } catch (_) {
       setBackupError("The backup was not made: the job history could not be read.");
-      return;
+      return false;
     }
     let placement;
     try {
       placement = await collectPlacementBackup();
     } catch (_) {
       setBackupError("The backup was not made: saved placement guides could not be read.");
-      return;
+      return false;
     }
     const backupPayload = {
       version: "1.0",
@@ -174,7 +175,18 @@ export function SettingsModal({
       ...jobHistory,
       ...placement,
     };
-    exportBackupJson(backupPayload, `babin-rentals-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    let downloaded;
+    try {
+      downloaded =
+        exportBackupJson(backupPayload, `babin-rentals-backup-${new Date().toISOString().slice(0, 10)}.json`) === true;
+    } catch (_) {
+      downloaded = false;
+    }
+    if (!downloaded) {
+      setBackupError("The backup was not downloaded. Try again before replacing any data.");
+      return false;
+    }
+    return true;
   };
 
   const handleBackupFileSelect = (e) => {
@@ -245,16 +257,14 @@ export function SettingsModal({
       const safetyCheck = canSafelyRestore({ mode, snapshotResult });
       if (!safetyCheck.allowed && !hasSafetyBackupDownloaded) {
         setSnapshotError(safetyCheck.reason);
-        setSnapshotWarning(null);
         return;
       }
     }
 
-    // 2. Restore.
+    // 2. Restore. The snapshot warning is not cleared here: it stays until the user dismisses it or a new snapshot replaces it.
     onRestoreBackup(restoreCandidate.data, mode);
     setRestoreCandidate(null);
     setSnapshotError(null);
-    setSnapshotWarning(null);
     setHasSafetyBackupDownloaded(false);
   };
 
@@ -560,7 +570,7 @@ export function SettingsModal({
         </div>
 
         {restoreCandidate?.errors?.length > 0 && (
-          <InlineAlert tone="error" title="Invalid backup file">
+          <InlineAlert tone="error" title="Invalid backup file" onDismiss={() => setRestoreCandidate(null)}>
             <ul className="dsg-plain-list">
               {restoreCandidate.errors.map((err, i) => (
                 <li key={i}>{err}</li>
@@ -580,6 +590,9 @@ export function SettingsModal({
                 </Button>
                 <Button variant="danger" onClick={() => setReplaceOpen(true)} leftIcon={<RotateCcw size={16} />}>
                   Replace All Current Data
+                </Button>
+                <Button variant="secondary" onClick={() => setRestoreCandidate(null)}>
+                  Cancel
                 </Button>
               </>
             }
@@ -623,8 +636,16 @@ export function SettingsModal({
                 Roll Back
               </Button>
             }
+          />
+        )}
+
+        {snapshotWarning && (
+          <InlineAlert
+            tone="warn"
+            title="Safety copy is in browser storage only"
+            onDismiss={() => setSnapshotWarning(null)}
           >
-            {snapshotWarning && <span>{snapshotWarning}</span>}
+            <span>{snapshotWarning}</span>
           </InlineAlert>
         )}
 
@@ -635,9 +656,9 @@ export function SettingsModal({
             actions={
               <Button
                 variant="secondary"
-                onClick={() => {
-                  handleBackupExport();
-                  setHasSafetyBackupDownloaded(true);
+                onClick={async () => {
+                  const downloaded = await handleBackupExport();
+                  if (downloaded) setHasSafetyBackupDownloaded(true);
                 }}
                 leftIcon={<Download size={16} />}
               >

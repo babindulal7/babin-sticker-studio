@@ -7,6 +7,7 @@ import { PrintView, queueRowKeys } from "../src/components/print/PrintView.jsx";
 import { SheetReuseEditor, CELL_MM } from "../src/components/print/SheetReuseEditor.jsx";
 import { StockProfileEditor } from "../src/components/print/StockProfileEditor.jsx";
 import { presetMediaProfiles } from "../src/utils/mediaProfiles.js";
+import { PRINT_CSS } from "../src/config/css/print.js";
 
 const html = (node) => renderToStaticMarkup(node);
 const preset = (id) => presetMediaProfiles().find((p) => p.id === id);
@@ -109,6 +110,34 @@ describe("SheetReuseEditor", () => {
 
   it("keeps the exports and the cell size the planner relies on", () => {
     expect(CELL_MM).toBe(15);
+  });
+
+  it("keeps mouse and pen drag-painting: the lattice blocks touch-action by default", () => {
+    const rule = PRINT_CSS.match(/\.prt-lattice\{[^}]*\}/)?.[0] ?? "";
+    expect(rule).toContain("touch-action:none");
+  });
+
+  it("lets a touch screen scroll over the grid: coarse pointers get manipulation, not none", () => {
+    const coarse = PRINT_CSS.match(/@media\(pointer:coarse\)\{\.prt-lattice\{[^}]*\}\}/)?.[0] ?? "";
+    expect(coarse).toContain("touch-action:manipulation");
+    expect(coarse).not.toContain("touch-action:none");
+  });
+
+  it("keeps the one tab stop and the aria-pressed toggles that the touch tap works through", () => {
+    const out = html(
+      <SheetReuseEditor
+        value={{ mode: "refeed", used: [], confirmedSafe: false }}
+        onChange={() => {}}
+        pageW={210}
+        pageH={297}
+        paperSize="A4"
+        showToast={() => {}}
+        isPhone
+      />
+    );
+    expect(out.match(/tabindex="0"/g)?.length ?? 0).toBe(1);
+    expect(out).toContain('aria-pressed="false"');
+    expect(out).toContain('aria-label="Row 1, column 1: free"');
   });
 });
 
