@@ -306,6 +306,9 @@ export default function App() {
     if (focusedPageRef.current === page) return;
     focusedPageRef.current = page;
     if (isSettingsOpen || isSearchOpen) return;
+    // Made focusable here and dropped again on the next press inside it: otherwise a click on plain page content
+    // would focus <main>, which does not scroll, and the arrow and page keys would stop scrolling the clicked list.
+    mainRef.current?.setAttribute("tabindex", "-1");
     mainRef.current?.focus({ preventScroll: true });
   }, [page, loaded, isSettingsOpen, isSearchOpen]);
 
@@ -856,7 +859,7 @@ export default function App() {
       {/* Main View Area */}
       <main
         ref={mainRef}
-        tabIndex={-1}
+        onPointerDown={(e) => e.currentTarget.removeAttribute("tabindex")}
         style={{
           outline: "none",
           flex: 1,
@@ -912,6 +915,7 @@ export default function App() {
             settings={settings}
             items={items}
             focusSection={printSection}
+            dialogOpen={isSettingsOpen || isSearchOpen}
           />
         )}
 

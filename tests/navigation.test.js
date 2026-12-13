@@ -69,6 +69,14 @@ describe("isEditableTarget", () => {
     expect(isEditableTarget({ tagName: "DIV", isContentEditable: true })).toBe(true);
   });
 
+  it("does not treat inputs that take no typed text as editable", () => {
+    for (const type of ["checkbox", "radio", "range", "button", "file"]) {
+      expect(isEditableTarget({ tagName: "INPUT", type })).toBe(false);
+    }
+    expect(isEditableTarget({ tagName: "INPUT", type: "search" })).toBe(true);
+    expect(isEditableTarget({ tagName: "INPUT", type: "number" })).toBe(true);
+  });
+
   it("does not treat buttons, the page, or nothing as editable", () => {
     expect(isEditableTarget({ tagName: "BUTTON", isContentEditable: false })).toBe(false);
     expect(isEditableTarget({ tagName: "MAIN" })).toBe(false);
