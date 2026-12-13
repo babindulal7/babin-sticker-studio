@@ -37,6 +37,7 @@ export function QrCodeSvg({
   if (!qrData) return null;
 
   const svgContent = (
+    // The inline styles stay: the print path copies this markup out of the DOM, where the app CSS does not apply.
     <svg
       viewBox={`0 0 ${qrData.total} ${qrData.total}`}
       style={{
@@ -45,6 +46,7 @@ export function QrCodeSvg({
         display: "block",
         shapeRendering: "crispEdges",
       }}
+      role="img"
       aria-label={title}
     >
       {bgColor !== "transparent" && <rect width={qrData.total} height={qrData.total} fill={bgColor} />}

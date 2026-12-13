@@ -7,8 +7,8 @@ export function batchKey(item) {
 
 /**
  * The Library items whose key is in the selection, in Library order, each at most once.
- * It reads the whole Library, not the filtered view, so changing the filter after selecting
- * never drops a selected item, matching the Library's own bulk actions.
+ * It reads the whole Library, not the filtered view. The Library drops a selected item from its selection once a
+ * filter hides it, so selectedKeys is always the Library's current selection.
  */
 export function batchFromSelection(items, selectedKeys) {
   const seen = new Set();

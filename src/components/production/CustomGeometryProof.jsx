@@ -7,7 +7,12 @@ import { rollPageName } from "../../utils/printUtils.js";
 import { PlacedSticker } from "../print/PlacedSticker.jsx";
 import { CutterMarks } from "../print/CutterMarks.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
+import { InlineAlert, StatusChip } from "../common/index.js";
+// The mix and cutter-mark choices belong to the parent (Dimensions), which passes them in.
+// A roll is checked at the loaded roll stock's resolution, as the size check above it is.
 export function CustomGeometryProof({ size, paper, mixed = true, cut = false, rollDpi = null }) {
+  // The parent rebuilds the size object on every render, so keep the memo keyed on the
+  // primitive geometry values instead of the object identity.
   const { shape, w, h, radius } = size;
   const result = useMemo(() => {
     try {
@@ -21,7 +26,6 @@ export function CustomGeometryProof({ size, paper, mixed = true, cut = false, ro
       });
       const queue = [line("DEMO-CUSTOM", id), ...(mixed && paper !== "Roll" ? [line("DEMO-STANDARD", "t2x")] : [])];
       const cutter = cut && paper !== "Roll" ? cutterSpacing({}) : null;
-      // A roll is checked at the loaded roll stock's resolution, as the size check above it is.
       const plan = planJob(queue, { paperSize: paper, customGeometryProof: true, cutter, rollDpi });
       const sheets = planSheets(plan);
       return { id, plan, sheets, cutter };
@@ -30,30 +34,40 @@ export function CustomGeometryProof({ size, paper, mixed = true, cut = false, ro
     }
   }, [shape, w, h, radius, paper, mixed, cut, rollDpi]);
   return (
-    <section style={{ borderTop: "1px solid var(--border)", marginTop: 14, paddingTop: 12 }}>
-      <h3>Shared geometry proof</h3>
-      <p>Illustrative synthetic labels only. No print, cutter download, PDF export or queue action.</p>
+    <section className="prod-proof">
+      <h4 className="ui-card-title">Shared geometry proof</h4>
+      <p className="prod-note">
+        Illustrative synthetic labels only. No print, cutter download, PDF export or queue action.
+      </p>
       {result.error ? (
-        <p role="alert">{result.error}</p>
+        <InlineAlert tone="error">{result.error}</InlineAlert>
       ) : (
         <>
-          <div role="status" aria-live="polite">
-            <p data-testid="custom-geometry-status">
+          <div className="prod-stack" data-testid="custom-geometry-status" role="status" aria-live="polite">
+            <StatusChip tone={result.plan.ok ? "green" : "red"}>
               {result.plan.ok ? "Geometry checks passed" : "Geometry checks blocked"} · {result.plan.counts.placed}/
               {result.plan.counts.requested} labels placed
-            </p>
-            {result.plan.errors.map((e) => (
-              <p key={e} role="alert">
-                {e}
-              </p>
-            ))}
-            {result.plan.unplaced.map((e, i) => (
-              <p key={i}>
-                {e.sku}: {e.reason}
-              </p>
-            ))}
+            </StatusChip>
           </div>
-          <div style={{ maxWidth: "100%", overflowX: "auto", margin: "12px 0" }}>
+          {result.plan.errors.length > 0 && (
+            <InlineAlert tone={result.plan.ok ? "warn" : "error"}>
+              <ul className="prod-list">
+                {result.plan.errors.map((e) => (
+                  <li key={e}>{e}</li>
+                ))}
+              </ul>
+            </InlineAlert>
+          )}
+          {result.plan.unplaced.length > 0 && (
+            <ul className="prod-list">
+              {result.plan.unplaced.map((e, i) => (
+                <li key={i}>
+                  {e.sku}: {e.reason}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="prod-proof-preview">
             <StickerRender
               templateId={result.id}
               item={{ sku: "DEMO-CUSTOM", name: "Synthetic geometry sample", category: "Camera" }}
@@ -124,33 +138,37 @@ export function CustomGeometryProof({ size, paper, mixed = true, cut = false, ro
               )}
             </div>
           )}
+          <div className="prod-legend">
+            <span>
+              <span className="prod-swatch prod-swatch--box" aria-hidden="true" />
+              Grey box = label
+            </span>
+            <span>
+              <span className="prod-swatch prod-swatch--cut" aria-hidden="true" />
+              Red line = cut path
+            </span>
+          </div>
           {result.sheets.map((sheet) => (
-            <div key={sheet.pageId} style={{ marginBottom: 12 }}>
-              <p>
+            <div key={sheet.pageId} className="prod-stack">
+              <p className="prod-note">
                 Page {sheet.index}: {sheet.widthMm} × {sheet.heightMm} mm
               </p>
               <svg
+                className="prod-proof-svg"
                 viewBox={`0 0 ${sheet.widthMm} ${sheet.heightMm}`}
-                style={{
-                  width: "100%",
-                  maxWidth: 330,
-                  background: "#fff",
-                  border: "1px solid #888",
-                }}
                 aria-label="Read-only planned label positions"
               >
                 {sheet.placements.map((pl, i) => (
                   <g key={i}>
-                    <rect x={pl.x} y={pl.y} width={pl.w} height={pl.h} fill="#eee" stroke="#333" strokeWidth=".4" />
+                    <rect className="prod-proof-rect" x={pl.x} y={pl.y} width={pl.w} height={pl.h} strokeWidth=".4" />
                     <polyline
+                      className="prod-proof-cut"
                       points={expectedCutPath(pl, 0)
                         .map((p) => p.x + "," + p.y)
                         .join(" ")}
-                      fill="none"
-                      stroke="#c22"
                       strokeWidth=".5"
                     />
-                    <text x={pl.x + 2} y={pl.y + 6} fontSize="3" fill="#111">
+                    <text className="prod-proof-text" x={pl.x + 2} y={pl.y + 6} fontSize="3">
                       {pl.sku}
                     </text>
                   </g>

@@ -1,15 +1,21 @@
 import React from "react";
 
 /**
- * Reusable button component with consistent styling.
+ * The one button. Appearance comes from the .ui-btn classes (src/config/css/components.js);
+ * nothing here sets colour, padding or radius inline, so the CSS kit controls it.
+ * A caller's `style` is still passed through, last.
  * @param {Object} props
  * @param {React.ReactNode} props.children
  * @param {() => void} [props.onClick]
- * @param {"primary"|"secondary"|"ghost"|"danger"} [props.variant="primary"]
- * @param {"sm"|"md"|"lg"} [props.size="md"]
+ * @param {"primary"|"secondary"|"selector"|"ghost"|"danger"} [props.variant="primary"]
+ * @param {"md"|"sm"} [props.size="md"] sm only narrows the padding and font; it is still 44 px high
+ * @param {boolean} [props.tall] 56 px, for the one primary verb of a page
+ * @param {boolean} [props.floor] 48 px
+ * @param {boolean} [props.block] full width
  * @param {boolean} [props.disabled=false]
- * @param {boolean} [props.loading=false]
- * @param {string} [props.loadingText="Loading..."] Announced to assistive technology while loading.
+ * @param {boolean} [props.loading=false] shows a spinner and keeps the label. The button stays focusable
+ *   (aria-disabled, not disabled) so keyboard focus is not lost while the action runs; its click is ignored.
+ * @param {string} [props.loadingText="Loading..."] announced to assistive technology while loading
  * @param {React.ReactNode} [props.leftIcon]
  * @param {React.ReactNode} [props.rightIcon]
  * @param {string} [props.ariaLabel]
@@ -20,6 +26,9 @@ export function Button({
   onClick,
   variant = "primary",
   size = "md",
+  tall = false,
+  floor = false,
+  block = false,
   disabled = false,
   loading = false,
   loadingText = "Loading...",
@@ -28,11 +37,12 @@ export function Button({
   ariaLabel,
   type = "button",
   className,
-  style: callerStyle,
+  style,
   ...rest
 }) {
-  // A busy button stays focusable (aria-disabled, not disabled) so keyboard focus is not lost
-  // while the action runs. Its click handler is guarded instead.
+  // The old "lg" size meant the roomiest button; it maps to the tall (56 px) one.
+  const isTall = tall || size === "lg";
+  // A busy button is inactive but still focusable, so its click handler is guarded instead of disabling it.
   const inactive = disabled || loading;
   const handleClick = (event) => {
     if (inactive) {
@@ -42,56 +52,17 @@ export function Button({
     onClick?.(event);
   };
 
-  // A caller's style is merged over the variant styles, never replacing them.
-  const baseStyle = {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    border: "none",
-    borderRadius: 6,
-    cursor: disabled || loading ? "not-allowed" : "pointer",
-    fontFamily: "inherit",
-    fontWeight: 600,
-    transition: "all .15s ease",
-    opacity: disabled || loading ? 0.6 : 1,
-  };
-
-  const variantStyles = {
-    primary: {
-      background: "var(--red)",
-      color: "#FFFFFF",
-      border: "1px solid transparent",
-    },
-    secondary: {
-      background: "var(--control2)",
-      color: "var(--text)",
-      border: "1px solid var(--border)",
-    },
-    ghost: {
-      background: "transparent",
-      color: "var(--text)",
-      border: "1px solid transparent",
-    },
-    danger: {
-      background: "var(--red)",
-      color: "#FFFFFF",
-      border: "1px solid transparent",
-    },
-  };
-
-  const sizeStyles = {
-    sm: { padding: "4px 10px", fontSize: 11 },
-    md: { padding: "8px 16px", fontSize: 12 },
-    lg: { padding: "12px 24px", fontSize: 13 },
-  };
-
-  const style = {
-    ...baseStyle,
-    ...variantStyles[variant],
-    ...sizeStyles[size],
-    ...callerStyle,
-  };
+  const classes = [
+    "ui-btn",
+    `ui-btn-${variant}`,
+    size === "sm" && "ui-btn--sm",
+    isTall && "ui-btn--tall",
+    floor && "ui-btn--floor",
+    block && "ui-btn--block",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <button
@@ -100,45 +71,23 @@ export function Button({
       disabled={disabled}
       aria-disabled={inactive ? "true" : undefined}
       aria-label={ariaLabel}
-      aria-busy={loading}
-      className={["ui-btn", `ui-btn-${variant}`, className].filter(Boolean).join(" ")}
+      aria-busy={loading ? "true" : undefined}
+      className={classes}
       style={style}
       {...rest}
     >
       {loading ? (
         <>
-          <span
-            aria-hidden="true"
-            style={{
-              display: "inline-block",
-              width: 12,
-              height: 12,
-              flexShrink: 0,
-              border: "2px solid currentColor",
-              borderRightColor: "transparent",
-              borderRadius: "50%",
-              animation: "spin 0.8s linear infinite",
-            }}
-          />
+          <span className="ui-spinner" aria-hidden="true" />
           <span>{children}</span>
-          <span
-            role="status"
-            style={{
-              position: "absolute",
-              width: 1,
-              height: 1,
-              overflow: "hidden",
-              clip: "rect(0 0 0 0)",
-              whiteSpace: "nowrap",
-            }}
-          >
+          <span className="sr-only" role="status">
             {loadingText}
           </span>
         </>
       ) : (
         <>
           {leftIcon && <span aria-hidden="true">{leftIcon}</span>}
-          <span>{children}</span>
+          {children}
           {rightIcon && <span aria-hidden="true">{rightIcon}</span>}
         </>
       )}
@@ -147,7 +96,9 @@ export function Button({
 }
 
 /**
- * Icon-only button for toolbars.
+ * Icon-only button for toolbars: 44 x 44, with its name as aria-label and tooltip.
+ * @param {Object} props
+ * @param {string} props.ariaLabel required: the button has no visible text
  */
 export function IconButton({
   onClick,
@@ -156,7 +107,8 @@ export function IconButton({
   size = "md",
   disabled = false,
   ariaLabel,
-  style: callerStyle,
+  className,
+  title,
   ...rest
 }) {
   return (
@@ -166,8 +118,9 @@ export function IconButton({
       size={size}
       disabled={disabled}
       ariaLabel={ariaLabel}
+      title={title ?? ariaLabel}
+      className={["ui-btn--icon", className].filter(Boolean).join(" ")}
       {...rest}
-      style={{ padding: size === "sm" ? "4px" : size === "lg" ? "10px" : "6px", ...callerStyle }}
     >
       {children}
     </Button>

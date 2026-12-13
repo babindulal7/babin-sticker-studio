@@ -978,14 +978,29 @@ test("a success message still shows while an error message is open", async ({ pa
   await page
     .getByTestId("inventory-file-input")
     .setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
-  const error = page.locator(".app-toast-error");
-  await expect(error).toContainText("Unsupported file type");
-  await nav(page, /Library/).click();
-  await page.getByTestId("queue-item").first().click();
+  // The import error is an inline alert on this page, so the success is produced here too (not after navigating away).
+  const error = page.getByRole("alert").filter({ hasText: "Unsupported file type" });
+  await expect(error).toBeVisible();
+  const panel = page.getByTestId("legacy-migration");
+  await panel.getByText("Legacy app migration", { exact: true }).click();
+  const item = {
+    id: "legacy-toast",
+    sku: "LEGACY-TOAST-01",
+    name: "Legacy toast camera",
+    category: "Camera",
+    quantity: 1,
+    isPrinted: true,
+  };
+  await panel.getByLabel("Legacy JSON file").setInputFiles({
+    name: "legacy.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ br_items: [item] })),
+  });
+  await expect(panel.getByTestId("legacy-summary")).toContainText("1 new items");
+  await panel.getByRole("checkbox", { name: /I reviewed/ }).check();
+  await panel.getByRole("button", { name: "Import reviewed legacy records" }).click();
   await expect(page.locator(".app-toast-success")).toBeVisible();
   await expect(error).toBeVisible();
-  await error.getByRole("button", { name: "Dismiss notification" }).click();
-  await expect(error).toHaveCount(0);
 });
 
 test("phones get larger tap targets in the sheet reuse and cutter controls", async ({ page }) => {

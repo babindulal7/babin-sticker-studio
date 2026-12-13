@@ -75,10 +75,16 @@ for (const width of [320, 360]) {
   test(`every header entry fits a ${width}px phone`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await openApp(page);
-    const boxes = await page
-      .locator("nav button")
-      .evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().toJSON()));
-    expect(boxes).toHaveLength(7);
+    // The phone bar shows four destinations plus More; hidden buttons are not counted.
+    const boxes = await page.locator("nav button").evaluateAll((buttons) =>
+      buttons
+        .filter((b) => {
+          const rect = b.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && getComputedStyle(b).display !== "none";
+        })
+        .map((b) => b.getBoundingClientRect().toJSON())
+    );
+    expect(boxes).toHaveLength(5);
     for (const box of boxes) {
       expect(box.left).toBeGreaterThanOrEqual(0);
       expect(box.right).toBeLessThanOrEqual(width);
