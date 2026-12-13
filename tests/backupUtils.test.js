@@ -121,6 +121,21 @@ describe("backupUtils", () => {
       expect(recovered.settings.brand).toBe("Original Brand");
     });
 
+    it("keeps the items, queue and settings when the stock profiles are not given", async () => {
+      const snapRes = await createPreRestoreSnapshot({
+        items: [{ id: "1", name: "Lens", sku: "LENS-01" }],
+        queue: [],
+        settings: { brand: "Original Brand" },
+        profiles: null,
+      });
+      expect(snapRes.ok).toBe(true);
+      const recovered = await getPreRestoreSnapshot();
+      expect(recovered.items[0].sku).toBe("LENS-01");
+      expect(recovered.settings.brand).toBe("Original Brand");
+      expect(recovered).not.toHaveProperty("printerCalibration");
+      expect(recovered).not.toHaveProperty("mediaProfiles");
+    });
+
     it("handles storage write errors gracefully when quota is exceeded", async () => {
       global.window.localStorage.setItem = () => {
         throw new Error("QuotaExceededError: storage is full");
@@ -235,5 +250,13 @@ describe("SettingsModal Replace gate", () => {
     expect(source).toContain("confirmDisabled={!replaceAcknowledged}");
     expect(source).toContain("onClose={closeReplaceConfirm}");
     expect(source).toMatch(/onConfirm=\{\(\) => \{\s*closeReplaceConfirm\(\);\s*handleConfirmRestore\("replace"\);/);
+  });
+});
+
+describe("SettingsModal snapshot without the stock profiles", () => {
+  it("keeps the items and settings when the stock profiles cannot be read, and says so", () => {
+    const source = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
+    expect(source).toContain("without the stock profiles and calibration, because they could not be read");
+    expect(source).not.toContain("so no safety copy was saved");
   });
 });

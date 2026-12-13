@@ -242,31 +242,33 @@ export function SettingsModal({
   const handleConfirmRestore = async (mode) => {
     if (!restoreCandidate?.data) return;
 
-    // 1. Save a safety snapshot before live data is changed. It holds the stock profiles and calibration too.
-    // If they cannot be read, the snapshot counts as failed, and the restore goes ahead with a note.
+    // 1. Save a safety snapshot before live data is changed. The items, queue and settings are always kept. The stock
+    // profiles and calibration are kept too, unless they could not be read: then the snapshot leaves them out, and says so.
     let profiles;
     let dropped = null;
+    let profilesUnreadable = false;
     try {
       ({ backup: profiles, dropped } = await collectProfileBackupWithNotes());
     } catch (_) {
       profiles = null;
+      profilesUnreadable = true;
     }
-    const snapshotResult = profiles
-      ? await createPreRestoreSnapshot({
-          settings: currentSettings,
-          items: allItems,
-          queue: allQueue,
-          profiles,
-        })
-      : {
-          ok: false,
-          error: "The saved stock profiles and calibration could not be read, so no safety copy was saved.",
-        };
+    const snapshotResult = await createPreRestoreSnapshot({
+      settings: currentSettings,
+      items: allItems,
+      queue: allQueue,
+      profiles,
+    });
 
     const left = dropped ? leftOutNote(dropped) : null;
-    setSnapshotNote(
-      snapshotResult.ok && left ? `The safety snapshot was saved, but ${left} Roll Back cannot restore it.` : null
-    );
+    let snapshotNoteText = null;
+    if (snapshotResult.ok && profilesUnreadable) {
+      snapshotNoteText =
+        "The safety snapshot was saved without the stock profiles and calibration, because they could not be read. Roll Back cannot restore them.";
+    } else if (snapshotResult.ok && left) {
+      snapshotNoteText = `The safety snapshot was saved, but ${left} Roll Back cannot restore it.`;
+    }
+    setSnapshotNote(snapshotNoteText);
     if (snapshotResult.ok) {
       setSnapshotTimestamp(snapshotResult.timestamp);
       setSnapshotMissing(null);
