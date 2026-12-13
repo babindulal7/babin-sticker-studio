@@ -50,6 +50,8 @@ import { isOsUnit } from "../../utils/osUnitImport.js";
 import { InlineField } from "./InlineField.jsx";
 import { ItemModal } from "./ItemModal.jsx";
 import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
+import { CustomSizeEditor } from "./CustomSizeEditor.jsx";
+import { isCustomTemplateId, parseCustomTemplate } from "../../utils/customTemplate.js";
 
 const STORAGE_KEY = "bsa.ui.library";
 const STATUS_TABS = [
@@ -89,6 +91,58 @@ const matchesSearch = (item, query) =>
   (item.name && item.name.toLowerCase().includes(query)) ||
   (item.sku && item.sku.toLowerCase().includes(query)) ||
   (item.category && item.category.toLowerCase().includes(query));
+
+// The outline of a label's shape, for its size chip: rectangle, square, circle or oval.
+const shapeOf = (t) =>
+  t.shape === "circle" ? "circle" : t.shape === "oval" ? "oval" : t.w === t.h ? "square" : "rect";
+
+// A size chip's text. Round and square chips name their shape, since the dimensions alone do not show it.
+const chipText = (t) => {
+  if (t.custom) return t.shape === "circle" ? `Custom ${t.w} mm` : `Custom ${t.w}×${t.h}`;
+  if (t.shape === "circle") return `Round ${t.w}`;
+  if (t.shape === "oval") return `Oval ${t.w}×${t.h}`;
+  if (t.w === t.h) return `Square ${t.w}`;
+  return `${t.w}×${t.h}`;
+};
+
+function ShapeGlyph({ shape }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.2, "aria-hidden": "true" };
+  return (
+    <svg className="library-size-glyph" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+      {shape === "circle" && <circle cx="5" cy="5" r="4" {...common} />}
+      {shape === "oval" && <ellipse cx="5" cy="5" rx="4.5" ry="2.6" {...common} />}
+      {shape === "square" && <rect x="1.5" y="1.5" width="7" height="7" {...common} />}
+      {shape === "rect" && <rect x="0.8" y="2.7" width="8.4" height="4.6" {...common} />}
+    </svg>
+  );
+}
+
+// Column headings that sort the list, and the value each one sorts by.
+const SORT_COLUMNS = { SKU: "sku", Item: "name", Category: "category", Units: "qty", Status: "status" };
+
+const sortValue = (item, key) => {
+  if (key === "qty") return labelCountFor(item);
+  if (key === "status") return item.needsReprint ? 2 : item.isPrinted ? 1 : 0; // not printed, printed, needs reprint
+  if (key === "name") return String(item.name ?? "");
+  if (key === "category") return String(item.category ?? "");
+  return String(item.sku ?? "");
+};
+
+// Sorts a copy of the list by one column. Equal values keep their order, so the list stays steady when reversed.
+export function sortItems(list, { key, dir }) {
+  if (!key) return list;
+  const sign = dir === "desc" ? -1 : 1;
+  return list
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const x = sortValue(a.item, key);
+      const y = sortValue(b.item, key);
+      const order =
+        typeof x === "number" ? x - y : x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" });
+      return order !== 0 ? order * sign : a.index - b.index;
+    })
+    .map(({ item }) => item);
+}
 
 // Search, category and print state survive a trip to the Designer. sessionStorage only: UI preference, not data.
 // Every access is in an effect, so server rendering never touches window.
@@ -146,6 +200,9 @@ export function LibraryView({
   const [sizesError, setSizesError] = useState("");
   // Errors from a size chip or an inline edit. They sit above the table, never in a toast.
   const [rowError, setRowError] = useState("");
+  const [sort, setSort] = useState({ key: null, dir: "asc" });
+  const [customEdit, setCustomEdit] = useState(null); // { item, id } where id is null for a new custom size
+  const [openSizeRows, setOpenSizeRows] = useState(() => new Set()); // rows showing every size, not only the chosen ones
   const scrollRef = useRef(null);
   const scrollPosRef = useRef(null);
   const pendingScrollRef = useRef(0);
@@ -155,7 +212,12 @@ export function LibraryView({
   const categories = libraryCategories(items);
   const categoryCount = (category) => items.filter((item) => matchesCategory(item, category)).length;
   const inCategory = items.filter((item) => matchesCategory(item, catFilter));
-  const filtered = inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query));
+  const filtered = sortItems(
+    inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query)),
+    sort
+  );
+  const toggleSort = (key) =>
+    setSort((prev) => (prev.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
   const tabCounts = {
     all: inCategory.length,
     unprinted: inCategory.filter((item) => !item.isPrinted).length,
@@ -380,6 +442,11 @@ export function LibraryView({
   // Returns how many labels were added, or null if the batch was refused (the app has said why).
   // The multi-size batch goes first: it replaces the queue, and the single-size adds build on it.
   const queueRows = (rows) => {
+    // Custom sizes are preview only for now. Checked first, so no row of the batch is queued.
+    if (rows.some((item) => preferredSizes(item).some((id) => isCustomTemplateId(id)))) {
+      setRowError("Custom sizes are preview only for now. Remove them from the row to queue it.");
+      return null;
+    }
     const multi = rows.filter((item) => preferredSizes(item).length > 1);
     let added = 0;
     if (multi.length) {
@@ -483,6 +550,42 @@ export function LibraryView({
     }
   };
 
+  // Adds a custom size to a row, or swaps the edited one for its new geometry. A row keeps each size once.
+  const saveCustomSize = (item, newId, oldId = null) => {
+    const current = preferredSizes(item);
+    if (newId !== oldId && current.includes(newId)) {
+      setRowError("That custom size is already on this row.");
+      return;
+    }
+    const sizes = oldId ? current.map((s) => (s === oldId ? newId : s)) : [...current, newId];
+    const key = keyOf(item);
+    setRowError("");
+    setItems((prev) => prev.map((i) => (keyOf(i) === key ? { ...i, preferredStickerSizes: sizes } : i)));
+    setCustomEdit(null);
+    showToast(
+      oldId ? "Custom size updated. It is preview only for now." : "Custom size added. It is preview only for now."
+    );
+  };
+
+  // Takes a custom size off a row. The row keeps at least one size, as with the standard ones.
+  const removeCustomSize = (item, id) => {
+    const sizes = preferredSizes(item).filter((s) => s !== id);
+    if (!sizes.length) {
+      setRowError("Keep at least one size. Choose another size first.");
+      return;
+    }
+    const key = keyOf(item);
+    setRowError("");
+    setItems((prev) => prev.map((i) => (keyOf(i) === key ? { ...i, preferredStickerSizes: sizes } : i)));
+  };
+
+  const toggleSizeRow = (key) =>
+    setOpenSizeRows((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+
   // Saves one edited field from the table. Only that field changes on the item.
   const commitField = (item, patch) => {
     try {
@@ -548,34 +651,119 @@ export function LibraryView({
     return <div className="lib-chips">{chips}</div>;
   };
 
-  // The row's sizes as chips: a pressed chip is a size the item queues in. Rental OS units keep their own sizes.
+  // The row's sizes as chips. A row lists only its chosen sizes, so it stays one line tall; "+N" opens the full
+  // set, where a pressed chip is a size the item queues in. Rental OS units keep their own sizes.
   const renderSizeChips = (item) => {
+    const rowKey = keyOf(item);
     const chosen = preferredSizes(item);
     const suggested = suggestTemplate(item.category, item.name);
     const groupIds = SIZE_GROUPS.map((g) => g.templateId);
-    const ids = [...groupIds, ...chosen.filter((id) => !groupIds.includes(id))];
+    const allIds = [...groupIds, ...chosen.filter((id) => !groupIds.includes(id))];
     const locked = isOsUnit(item);
+    const open = !locked && openSizeRows.has(rowKey);
+    const ids = open ? allIds : allIds.filter((id) => chosen.includes(id));
+    const hiddenCount = allIds.length - chosen.length;
     return (
       <div role="group" aria-label={`Sticker sizes for ${item.sku}`} className="lib-chips">
         {ids.map((id) => {
-          const t = TEMPLATES[id];
-          return (
-            <button
-              key={id}
-              type="button"
-              className="library-size-chip"
-              aria-pressed={chosen.includes(id)}
-              aria-label={`${t.name} for ${item.sku}`}
-              title={`${t.name} (${t.size})${id === suggested ? " · suggested" : ""}${locked ? " · set by Rental OS" : ""}`}
-              disabled={locked}
-              onClick={() => setRowSize(item, id)}
-            >
-              {t.w}×{t.h}
+          const custom = isCustomTemplateId(id);
+          const t = custom ? parseCustomTemplate(id) : TEMPLATES[id];
+          if (!t) return null;
+          const label = (
+            <>
+              <ShapeGlyph shape={shapeOf(t)} />
+              {chipText(t)}
               {id === suggested ? " ★" : ""}
-            </button>
+            </>
+          );
+          const title = `${t.name} (${t.size})${id === suggested ? " · suggested" : ""}${locked ? " · set by Rental OS" : ""}${custom ? " · preview only" : ""}`;
+          if (!open) {
+            return (
+              <span key={id} className="library-size-chip library-size-chosen" title={title}>
+                {label}
+              </span>
+            );
+          }
+          return (
+            <span key={id} className="library-size-set">
+              <button
+                type="button"
+                className="library-size-chip"
+                aria-pressed={chosen.includes(id)}
+                aria-label={`${t.name} for ${item.sku}`}
+                title={title}
+                onClick={() => setRowSize(item, id)}
+              >
+                {label}
+              </button>
+              {custom && (
+                <>
+                  <button
+                    type="button"
+                    className="library-size-chip"
+                    aria-label={`Edit ${t.name} for ${item.sku}`}
+                    onClick={() => setCustomEdit({ item, id })}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="library-size-chip"
+                    aria-label={`Remove ${t.name} for ${item.sku}`}
+                    onClick={() => removeCustomSize(item, id)}
+                  >
+                    ×
+                  </button>
+                </>
+              )}
+            </span>
           );
         })}
+        {open && (
+          <button
+            type="button"
+            className="library-size-chip"
+            data-testid="add-custom-size"
+            aria-label={`Add a custom size for ${item.sku}`}
+            onClick={() => setCustomEdit({ item, id: null })}
+          >
+            + Custom Size
+          </button>
+        )}
+        {!locked && (
+          <button
+            type="button"
+            className="library-size-chip"
+            aria-expanded={open}
+            aria-label={`${open ? "Show fewer" : "Change"} sizes for ${item.sku}`}
+            title={open ? "Show only the chosen sizes" : "Show every size"}
+            onClick={() => toggleSizeRow(rowKey)}
+          >
+            {open ? "Less" : hiddenCount > 0 ? `+${hiddenCount}` : "Change"}
+          </button>
+        )}
       </div>
+    );
+  };
+
+  // A column heading that sorts the list. A second press reverses it.
+  const sortHeader = (label, className) => {
+    const key = SORT_COLUMNS[label];
+    const direction = sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none";
+    return (
+      <th scope="col" className={className} aria-sort={direction}>
+        <button
+          type="button"
+          className="lib-sort"
+          data-testid={`sort-${key}`}
+          data-active={sort.key === key}
+          title={`Sort by ${label}`}
+          onClick={() => toggleSort(key)}
+        >
+          {label}
+          <span aria-hidden="true">{direction === "none" ? "" : direction === "ascending" ? "▲" : "▼"}</span>
+        </button>
+      </th>
     );
   };
 
@@ -846,18 +1034,14 @@ export function LibraryView({
                   <input ref={headerCheckRef} type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll} />
                 </label>
               </th>
-              <th scope="col">SKU</th>
-              <th scope="col">Item</th>
-              <th scope="col" className="lib-col-cat">
-                Category
-              </th>
-              <th scope="col" className="lib-col-units">
-                Units
-              </th>
+              {sortHeader("SKU")}
+              {sortHeader("Item")}
+              {sortHeader("Category", "lib-col-cat")}
+              {sortHeader("Units", "lib-col-units")}
               <th scope="col" className="lib-col-sizes">
                 Sizes
               </th>
-              <th scope="col">Status</th>
+              {sortHeader("Status")}
               <th scope="col" className="lib-col-actions">
                 Actions
               </th>
@@ -1106,6 +1290,14 @@ export function LibraryView({
             }
             setItemModal(null);
           }}
+        />
+      )}
+
+      {customEdit && (
+        <CustomSizeEditor
+          initialId={customEdit.id}
+          onClose={() => setCustomEdit(null)}
+          onSave={(id) => saveCustomSize(customEdit.item, id, customEdit.id)}
         />
       )}
 

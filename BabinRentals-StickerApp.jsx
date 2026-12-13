@@ -23,6 +23,7 @@ import { DesignerView } from "./src/components/designer/DesignerView.jsx";
 import { PrintView } from "./src/components/print/PrintView.jsx";
 import { SettingsModal } from "./src/components/common/SettingsModal.jsx";
 import { QuickSearchModal } from "./src/components/common/QuickSearchModal.jsx";
+import { ErrorBoundary } from "./src/components/common/ErrorBoundary.jsx";
 import { StickerRender } from "./src/components/sticker/StickerRender.jsx";
 import {
   buildPrintDocumentHtml,
@@ -881,76 +882,90 @@ export default function App() {
         }
       >
         {page === "library" && (
-          <LibraryView
-            items={items}
-            onOpenPrintQueue={() => setPage("print")}
-            setItems={setItems}
-            onOpenDesigner={handleOpenDesigner}
-            onOpenDesignerBatch={handleOpenDesignerBatch}
-            onAddToQueue={handleAddToQueue}
-            onAddLibraryBatch={handleLibraryBatch}
-            showToast={showToast}
-            isMobile={isMobile}
-            isPhone={isPhone}
-            settings={settings}
-            loaded={loaded}
-            queuedKeys={queuedKeys}
-            onOpenImport={() => setPage("import")}
-          />
+          <ErrorBoundary resetKeys={[page, items.length]}>
+            <LibraryView
+              items={items}
+              onOpenPrintQueue={() => setPage("print")}
+              setItems={setItems}
+              onOpenDesigner={handleOpenDesigner}
+              onOpenDesignerBatch={handleOpenDesignerBatch}
+              onAddToQueue={handleAddToQueue}
+              onAddLibraryBatch={handleLibraryBatch}
+              showToast={showToast}
+              isMobile={isMobile}
+              isPhone={isPhone}
+              settings={settings}
+              loaded={loaded}
+              queuedKeys={queuedKeys}
+              onOpenImport={() => setPage("import")}
+            />
+          </ErrorBoundary>
         )}
 
         {page === "designer" && (
-          <DesignerView
-            items={items}
-            selectedItem={designerItem}
-            batch={designerBatch}
-            setSelectedItem={setDesignerItem}
-            templateId={designerTemplate}
-            setTemplateId={setDesignerTemplate}
-            onAddToQueue={handleAddToQueue}
-            onAddSizesToQueue={handleAddSizesToQueue}
-            onAddSmartToQueue={handleSmartQueue}
-            onDirectPrintItem={handleDirectPrintItem}
-            showToast={showToast}
-            isMobile={isMobile}
-            isPhone={isPhone}
-            settings={settings}
-            onOpenImport={() => setPage("import")}
-          />
+          <ErrorBoundary resetKeys={[page, designerItem?.id]}>
+            <DesignerView
+              items={items}
+              selectedItem={designerItem}
+              batch={designerBatch}
+              setSelectedItem={setDesignerItem}
+              templateId={designerTemplate}
+              setTemplateId={setDesignerTemplate}
+              onAddToQueue={handleAddToQueue}
+              onAddSizesToQueue={handleAddSizesToQueue}
+              onAddSmartToQueue={handleSmartQueue}
+              onDirectPrintItem={handleDirectPrintItem}
+              showToast={showToast}
+              isMobile={isMobile}
+              isPhone={isPhone}
+              settings={settings}
+              onOpenImport={() => setPage("import")}
+            />
+          </ErrorBoundary>
         )}
 
         {page === "print" && (
-          <PrintView
-            queue={queue}
-            setQueue={setQueue}
-            showToast={showToast}
-            isMobile={isMobile}
-            isPhone={isPhone}
-            settings={settings}
-            items={items}
-            focusSection={printSection}
-            dialogOpen={isSettingsOpen || isSearchOpen}
-            onOpenLibrary={() => setPage("library")}
-          />
+          <ErrorBoundary resetKeys={[page, queue.length]}>
+            <PrintView
+              queue={queue}
+              setQueue={setQueue}
+              showToast={showToast}
+              isMobile={isMobile}
+              isPhone={isPhone}
+              settings={settings}
+              items={items}
+              focusSection={printSection}
+              dialogOpen={isSettingsOpen || isSearchOpen}
+              onOpenLibrary={() => setPage("library")}
+            />
+          </ErrorBoundary>
         )}
 
         {page === "production" && (
-          <ProductionWorkspace items={items} onOpenPrint={() => setPage("print")} rollDpi={loadedRollDpi(mediaStore)} />
+          <ErrorBoundary resetKeys={[page]}>
+            <ProductionWorkspace
+              items={items}
+              onOpenPrint={() => setPage("print")}
+              rollDpi={loadedRollDpi(mediaStore)}
+            />
+          </ErrorBoundary>
         )}
 
         {page === "import" && (
-          <ImportView
-            queue={queue}
-            setQueue={setQueue}
-            onOpenPrintQueue={() => setPage("print")}
-            items={items}
-            setItems={setItems}
-            showToast={showToast}
-            onDone={() => setPage("library")}
-            isMobile={isMobile}
-            isPhone={isPhone}
-            settings={settings}
-          />
+          <ErrorBoundary resetKeys={[page]}>
+            <ImportView
+              queue={queue}
+              setQueue={setQueue}
+              onOpenPrintQueue={() => setPage("print")}
+              items={items}
+              setItems={setItems}
+              showToast={showToast}
+              onDone={() => setPage("library")}
+              isMobile={isMobile}
+              isPhone={isPhone}
+              settings={settings}
+            />
+          </ErrorBoundary>
         )}
       </AppShell>
     </>

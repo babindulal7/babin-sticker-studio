@@ -14,6 +14,12 @@ describe("toast slots", () => {
     expect(toastSlotFor(undefined)).toBe("success");
   });
 
+  it("puts a neutral hint in the slot that hides by itself, never in the error slot", () => {
+    const s = show(show(EMPTY_TOASTS, "Could not save", "error"), "Nothing queued yet", "info");
+    expect(s.success.type).toBe("info");
+    expect(s.error.message).toBe("Could not save");
+  });
+
   it("keeps a success visible while an error is open", () => {
     let s = show(EMPTY_TOASTS, "Could not save", "error");
     s = show(s, "Added to queue");

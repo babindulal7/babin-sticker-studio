@@ -609,9 +609,13 @@ test("Library rows edit in place and queue every chosen size in one click", asyn
   await name.press("Escape");
   await expect(name).toHaveValue("Sigma 24-70 Art");
   const chip = row.getByRole("button", { name: "Studio Flagship for LNS-SIG-2470", exact: true });
+  const changeSizes = row.getByRole("button", { name: "Change sizes for LNS-SIG-2470", exact: true });
+  await expect(chip).toHaveCount(0);
+  await changeSizes.click();
   await chip.click();
   await expect(chip).toHaveAttribute("aria-pressed", "true");
   await page.reload();
+  await changeSizes.click();
   await expect(chip).toHaveAttribute("aria-pressed", "true");
   await row.getByTestId("queue-item").click();
   await nav(page, /Print Queue/).click();

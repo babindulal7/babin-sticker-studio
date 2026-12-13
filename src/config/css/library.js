@@ -116,6 +116,11 @@ export const LIBRARY_CSS = `
 .library-inline-field:focus{border-color:var(--blue)!important;background:var(--control)!important;outline:none}
 .library-inline-field{min-height:var(--hit)!important;margin:0!important;padding:8px 6px!important;box-sizing:border-box}
 .library-size-chip{min-height:var(--hit);padding:0 10px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:600;line-height:1.4;white-space:nowrap}
-.library-size-chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#FFFFFF}
+.library-size-chosen,.library-size-chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#FFFFFF}
+.library-size-chosen{display:inline-flex;align-items:center}
+.library-size-set{display:inline-flex;gap:2px}
+.library-size-glyph{margin-right:4px;vertical-align:-1px}
+.lib-sort{background:none;border:0;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:var(--hit)}
+.lib-sort[data-active=true]{color:var(--text)}
 .library-size-chip:disabled{cursor:default}
 `;
