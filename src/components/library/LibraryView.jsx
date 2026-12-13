@@ -49,6 +49,7 @@ export function LibraryView({
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [categoriesOpen, setCategoriesOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all"); // "all" | "printed" | "unprinted"
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [showAddModal, setShowAddModal] = useState(false);
@@ -556,8 +557,18 @@ export function LibraryView({
         data-testid="library-workspace"
         data-batch={batchTarget !== null}
         data-filters={filtersOpen || selectedIds.size > 0}
+        style={{
+          transition: "grid-template-columns 200ms ease",
+          ...(!isPhone && !sidebarOpen ? { gridTemplateColumns: "0px minmax(0,1fr)" } : {}),
+        }}
       >
-        <aside className="studio-library-sidebar" data-testid="library-controls" aria-label="Library controls">
+        <aside
+          id="library-sidebar"
+          className="studio-library-sidebar"
+          data-testid="library-controls"
+          aria-label="Library controls"
+          style={!isPhone && !sidebarOpen ? { visibility: "hidden" } : undefined}
+        >
           <button
             type="button"
             className="studio-library-toggle"
@@ -1059,7 +1070,39 @@ export function LibraryView({
           )}
         </aside>
         <div className="library-list-content" data-testid="library-content">
-          <div className="studio-library-summary">
+          <div
+            className="studio-library-summary"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "flex-start",
+              gap: 12,
+              flexWrap: "wrap",
+            }}
+          >
+            {!isPhone && (
+              <button
+                type="button"
+                data-testid="sidebar-toggle"
+                aria-expanded={sidebarOpen}
+                aria-controls="library-sidebar"
+                onClick={() => setSidebarOpen((open) => !open)}
+                style={{
+                  padding: "4px 10px",
+                  background: "var(--control)",
+                  color: C.white,
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                }}
+              >
+                {sidebarOpen ? "◂ Hide panel" : "▸ Show panel"}
+              </button>
+            )}
             <div>
               <h1>Equipment Library</h1>
               <span style={{ fontSize: 11, color: C.muted }}>
