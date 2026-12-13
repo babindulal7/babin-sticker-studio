@@ -30,6 +30,7 @@ import {
   StatusChip,
 } from "../common/index.js";
 import { StickerRender } from "../sticker/StickerRender.jsx";
+import { SheetThumbnails } from "./SheetThumbnails.jsx";
 import { PlacedSticker } from "./PlacedSticker.jsx";
 import { SheetReuseEditor } from "./SheetReuseEditor.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
@@ -1073,6 +1074,16 @@ export function PrintView({
                     ))}
                   </select>
                 </label>
+              )}
+              {paperSize !== "Roll" && (
+                <SheetThumbnails
+                  pages={previewPages}
+                  pageW={paperDims.w}
+                  pageH={paperDims.h}
+                  usedAreas={plan.usedAreas}
+                  activeIndex={activePageIdx}
+                  onPick={setPreviewPage}
+                />
               )}
               <p className="prt-mute">Drag to pan. Focus canvas: + / −, F, 0, Page Up / Down.</p>
             </div>
