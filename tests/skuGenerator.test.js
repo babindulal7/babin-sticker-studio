@@ -1,0 +1,175 @@
+import { describe, it, expect } from "vitest";
+import { fillMissingSkus, makeSku, skuCategoryCode, skuModelCode, takenSkus } from "../src/utils/skuGenerator.js";
+import { analyzeImport, mergeImportedItems } from "../src/utils/importUtils.js";
+
+describe("SKU parts", () => {
+  it("picks the model word from the item name", () => {
+    expect(skuModelCode("Sony FX3 Camera Body")).toBe("FX3");
+    expect(skuModelCode("DJI RS 4 Pro")).toBe("RS4");
+    expect(skuModelCode("Desview Blade 5 Pro")).toBe("BLADE5");
+    expect(skuModelCode("")).toBe("");
+  });
+
+  it("uses the house category codes", () => {
+    expect(skuCategoryCode("Camera", "Sony FX3 Camera Body")).toBe("CAM");
+    expect(skuCategoryCode("Lens", "Sigma 24-70mm Art")).toBe("LEN");
+    expect(skuCategoryCode("Accessories", "SDI cable 3m")).toBe("CBL");
+    expect(skuCategoryCode("Accessories", "Tilta matte box")).toBe("FIL");
+    expect(skuCategoryCode("", "Some odd thing")).toBe("ACC");
+  });
+});
+
+describe("makeSku", () => {
+  it("follows the CAT-MODEL-NN pattern and skips SKUs in use", () => {
+    const item = { name: "Sony FX3 Camera Body", category: "Camera" };
+    expect(makeSku(item)).toBe("CAM-FX3-01");
+    expect(makeSku(item, takenSkus([{ sku: "cam-fx3-01" }]))).toBe("CAM-FX3-02");
+  });
+
+  it("uses a three-digit number when the name gives no model", () => {
+    expect(makeSku({ name: "", category: "Camera" })).toBe("CAM-001");
+  });
+
+  it("only uses letters, digits and dashes, so every scanner reads it", () => {
+    const sku = makeSku({ name: "Tilta Mirage matte-box (2 slot)with FSND", category: "Accessories" });
+    expect(sku).toMatch(/^[A-Z0-9-]+$/);
+    expect(sku.length).toBeLessThanOrEqual(16);
+  });
+});
+
+describe("fillMissingSkus", () => {
+  it("fills only blank SKUs, keeps every SKU it was given, and never repeats one", () => {
+    const existing = [{ sku: "CAM-FX3-01", name: "Sony FX3 Camera Body" }];
+    const items = [
+      { name: "Sony FX3 Camera Body", category: "Camera", sku: "" },
+      { name: "Sony FX3 Camera Body", category: "Camera" },
+      { name: "Keep me", category: "Camera", sku: "MY-OWN-SKU" },
+    ];
+    const out = fillMissingSkus(items, existing);
+    expect(out.map((i) => i.sku)).toEqual(["CAM-FX3-02", "CAM-FX3-03", "MY-OWN-SKU"]);
+    expect(out[2]).toBe(items[2]);
+    expect(out[0].skuGenerated).toBe(true);
+    expect(items[0].sku).toBe("");
+  });
+});
+
+describe("import with blank SKUs", () => {
+  const mapping = { name: "Name", sku: "SKU", category: "Category" };
+
+  it("makes a unique SKU for each blank row and never changes a SKU from the file", () => {
+    const analysis = analyzeImport({
+      rawData: [
+        { Name: "Sony FX3 Camera Body", SKU: "", Category: "Camera" },
+        { Name: "Sony FX3 Camera Body", SKU: "CAM-FX3-01", Category: "Camera" },
+        { Name: "Sony FX3 Camera Body", SKU: "  ", Category: "Camera" },
+      ],
+      mapping,
+      existingItems: [],
+    });
+    const skus = analysis.preparedRows.map((r) => r.sku);
+    expect(skus[1]).toBe("CAM-FX3-01");
+    expect(new Set(skus).size).toBe(3);
+    expect(skus[0]).not.toBe("CAM-FX3-01");
+    expect(analysis.summary.invalidCount).toBe(0);
+    expect(analysis.preparedRows[1].skuGenerated).toBeUndefined();
+  });
+
+  it("works with no SKU column at all", () => {
+    const analysis = analyzeImport({
+      rawData: [{ Name: "Aputure 600d", Category: "Lighting" }],
+      mapping: { name: "Name", category: "Category" },
+      existingItems: [],
+    });
+    expect(analysis.summary.invalidCount).toBe(0);
+    expect(analysis.preparedRows[0].sku).toMatch(/^LGT-/);
+  });
+
+  it("never takes a name as identity: a re-import leaves the item alone and adds nothing unticked", () => {
+    const rows = [{ Name: "Aputure 600d", SKU: "", Category: "Lighting" }];
+    const first = analyzeImport({ rawData: rows, mapping, existingItems: [] });
+    const library = mergeImportedItems({ existingItems: [], preparedRows: first.preparedRows });
+    expect(library).toHaveLength(1);
+
+    const second = analyzeImport({ rawData: rows, mapping, existingItems: library });
+    const row = second.preparedRows[0];
+    expect(row._changeType).toBe("new");
+    expect(row.sku).not.toBe(library[0].sku);
+    expect(row._selected).toBe(false);
+    expect(row._possibleMatchSkus).toEqual([library[0].sku]);
+    expect(second.summary.newCount).toBe(0);
+    expect(second.summary.updateCount).toBe(0);
+    expect(second.summary.possibleMatchCount).toBe(1);
+    const after = mergeImportedItems({ existingItems: library, preparedRows: second.preparedRows });
+    expect(after).toEqual(library);
+  });
+
+  it("does not touch an existing item that shares the name, even when the user ticks the row", () => {
+    const library = [{ id: "a", name: "V-mount battery", sku: "BAT-001", serial_number: "SN-1", printed: 3 }];
+    const analysis = analyzeImport({
+      rawData: [{ Name: "V-mount battery", SKU: "", Category: "Battery" }],
+      mapping,
+      existingItems: library,
+    });
+    const ticked = analysis.preparedRows.map((r) => ({ ...r, _selected: true }));
+    const after = mergeImportedItems({ existingItems: library, preparedRows: ticked });
+    expect(after).toHaveLength(2);
+    expect(after[0]).toEqual(library[0]);
+    expect(after[1].sku).not.toBe("BAT-001");
+    expect(after[1]._possibleMatchSkus).toBeUndefined();
+  });
+
+  it("re-importing two same-name rows adds no extra items", () => {
+    const rows = [
+      { Name: "V-mount battery", SKU: "", Category: "Battery" },
+      { Name: "V-mount battery", SKU: "", Category: "Battery" },
+    ];
+    const first = analyzeImport({ rawData: rows, mapping, existingItems: [] });
+    expect(first.summary.newCount).toBe(2);
+    const library = mergeImportedItems({ existingItems: [], preparedRows: first.preparedRows });
+    expect(library).toHaveLength(2);
+    expect(new Set(library.map((i) => i.sku)).size).toBe(2);
+
+    const second = analyzeImport({ rawData: rows, mapping, existingItems: library });
+    expect(second.preparedRows.every((r) => r._selected === false)).toBe(true);
+    expect(second.summary.newCount).toBe(0);
+    expect(second.summary.possibleMatchCount).toBe(2);
+    const after = mergeImportedItems({ existingItems: library, preparedRows: second.preparedRows });
+    expect(after).toEqual(library);
+  });
+
+  it("a row that fails its checks uses up no SKU number", () => {
+    const withBad = analyzeImport({
+      rawData: [
+        { Name: "Sony FX3 Camera Body", SKU: "", Category: "Camera", Copies: "lots" },
+        { Name: "Sony FX3 Camera Body", SKU: "", Category: "Camera", Copies: "1" },
+      ],
+      mapping: { ...mapping, copies: "Copies" },
+      existingItems: [],
+    });
+    const withoutBad = analyzeImport({
+      rawData: [{ Name: "Sony FX3 Camera Body", SKU: "", Category: "Camera", Copies: "1" }],
+      mapping: { ...mapping, copies: "Copies" },
+      existingItems: [],
+    });
+    expect(withBad.summary.invalidCount).toBe(1);
+    expect(withBad.preparedRows[0]._changeType).toBe("invalid");
+    expect(withBad.preparedRows[0]._error).toMatch(/Copies must be a whole number/);
+    expect(withBad.preparedRows[1].sku).toBe(withoutBad.preparedRows[0].sku);
+  });
+
+  it("leaves SKUs from the sheet exactly as they are", () => {
+    const library = [{ id: "a", name: "Sony FX3 Camera Body", sku: "CAM-FX3-01" }];
+    const analysis = analyzeImport({
+      rawData: [
+        { Name: "Sony FX3 Camera Body", SKU: "CAM-FX3-01", Category: "Camera" },
+        { Name: "Sony FX3 Camera Body", SKU: "", Category: "Camera" },
+      ],
+      mapping,
+      existingItems: library,
+    });
+    expect(analysis.preparedRows[0].sku).toBe("CAM-FX3-01");
+    expect(analysis.preparedRows[0]._changeType).not.toBe("new");
+    expect(analysis.preparedRows[1].sku).not.toBe("CAM-FX3-01");
+    expect(analysis.preparedRows[1].skuGenerated).toBe(true);
+  });
+});

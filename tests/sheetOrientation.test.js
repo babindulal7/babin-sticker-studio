@@ -190,7 +190,8 @@ describe("minimum QR square on a thermal roll", () => {
   });
 
   it("still warns at 300 dpi for a code finer than three of its dots, with the 300 dpi figure", () => {
-    const denseSku = { id: "x", sku: `CODE-${"0123456789".repeat(7)}`, name: "Dense" };
+    // Lower-case letters keep the encoder in byte mode, so the code really is dense (digits alone would pack tighter).
+    const denseSku = { id: "x", sku: `code-${"abcdefghij".repeat(7)}`, name: "Dense" };
     const line = [{ item: denseSku, templateId: "t1", qty: 1, options: {} }];
     const plan = planJob(line, {
       paperSize: "Roll",

@@ -1,5 +1,26 @@
 import React, { useEffect, useRef } from "react";
 import JsBarcode from "jsbarcode";
+import { BARCODE_QUIET_MODULES, barcodeValue } from "../../utils/codeGeometry.js";
+
+export { barcodeValue };
+
+/**
+ * JsBarcode options for a label barcode. The SVG keeps a blank quiet zone of 10 bars at each end, so
+ * it scales with the bars when the barcode is shrunk to fit its label. Top and bottom stay tight.
+ */
+export function barcodeOptions({ width = 1.2, height = 24, lineColor = "#000000", displayValue = false } = {}) {
+  return {
+    format: "CODE128",
+    width,
+    height,
+    displayValue,
+    margin: 0,
+    marginLeft: BARCODE_QUIET_MODULES * width,
+    marginRight: BARCODE_QUIET_MODULES * width,
+    background: "transparent",
+    lineColor,
+  };
+}
 
 export function BarcodeSvg({
   value,
@@ -16,19 +37,7 @@ export function BarcodeSvg({
   useEffect(() => {
     if (!svgRef.current || !value) return;
     try {
-      // Clean string for CODE128
-      const cleaned = String(value)
-        .trim()
-        .replace(/[^\x20-\x7E]/g, "");
-      JsBarcode(svgRef.current, cleaned, {
-        format: "CODE128",
-        width,
-        height,
-        displayValue,
-        margin: 0,
-        background: "transparent",
-        lineColor,
-      });
+      JsBarcode(svgRef.current, barcodeValue(value), barcodeOptions({ width, height, lineColor, displayValue }));
     } catch (err) {
       console.warn("Barcode rendering error:", err);
     }

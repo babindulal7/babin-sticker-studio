@@ -26,6 +26,7 @@ import { InlineField } from "./InlineField.jsx";
 import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
+import { makeSku, takenSkus } from "../../utils/skuGenerator.js";
 
 // A quantity typed into the item form: whole number, never below 1.
 const parseQuantity = (text) => {
@@ -1346,7 +1347,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
     return {
       id: uid(),
       name: "",
-      sku: "ITEM-" + Math.floor(100 + Math.random() * 900),
+      sku: makeSku({ name: "", category: "Camera" }, takenSkus(existingItems)),
       category: "Camera",
       quantity: 1,
       notes: "",
@@ -1355,6 +1356,12 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
       isPrinted: false,
     };
   });
+  // A new item's SKU is made from its name and category, and follows them until the SKU is typed over.
+  const [skuIsAuto, setSkuIsAuto] = useState(() => !item);
+  const withAutoSku = (next) =>
+    skuIsAuto
+      ? { ...next, sku: makeSku({ name: next.name, category: next.category }, takenSkus(existingItems)) }
+      : next;
   // The quantity is kept as typed, so Backspace can clear the field; it is parsed on blur and on save.
   const [quantityText, setQuantityText] = useState(() => String(formData.quantity ?? 1));
   const [baseline] = useState(() => JSON.stringify(formData));
@@ -1469,7 +1476,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
             style={inputStyle}
             value={formData.name}
             data-testid="item-name-input"
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            onChange={(e) => setFormData(withAutoSku({ ...formData, name: e.target.value }))}
             placeholder="e.g. Sony FX3 Cinema Line Camera Kit"
             // The item form is a modal data-entry surface: focusing the name field
             // on open lets keyboard users start typing straight away.
@@ -1503,8 +1510,16 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
               style={{ ...inputStyle, fontFamily: "'BR Inter', sans-serif", color: C.yellow }}
               value={formData.sku}
               data-testid="item-sku-input"
-              onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
+              onChange={(e) => {
+                setSkuIsAuto(false);
+                setFormData({ ...formData, sku: e.target.value });
+              }}
             />
+            {skuIsAuto && (
+              <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
+                Made from the name and category. Type here to set your own.
+              </div>
+            )}
           </div>
           <div>
             <label style={labelStyle} htmlFor="itemCategoryInput">
@@ -1516,7 +1531,7 @@ function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
               style={inputStyle}
               value={formData.category}
               maxLength={100}
-              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+              onChange={(e) => setFormData(withAutoSku({ ...formData, category: e.target.value }))}
             />
             <datalist id="item-category-options">
               {libraryCategories(existingItems)

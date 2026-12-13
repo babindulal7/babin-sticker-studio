@@ -1,12 +1,14 @@
 import { uid, getEquipmentType } from "../config/tokens.js";
 import { serializedCopiesError } from "./serialUnits.js";
+import { makeSku } from "./skuGenerator.js";
 
 export const APP_FIELDS = [
   { key: "name", label: "Item Name", required: true },
   { key: "shortName", label: "Short Name", required: false },
   { key: "category", label: "Category", required: true },
   { key: "subcategory", label: "Subcategory", required: false },
-  { key: "sku", label: "SKU / Item Code", required: true },
+  // Optional: a row with no SKU gets one made by the app (see skuGenerator.js).
+  { key: "sku", label: "SKU / Item Code", required: false },
   { key: "quantity", label: "Quantity", required: false },
   { key: "serial_number", label: "Serial Number", required: false },
   { key: "cableLength", label: "Cable Length", required: false },
@@ -145,6 +147,38 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     }
   });
 
+  // Rows with no SKU get a new SKU made by the app, unique against the library and every SKU in the file. A name
+  // is never taken as an item's identity: a blank-SKU row is always a new item, so it cannot overwrite a library
+  // item, take over its print history or change its identifiers. When its name is already in the library, the row
+  // is shown as a possible match and left unticked, so importing the same sheet again adds nothing unless the
+  // user ticks it. SKUs are made only for rows that pass every check, in file order, so a bad row never shifts
+  // the SKU a later row gets.
+  const nameKey = (name) =>
+    String(name ?? "")
+      .trim()
+      .toLowerCase();
+  const libraryByName = new Map();
+  existingItems.forEach((item) => {
+    const key = nameKey(item?.name);
+    const sku = String(item?.sku ?? "").trim();
+    if (!key || !sku) return;
+    if (!libraryByName.has(key)) libraryByName.set(key, []);
+    libraryByName.get(key).push(sku);
+  });
+  const skusInFile = new Set();
+  rawData.forEach((row) => {
+    const norm = mapping.sku ? normalizeSku(row[mapping.sku]) : "";
+    if (norm) skusInFile.add(norm);
+  });
+  const takenSkus = new Set([...existingMap.keys(), ...skusInFile]);
+  const makeRowSku = (row) => {
+    const name = String(row[mapping.name] ?? "").trim();
+    const category = mapping.category ? String(row[mapping.category] ?? "").trim() : "";
+    const sku = makeSku({ name, category }, takenSkus);
+    takenSkus.add(normalizeSku(sku));
+    return sku;
+  };
+
   const preparedRows = [];
   const invalidRows = [];
   const duplicateRows = [];
@@ -153,6 +187,7 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
   let newCount = 0;
   let updateCount = 0;
   let unchangedCount = 0;
+  let possibleMatchCount = 0;
 
   rawData.forEach((row, idx) => {
     const rowNum = idx + 1;
@@ -164,16 +199,19 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     });
     incoming.quantity = normalizeQuantity(incoming.quantity);
 
-    // Check required fields
+    // Check required fields. A blank SKU is made only after the row passes its other checks.
     const missingName = !incoming.name;
+    const copiesCell = mapping.copies ? parseCopies(row[mapping.copies]) : { copies: null };
+    const serialError = copiesCell.error ? null : serialCopiesRefusal(row, incoming.sku, copiesCell.copies);
+    const skuGenerated = !incoming.sku && !missingName && !copiesCell.error && !serialError;
+    if (skuGenerated) incoming.sku = makeRowSku(row);
     const rawSku = incoming.sku;
     const normSku = normalizeSku(rawSku);
-    const copiesCell = mapping.copies ? parseCopies(row[mapping.copies]) : { copies: null };
-    const serialError = copiesCell.error ? null : serialCopiesRefusal(row, rawSku, copiesCell.copies);
+    const possibleMatches = skuGenerated ? libraryByName.get(nameKey(incoming.name)) || [] : [];
 
     if (missingName || !rawSku || copiesCell.error || serialError) {
       let errorMsg = `Row ${rowNum}: ${copiesCell.error || serialError}`;
-      if (!rawSku) errorMsg = `Row ${rowNum}: Missing SKU`;
+      if (!rawSku && !copiesCell.error && !serialError) errorMsg = `Row ${rowNum}: Missing SKU`;
       if (missingName) errorMsg = `Row ${rowNum}: Missing Item Name`;
       const invalidEntry = {
         _rowNum: rowNum,
@@ -202,7 +240,9 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
 
     if (!existing) {
       // BRAND NEW ITEM
-      if (isFirstOccurrence) {
+      if (possibleMatches.length) {
+        possibleMatchCount++;
+      } else if (isFirstOccurrence) {
         newCount++;
       }
       const newItem = {
@@ -219,6 +259,9 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
         _fieldChanges: {},
         _rowNum: rowNum,
         _copies: copiesCell.copies,
+        ...(skuGenerated ? { skuGenerated: true } : {}),
+        // Same name as a library item: may be that item again, so it is only added when the user ticks it.
+        ...(possibleMatches.length ? { _possibleMatchSkus: possibleMatches, _selected: false } : {}),
       };
       preparedRows.push(newItem);
     } else {
@@ -270,6 +313,7 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
       updateCount,
       unchangedCount,
       duplicateInFileCount: duplicateRows.length,
+      possibleMatchCount,
       invalidCount: invalidRows.length,
     },
     newItems: preparedRows.filter((r) => r._changeType === "new"),
@@ -329,6 +373,7 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
         _fieldChanges,
         _rowNum,
         _copies,
+        _possibleMatchSkus,
         ...cleanItem
       } = incoming;
       result.push(cleanItem);
@@ -350,6 +395,7 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
         _fieldChanges,
         _rowNum,
         _copies,
+        _possibleMatchSkus,
         ...cleanItem
       } = item;
       result.push(cleanItem);

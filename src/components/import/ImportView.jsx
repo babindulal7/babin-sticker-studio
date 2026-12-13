@@ -547,6 +547,8 @@ export function ImportView({
                         ) : (
                           <span style={{ color: C.red, fontWeight: 700 }}>Required</span>
                         )
+                      ) : f.key === "sku" && !mapping.sku ? (
+                        <span style={{ color: C.muted }}>Optional: the app makes one for each item</span>
                       ) : (
                         <span style={{ color: C.muted }}>Optional</span>
                       )}
@@ -578,14 +580,14 @@ export function ImportView({
             </button>
             <button
               onClick={buildPreview}
-              disabled={!mapping.name || !mapping.sku || issues.length > 0}
+              disabled={!mapping.name || issues.length > 0}
               style={{
-                background: mapping.name && mapping.sku && issues.length === 0 ? C.red : "var(--control2)",
+                background: mapping.name && issues.length === 0 ? C.red : "var(--control2)",
                 color: "#FFFFFF",
                 border: "none",
                 padding: "8px 24px",
                 borderRadius: 6,
-                cursor: mapping.name && mapping.sku && issues.length === 0 ? "pointer" : "not-allowed",
+                cursor: mapping.name && issues.length === 0 ? "pointer" : "not-allowed",
                 fontSize: 12,
                 fontWeight: 700,
                 display: "flex",
@@ -739,6 +741,32 @@ export function ImportView({
           )}
 
           {/* Duplicate Warnings inside file */}
+          {analysis?.summary?.possibleMatchCount > 0 && (
+            <div
+              style={{
+                marginBottom: 16,
+                padding: "12px 16px",
+                background: "var(--tint-amber)",
+                border: "1px solid var(--orange)",
+                borderRadius: 8,
+                fontSize: 12,
+                color: "var(--yellow)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700 }}>
+                <Icon as={CONCEPT_ICONS.warning} size="md" />
+                <span>
+                  {analysis.summary.possibleMatchCount} row
+                  {analysis.summary.possibleMatchCount === 1 ? " has" : "s have"} no SKU and the same name as an item
+                  already in the library
+                </span>
+              </div>
+              <div style={{ marginTop: 4, color: C.muted }}>
+                They are left unticked so nothing is added twice. Tick a row only if it is a different unit; it gets its
+                own new SKU and the library item is not changed.
+              </div>
+            </div>
+          )}
           {analysis?.summary?.duplicateInFileCount > 0 && (
             <div
               style={{
@@ -973,6 +1001,22 @@ export function ImportView({
                         }}
                       >
                         {r.sku}
+                        {r.skuGenerated && (
+                          <span
+                            title="This row had no SKU, so the app made one"
+                            style={{ color: C.muted, marginLeft: 6, fontSize: 10, fontWeight: 600 }}
+                          >
+                            new SKU
+                          </span>
+                        )}
+                        {r._possibleMatchSkus?.length > 0 && (
+                          <span
+                            title={`Same name as ${r._possibleMatchSkus.join(", ")} in the library. Tick the row to add it as another item.`}
+                            style={{ color: "var(--orange)", marginLeft: 6, fontSize: 10, fontWeight: 600 }}
+                          >
+                            already in library? ({r._possibleMatchSkus.join(", ")})
+                          </span>
+                        )}
                         {r._isDuplicateInFile && (
                           <span title="Duplicate SKU in file" style={{ color: "var(--orange)", marginLeft: 4 }}>
                             ⚠️

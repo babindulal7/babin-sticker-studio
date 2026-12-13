@@ -241,10 +241,73 @@ export const DEFAULT_SETTINGS = {
   cutterGapMm: 2, // vinyl cutter sheets: space between labels
 };
 
-// RULING 2026-12-08 (O-31, Babin): every label QR holds the bare SKU, the same value as its barcode.
-// Stored item URLs are never printed: the in-app scanner looks codes up and does not follow links.
+// The bare SKU, the same value as the label's barcode. Small labels print this in their QR.
 export function labelQrValue(sku) {
   return String(sku ?? "").trim();
+}
+
+// RULING 2026-12-13 (Babin, replaces O-31 of 2026-12-08): on labels 25 mm tall and up, the QR holds the
+// item's shop page link with the SKU in it, so a phone scan opens the page and the in-app scan check still
+// reads the SKU (see normalizeScan). Smaller labels keep the bare SKU, because the longer link makes their
+// QR squares too fine to scan. The barcode always holds the bare SKU.
+export const QR_LINK_MIN_HEIGHT_MM = 25;
+
+/** The shop page name for an item, as babinrentals.com writes it: "Sony FX5 Body Kit (No Lens)" -> "sony-fx5-body-kit-no-lens". */
+export function productSlug(name) {
+  return String(name ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function shopHost(website) {
+  return (
+    String(website || DEFAULT_SETTINGS.website)
+      .trim()
+      .replace(/^https?:\/\//i, "")
+      .split(/[/?#]/)[0]
+      .toLowerCase() || DEFAULT_SETTINGS.website
+  );
+}
+
+/**
+ * The item's shop page link with its SKU added as ?sku=. A saved QR URL is used only when it is a product page on
+ * the shop's own site, so a link from a spreadsheet can never send a scan somewhere else. Otherwise the link is
+ * built from the item name. Empty when there is no SKU or no name to build from.
+ */
+export function labelShopLink(item, { website } = {}) {
+  const sku = labelQrValue(item?.sku);
+  if (!sku) return "";
+  const host = shopHost(website);
+  let path = "";
+  try {
+    const saved = new URL(String(item?.qr_url ?? "").trim());
+    const savedHost = saved.hostname.toLowerCase().replace(/^www\./, "");
+    if (
+      /^https?:$/.test(saved.protocol) &&
+      savedHost === host.replace(/^www\./, "") &&
+      /^\/products\/[^/]+\/?$/.test(saved.pathname)
+    )
+      path = saved.pathname.replace(/\/$/, "");
+  } catch {
+    // Not a URL: build the link from the name.
+  }
+  if (!path) {
+    const slug = productSlug(item?.name);
+    if (!slug) return "";
+    path = `/products/${slug}`;
+  }
+  return `https://${host}${path}?sku=${encodeURIComponent(sku)}`;
+}
+
+/** What a label's QR holds: the shop link on labels 25 mm tall and up, otherwise (or with no link) the bare SKU. */
+export function labelQrContent(item, templateId, { website } = {}) {
+  const sku = labelQrValue(item?.sku);
+  const t = layoutTemplate(templateId);
+  if (!sku || !t || t.h < QR_LINK_MIN_HEIGHT_MM) return sku;
+  return labelShopLink(item, { website }) || sku;
 }
 
 // The name a label prints. The full name stays unless it would be cut off at this size and the item
