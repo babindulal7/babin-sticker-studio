@@ -483,12 +483,12 @@ export function DesignerView({
         <span className="dsg-size-mini" aria-hidden="true" style={{ width: mini.width, height: mini.height }} />
         <span className="dsg-size-text">
           <span className="dsg-size-name">{label}</span>
-          {suggested && (
-            <StatusChip tone="blue" icon={Star}>
-              Suggested
-            </StatusChip>
-          )}
         </span>
+        {suggested && (
+          <StatusChip tone="blue" icon={Star} className="dsg-size-chip">
+            Suggested
+          </StatusChip>
+        )}
       </button>
     );
   };
@@ -498,7 +498,7 @@ export function DesignerView({
   const previewSizesWord = `${selectedSizes.length} ${selectedSizes.length === 1 ? "size" : "sizes"}`;
 
   return (
-    <div className="studio-workspace" data-testid="designer-workspace">
+    <div className="studio-workspace dsg-workspace" data-testid="designer-workspace">
       <aside className="studio-controls" data-testid="designer-controls" aria-label="Designer controls">
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
           <section className="dsg-section">
