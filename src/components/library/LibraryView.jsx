@@ -131,6 +131,9 @@ export function LibraryView({
   queue = [],
   onOpenImport,
 }) {
+  const [sortKey, setSortKey] = useState("sku");
+  const [sortDir, setSortDir] = useState("asc");
+  const [categoriesOpen, setCategoriesOpen] = useState(true);
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -160,6 +163,19 @@ export function LibraryView({
   const categoryCount = (category) => items.filter((item) => matchesCategory(item, category)).length;
   const inCategory = items.filter((item) => matchesCategory(item, catFilter));
   const filtered = inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query));
+  const valueOf = (item) =>
+    sortKey === "quantity" ? labelCountFor(item) : String(item[sortKey] ?? "");
+  filtered.sort((a, b) => {
+    const x = valueOf(a);
+    const y = valueOf(b);
+    const order =
+      typeof x === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+    return sortDir === "asc" ? order : -order;
+  });
+  const sortBy = (key) => {
+    setSortDir((previous) => (sortKey === key && previous === "asc" ? "desc" : "asc"));
+    setSortKey(key);
+  };
   const tabCounts = {
     all: inCategory.length,
     unprinted: inCategory.filter((item) => !item.isPrinted).length,
@@ -899,13 +915,17 @@ export function LibraryView({
                   <input ref={headerCheckRef} type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll} />
                 </label>
               </th>
-              <th scope="col">SKU</th>
-              <th scope="col">Item</th>
+              <th scope="col" aria-sort={sortKey === "sku" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+                <Button variant="ghost" size="sm" onClick={() => sortBy("sku")}>SKU</Button>
+              </th>
+              <th scope="col" aria-sort={sortKey === "name" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+                <Button variant="ghost" size="sm" onClick={() => sortBy("name")}>Item</Button>
+              </th>
               <th scope="col" className="lib-col-cat">
                 Category
               </th>
-              <th scope="col" className="lib-col-units">
-                Units
+              <th scope="col" className="lib-col-units" aria-sort={sortKey === "quantity" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+                <Button variant="ghost" size="sm" onClick={() => sortBy("quantity")}>Units</Button>
               </th>
               <th scope="col" className="lib-col-sizes">
                 Sizes
@@ -963,7 +983,10 @@ export function LibraryView({
 
         {/* The only category filter: one chip per category (custom ones included). The chips wrap onto more rows.
             The count is for sighted users only. */}
-        <div className="lib-cats" role="group" aria-label="Filter by category">
+        <Button variant="secondary" aria-expanded={categoriesOpen} onClick={() => setCategoriesOpen((open) => !open)}>
+          {categoriesOpen ? "Hide categories" : `Show categories · ${catFilter}`}
+        </Button>
+        <div className="lib-cats" role="group" aria-label="Filter by category" style={categoriesOpen ? undefined : { display: "none" }}>
           {categories.map((cat) => (
             <button
               key={cat}

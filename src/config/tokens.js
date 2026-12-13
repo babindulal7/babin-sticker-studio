@@ -212,17 +212,67 @@ export const TEMPLATES = {
     safe: 2,
     desc: "Signed and dated when gear passes prep",
   },
+  // Shapes. A square is an ordinary rectangle with equal sides; a circle or oval has `shape` set and its
+  // label is drawn round (StickerRender) with the code inside the curve (roundCodeMm).
+  tsq: {
+    id: "tsq",
+    studioOnly: true,
+    name: "Square 40 mm",
+    size: "40 x 40 mm",
+    w: 40,
+    h: 40,
+    bleed: 1.5,
+    safe: 2,
+    desc: "Square tags for cases, drawers and small parts",
+  },
+  tcr: {
+    id: "tcr",
+    studioOnly: true,
+    name: "Round 30 mm",
+    size: "30 mm circle",
+    w: 30,
+    h: 30,
+    shape: "circle",
+    bleed: 1.2,
+    safe: 1.8,
+    desc: "Round tags for knobs, caps and lens hoods",
+  },
+  tov: {
+    id: "tov",
+    studioOnly: true,
+    name: "Oval 51 x 25 mm",
+    size: "51 x 25 mm oval",
+    w: 51,
+    h: 25,
+    shape: "oval",
+    bleed: 1.2,
+    safe: 1.8,
+    desc: "Oval tags for rig plates and small cases",
+  },
 };
 
-export const TEMPLATE_IDS = ["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4", "tp", "tq"];
+export const TEMPLATE_IDS = ["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4", "tp", "tq", "tsq", "tcr", "tov"];
 
-// Sizes grouped by what they go on. The first five cover most gear; the rest sit under "More sizes".
+// Round and oval labels: `shape` is "circle" or "oval". Squares and rectangles have no shape field.
+export function isRoundTemplate(t) {
+  return t?.shape === "circle" || t?.shape === "oval";
+}
+
+// Side (mm) of the code square inside a round or oval label. It stays well inside the curve, so the corners clear it.
+export function roundCodeMm(t) {
+  return Math.min(t.w, t.h) * 0.56;
+}
+
+// Sizes grouped by what they go on. The first five cover most gear; the shapes and the rest sit under "More sizes".
 export const SIZE_GROUPS = [
   { id: "cable", label: "Cable", templateId: "tc" },
   { id: "accessory", label: "Small accessory", templateId: "t1l" },
   { id: "lens", label: "Lens / monitor", templateId: "t2x" },
   { id: "body", label: "Camera / light", templateId: "t3" },
   { id: "case", label: "Case / big kit", templateId: "t4" },
+  { id: "round", label: "Round", templateId: "tcr" },
+  { id: "square", label: "Square", templateId: "tsq" },
+  { id: "oval", label: "Oval", templateId: "tov" },
 ];
 export const MORE_TEMPLATE_IDS = TEMPLATE_IDS.filter((id) => !SIZE_GROUPS.some((g) => g.templateId === id));
 export const PAGES = ["import", "library", "designer", "print", "production"];
@@ -247,6 +297,8 @@ export const STORE_KEYS = {
   jobHistory: "babin_job_history",
   placementGuides: "babin_placement_guides",
   layoutDrafts: "babin_layout_drafts",
+  // Saved manual labels (rack, shelf, case) to print again; see src/utils/savedManualLabels.js
+  manualLabels: "babin_manual_labels",
 };
 
 export const DEFAULT_SETTINGS = {
@@ -307,7 +359,8 @@ function shopHost(website) {
  */
 export function labelShopLink(item, { website } = {}) {
   const sku = labelQrValue(item?.sku);
-  if (!sku) return "";
+  // A manual label (rack, shelf, case) is not a product, so its QR holds the bare code (see manualLabels.js).
+  if (!sku || item?.manual === true) return "";
   const host = shopHost(website);
   let path = "";
   try {
@@ -372,6 +425,7 @@ export function qrOuterMm(templateId, { hasContents = false } = {}) {
   if (TEXT_ONLY_TEMPLATES.includes(t.id)) return 0;
   if (t.id === "t1") return t.h - 0.9 * 2;
   if (t.id === "tc") return t.h - 3;
+  if (isRoundTemplate(t)) return roundCodeMm(t);
   const inner = t.h - labelPadMm(t, hasContents) * 2;
   return Math.min(inner, t.w * (t.h <= 25 && t.w <= 45 ? 0.38 : 0.44));
 }
@@ -402,7 +456,8 @@ export function resolveCodeType({ templateId, requested, settings }) {
   const t = layoutTemplate(templateId);
   if (TEXT_ONLY_TEMPLATES.includes(t.id)) return "none";
   if (t.h <= 19 && !settings?.codeOnSmallLabels) return "none";
-  return requested || settings?.defaultCodeType || "qr";
+  const code = requested || settings?.defaultCodeType || "qr";
+  return isRoundTemplate(t) && code !== "none" ? "qr" : code;
 }
 
 export function uid() {

@@ -742,6 +742,8 @@ export default function App() {
                     // The job history is merged, never replaced: a restore adds the events the backup has.
                     if (written.includes("job history")) announceJobHistoryChange();
                     if (written.includes("placement guides")) window.dispatchEvent(new Event(PLACEMENT_CHANGED));
+                    if (skipped.includes("manual labels"))
+                      showToast("Saved manual labels were not restored; local labels are unchanged.", "error");
                     if (skipped.includes("placement guides"))
                       showToast("Placement guides were not restored; local guides are unchanged.", "error");
                     if (skipped.includes("job history")) {

@@ -267,7 +267,9 @@ describe("codeSizeCheck", () => {
 
 describe("existing templates", () => {
   it("keeps the nine sticker sizes and the two text-only tags", () => {
-    expect(TEMPLATE_IDS).toHaveLength(11);
+    // The 11 shared sizes come first, unchanged. The three shapes are Studio-only and listed after them.
+    expect(TEMPLATE_IDS.slice(0, 11)).toEqual(["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4", "tp", "tq"]);
+    expect(TEMPLATE_IDS.slice(11)).toEqual(["tsq", "tcr", "tov"]);
     const sizes = {
       t1: [32, 10],
       t1l: [45, 15],
