@@ -118,4 +118,5 @@ export const LIBRARY_CSS = `
 .library-size-chip{min-height:var(--hit);padding:0 10px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:600;line-height:1.4;white-space:nowrap}
 .library-size-chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#FFFFFF}
 .library-size-chip:disabled{cursor:default}
+.lib-sort{background:none;border:0;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
 `;

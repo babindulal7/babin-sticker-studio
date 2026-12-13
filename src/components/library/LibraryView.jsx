@@ -72,6 +72,33 @@ const BATCH_MODE_HELP = {
 const keyOf = (item) => item.id || item.sku;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+// Column headings that sort the list, and the value each one sorts by.
+const SORT_COLUMNS = { SKU: "sku", Item: "name", Category: "category", Units: "qty", Status: "status" };
+
+const sortValue = (item, key) => {
+  if (key === "qty") return labelCountFor(item);
+  if (key === "status") return item.needsReprint ? 2 : item.isPrinted ? 1 : 0; // not printed, printed, needs reprint
+  if (key === "name") return String(item.name ?? "");
+  if (key === "category") return String(item.category ?? "");
+  return String(item.sku ?? "");
+};
+
+// Sorts a copy of the list by one column. Equal values keep their order, so the list stays steady when reversed.
+export function sortItems(list, { key, dir }) {
+  if (!key) return list;
+  const sign = dir === "desc" ? -1 : 1;
+  return list
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const x = sortValue(a.item, key);
+      const y = sortValue(b.item, key);
+      const order =
+        typeof x === "number" ? x - y : x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" });
+      return order !== 0 ? order * sign : a.index - b.index;
+    })
+    .map(({ item }) => item);
+}
+
 const matchesCategory = (item, category) =>
   category === "All" ||
   String(item.category ?? "")
@@ -131,6 +158,9 @@ export function LibraryView({
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [categoriesOpen, setCategoriesOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [itemModal, setItemModal] = useState(null); // null when closed, otherwise { item: null | item }
   const [confirm, setConfirm] = useState(null); // null, or { kind: "delete", keys, count } | { kind: "queue" }
@@ -155,7 +185,37 @@ export function LibraryView({
   const categories = libraryCategories(items);
   const categoryCount = (category) => items.filter((item) => matchesCategory(item, category)).length;
   const inCategory = items.filter((item) => matchesCategory(item, catFilter));
-  const filtered = inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query));
+  const filtered = sortItems(
+    inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query)),
+    sort
+  );
+  const toggleSort = (key) =>
+    setSort((prev) => (prev.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
+  // A column heading that sorts the list when pressed. Pressing it again reverses the order.
+  const sortableHeader = (label, className) => {
+    const key = SORT_COLUMNS[label];
+    if (!key)
+      return (
+        <th scope="col" className={className}>
+          {label}
+        </th>
+      );
+    const direction = sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none";
+    return (
+      <th scope="col" className={className} aria-sort={direction}>
+        <button
+          type="button"
+          className="lib-sort"
+          data-testid={`sort-${key}`}
+          title={`Sort by ${label}`}
+          onClick={() => toggleSort(key)}
+        >
+          {label}
+          <span aria-hidden="true">{direction === "none" ? "" : direction === "ascending" ? " ▲" : " ▼"}</span>
+        </button>
+      </th>
+    );
+  };
   const tabCounts = {
     all: inCategory.length,
     unprinted: inCategory.filter((item) => !item.isPrinted).length,
@@ -846,18 +906,14 @@ export function LibraryView({
                   <input ref={headerCheckRef} type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll} />
                 </label>
               </th>
-              <th scope="col">SKU</th>
-              <th scope="col">Item</th>
-              <th scope="col" className="lib-col-cat">
-                Category
-              </th>
-              <th scope="col" className="lib-col-units">
-                Units
-              </th>
+              {sortableHeader("SKU")}
+              {sortableHeader("Item")}
+              {sortableHeader("Category", "lib-col-cat")}
+              {sortableHeader("Units", "lib-col-units")}
               <th scope="col" className="lib-col-sizes">
                 Sizes
               </th>
-              <th scope="col">Status</th>
+              {sortableHeader("Status")}
               <th scope="col" className="lib-col-actions">
                 Actions
               </th>
@@ -870,7 +926,13 @@ export function LibraryView({
   }
 
   return (
-    <div className="lib">
+    <div
+      className="lib"
+      style={{
+        transition: "grid-template-columns 200ms ease",
+        ...(!isPhone && !sidebarOpen ? { gridTemplateColumns: "0px minmax(0,1fr)" } : {}),
+      }}
+    >
       <datalist id="library-category-options">
         {categories
           .filter((c) => c !== "All")
@@ -880,7 +942,13 @@ export function LibraryView({
       </datalist>
 
       {/* Left column (the filters). On phones it stacks above the content. */}
-      <aside className="lib-controls" data-testid="library-controls" aria-label="Library filters">
+      <aside
+        id="library-sidebar"
+        className="lib-controls"
+        data-testid="library-controls"
+        aria-label="Library filters"
+        style={!isPhone && !sidebarOpen ? { visibility: "hidden" } : undefined}
+      >
         <div className="ui-search lib-search">
           <Search size={18} aria-hidden="true" focusable="false" />
           <input
@@ -910,7 +978,36 @@ export function LibraryView({
 
         {/* The only category filter: one chip per category (custom ones included). The chips wrap onto more rows.
             The count is for sighted users only. */}
-        <div className="lib-cats" role="group" aria-label="Filter by category">
+        <button
+          type="button"
+          data-testid="category-toggle"
+          aria-expanded={categoriesOpen}
+          onClick={() => setCategoriesOpen((open) => !open)}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 8,
+            width: "100%",
+            padding: "6px 10px",
+            background: "var(--control)",
+            color: "var(--text)",
+            border: "1px solid var(--border)",
+            borderRadius: 6,
+            fontSize: 13,
+            fontWeight: 650,
+            cursor: "pointer",
+          }}
+        >
+          <span>Categories{catFilter !== "All" ? `: ${catFilter}` : ""}</span>
+          <span aria-hidden="true">{categoriesOpen ? "▾" : "▸"}</span>
+        </button>
+        <div
+          className="lib-cats"
+          role="group"
+          aria-label="Filter by category"
+          style={categoriesOpen ? undefined : { display: "none" }}
+        >
           {categories.map((cat) => (
             <button
               key={cat}
@@ -956,6 +1053,28 @@ export function LibraryView({
             bulkBar
           ) : (
             <div className="lib-row">
+              {!isPhone && (
+                <button
+                  type="button"
+                  data-testid="sidebar-toggle"
+                  aria-expanded={sidebarOpen}
+                  aria-controls="library-sidebar"
+                  onClick={() => setSidebarOpen((open) => !open)}
+                  style={{
+                    padding: "4px 10px",
+                    background: "var(--control)",
+                    color: "var(--text)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {sidebarOpen ? "◂ Hide panel" : "▸ Show panel"}
+                </button>
+              )}
               <p className="lib-count">
                 Showing {filtered.length} of {plural(items.length, "item", "items")}
               </p>
