@@ -17,8 +17,8 @@ import {
   STORE_KEYS,
   SIZE_GROUPS,
   TEMPLATE_IDS,
-  TEMPLATES,
   labelCountFor,
+  layoutTemplate,
   suggestTemplate,
 } from "../../config/tokens.js";
 import {
@@ -48,7 +48,12 @@ import {
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
 import { InlineField } from "./InlineField.jsx";
+import { SkuField } from "./SkuField.jsx";
 import { ItemModal } from "./ItemModal.jsx";
+import { UnitEditor } from "./UnitEditor.jsx";
+import { CustomSizeEditor } from "./CustomSizeEditor.jsx";
+import { parseCustomTemplate } from "../../utils/customTemplate.js";
+import { serialSummary, skuChangeError, unitFieldsFor, unitFieldsForCount, unitsOf } from "../../utils/itemUnits.js";
 import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
 
 const STORAGE_KEY = "bsa.ui.library";
@@ -126,12 +131,22 @@ export function LibraryView({
   onOpenPrintQueue,
   loaded = true,
   queuedKeys = NO_QUEUED_KEYS,
+  queue = [],
+  settings = {},
+  onSaveSettings,
   onOpenImport,
 }) {
+  const [sortKey, setSortKey] = useState("");
+  const [customManager, setCustomManager] = useState(false);
+  const [customEditor, setCustomEditor] = useState(null);
+  const [sortDir, setSortDir] = useState("asc");
+  const [categoriesOpen, setCategoriesOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(true);
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [unitEditKey, setUnitEditKey] = useState(null);
   const [itemModal, setItemModal] = useState(null); // null when closed, otherwise { item: null | item }
   const [confirm, setConfirm] = useState(null); // null, or { kind: "delete", keys, count } | { kind: "queue" }
   const [hydrated, setHydrated] = useState(false);
@@ -156,6 +171,18 @@ export function LibraryView({
   const categoryCount = (category) => items.filter((item) => matchesCategory(item, category)).length;
   const inCategory = items.filter((item) => matchesCategory(item, catFilter));
   const filtered = inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query));
+  const valueOf = (item) => (sortKey === "quantity" ? labelCountFor(item) : String(item[sortKey] ?? ""));
+  if (sortKey)
+    filtered.sort((a, b) => {
+      const x = valueOf(a);
+      const y = valueOf(b);
+      const order = typeof x === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+      return sortDir === "asc" ? order : -order;
+    });
+  const sortBy = (key) => {
+    setSortDir((previous) => (sortKey === key && previous === "asc" ? "desc" : "asc"));
+    setSortKey(key);
+  };
   const tabCounts = {
     all: inCategory.length,
     unprinted: inCategory.filter((item) => !item.isPrinted).length,
@@ -207,14 +234,26 @@ export function LibraryView({
       if (typeof saved.category === "string") setCatFilter(saved.category);
       if (STATUS_IDS.includes(saved.status)) setStatusFilter(saved.status);
       if (typeof saved.scrollTop === "number") pendingScrollRef.current = saved.scrollTop;
+      if (["", "sku", "name", "category", "quantity"].includes(saved.sortKey)) setSortKey(saved.sortKey);
+      if (["asc", "desc"].includes(saved.sortDir)) setSortDir(saved.sortDir);
+      if (typeof saved.categoriesOpen === "boolean") setCategoriesOpen(saved.categoriesOpen);
+      if (typeof saved.filtersOpen === "boolean") setFiltersOpen(saved.filtersOpen);
     }
     setHydrated(true);
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
-    writeSavedView({ search, category: catFilter, status: statusFilter });
-  }, [hydrated, search, catFilter, statusFilter]);
+    writeSavedView({
+      search,
+      category: catFilter,
+      status: statusFilter,
+      sortKey,
+      sortDir,
+      categoriesOpen,
+      filtersOpen,
+    });
+  }, [hydrated, search, catFilter, statusFilter, sortKey, sortDir, categoriesOpen, filtersOpen]);
 
   // The saved sticker-size defaults for bulk selections. A corrupt value is reported, and never overwritten here.
   useEffect(() => {
@@ -304,6 +343,7 @@ export function LibraryView({
     !batchItems.length ||
     batchItems.some(isOsUnit) ||
     !batchSizes.length ||
+    batchSizes.some((id) => parseCustomTemplate(id)) ||
     (batchMode === "inventory" && batchSizes.length !== 1) ||
     (batchMode === "copies" ? !batchSizes.every(validQty) : batchItems.some((item) => labelCountFor(item) > 500));
   const batchTotal =
@@ -493,6 +533,11 @@ export function LibraryView({
         ...patch,
       });
       const fields = Object.fromEntries(Object.keys(patch).map((k) => [k, changed[k]]));
+      if (Object.hasOwn(patch, "quantity") && changed.quantity !== labelCountFor(item)) {
+        const problem = skuChangeError(items, { ...item, quantity: changed.quantity }, item.sku, queue);
+        if (problem) throw Error(problem);
+        Object.assign(fields, unitFieldsForCount(item, changed.quantity));
+      }
       setRowError("");
       setItems((prev) => prev.map((i) => (i.id === item.id && i.sku === item.sku ? { ...i, ...fields } : i)));
       return true;
@@ -500,6 +545,34 @@ export function LibraryView({
       setRowError(error.message);
       return false;
     }
+  };
+
+  const commitSku = (item, rawSku) => {
+    const sku = String(rawSku ?? "").trim();
+    if (sku === item.sku) return true;
+    const problem = skuChangeError(items, item, sku, queue);
+    if (isOsUnit(item) || problem) {
+      setRowError(problem || "Rental OS unit identity is read-only.");
+      return false;
+    }
+    setItems((prev) =>
+      prev.map((i) => (keyOf(i) === keyOf(item) ? { ...i, sku, ...(i.isPrinted ? { needsReprint: true } : {}) } : i))
+    );
+    setRowError("");
+    if (item.isPrinted) showToast("SKU updated. Existing printed labels still show the previous SKU.");
+    return true;
+  };
+
+  const renderSerials = (item) => {
+    const { filled, total, unassigned } = serialSummary(item);
+    const label = `${filled}/${total} serials`;
+    if (isOsUnit(item)) return <span className="ui-help">{label}</span>;
+    return (
+      <Button variant="secondary" size="sm" onClick={() => setUnitEditKey(keyOf(item))}>
+        {label}
+        {unassigned ? " · unassigned serial" : ""}
+      </Button>
+    );
   };
 
   const exportItems = [
@@ -558,7 +631,7 @@ export function LibraryView({
     return (
       <div role="group" aria-label={`Sticker sizes for ${item.sku}`} className="lib-chips">
         {ids.map((id) => {
-          const t = TEMPLATES[id];
+          const t = layoutTemplate(id);
           return (
             <button
               key={id}
@@ -570,7 +643,7 @@ export function LibraryView({
               disabled={locked}
               onClick={() => setRowSize(item, id)}
             >
-              {t.w}×{t.h}
+              {t.shape === "circle" ? `Round ${t.w}` : t.shape === "oval" ? `Oval ${t.w}×${t.h}` : `${t.w}×${t.h}`}
               {id === suggested ? " ★" : ""}
             </button>
           );
@@ -610,7 +683,9 @@ export function LibraryView({
             <input type="checkbox" checked={checked} onChange={() => toggleSelect(key)} />
           </label>
         </td>
-        <td className="lib-sku">{item.sku}</td>
+        <td className="lib-sku">
+          {locked ? item.sku : <SkuField value={item.sku} name={item.name} onCommit={(sku) => commitSku(item, sku)} />}
+        </td>
         <td>
           {locked ? (
             <div className="lib-name">{item.name}</div>
@@ -623,6 +698,7 @@ export function LibraryView({
               onCommit={(name) => commitField(item, { name })}
             />
           )}
+          {renderSerials(item)}
           <div className="lib-cat-inline">
             <CategoryTypeBadge category={item.category} name={item.name} compact neutral />
           </div>
@@ -704,11 +780,18 @@ export function LibraryView({
           <div className="lib-card-name" title={item.name}>
             {item.name}
           </div>
-          <div className="lib-sku">{item.sku}</div>
+          <div className="lib-sku">
+            {isOsUnit(item) ? (
+              item.sku
+            ) : (
+              <SkuField value={item.sku} name={item.name} onCommit={(sku) => commitSku(item, sku)} />
+            )}
+          </div>
+          {renderSerials(item)}
           <div className="lib-card-meta">
             {chosen.length > 1
               ? `${chosen.length} sizes`
-              : `${TEMPLATES[chosen[0]].name} · ${TEMPLATES[chosen[0]].size}`}
+              : `${layoutTemplate(chosen[0]).name} · ${layoutTemplate(chosen[0]).size}`}
             {labelCountFor(item) > 1 ? ` · ${labelCountFor(item)} units` : ""}
           </div>
           {statusChips(item, queued)}
@@ -846,13 +929,30 @@ export function LibraryView({
                   <input ref={headerCheckRef} type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll} />
                 </label>
               </th>
-              <th scope="col">SKU</th>
-              <th scope="col">Item</th>
+              <th scope="col" aria-sort={sortKey === "sku" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+                <Button variant="ghost" size="sm" onClick={() => sortBy("sku")}>
+                  SKU
+                </Button>
+              </th>
+              <th
+                scope="col"
+                aria-sort={sortKey === "name" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+              >
+                <Button variant="ghost" size="sm" onClick={() => sortBy("name")}>
+                  Item
+                </Button>
+              </th>
               <th scope="col" className="lib-col-cat">
                 Category
               </th>
-              <th scope="col" className="lib-col-units">
-                Units
+              <th
+                scope="col"
+                className="lib-col-units"
+                aria-sort={sortKey === "quantity" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+              >
+                <Button variant="ghost" size="sm" onClick={() => sortBy("quantity")}>
+                  Units
+                </Button>
               </th>
               <th scope="col" className="lib-col-sizes">
                 Sizes
@@ -870,7 +970,7 @@ export function LibraryView({
   }
 
   return (
-    <div className="lib">
+    <div className="lib" data-filters-collapsed={!isPhone && !filtersOpen ? "true" : undefined}>
       <datalist id="library-category-options">
         {categories
           .filter((c) => c !== "All")
@@ -880,7 +980,7 @@ export function LibraryView({
       </datalist>
 
       {/* Left column (the filters). On phones it stacks above the content. */}
-      <aside className="lib-controls" data-testid="library-controls" aria-label="Library filters">
+      <aside id="library-filters" className="lib-controls" data-testid="library-controls" aria-label="Library filters">
         <div className="ui-search lib-search">
           <Search size={18} aria-hidden="true" focusable="false" />
           <input
@@ -910,7 +1010,33 @@ export function LibraryView({
 
         {/* The only category filter: one chip per category (custom ones included). The chips wrap onto more rows.
             The count is for sighted users only. */}
-        <div className="lib-cats" role="group" aria-label="Filter by category">
+        {isPhone && (
+          <Select
+            label="Sort Library"
+            value={sortKey ? `${sortKey}:${sortDir}` : ""}
+            onChange={(value) => {
+              const [key, direction = "asc"] = value.split(":");
+              setSortKey(key);
+              setSortDir(direction);
+            }}
+            options={[
+              { value: "", label: "Original order" },
+              { value: "sku:asc", label: "SKU A–Z" },
+              { value: "sku:desc", label: "SKU Z–A" },
+              { value: "name:asc", label: "Name A–Z" },
+              { value: "quantity:desc", label: "Most units first" },
+            ]}
+          />
+        )}
+        <Button variant="secondary" aria-expanded={categoriesOpen} onClick={() => setCategoriesOpen((open) => !open)}>
+          {categoriesOpen ? "Hide categories" : `Show categories · ${catFilter}`}
+        </Button>
+        <div
+          className="lib-cats"
+          role="group"
+          aria-label="Filter by category"
+          style={categoriesOpen ? undefined : { display: "none" }}
+        >
           {categories.map((cat) => (
             <button
               key={cat}
@@ -960,6 +1086,22 @@ export function LibraryView({
                 Showing {filtered.length} of {plural(items.length, "item", "items")}
               </p>
               <div className="lib-actions">
+                {!isPhone && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-expanded={filtersOpen}
+                    aria-controls="library-filters"
+                    onClick={() => setFiltersOpen((open) => !open)}
+                  >
+                    {filtersOpen ? "Hide filters" : "Show filters"}
+                  </Button>
+                )}
+                {onSaveSettings && (
+                  <Button variant="secondary" size="sm" onClick={() => setCustomManager(true)}>
+                    Custom sizes
+                  </Button>
+                )}
                 <Menu label="Export" icon={Download} items={exportItems} />
                 <Menu
                   label="More"
@@ -999,6 +1141,51 @@ export function LibraryView({
         {selectedCount > 0 && isPhone && <div className="lib-dock">{bulkBar}</div>}
       </div>
 
+      {customManager && customEditor === null && (
+        <Modal
+          isOpen
+          title="Reusable custom sizes"
+          description="Saved with your settings and backups. Custom geometry is preview-only until verified for printing."
+          onClose={() => setCustomManager(false)}
+        >
+          <div className="lib-form">
+            {(Array.isArray(settings?.customSizePresets) ? settings.customSizePresets : [])
+              .filter((id) => parseCustomTemplate(id))
+              .map((id) => (
+                <Button key={id} variant="secondary" onClick={() => setCustomEditor({ id })}>
+                  Edit {parseCustomTemplate(id).name} · {parseCustomTemplate(id).size}
+                </Button>
+              ))}
+            <Button variant="primary" onClick={() => setCustomEditor({ id: null })}>
+              Add custom size
+            </Button>
+          </div>
+        </Modal>
+      )}
+
+      {customEditor && (
+        <CustomSizeEditor
+          initialId={customEditor.id}
+          onClose={() => setCustomEditor(null)}
+          onSave={(id) => {
+            if (!parseCustomTemplate(id)) return;
+            onSaveSettings?.((previous) => ({
+              ...previous,
+              customSizePresets: [
+                ...new Set([
+                  ...(Array.isArray(previous?.customSizePresets) ? previous.customSizePresets : []).filter(
+                    (entry) => entry !== customEditor.id
+                  ),
+                  id,
+                ]),
+              ],
+            }));
+            setCustomEditor(null);
+            showToast("Custom preview size saved.");
+          }}
+        />
+      )}
+
       {batchTarget !== null && (
         <Modal
           isOpen
@@ -1025,18 +1212,18 @@ export function LibraryView({
             />
 
             <div className="lib-size-list" role="group" aria-label="Sticker sizes">
-              {TEMPLATE_IDS.map((id) => (
+              {[...new Set([...TEMPLATE_IDS, ...batchSizes])].map((id) => (
                 <div key={id} className="lib-size-row">
                   <label className="lib-size-pick">
                     <input
                       type="checkbox"
                       checked={batchSizes.includes(id)}
                       onChange={() => toggleSize(id)}
-                      aria-label={`Select size ${TEMPLATES[id].name}`}
+                      aria-label={`Select size ${layoutTemplate(id).name}`}
                     />
                     <span>
-                      {TEMPLATES[id].name}
-                      <span className="lib-size-dim">{TEMPLATES[id].size}</span>
+                      {layoutTemplate(id).name}
+                      <span className="lib-size-dim">{layoutTemplate(id).size}</span>
                     </span>
                   </label>
                   {batchMode === "copies" && batchSizes.includes(id) && (
@@ -1047,7 +1234,7 @@ export function LibraryView({
                       max="500"
                       value={qtyFor(id)}
                       onChange={(e) => setBatchQty((prev) => ({ ...prev, [id]: e.target.value }))}
-                      aria-label={`Copies of ${TEMPLATES[id].name}`}
+                      aria-label={`Copies of ${layoutTemplate(id).name}`}
                     />
                   )}
                 </div>
@@ -1058,6 +1245,9 @@ export function LibraryView({
               <InlineAlert tone="warn">
                 Rental OS imported units must use their authoritative label workflow.
               </InlineAlert>
+            )}
+            {batchSizes.some((id) => parseCustomTemplate(id)) && (
+              <InlineAlert tone="warn">Custom sizes are preview-only. Deselect them before adding labels to the queue.</InlineAlert>
             )}
             {prefError && <InlineAlert tone="warn">{prefError}</InlineAlert>}
             {sizesError && <InlineAlert tone="error">{sizesError}</InlineAlert>}
@@ -1097,14 +1287,64 @@ export function LibraryView({
           existingItems={items}
           onSave={(savedItem) => {
             const editing = itemModal.item;
-            if (editing) {
-              setItems((prev) => prev.map((i) => (keyOf(i) === keyOf(editing) ? savedItem : i)));
-              showToast("Item updated successfully");
-            } else {
-              setItems((prev) => [savedItem, ...prev]);
-              showToast("New item created successfully");
+            try {
+              const changedIdentity =
+                !editing || editing.sku !== savedItem.sku || labelCountFor(editing) !== labelCountFor(savedItem);
+              if (editing && isOsUnit(editing)) throw Error("Rental OS unit identity is read-only.");
+              if (editing && isQueued(editing) && editing.serial_number !== savedItem.serial_number) {
+                throw Error("Remove this equipment's queued labels before changing serial numbers.");
+              }
+              if (changedIdentity) {
+                const problem = skuChangeError(
+                  items,
+                  { ...savedItem, id: editing?.id || savedItem.id },
+                  savedItem.sku,
+                  editing ? queue : []
+                );
+                if (problem) throw Error(problem);
+              }
+              const fields = editing
+                ? unitFieldsForCount({ ...editing, serial_number: savedItem.serial_number }, labelCountFor(savedItem))
+                : unitFieldsFor(savedItem, unitsOf(savedItem));
+              const record = {
+                ...savedItem,
+                ...fields,
+                ...(editing?.isPrinted && editing.sku !== savedItem.sku ? { needsReprint: true } : {}),
+              };
+              if (editing) {
+                setItems((prev) => prev.map((i) => (keyOf(i) === keyOf(editing) ? record : i)));
+                showToast("Item updated successfully");
+              } else {
+                setItems((prev) => [record, ...prev]);
+                showToast("New item created successfully");
+              }
+              setItemModal(null);
+            } catch (error) {
+              showToast(error.message, "error");
             }
-            setItemModal(null);
+          }}
+        />
+      )}
+
+      {unitEditKey && items.find((item) => keyOf(item) === unitEditKey) && (
+        <UnitEditor
+          item={items.find((item) => keyOf(item) === unitEditKey)}
+          onClose={() => setUnitEditKey(null)}
+          onSave={(fields) => {
+            const current = items.find((item) => keyOf(item) === unitEditKey);
+            if (!current || isOsUnit(current)) throw Error("This equipment identity is read-only.");
+            if (isQueued(current)) {
+              throw Error("Remove this equipment's queued labels before changing serial numbers.");
+            }
+            setItems((prev) =>
+              prev.map((item) =>
+                keyOf(item) === unitEditKey
+                  ? { ...item, ...fields, ...(item.isPrinted ? { needsReprint: true } : {}) }
+                  : item
+              )
+            );
+            setUnitEditKey(null);
+            showToast("Serial numbers saved.");
           }}
         />
       )}

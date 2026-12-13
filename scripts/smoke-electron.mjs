@@ -1,6 +1,6 @@
 /* global window */
 // Actual Electron process and IPC, not the web preview or mocked native bridge.
-// Linux CI only, temporary user data, no physical print, no install or production data.
+// Linux CI or dedicated Windows CI only; isolated user data, no physical print or production data.
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import os from "node:os";
@@ -9,7 +9,17 @@ import { createRequire } from "node:module";
 import { _electron as electron } from "@playwright/test";
 import { pdfPageBoxes, checkArtworkPages } from "../src/utils/jobBundle.js";
 
-if (process.platform !== "linux") throw Error("Use this isolated Linux CI smoke only.");
+const windows = process.platform === "win32";
+if (
+  process.platform !== "linux" &&
+  (!windows ||
+    process.env.STICKER_WINDOWS_SMOKE !== "1" ||
+    process.env.GITHUB_ACTIONS !== "true" ||
+    process.env.RUNNER_ENVIRONMENT !== "self-hosted" ||
+    process.env.RUNNER_NAME !== "BABIN-WIN-STICKER")
+) {
+  throw Error("Use the isolated Linux CI smoke or the dedicated Windows CI runner.");
+}
 const require = createRequire(import.meta.url);
 const root = await mkdtemp(path.join(os.tmpdir(), "babin-electron-acceptance-"));
 const userData = path.join(root, "userdata");
@@ -17,17 +27,38 @@ const config = path.join(root, "config");
 const cache = path.join(root, "cache");
 await Promise.all([userData, config, cache].map((p) => mkdir(p, { recursive: true })));
 const env = { ...process.env, XDG_CONFIG_HOME: config, XDG_CACHE_HOME: cache, ELECTRON_START_URL: "" };
+if (windows) {
+  const temp = path.join(root, "temp");
+  await mkdir(temp, { recursive: true });
+  Object.assign(env, {
+    STICKER_SMOKE_ROOT: root,
+    APPDATA: config,
+    LOCALAPPDATA: cache,
+    TEMP: temp,
+    TMP: temp,
+  });
+}
 delete env.ELECTRON_RUN_AS_NODE;
 let instance;
 const launch = async () => {
   instance = await electron.launch({
     executablePath: require("electron"),
-    args: [process.cwd(), "--user-data-dir=" + userData],
+    args: [
+      windows ? path.join(process.cwd(), "scripts", "smoke-electron-windows.cjs") : process.cwd(),
+      "--user-data-dir=" + userData,
+    ],
     env,
     chromiumSandbox: true,
     timeout: 30000,
   });
   const dir = await instance.evaluate(({ app }) => app.getPath("userData"));
+  if (windows) {
+    const paths = await instance.evaluate(({ app }) => [app.getPath("sessionData"), app.getPath("temp")]);
+    for (const candidate of paths) {
+      const relative = path.relative(root, candidate);
+      assert(relative && !relative.startsWith("..") && !path.isAbsolute(relative), "Non-isolated Electron path");
+    }
+  }
   const relative = path.relative(root, dir);
   assert(
     relative && !relative.startsWith("..") && !path.isAbsolute(relative),

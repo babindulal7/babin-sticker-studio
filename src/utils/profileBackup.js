@@ -6,6 +6,8 @@
 // computer has. It is also kept out of the pre-restore snapshot, which is written to a small store.
 
 import { STORE_KEYS } from "../config/tokens.js";
+import { normalizeSku } from "./importUtils.js";
+import { readSavedManualLabels, SAVED_MANUAL_LIMIT, SAVED_MANUAL_VERSION } from "./savedManualLabels.js";
 import { readPlacementStore, mergePlacementStores } from "./placementRecords.js";
 import { storeLoad, storeLoadChecked, storeSave } from "./storage.js";
 import { normalizeMediaStore } from "./mediaProfiles.js";
@@ -13,7 +15,7 @@ import { normalizePrinterStore } from "./calibration.js";
 import { normalizeCutterStore } from "./cutterUtils.js";
 import { JOB_HISTORY_VERSION, historyVersionProblem, mergeHistories, storedEvents } from "./jobHistory.js";
 
-export const PROFILE_BACKUP_KEYS = ["mediaProfiles", "printerCalibration", "cutterCalibration"];
+export const PROFILE_BACKUP_KEYS = ["mediaProfiles", "printerCalibration", "cutterCalibration", "manualLabels"];
 
 const isPlainObject = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 
@@ -27,13 +29,22 @@ export function pickProfileBackup(source = {}) {
 }
 
 /** The saved stock profiles and calibration, cleaned, ready to go into a backup file. */
-export async function collectProfileBackup(load = storeLoad) {
+export async function collectProfileBackup(
+  load = storeLoad,
+  loadChecked = load === storeLoad ? storeLoadChecked : async (key) => ({ ok: true, value: await load(key) })
+) {
   const [media, printer, cutter] = await Promise.all([
     load(STORE_KEYS.mediaProfiles),
     load(STORE_KEYS.printerCalibration),
     load(STORE_KEYS.cutterCalibration),
   ]);
+  const manual = await loadChecked(STORE_KEYS.manualLabels);
+  if (!manual.ok) throw Error(manual.error || "Saved manual labels could not be read.");
+  if (manual.value != null && manual.value.version !== SAVED_MANUAL_VERSION) {
+    throw Error("Unsupported saved manual label version.");
+  }
   return {
+    manualLabels: readSavedManualLabels(manual.value),
     mediaProfiles: normalizeMediaStore(media),
     printerCalibration: normalizePrinterStore(printer),
     cutterCalibration: normalizeCutterStore(cutter),
@@ -62,6 +73,17 @@ export async function collectPlacementBackup(loadChecked = storeLoadChecked) {
 /** Problems with the profile sections of a backup file. Empty when they are absent or sound. */
 export function profileBackupErrors(data = {}) {
   const errors = [];
+  if (data.manualLabels != null) {
+    const raw = data.manualLabels;
+    if (
+      !isPlainObject(raw) ||
+      raw.version !== SAVED_MANUAL_VERSION ||
+      !Array.isArray(raw.labels) ||
+      readSavedManualLabels(raw).labels.length !== raw.labels.length
+    ) {
+      errors.push("Invalid saved manual labels.");
+    }
+  }
   if (data.placementGuides != null) {
     try {
       readPlacementStore(data.placementGuides);
@@ -167,6 +189,30 @@ export async function applyProfileBackup(
       });
       if (saved?.ok === false) skipped.push("job history");
       else written.push("job history");
+    }
+  }
+
+  if (backup.manualLabels != null) {
+    try {
+      if (profileBackupErrors({ manualLabels: backup.manualLabels }).length) throw Error("Invalid manual labels.");
+      const local = await loadChecked(STORE_KEYS.manualLabels);
+      if (!local.ok || (local.value != null && local.value.version !== SAVED_MANUAL_VERSION)) {
+        throw Error("Saved manual labels could not be read safely.");
+      }
+      const incoming = readSavedManualLabels(backup.manualLabels);
+      const current = readSavedManualLabels(local.value);
+      const byCode = new Map(current.labels.map((entry) => [normalizeSku(entry.code), entry]));
+      for (const entry of incoming.labels) {
+        const key = normalizeSku(entry.code);
+        if (!byCode.has(key)) byCode.set(key, entry);
+      }
+      if (merging && byCode.size > SAVED_MANUAL_LIMIT) throw Error("Too many saved labels to merge without loss.");
+      const next = merging ? { version: SAVED_MANUAL_VERSION, labels: [...byCode.values()] } : incoming;
+      const result = await save(STORE_KEYS.manualLabels, next);
+      if (result?.ok === false) throw Error(result.error);
+      written.push("manual labels");
+    } catch {
+      skipped.push("manual labels");
     }
   }
 

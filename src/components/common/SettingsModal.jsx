@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { version as appVersion } from "../../../package.json";
 import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy, CheckCircle2 } from "lucide-react";
 import { DEFAULT_SETTINGS, STICKER_COLOURS } from "../../config/tokens.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
@@ -537,6 +538,14 @@ export function SettingsModal({
             {backupError}
           </InlineAlert>
         )}
+      </SettingsSection>
+
+      <SettingsSection title="Software update">
+        <p className="ui-help">Current application version: {appVersion}</p>
+        <p className="ui-help">
+          Automatic updates are not enabled. Export a backup before installing a reviewed desktop release. Do not
+          install test-only packages or unverified downloads.
+        </p>
       </SettingsSection>
 
       <SettingsSection title="Import backup">

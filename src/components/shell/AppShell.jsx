@@ -1,5 +1,14 @@
-import React from "react";
-import { CheckCircle2, MoreHorizontal, Moon, ScanLine, Settings as SettingsIcon, Sun } from "lucide-react";
+import React, { useState } from "react";
+import {
+  CheckCircle2,
+  MoreHorizontal,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ScanLine,
+  Settings as SettingsIcon,
+  Sun,
+} from "lucide-react";
 import { Button, IconButton } from "../common/Button.jsx";
 import { StatusChip } from "../common/StatusChip.jsx";
 import { ICON_SIZE } from "../common/Icon.jsx";
@@ -90,6 +99,10 @@ export function AppShell({
   children,
   extras,
 }) {
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const desktop = navMode === "full";
+  const collapsed = desktop && desktopCollapsed;
+  const displayNav = collapsed ? "rail" : navMode;
   const select = (item) => {
     onMoreOpenChange(false);
     if (item.section) onOpenSection(item.id);
@@ -100,7 +113,12 @@ export function AppShell({
   const themeLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
 
   return (
-    <div className="app" data-nav={navMode} data-density={density}>
+    <div
+      className="app"
+      data-nav={displayNav}
+      data-density={density}
+      data-desktop-collapsed={collapsed ? "true" : undefined}
+    >
       <a
         className="skip-link"
         href="#main"
@@ -118,7 +136,7 @@ export function AppShell({
           <img className={`app-logo${brand.custom ? " app-logo--custom" : ""}`} src={brand.logoSrc} alt={brand.name} />
           <span className="app-brand-word">Sticker Studio</span>
         </button>
-        <nav className="app-nav" aria-label="Main navigation">
+        <nav id="sticker-main-navigation" className="app-nav" aria-label="Main navigation">
           {NAV_ITEMS.map((item) => {
             const Glyph = item.icon;
             const count = item.count ? counts[item.count] || 0 : 0;
@@ -157,6 +175,23 @@ export function AppShell({
             <span className="app-nav-label">More</span>
           </button>
         </nav>
+        {desktop && (
+          <button
+            type="button"
+            className="ui-btn ui-btn--icon ui-btn-ghost app-nav-toggle"
+            aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+            aria-expanded={!collapsed}
+            aria-controls="sticker-main-navigation"
+            title={collapsed ? "Expand navigation" : "Collapse navigation"}
+            onClick={() => setDesktopCollapsed((value) => !value)}
+          >
+            {collapsed ? (
+              <PanelLeftOpen size={18} aria-hidden="true" />
+            ) : (
+              <PanelLeftClose size={18} aria-hidden="true" />
+            )}
+          </button>
+        )}
       </aside>
 
       <div className="app-body">

@@ -28,6 +28,8 @@ import { isOsUnit } from "../../utils/osUnitImport.js";
 import { neighbourRecord, recordPosition } from "../../utils/recordStepping.js";
 import { isSerialized, serializedCopiesError } from "../../utils/serialUnits.js";
 import { PREVIEW_SAMPLES, previewSampleItem } from "../../utils/previewSamples.js";
+import { manualLabelItem, manualLabelProblems, MANUAL_LIMITS } from "../../utils/manualLabels.js";
+import { SavedManualLabels } from "./SavedManualLabels.jsx";
 import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
 import { clampZoom, previewShortcut } from "../../utils/previewNavigation.js";
 
@@ -137,7 +139,10 @@ export function DesignerView({
   settings,
 }) {
   // No demo fallback: an empty Library shows an empty state (DESIGN_PLAN D2 task 4).
-  const currentItem = selectedItem || items[0] || null;
+  const [manualMode, setManualMode] = useState(false);
+  const [manualFields, setManualFields] = useState({ title: "", code: "", badge: "" });
+  const manualItem = useMemo(() => manualLabelItem(manualFields), [manualFields]);
+  const currentItem = manualMode ? manualItem : selectedItem || items[0] || null;
   const currentSku = currentItem?.sku;
 
   // Appearance preferences. Initial values come from Settings; a stored choice from this session replaces them.
@@ -198,6 +203,7 @@ export function DesignerView({
   const smartReviewed = Boolean(reviewKey) && reviewedSmart === reviewKey;
   useEffect(() => setReviewedSmart(""), [reviewKey]);
   const smartUnavailable =
+    manualMode ||
     multiSize ||
     Boolean(sequenceConfig.enabled) ||
     isOsUnit(currentItem) ||
@@ -210,7 +216,10 @@ export function DesignerView({
   const previewFactor = MM_TO_PX * (isPhone ? PHONE_SCALE : 1);
   const previewTemplates = selectedSizes.map((id) => TEMPLATES[id] || TEMPLATES.t3);
   const sizesKey = selectedSizes.join(",");
-  const previewItem = useMemo(() => previewSampleItem(sample, currentItem, items), [sample, currentItem, items]);
+  const previewItem = useMemo(
+    () => (manualMode ? currentItem : previewSampleItem(sample, currentItem, items)),
+    [manualMode, sample, currentItem, items]
+  );
 
   // The preview is fitted to the window until a zoom is chosen by hand. The hook owns Auto-fit, pan and the
   // preview keys; the zoom value itself lives in prefs so it can be kept between visits.
@@ -401,13 +410,16 @@ export function DesignerView({
   const serialRefusal = currentItem ? serializedCopiesError(currentItem, qty, Boolean(sequenceConfig.enabled)) : null;
   const mixedBlocked = !smartSize && mixed && (Boolean(sequenceConfig.enabled) || qty > MIXED_MAX_QTY);
   const blockReason = mixedBlocked ? "Turn off numbering and use at most 500 copies per size." : null;
+  const manualProblems = manualMode ? manualLabelProblems(manualFields, { qty, sequenceConfig, items }) : [];
   const blocked =
-    Boolean(serialRefusal) || (smartSize ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue : mixedBlocked);
+    manualProblems.length > 0 ||
+    Boolean(serialRefusal) ||
+    (smartSize ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue : mixedBlocked);
   const appearance = { theme, codeType, logoPlacement, fontScale };
   const soloAction = mixed || smartSize;
 
   const handleQueueStickers = () => {
-    if (!currentItem) return;
+    if (!currentItem || blocked) return;
     setNotice(null);
     if (smartSize) {
       if (!blocked && onAddSmartToQueue(smartRequest, reviewedSmart)) setReviewedSmart("");
@@ -425,7 +437,11 @@ export function DesignerView({
   };
 
   const handleInstantPrint = () => {
-    if (!currentItem) return;
+    if (!currentItem || blocked) return;
+    if (manualMode) {
+      handleQueueStickers();
+      return;
+    }
     // Smart sizes and mixed sizes always go through the reviewed print queue, never straight to a printer.
     if (smartSize || mixed) {
       handleQueueStickers();
@@ -486,8 +502,58 @@ export function DesignerView({
       <aside className="studio-controls" data-testid="designer-controls" aria-label="Designer controls">
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
           <section className="dsg-section">
-            <h2 className="dsg-title">Equipment</h2>
-            {!currentItem && (
+            <h2 className="dsg-title">{manualMode ? "Manual label" : "Equipment"}</h2>
+            <div className="dsg-row" role="group" aria-label="Label source">
+              <Button variant="secondary" onClick={() => setManualMode(false)}>
+                From Library
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setManualMode(true);
+                  setSmartSize(false);
+                }}
+              >
+                Manual label
+              </Button>
+            </div>
+            {manualMode && (
+              <div className="dsg-stack" data-testid="manual-label-form">
+                <p className="ui-help">Rack, shelf, case or location labels stay outside the equipment Library.</p>
+                {[
+                  { key: "title", label: "Label text", max: MANUAL_LIMITS.titleChars },
+                  { key: "code", label: "Code", max: MANUAL_LIMITS.codeChars },
+                  { key: "badge", label: "Corner word (optional)", max: MANUAL_LIMITS.badgeChars },
+                ].map((field) => (
+                  <label key={field.key} className="dsg-stack">
+                    {field.label}
+                    <input
+                      className="ui-input"
+                      value={manualFields[field.key]}
+                      maxLength={field.max}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setManualFields((previous) => ({ ...previous, [field.key]: value }));
+                      }}
+                    />
+                  </label>
+                ))}
+                {manualProblems.length > 0 && <InlineAlert tone="error">{manualProblems.join(" ")}</InlineAlert>}
+                <SavedManualLabels
+                  fields={manualFields}
+                  templateId={templateId}
+                  items={items}
+                  onUse={(entry) => {
+                    setManualFields({ title: entry.title, code: entry.code, badge: entry.badge });
+                    if (entry.templateId) {
+                      setMultiSize(false);
+                      setTemplateId(entry.templateId);
+                    }
+                  }}
+                />
+              </div>
+            )}
+            {!manualMode && !currentItem && (
               <EmptyState
                 icon={Palette}
                 title="No equipment yet"
@@ -502,7 +568,7 @@ export function DesignerView({
                 Add items in the Library or import a spreadsheet, then choose one to design.
               </EmptyState>
             )}
-            {currentItem && (
+            {!manualMode && currentItem && (
               <div className="dsg-stack">
                 {batch.length > 1 && (
                   <div role="group" aria-label="Items opened together from the Library" className="dsg-stack">
@@ -785,6 +851,10 @@ export function DesignerView({
                     This size prints without a code. Small labels need Codes on small labels turned on in Settings.
                   </InlineAlert>
                 )}
+                {codeType === "barcode" &&
+                  selectedSizes.some((id) => TEMPLATES[id]?.shape === "circle" || TEMPLATES[id]?.shape === "oval") && (
+                    <InlineAlert tone="info">Round and oval sizes use QR codes rather than barcodes.</InlineAlert>
+                  )}
                 {blackOnThermal(settings?.paperSize, [theme]) && (
                   <InlineAlert tone="warn">
                     A full black sticker on a roll printer prints patchy and wears the print head.
@@ -802,7 +872,7 @@ export function DesignerView({
                   <Button
                     variant="secondary"
                     size="sm"
-                    disabled={smartSize}
+                    disabled={smartSize || manualMode}
                     onClick={() => {
                       setQty(labelCountFor(currentItem));
                       setSequenceConfig((prev) => ({ ...prev, enabled: false }));

@@ -34,6 +34,7 @@ import {
 import { planJob, planBlockReason } from "./src/utils/jobPlanner.js";
 import { PlacedSticker } from "./src/components/print/PlacedSticker.jsx";
 import { mergeBackupData } from "./src/utils/backupUtils.js";
+import { isCustomTemplateId } from "./src/utils/customTemplate.js";
 import { activePrinterProfile, loadPrinterProfiles } from "./src/utils/calibration.js";
 import { applyProfileBackup } from "./src/utils/profileBackup.js";
 import { announceMediaChange, useMediaStore } from "./src/components/print/useMediaProfiles.js";
@@ -350,6 +351,10 @@ export default function App() {
   // Add Item to Queue Handler
   const handleAddToQueue = useCallback(
     (item, templateId, qty = 1, sequenceConfig = null, options = null, { wholeSet = false } = {}) => {
+      if (isCustomTemplateId(templateId)) {
+        showToast("Custom sizes are preview-only until print geometry is verified.", "error");
+        return false;
+      }
       const resolved = resolveTemplateId(templateId);
       // Fill in the defaults first, so a second add of the same item matches the entry the first one made.
       const opts = options || defaultQueueOptions(settings);
@@ -742,6 +747,8 @@ export default function App() {
                     // The job history is merged, never replaced: a restore adds the events the backup has.
                     if (written.includes("job history")) announceJobHistoryChange();
                     if (written.includes("placement guides")) window.dispatchEvent(new Event(PLACEMENT_CHANGED));
+                    if (skipped.includes("manual labels"))
+                      showToast("Saved manual labels were not restored; local labels are unchanged.", "error");
                     if (skipped.includes("placement guides"))
                       showToast("Placement guides were not restored; local guides are unchanged.", "error");
                     if (skipped.includes("job history")) {
@@ -895,6 +902,8 @@ export default function App() {
             settings={settings}
             loaded={loaded}
             queuedKeys={queuedKeys}
+            queue={queue}
+            onSaveSettings={setSettings}
             onOpenImport={() => setPage("import")}
           />
         )}

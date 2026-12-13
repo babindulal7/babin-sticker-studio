@@ -423,6 +423,7 @@ export const STORE_KEYS = {
   jobHistory: "babin_job_history",
   placementGuides: "babin_placement_guides",
   layoutDrafts: "babin_layout_drafts",
+  manualLabels: "babin_manual_labels",
 } as const;
 
 export type ThemeMode = "dark" | "light" | "warning";
@@ -508,11 +509,12 @@ function shopHost(website: string | undefined): string {
  * built from the item name. Empty when there is no SKU or no name to build from.
  */
 export function labelShopLink(
-  item: { sku?: string; qr_url?: string; name?: string } | null | undefined,
+  item: { sku?: string; qr_url?: string; name?: string; manual?: boolean } | null | undefined,
   { website }: { website?: string } = {}
 ): string {
   const sku = labelQrValue(item?.sku);
-  if (!sku) return "";
+  // Manual labels identify locations, not products.
+  if (!sku || item?.manual === true) return "";
   const host = shopHost(website);
   let path = "";
   try {
@@ -537,7 +539,7 @@ export function labelShopLink(
 
 /** What a label's QR holds: the shop link on labels 25 mm tall and up, otherwise (or with no link) the bare SKU. */
 export function labelQrContent(
-  item: { sku?: string } | null | undefined,
+  item: { sku?: string; qr_url?: string; name?: string; manual?: boolean } | null | undefined,
   templateId: string,
   { website }: { website?: string } = {}
 ): string {
@@ -650,7 +652,8 @@ export function resolveCodeType({
   const t = layoutTemplate(templateId);
   if (TEXT_ONLY_TEMPLATES.includes(t.id)) return "none";
   if (t.h <= 19 && !settings?.codeOnSmallLabels) return "none";
-  return requested || settings?.defaultCodeType || "qr";
+  const code = requested || settings?.defaultCodeType || "qr";
+  return isRoundTemplate(t) && code !== "none" ? "qr" : code;
 }
 
 export function uid(): string {
@@ -885,7 +888,16 @@ export function unitItem<T extends { serial_number?: string; [key: string]: unkn
   numbered: boolean
 ): T & { sku: string } {
   const unit = { ...item, sku } as T & { sku: string };
-  if (numbered) delete unit.serial_number;
+  const quantity = item?.quantity;
+  const count = labelCountFor({ quantity: typeof quantity === "number" || typeof quantity === "string" ? quantity : undefined });
+  const units = item?.units;
+  if (count > 1 && Array.isArray(units)) {
+    delete unit.serial_number;
+    const baseSku = typeof item?.sku === "string" ? item.sku : undefined;
+    const index = units.findIndex((_, i) => i < count && makeSequencedSku(baseSku, { enabled: true }, i) === sku);
+    const serial = index >= 0 ? String(units[index]?.serial ?? "").trim() : "";
+    if (serial) unit.serial_number = serial;
+  } else if (numbered) delete unit.serial_number;
   return unit;
 }
 

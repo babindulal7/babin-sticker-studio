@@ -7,6 +7,8 @@ import { readFileSync } from "node:fs";
 import { LibraryView } from "../src/components/library/LibraryView.jsx";
 import { ItemModal, parseQuantity, quantityNeedsWarning } from "../src/components/library/ItemModal.jsx";
 import { QuickSearchModal } from "../src/components/common/QuickSearchModal.jsx";
+import { LIBRARY_CSS } from "../src/config/css/library.js";
+import { SKIN_LAYOUT } from "../src/config/skinReference.js";
 
 const html = (node) => renderToStaticMarkup(node);
 const source = (relative) => readFileSync(new URL(relative, import.meta.url), "utf8");
@@ -151,7 +153,8 @@ describe("LibraryView: two-column layout", () => {
   it("sets the two columns in the library stylesheet, with no 900 or 640 px breakpoints", () => {
     const css = source("../src/config/css/library.js");
     expect(css).toMatch(/\.lib\{display:grid;grid-template-columns:240px minmax\(0,1fr\)/);
-    expect(css).toMatch(/@media\(min-width:1280px\)\{\s*\.lib\{grid-template-columns:260px/);
+    expect(SKIN_LAYOUT.filterDock).toBe("244px");
+    expect(LIBRARY_CSS).toMatch(/@media\(min-width:1280px\)\{\s*\.lib\{grid-template-columns:244px/);
     expect(css).toMatch(
       /@media\(max-width:767px\)\{\s*\.lib\{grid-template-columns:minmax\(0,1fr\);grid-template-rows:auto/
     );

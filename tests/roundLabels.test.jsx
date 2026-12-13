@@ -66,7 +66,7 @@ describe("StickerRender for round labels", () => {
     // Use t3 (70x30) which has room for the SKU; tcr (30mm circle) is too small
     const html = renderToStaticMarkup(<StickerRender templateId="t3" item={item} />);
     // Circle label has computed border-radius in pixels (not 50%), but the shape is circular via border-radius
-    expect(html).toContain("border-radius");
+    expect(html).toContain("border-radius:50%");
     expect(html).toContain("CAM-FX3-01");
     expect(html).toContain("<svg");
   });
@@ -74,7 +74,7 @@ describe("StickerRender for round labels", () => {
   it("draws an oval with the name beside the code", () => {
     const html = renderToStaticMarkup(<StickerRender templateId="tov" item={item} />);
     // Oval has elliptical border-radius (horizontal/vertical), not 50%/50%
-    expect(html).toContain("border-radius");
+    expect(html).toContain("border-radius:50%");
     expect(html).toContain("Sony FX3");
   });
 

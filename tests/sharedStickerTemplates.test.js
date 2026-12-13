@@ -30,6 +30,7 @@ const read = (template_hint) => {
 describe("Shared template contract", () => {
   it("matches every current Studio template's exact physical geometry", () => {
     expect(catalog.templates.map((t) => t.id).sort()).toEqual(Object.keys(TEMPLATES).sort());
+    for (const t of catalog.templates.filter((t) => TEMPLATES[t.id].studioOnly)) expect(t.selectable_for_os).toBe(false);
     for (const t of catalog.templates)
       expect(TEMPLATES[t.id]).toMatchObject({
         name: t.name,
@@ -56,6 +57,9 @@ describe("Shared template contract", () => {
       { ...hint, catalog: "v2" },
       { ...hint, id: "tq" },
       { ...hint, id: "t1" },
+      { ...hint, id: "tsq", width_mm: 40, height_mm: 40 },
+      { ...hint, id: "tcr", width_mm: 30, height_mm: 30 },
+      { ...hint, id: "tov", width_mm: 51, height_mm: 25 },
       { ...hint, id: "constructor" },
       { ...hint, theme: "dark" },
     ])

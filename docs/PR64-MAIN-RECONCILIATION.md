@@ -1,0 +1,5 @@
+# PR64 main reconciliation candidate
+
+Base main: 4ba60aea0a1b7f914f54c30e822f0c1a07be21ae. Integration input: 137f4ff60460980b08563197f4cc52cd4fc893b2. This candidate preserves the integration features while retaining main's TypeScript conversion, custom row geometry validation, error boundary component, badge changes, shared geometry catalog and additional tests. Direct Node ESM utilities use thin re-exports of the TypeScript implementation, not duplicate code. Manual QR codes, canonical per-unit serials, round QR-only resolution and print guards remain intact. Custom geometry is still preview-only; imported preferred sizes can be shown and removed without queueing them. The desktop Library CSS regression now asserts the 244 px Skin filter dock.
+
+This candidate is isolated and unverified. No main merge, release, deployment, installation or paid runner. Existing PR #64 remains unchanged until this candidate passes full verification and reconciliation is approved. Mac, real printer, physical cut paths and independent acceptance remain open.
