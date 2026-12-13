@@ -46,7 +46,10 @@ async function captureBuild(build, root, port) {
           const page = await context.newPage();
           await page.goto("http://127.0.0.1:" + port);
           await page.getByText("CAM-FX3-01").first().waitFor({ state: "visible" });
-          await page.locator("tr", { hasText: "CAM-FX3-01" }).getByRole("button", { name: /Design/ }).click();
+          await page
+            .locator("tr", { hasText: "CAM-FX3-01" })
+            .getByRole("button", { name: /Design/ })
+            .click();
           await page.getByTestId("designer-controls").waitFor({ state: "visible" });
           await page.getByRole("button", { name: "Add 1 to Print Queue", exact: true }).click();
           if (theme === "dark") await page.getByRole("button", { name: "Switch to dark mode" }).click();

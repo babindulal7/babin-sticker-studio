@@ -282,6 +282,9 @@ describe("existing templates", () => {
       tc: [98, 15],
       tp: [32, 10],
       tq: [51, 25],
+      tsq: [40, 40],
+      tcr: [30, 30],
+      tov: [51, 25],
     };
     for (const [id, [w, h]] of Object.entries(sizes)) {
       expect(TEMPLATES[id].w).toBe(w);

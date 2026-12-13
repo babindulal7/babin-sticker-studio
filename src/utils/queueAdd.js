@@ -10,6 +10,7 @@ import { isCustomTemplateId } from "./customTemplate.js";
  * adding the counts would number units that do not exist.
  */
 export function addToQueue(queue, { item, templateId, count, sequenceConfig, options, wholeSet = false }) {
+  // Custom labels are preview-only until their output is approved; a queue line would block the whole job.
   if (isCustomTemplateId(templateId)) throw Error("Custom sizes are preview-only for now. Choose a standard size.");
   // Asking for several un-numbered labels at once means copies of one label, on purpose.
   const copies = !sequenceConfig.enabled && count > 1;

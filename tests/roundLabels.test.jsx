@@ -82,9 +82,12 @@ describe("StickerRender for round labels", () => {
 
   it("omits the code when codes are turned off", () => {
     const html = renderToStaticMarkup(
-      <StickerRender templateId="tcr" item={item} codeType="none" settings={{ codeType: "none" }} />
+      <StickerRender templateId="tcr" item={item} codeType="none" settings={{ defaultCodeType: "none" }} />
     );
     expect(html).toContain("CAM-FX3-01");
-    expect(html).not.toContain("<svg");
+    // The category icon is an SVG too, so check for the code markers themselves.
+    expect(html).not.toContain('aria-label="Scan QR"');
+    expect(html).not.toContain('role="img"');
+    expect(html).not.toContain('shape-rendering="crispEdges"');
   });
 });

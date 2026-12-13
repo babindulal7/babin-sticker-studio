@@ -173,4 +173,13 @@ export default [
       "public/**",
     ],
   },
+  // Node scripts (.mjs/.cjs). The Skin capture script also runs code inside the browser page, so it gets browser globals too.
+  {
+    files: ["**/*.{mjs,cjs}"],
+    languageOptions: { globals: { ...globals.node, ...globals.es2024 } },
+  },
+  {
+    files: ["scripts/capture-skin-evidence.mjs"],
+    languageOptions: { globals: { ...globals.browser } },
+  },
 ];
