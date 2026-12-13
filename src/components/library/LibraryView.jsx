@@ -140,7 +140,8 @@ export function LibraryView({
   const [customManager, setCustomManager] = useState(false);
   const [customEditor, setCustomEditor] = useState(null);
   const [sortDir, setSortDir] = useState("asc");
-  const [categoriesOpen, setCategoriesOpen] = useState(true);
+  // Phones start with the category chips folded away, so the cards are on the first screen (a saved choice still wins).
+  const [categoriesOpen, setCategoriesOpen] = useState(() => !isPhone);
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
@@ -692,8 +693,8 @@ export function LibraryView({
             <InlineField
               value={item.name}
               ariaLabel={`Name of ${item.sku}`}
-              // A table cell shrinks an input to nothing unless it has a floor; 96 px keeps the name editable.
-              style={{ minWidth: 96 }}
+              // A table cell shrinks an input to nothing unless it has a floor; 168 px shows most of a typical name.
+              style={{ minWidth: 168 }}
               onCommit={(name) => commitField(item, { name })}
             />
           )}
@@ -779,14 +780,16 @@ export function LibraryView({
           <div className="lib-card-name" title={item.name}>
             {item.name}
           </div>
-          <div className="lib-sku">
-            {isOsUnit(item) ? (
-              item.sku
-            ) : (
-              <SkuField value={item.sku} name={item.name} onCommit={(sku) => commitSku(item, sku)} />
-            )}
+          <div className="lib-card-ids">
+            <div className="lib-sku">
+              {isOsUnit(item) ? (
+                item.sku
+              ) : (
+                <SkuField value={item.sku} name={item.name} onCommit={(sku) => commitSku(item, sku)} />
+              )}
+            </div>
+            {renderSerials(item)}
           </div>
-          {renderSerials(item)}
           <div className="lib-card-meta">
             {chosen.length > 1
               ? `${chosen.length} sizes`
@@ -794,9 +797,9 @@ export function LibraryView({
             {labelCountFor(item) > 1 ? ` · ${labelCountFor(item)} units` : ""}
           </div>
           {statusChips(item, queued)}
-          {renderSizeChips(item)}
+          {/* The queue action comes before the secondary actions and the size chips, so it is on the first screen. */}
+          {queueButton(item, queued, { tall: true, className: "lib-card-queue" })}
           <div className="lib-card-actions">
-            {queueButton(item, queued, { tall: true, className: "lib-card-queue" })}
             <Button
               variant="secondary"
               leftIcon={<Palette size={16} />}
@@ -811,6 +814,7 @@ export function LibraryView({
               <Edit3 size={18} aria-hidden="true" focusable="false" />
             </IconButton>
           </div>
+          {renderSizeChips(item)}
         </div>
       </div>
     );
@@ -870,6 +874,13 @@ export function LibraryView({
   );
 
   const addPrimary = !(isPhone && selectedCount > 0);
+
+  // Folds the category chips away and back (the chips are hidden, not removed, so the filter keeps working).
+  const categoryToggle = (
+    <Button variant="secondary" aria-expanded={categoriesOpen} onClick={() => setCategoriesOpen((open) => !open)}>
+      {categoriesOpen ? "Hide categories" : `Show categories · ${catFilter}`}
+    </Button>
+  );
 
   let body;
   if (!loaded) {
@@ -1009,27 +1020,30 @@ export function LibraryView({
 
         {/* The only category filter: one chip per category (custom ones included). The chips wrap onto more rows.
             The count is for sighted users only. */}
-        {isPhone && (
-          <Select
-            label="Sort Library"
-            value={sortKey ? `${sortKey}:${sortDir}` : ""}
-            onChange={(value) => {
-              const [key, direction = "asc"] = value.split(":");
-              setSortKey(key);
-              setSortDir(direction);
-            }}
-            options={[
-              { value: "", label: "Original order" },
-              { value: "sku:asc", label: "SKU A–Z" },
-              { value: "sku:desc", label: "SKU Z–A" },
-              { value: "name:asc", label: "Name A–Z" },
-              { value: "quantity:desc", label: "Most units first" },
-            ]}
-          />
+        {/* Phones put the sort and the category toggle on one row; the desktop filter column stacks them. */}
+        {isPhone ? (
+          <div className="lib-phone-row">
+            <Select
+              label="Sort Library"
+              value={sortKey ? `${sortKey}:${sortDir}` : ""}
+              onChange={(value) => {
+                const [key, direction = "asc"] = value.split(":");
+                setSortKey(key);
+                setSortDir(direction);
+              }}
+              options={[
+                { value: "", label: "Original order" },
+                { value: "sku:asc", label: "SKU A–Z" },
+                { value: "sku:desc", label: "SKU Z–A" },
+                { value: "name:asc", label: "Name A–Z" },
+                { value: "quantity:desc", label: "Most units first" },
+              ]}
+            />
+            {categoryToggle}
+          </div>
+        ) : (
+          categoryToggle
         )}
-        <Button variant="secondary" aria-expanded={categoriesOpen} onClick={() => setCategoriesOpen((open) => !open)}>
-          {categoriesOpen ? "Hide categories" : `Show categories · ${catFilter}`}
-        </Button>
         <div
           className="lib-cats"
           role="group"
@@ -1114,15 +1128,16 @@ export function LibraryView({
                     },
                   ]}
                 />
-                <Button
-                  data-testid="add-item"
-                  variant={addPrimary ? "primary" : "secondary"}
-                  leftIcon={<Plus size={16} />}
-                  onClick={openAdd}
-                >
-                  Add item
-                </Button>
               </div>
+              <Button
+                data-testid="add-item"
+                className="lib-add"
+                variant={addPrimary ? "primary" : "secondary"}
+                leftIcon={<Plus size={16} />}
+                onClick={openAdd}
+              >
+                Add item
+              </Button>
             </div>
           )}
         </div>

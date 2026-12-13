@@ -251,3 +251,197 @@ test("compact Library retains SKU editing and filters across viewport changes", 
   await page.getByRole("button", { name: "Show filters" }).click();
   await expect(page.getByTestId("library-controls")).toBeVisible();
 });
+
+// Measured responsive checks (Skin compact transfer). Each number is read from the page at each width and theme.
+// Phone and tablet widths keep 44 px targets; the page never scrolls sideways; the table scrolls inside itself.
+const RESPONSIVE_SIZES = [
+  { width: 375, height: 667, band: "phone" },
+  { width: 820, height: 1180, band: "tablet" },
+  { width: 1024, height: 768, band: "tablet" },
+  { width: 1279, height: 800, band: "tablet" },
+  { width: 1280, height: 800, band: "desktop" },
+  { width: 1440, height: 900, band: "desktop" },
+];
+
+// Runs in the page. Returns plain data for the assertions.
+function readLibraryLayout() {
+  const innerW = window.innerWidth;
+  const innerH = window.innerHeight;
+  const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  // The part of an element that is painted: its box cut by every ancestor that scrolls or clips.
+  const paintedRect = (el) => {
+    const r = el.getBoundingClientRect();
+    let left = r.left;
+    let top = r.top;
+    let right = r.right;
+    let bottom = r.bottom;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (cs.overflowX !== "visible" || cs.overflowY !== "visible") {
+        const pr = p.getBoundingClientRect();
+        left = Math.max(left, pr.left);
+        top = Math.max(top, pr.top);
+        right = Math.min(right, pr.right);
+        bottom = Math.min(bottom, pr.bottom);
+      }
+    }
+    return { left, top, right, bottom };
+  };
+  const label = (el) =>
+    (el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || el.tagName)
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 60);
+  // The bottom bar on phones covers the page's lower edge, so a control under it is not on the first screen.
+  const bar = document.querySelector('.app[data-nav="bar"] .app-side');
+  const limitBottom = bar ? bar.getBoundingClientRect().top : innerH;
+  const onScreen = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.top >= 0 && r.left >= 0 && r.bottom <= limitBottom && r.right <= innerW;
+  };
+
+  const controls = Array.from(
+    document.querySelectorAll(
+      ".lib button, .lib select, .lib summary, .lib input:not([type=checkbox]), .lib label.lib-hit"
+    )
+  ).filter(visible);
+  const small = controls
+    .filter((el) => {
+      const r = el.getBoundingClientRect();
+      return Math.min(r.width, r.height) < 44;
+    })
+    .map((el) => ({
+      label: label(el),
+      w: Math.round(el.getBoundingClientRect().width),
+      h: Math.round(el.getBoundingClientRect().height),
+    }));
+
+  const painted = controls
+    .map((el) => ({ el, r: paintedRect(el) }))
+    .filter(({ r }) => r.right - r.left > 1 && r.bottom - r.top > 1);
+  const overlaps = [];
+  for (let i = 0; i < painted.length; i += 1) {
+    for (let j = i + 1; j < painted.length; j += 1) {
+      const a = painted[i];
+      const b = painted[j];
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const ix = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const iy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (ix > 1 && iy > 1) overlaps.push(`${label(a.el)} / ${label(b.el)}`);
+    }
+  }
+
+  // Text cut by its own box with no scroll of its own. Inputs scroll their text, and screen-reader text is 1 px by design.
+  const clipped = Array.from(document.querySelectorAll(".lib *"))
+    .filter((el) => visible(el))
+    .filter(
+      (el) => el.tagName !== "INPUT" && !el.classList.contains("sr-only") && !el.classList.contains("lib-card-name")
+    )
+    .filter((el) => !(el.classList.contains("lib-chips") && el.closest(".lib-col-sizes")))
+    .filter((el) => {
+      const cs = getComputedStyle(el);
+      return (
+        el.clientWidth > 0 &&
+        el.scrollWidth > el.clientWidth + 1 &&
+        cs.overflowX !== "auto" &&
+        cs.overflowX !== "scroll"
+      );
+    })
+    .map((el) => label(el));
+
+  const addItem = document.querySelector('[data-testid="add-item"]');
+  const firstQueue = Array.from(document.querySelectorAll('[data-testid="queue-item"]')).find(visible);
+  const card = Array.from(document.querySelectorAll(".lib-card")).find(visible);
+  const cardMain = card?.querySelector(".lib-card-main");
+  const cardQueue = card?.querySelector('[data-testid="queue-item"]');
+  const header = document.querySelector(".lib .ui-table th");
+
+  return {
+    innerW,
+    docW: document.documentElement.scrollWidth,
+    small,
+    overlaps,
+    clipped,
+    addInView: Boolean(addItem && visible(addItem) && onScreen(addItem)),
+    queueInView: Boolean(firstQueue && onScreen(firstQueue)),
+    queueWidthRatio:
+      cardQueue && cardMain ? cardQueue.getBoundingClientRect().width / cardMain.getBoundingClientRect().width : null,
+    headerPosition: header ? getComputedStyle(header).position : null,
+  };
+}
+
+test.describe("measured responsive layout", () => {
+  for (const size of RESPONSIVE_SIZES) {
+    for (const theme of ["light", "dark"]) {
+      test(`${size.width} px, ${theme} theme: fits the page, keeps 44 px targets, and shows the primary action`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await openLibrary(page);
+        if (theme === "dark") {
+          await page.getByRole("button", { name: "Switch to dark mode" }).click();
+          await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+        }
+        const m = await page.evaluate(readLibraryLayout);
+        expect(m.docW, "page width against the window").toBeLessThanOrEqual(m.innerW);
+        expect(m.small, "controls under 44 px on their short side").toEqual([]);
+        expect(m.overlaps, "controls painted over each other").toEqual([]);
+        expect(m.clipped, "text cut by its own box").toEqual([]);
+        expect(m.addInView, "Add item on the first screen").toBe(true);
+        if (size.band === "phone") {
+          expect(m.queueInView, "first queue action on the first screen").toBe(true);
+          expect(m.queueWidthRatio, "queue action spans its card").toBeGreaterThanOrEqual(0.95);
+        } else {
+          expect(m.headerPosition, "table header stays on top while the rows scroll").toBe("sticky");
+        }
+      });
+    }
+  }
+});
+
+test("sorting by Item lists the names A to Z, and a second press reverses them", async ({ page }) => {
+  await openLibrary(page);
+  const itemHeading = page.getByRole("columnheader", { name: "Item" });
+  await page.getByRole("button", { name: "Item", exact: true }).click();
+  await expect(itemHeading).toHaveAttribute("aria-sort", "ascending");
+  await expect(page.locator(".lib-table tbody tr").first()).toContainText("LGT-APU-MC8");
+  await page.getByRole("button", { name: "Item", exact: true }).click();
+  await expect(itemHeading).toHaveAttribute("aria-sort", "descending");
+  await expect(page.locator(".lib-table tbody tr").first()).toContainText("CAM-FX3-01");
+});
+
+test("a SKU and a unit serial keep their leading zeros", async ({ page }) => {
+  await openLibrary(page);
+  // Two units give the serial editor two rows.
+  const units = page.getByLabel("Units owned of CAM-FX3-01");
+  await units.fill("2");
+  await units.press("Enter");
+  await expect(units).toHaveValue("2");
+
+  await page
+    .getByRole("button", { name: /Edit SKU of/ })
+    .first()
+    .click();
+  await page
+    .getByRole("textbox", { name: /SKU of/ })
+    .first()
+    .fill("CAM-0042");
+  await page
+    .getByRole("textbox", { name: /SKU of/ })
+    .first()
+    .press("Enter");
+  await expect(page.locator(".lib-table tbody tr", { hasText: "CAM-0042" })).toHaveCount(1);
+
+  await page
+    .getByRole("button", { name: /serials/ })
+    .first()
+    .click();
+  await page.getByLabel("Serial number for unit 1").fill("007");
+  await page.getByTestId("save-unit-serials").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: /serials/ })
+    .first()
+    .click();
+  await expect(page.getByLabel("Serial number for unit 1")).toHaveValue("007");
+});
