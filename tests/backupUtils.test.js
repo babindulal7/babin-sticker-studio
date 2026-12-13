@@ -267,3 +267,13 @@ describe("SettingsModal Replace All", () => {
     expect(source.indexOf("await createPreRestoreSnapshot(")).toBeLessThan(source.indexOf("canSafelyRestore({"));
   });
 });
+
+describe("SettingsModal Replace gate", () => {
+  // Replace is destructive, and its safety snapshot stays on this computer. The user acknowledges that first.
+  it("keeps Replace all data disabled until the safety-snapshot acknowledgement is ticked", () => {
+    const source = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
+    expect(source).toContain("confirmDisabled={!replaceAcknowledged}");
+    expect(source).toContain("onClose={closeReplaceConfirm}");
+    expect(source).toMatch(/onConfirm=\{\(\) => \{\s*closeReplaceConfirm\(\);\s*handleConfirmRestore\("replace"\);/);
+  });
+});

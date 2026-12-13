@@ -111,6 +111,12 @@ export function SettingsModal({
   const [hasSafetyBackupDownloaded, setHasSafetyBackupDownloaded] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
+  // Replace needs the user to acknowledge that the safety snapshot is not a backup file.
+  const [replaceAcknowledged, setReplaceAcknowledged] = useState(false);
+  const closeReplaceConfirm = () => {
+    setReplaceOpen(false);
+    setReplaceAcknowledged(false);
+  };
   const [rollbackSnapshot, setRollbackSnapshot] = useState(null);
 
   useEffect(() => {
@@ -759,16 +765,29 @@ export function SettingsModal({
 
       <ConfirmDialog
         isOpen={replaceOpen}
-        onClose={() => setReplaceOpen(false)}
+        onClose={closeReplaceConfirm}
         title="Replace all local data?"
         message="This overwrites every item, setting, queued label and job history on this computer with the backup file. A safety snapshot is saved first."
         confirmText="Replace all data"
         cancelText="Keep local data"
+        confirmDisabled={!replaceAcknowledged}
         onConfirm={() => {
-          setReplaceOpen(false);
+          closeReplaceConfirm();
           handleConfirmRestore("replace");
         }}
-      />
+      >
+        <label className="ui-check">
+          <input
+            type="checkbox"
+            checked={replaceAcknowledged}
+            onChange={(e) => setReplaceAcknowledged(e.target.checked)}
+          />
+          <span>
+            I understand the safety snapshot stays on this computer and is not a backup file. I have a backup of
+            anything I need to keep.
+          </span>
+        </label>
+      </ConfirmDialog>
 
       <ConfirmDialog
         isOpen={Boolean(rollbackSnapshot)}

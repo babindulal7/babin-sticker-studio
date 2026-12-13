@@ -234,6 +234,8 @@ export function ConfirmDialog({
   cancelText = "Cancel",
   variant = "danger",
   loading = false,
+  confirmDisabled = false,
+  children,
 }) {
   const messageId = useId();
   return (
@@ -248,7 +250,7 @@ export function ConfirmDialog({
           <Button variant="secondary" onClick={onClose} disabled={loading} data-autofocus="">
             {cancelText}
           </Button>
-          <Button variant={variant} onClick={onConfirm} loading={loading}>
+          <Button variant={variant} onClick={onConfirm} loading={loading} disabled={confirmDisabled}>
             {confirmText}
           </Button>
         </>
@@ -257,6 +259,7 @@ export function ConfirmDialog({
       <p id={messageId} className="ui-confirm-text">
         {message}
       </p>
+      {children}
     </Modal>
   );
 }
