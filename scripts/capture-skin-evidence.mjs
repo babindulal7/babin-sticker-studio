@@ -69,8 +69,8 @@ async function captureBuild(build, root, port) {
 }
 
 try {
-  await captureBuild("before", resolve(beforeRoot), 4181);
-  await captureBuild("after", process.cwd(), 4182);
+  await captureBuild("before", resolve(beforeRoot), 43181);
+  await captureBuild("after", process.cwd(), 43182);
 } finally {
   await browser.close();
   await writeFile(resolve(out, "capture-report.json"), JSON.stringify(records, null, 2) + "\n");

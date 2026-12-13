@@ -4,11 +4,11 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, integration/sticker-studio-st-r01-r07-20261213]
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' }}
 
 permissions:
   contents: read
@@ -16,18 +16,32 @@ permissions:
 jobs:
   quality:
     name: Lint, format and typecheck
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: >-
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 20
 
     steps:
+      - name: Verify dedicated Windows runner
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
+          }
+          Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: "22" # vitest 5 needs Node 22.12 or newer; Node 20 is past end of life
-          cache: "npm"
+          cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
@@ -43,8 +57,9 @@ jobs:
 
   node-matrix:
     name: Unit tests on Node ${{ matrix.node }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: >-
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 30
 
     strategy:
       fail-fast: false
@@ -53,14 +68,27 @@ jobs:
         node: ["22", "24"]
 
     steps:
+      - name: Verify dedicated Windows runner
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
+          }
+          Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Setup Node.js ${{ matrix.node }}
         uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-          cache: "npm"
+          cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm ci
@@ -69,21 +97,34 @@ jobs:
         run: npm test
 
   test-and-build:
-    name: Test & Build (Node 22, Ubuntu)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    name: Test & Build (Node 22, Ubuntu) # Legacy check name retained for branch protection; see runner receipt.
+    runs-on: >-
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 30
 
     steps:
+      - name: Verify dedicated Windows runner
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
+          }
+          Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the hygiene check compares this pull request with origin/main
+          fetch-depth: 0 # Required for branch comparison and repository hygiene.
+          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: "22"
-          cache: "npm"
+          cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm ci
@@ -103,8 +144,8 @@ jobs:
         run: npm run check:security
 
       - name: Repository hygiene check (files this pull request adds)
-        if: github.event_name == 'pull_request'
-        run: node scripts/check-repo-hygiene.mjs --base origin/${{ github.base_ref }}
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213'
+        run: node scripts/check-repo-hygiene.mjs --base origin/main
 
       - name: Dependency audit (report only, does not fail the build)
         continue-on-error: true
@@ -112,18 +153,32 @@ jobs:
 
   coverage:
     name: Unit test coverage
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: >-
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 30
 
     steps:
+      - name: Verify dedicated Windows runner
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
+          }
+          Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: "22"
-          cache: "npm"
+          cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm ci
@@ -142,42 +197,75 @@ jobs:
   browser-acceptance:
     name: Browser acceptance (Chromium)
     # Playwright 1.60 does not support the newer ubuntu-latest image, so pin the release it supports.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    runs-on: >-
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-24.04"]') }}
+    timeout-minutes: 60
 
     steps:
+      - name: Verify dedicated Windows runner
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
+          }
+          Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: "22"
-          cache: "npm"
+          cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm ci
         env:
           HUSKY: "0"
 
-      - name: Install Chromium for Playwright
+      - name: Install Chromium for Playwright (Linux)
+        if: runner.os == 'Linux'
         run: npx playwright install --with-deps chromium
 
+      - name: Install Chromium for Playwright (Windows, no system dependencies)
+        if: runner.os == 'Windows'
+        run: npx playwright install chromium
+
       - name: Run browser acceptance tests
+        env:
+          STICKER_E2E_PORT: "43173"
         run: npm run test:e2e
 
       - name: Native Electron smoke (isolated Linux profile)
+        if: runner.os == 'Linux'
         timeout-minutes: 4
         env:
           DEBUG: pw:browser*
           ELECTRON_ENABLE_LOGGING: "1"
         run: bash scripts/run-electron-smoke-ci.sh
 
+      - name: Native Electron smoke (isolated Windows profile)
+        if: runner.os == 'Windows'
+        timeout-minutes: 8
+        env:
+          STICKER_WINDOWS_SMOKE: "1"
+          ELECTRON_ENABLE_LOGGING: "1"
+        shell: powershell
+        run: |
+          npm.cmd run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/smoke-electron.mjs
+          exit $LASTEXITCODE
+
       - name: Capture Skin before and after evidence
-        if: github.event_name == 'pull_request' && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213'
+        if: runner.os == 'Linux' && ((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213'))
         shell: bash
         timeout-minutes: 8
         run: |
@@ -193,8 +281,42 @@ jobs:
           printf 'Baseline: %s\nCandidate: %s\n' "$baseline" "$(git rev-parse HEAD)" > test-results/skin-evidence/COMMITS.txt
           node scripts/capture-skin-evidence.mjs "$worktree" test-results/skin-evidence
 
+      - name: Capture Skin before and after evidence (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $baseline = '658821ab95aa9f1f97a225108658852c66ac2a24'
+          $worktree = Join-Path $env:RUNNER_TEMP "sticker-skin-before-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          if (Test-Path -LiteralPath $worktree) { throw 'Unexpected existing evidence worktree.' }
+          $link = Join-Path $worktree 'node_modules'
+          git worktree add --detach $worktree $baseline
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          try {
+            if ((Get-FileHash package-lock.json).Hash -ne (Get-FileHash (Join-Path $worktree 'package-lock.json')).Hash) {
+              throw 'Baseline lockfile differs; refusing to share dependencies.'
+            }
+            New-Item -ItemType Junction -Path $link -Target (Join-Path $PWD.Path 'node_modules') | Out-Null
+            Push-Location $worktree
+            try {
+              npm.cmd run build
+              if ($LASTEXITCODE -ne 0) { throw 'Baseline build failed.' }
+            } finally { Pop-Location }
+            New-Item -ItemType Directory -Force -Path 'test-results/skin-evidence' | Out-Null
+            $candidate = git rev-parse HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot identify candidate.' }
+            "Baseline: $baseline`nCandidate: $candidate" | Set-Content 'test-results/skin-evidence/COMMITS.txt'
+            node scripts/capture-skin-evidence.mjs $worktree test-results/skin-evidence
+            if ($LASTEXITCODE -ne 0) { throw 'Screenshot evidence failed.' }
+          } finally {
+            if (Test-Path -LiteralPath $link) { [System.IO.Directory]::Delete($link) }
+            git worktree remove --force $worktree
+            if ($LASTEXITCODE -ne 0) { throw 'Evidence worktree cleanup failed.' }
+          }
+
       - name: Upload Skin screenshot evidence
-        if: always() && github.event_name == 'pull_request' && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213'
+        if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213'))
         uses: actions/upload-artifact@v7
         with:
           name: skin-before-after
