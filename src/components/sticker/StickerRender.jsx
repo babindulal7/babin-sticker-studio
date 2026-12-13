@@ -12,6 +12,8 @@ import {
   qrOuterMm,
   labelPadMm,
   QR_FRAME_MM,
+  isRoundTemplate,
+  roundCodeMm,
 } from "../../config/tokens.js";
 import { STICKER_FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
@@ -206,7 +208,13 @@ export function StickerRender({
         // The thin outline shows the label's edge on screen; a sheet going to the cutter
         // leaves it off, since the blade cuts the edge.
         border: outline ? `1px solid ${colors.border}` : "none",
-        borderRadius: t.custom ? px(t.radius) : id === "tc" ? 0 : px(Math.min(2, t.h * 0.12)),
+        borderRadius: isRoundTemplate(t)
+          ? "50%"
+          : t.custom
+            ? px(t.radius)
+            : id === "tc"
+              ? 0
+              : px(Math.min(2, t.h * 0.12)),
         fontFamily: STICKER_FONT_FAMILY,
         WebkitPrintColorAdjust: "exact",
         printColorAdjust: "exact",
@@ -217,6 +225,7 @@ export function StickerRender({
           style={{
             position: "absolute",
             inset: -1,
+            borderRadius: isRoundTemplate(t) ? "50%" : undefined,
             border: "1px dashed rgba(128,128,128,0.5)",
             pointerEvents: "none",
           }}
@@ -228,6 +237,7 @@ export function StickerRender({
             style={{
               position: "absolute",
               inset: px(-t.bleed),
+              borderRadius: isRoundTemplate(t) ? "50%" : undefined,
               border: "1.5px dashed #E8A13A",
               pointerEvents: "none",
             }}
@@ -236,6 +246,7 @@ export function StickerRender({
             style={{
               position: "absolute",
               inset: px(t.safe),
+              borderRadius: isRoundTemplate(t) ? "50%" : undefined,
               border: "1px dashed #39B6D8",
               pointerEvents: "none",
             }}
@@ -248,6 +259,60 @@ export function StickerRender({
 
   // Text sized to fill a width, no larger than maxMm.
   const fitMm = (str, widthMm, maxMm) => Math.min(maxMm, (widthMm - 0.6) / Math.max(emWidth(str), 1));
+
+  // Round and oval labels: the code sits inside the curve, the SKU (and, on the oval, the name) beside or under it.
+  // Positions are fixed fractions of the label, so the code's corners clear the curve at every size.
+  if (isRoundTemplate(t)) {
+    const side = roundCodeMm(t);
+    const circle = t.shape === "circle";
+    const codeLeft = circle ? (t.w - side) / 2 : t.w * 0.1;
+    const codeTop = circle ? t.h * 0.15 : (t.h - side) / 2;
+    const textLeft = codeLeft + side + 1.5;
+    const textWidth = t.w - textLeft - t.w * 0.06;
+    return frame(
+      <>
+        {code !== "none" && (
+          <div style={{ position: "absolute", left: px(codeLeft), top: px(codeTop) }}>
+            <QrCodeSvg value={qrValue} size={px(side)} margin={qrMargin()} {...qrBox} />
+          </div>
+        )}
+        {circle ? (
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: px(t.h * 0.74),
+              display: "flex",
+              justifyContent: "center",
+            }}
+          >
+            {skuLine(t.w * 0.7, 3)}
+          </div>
+        ) : (
+          <div
+            style={{
+              position: "absolute",
+              left: px(textLeft),
+              width: px(textWidth),
+              top: 0,
+              bottom: 0,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              gap: px(0.4),
+            }}
+          >
+            {skuLine(textWidth, 3.4)}
+            <div style={text(fitMm(labelName(item, 1.9, textWidth), textWidth, 1.9), { fontWeight: 700 })}>
+              {labelName(item, 1.9, textWidth)}
+            </div>
+          </div>
+        )}
+      </>,
+      0
+    );
+  }
 
   // Hidden property tag 32x10: a second label out of sight, so ownership can be proved if the
   // main label is peeled off. Owner, SKU and phone; no logo and no code.

@@ -29,7 +29,9 @@ const read = (template_hint) => {
 };
 describe("Shared template contract", () => {
   it("matches every current Studio template's exact physical geometry", () => {
-    expect(catalog.templates.map((t) => t.id).sort()).toEqual(Object.keys(TEMPLATES).sort());
+    // Studio-only shapes are not in the shared catalog, so they are left out of this comparison.
+    const shared = Object.keys(TEMPLATES).filter((id) => !TEMPLATES[id].studioOnly);
+    expect(catalog.templates.map((t) => t.id).sort()).toEqual(shared.sort());
     for (const t of catalog.templates)
       expect(TEMPLATES[t.id]).toMatchObject({
         name: t.name,
