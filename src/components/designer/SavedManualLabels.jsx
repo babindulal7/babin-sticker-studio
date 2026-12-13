@@ -2,19 +2,8 @@ import React, { useEffect, useState } from "react";
 import { C, STORE_KEYS, TEMPLATES } from "../../config/tokens.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { normalizeSku } from "../../utils/importUtils.js";
+import { Button } from "../common/Button.jsx";
 import { readSavedManualLabels, removeSavedManualLabel, saveManualLabel } from "../../utils/savedManualLabels.js";
-
-const small = { fontSize: 11, lineHeight: 1.4, margin: 0 };
-const button = {
-  minHeight: 32,
-  padding: "4px 10px",
-  borderRadius: 6,
-  border: `1px solid ${C.border}`,
-  background: "var(--control)",
-  color: "var(--text)",
-  cursor: "pointer",
-  fontSize: 12,
-};
 
 /**
  * Saved manual labels in the Designer: save what is typed, fill the form from a saved label, or remove one.
@@ -72,45 +61,51 @@ export function SavedManualLabels({ fields, templateId, items, onUse }) {
     change((disk) => removeSavedManualLabel(disk, entry.code), `Saved label ${entry.code} removed.`);
 
   return (
-    <div data-testid="saved-manual-labels" style={{ display: "grid", gap: 6 }}>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <button type="button" onClick={save} disabled={busy || !labels} style={button}>
+    <div data-testid="saved-manual-labels" className="dsg-stack">
+      <div className="dsg-row">
+        <Button variant="secondary" size="sm" onClick={save} disabled={busy || !labels}>
           {replacing ? "Update saved label" : "Save label"}
-        </button>
-        <span style={{ ...small, color: C.muted }}>Keeps the text, code and size to print again.</span>
+        </Button>
       </div>
-      <p role="status" style={{ ...small, color: error ? C.yellow : C.muted, minHeight: 0 }}>
+      <p className="ui-help">Saving keeps the text, code and size to print again.</p>
+      <p
+        role="status"
+        data-testid="saved-manual-labels-status"
+        className="ui-help"
+        style={error ? { color: C.yellow } : undefined}
+      >
         {error || status}
       </p>
       {labels && labels.length > 0 && (
-        <div role="group" aria-label="Saved labels" style={{ display: "grid", gap: 4 }}>
-          <p style={{ ...small, color: C.muted }}>Saved labels</p>
+        <div role="group" aria-label="Saved labels" className="dsg-stack">
+          <p className="ui-help">Saved labels</p>
           {labels.map((entry) => (
-            <div key={entry.code} style={{ display: "flex", gap: 4, alignItems: "stretch" }}>
+            <div key={entry.code} className="dsg-row">
               <button
                 type="button"
+                className="ui-choice dsg-stack-choice"
+                style={{ flex: 1, minWidth: 0 }}
                 onClick={() => {
                   onUse(entry);
                   setError("");
                   setStatus(`${entry.code} filled in.`);
                 }}
-                style={{ ...button, flex: 1, textAlign: "left", minWidth: 0 }}
               >
-                <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis" }}>{entry.title}</span>
-                <span style={{ display: "block", fontSize: 11, color: C.muted }}>
+                {entry.title}
+                <span className="ui-choice-sub">
                   {entry.code}
                   {entry.templateId && TEMPLATES[entry.templateId] ? ` · ${TEMPLATES[entry.templateId].name}` : ""}
                 </span>
               </button>
-              <button
-                type="button"
-                aria-label={`Remove saved label ${entry.code}`}
+              <Button
+                variant="ghost"
+                size="sm"
+                ariaLabel={`Remove saved label ${entry.code}`}
                 onClick={() => remove(entry)}
                 disabled={busy}
-                style={button}
               >
                 Remove
-              </button>
+              </Button>
             </div>
           ))}
         </div>

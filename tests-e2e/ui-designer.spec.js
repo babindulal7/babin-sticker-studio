@@ -1,0 +1,149 @@
+// Browser checks for the restyled Designer and Settings (DESIGN_PLAN D2). Static markup is covered by
+// tests/ui-designer.test.jsx; these cover what needs a real layout, focus and typing.
+import { test, expect } from "@playwright/test";
+
+const nav = (page, name) => page.locator("nav").getByRole("button", { name });
+
+async function openDesigner(page) {
+  await page.goto("/");
+  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await page
+    .locator("tr", { hasText: "CAM-FX3-01" })
+    .getByRole("button", { name: /Design/ })
+    .click();
+  await expect(page.getByTestId("designer-controls")).toBeVisible();
+}
+
+test("the designer's primary action is ink, 56 px tall, and in view at every size", async ({ page }) => {
+  await openDesigner(page);
+  const add = page.getByRole("button", { name: "Add 1 to Print Queue", exact: true });
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 600 },
+    { width: 768, height: 1024 },
+    { width: 390, height: 650 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(add).toBeInViewport();
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const box = await add.boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(56);
+});
+
+test("the preview has no buttons and sits left of the controls above 767 px", async ({ page }) => {
+  await openDesigner(page);
+  const preview = page.getByTestId("designer-preview");
+  const controls = page.getByTestId("designer-controls");
+  await expect(preview.getByRole("button")).toHaveCount(0);
+  const a = await controls.boundingBox();
+  const b = await preview.boundingBox();
+  expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
+});
+
+test("quantity accepts a typed two-digit number without snapping back to one", async ({ page }) => {
+  await openDesigner(page);
+  const field = page.getByRole("textbox", { name: "Sticker quantity", exact: true });
+  await field.fill("15");
+  await field.press("Enter");
+  await expect(field).toHaveValue("15");
+  await expect(page.getByRole("button", { name: "Add 15 to Print Queue", exact: true })).toBeVisible();
+});
+
+test("several sizes show the summary once, hide Print Now, and explain a blocked queue action", async ({ page }) => {
+  await openDesigner(page);
+  await page.getByLabel("Select multiple sticker sizes", { exact: true }).check();
+  await page.getByRole("button", { name: /Lens \/ monitor/ }).click();
+  await expect(page.getByText(/2 sizes selected · 2 stickers/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Print Now/ })).toHaveCount(0);
+
+  await page.getByRole("textbox", { name: "Sticker quantity", exact: true }).fill("2");
+  await page.getByRole("textbox", { name: "Sticker quantity", exact: true }).press("Enter");
+  await page.getByLabel("Number each copy").check();
+  const add = page.getByRole("button", { name: "Add 4 to Print Queue", exact: true });
+  await expect(add).toBeDisabled();
+  const reason = page.locator("#designer-block-reason");
+  await expect(reason).toContainText("Turn off numbering");
+  await expect(add).toHaveAttribute("aria-describedby", "designer-block-reason");
+});
+
+test("the colour choice moves with the arrow keys and keeps one tab stop", async ({ page }) => {
+  await openDesigner(page);
+  const group = page.getByRole("radiogroup", { name: "Sticker colour" });
+  const white = group.getByRole("radio", { name: "White" });
+  await expect(white).toHaveAttribute("aria-checked", "true");
+  await white.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(group.getByRole("radio", { name: "Black" })).toHaveAttribute("aria-checked", "true");
+  await expect(group.getByRole("radio", { name: "Black" })).toBeFocused();
+  await expect(page.getByTestId("designer-preview")).toContainText("1 size · Black");
+});
+
+test("the preview keyboard zoom changes the percentage shown", async ({ page }) => {
+  await openDesigner(page);
+  const readout = page.getByTestId("designer-controls").locator(".dsg-zoom-read");
+  const before = await readout.innerText();
+  await page.getByRole("region", { name: /Sticker artwork/ }).focus();
+  await page.keyboard.press("+");
+  await expect(readout).not.toHaveText(before);
+  await page.keyboard.press("0");
+  await expect(readout).toHaveText("100%");
+});
+
+test("the zoom choice survives a trip to Print and back", async ({ page }) => {
+  await openDesigner(page);
+  await page.getByRole("button", { name: "Zoom out", exact: true }).click();
+  const readout = page.getByTestId("designer-controls").locator(".dsg-zoom-read");
+  const zoomed = await readout.innerText();
+  await nav(page, /Print Queue/).click();
+  await nav(page, /Designer/).click();
+  await expect(page.getByTestId("designer-controls").locator(".dsg-zoom-read")).toHaveText(zoomed);
+});
+
+test("Settings uses three tabs that the arrow keys move between", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await page.getByRole("button", { name: "App Settings & Branding" }).click();
+  const brand = page.getByRole("tab", { name: "Brand", exact: true });
+  await expect(brand).toHaveAttribute("aria-selected", "true");
+  await brand.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Printing", exact: true })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("End");
+  await expect(page.getByRole("tab", { name: "Backup", exact: true })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Home");
+  await expect(brand).toHaveAttribute("aria-selected", "true");
+});
+
+test("a failed backup file shows its error inline, and a change shows Saved", async ({ page }) => {
+  const dialogs = [];
+  page.on("dialog", (d) => {
+    dialogs.push(d.message());
+    d.dismiss();
+  });
+  await page.goto("/");
+  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await page.getByRole("button", { name: "App Settings & Branding" }).click();
+  await page.getByRole("tab", { name: "Backup", exact: true }).click();
+  await page.getByLabel("Backup file (.json)").setInputFiles({
+    name: "broken.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("not json"),
+  });
+  await expect(page.getByRole("alert")).toContainText("Invalid backup file");
+  expect(dialogs).toEqual([]);
+  await page.getByRole("tab", { name: "Brand", exact: true }).click();
+  await page.getByLabel("Website", { exact: true }).fill("example.test");
+  await expect(page.getByRole("dialog").getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+});
+
+test("the cutter bleed field refuses an out-of-range number inline and keeps the saved value", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await page.getByRole("button", { name: "App Settings & Branding" }).click();
+  await page.getByRole("tab", { name: "Printing", exact: true }).click();
+  const bleed = page.getByLabel("Cutter Bleed (mm)", { exact: true });
+  await bleed.fill("-5");
+  await expect(page.getByText(/Enter a number from 0 to/)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

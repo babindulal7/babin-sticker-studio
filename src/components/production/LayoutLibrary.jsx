@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from "react";
-import { Download } from "lucide-react";
+import React, { useEffect, useId, useState } from "react";
 import { STORE_KEYS } from "../../config/tokens.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import {
@@ -9,20 +8,20 @@ import {
   mergeLayoutLibraries,
   parseLayoutLibrary,
 } from "../../utils/layoutLibrary.js";
-import { Button } from "../common/Button.jsx";
-import { Icon } from "../common/Icon.jsx";
-const control = { minHeight: 44, display: "block", width: "100%", boxSizing: "border-box" };
-const button = { minHeight: 44, padding: "8px 12px" };
-const hint = { margin: "4px 0 0", fontSize: 12, color: "var(--muted)" };
+import { Button, Field, InlineAlert, Skeleton } from "../common/index.js";
+
 // Explicit draft-only file export is a portable backup. Never feeds production template IDs.
+// Failures are inline alerts; success notes are role="status" lines.
 export function LayoutLibrary({ elements, onLoad }) {
   const [lib, L] = useState(null),
     [selected, S] = useState(""),
     [version, V] = useState(0),
     [name, N] = useState(""),
     [busy, B] = useState(false),
-    [status, M] = useState(""),
-    [error, E] = useState("");
+    [status, Status] = useState({ tone: "ok", text: "" });
+  const M = (text, tone = "ok") => Status({ text, tone });
+  const saveReasonId = useId(),
+    cloneReasonId = useId();
   const read = async () => {
     const r = await storeLoadChecked(STORE_KEYS.layoutDrafts);
     if (!r.ok) throw Error(r.error);
@@ -35,7 +34,7 @@ export function LayoutLibrary({ elements, onLoad }) {
         if (alive) L(x);
       })
       .catch((e) => {
-        if (alive) E(e.message);
+        if (alive) M(e.message, "error");
       });
     return () => {
       alive = false;
@@ -52,11 +51,10 @@ export function LayoutLibrary({ elements, onLoad }) {
     if (busy || !lib) return;
     B(true);
     M("");
-    E("");
     try {
       await fn(await read());
     } catch (e) {
-      E(e.message || "Draft library operation failed.");
+      M(e.message || "Draft library operation failed.", "error");
     } finally {
       B(false);
     }
@@ -116,79 +114,69 @@ export function LayoutLibrary({ elements, onLoad }) {
       M("Draft library imported without replacing conflicting history.");
     });
   };
-  // Visible reasons for disabled actions, linked to their buttons with aria-describedby.
-  const designHint = lib && !chosen ? "Choose a saved design to load or add a version." : "";
-  const nameHint = lib && !name.trim() ? "Type a name to save as a new design." : "";
+  const saveDisabled = !chosen || busy;
+  const cloneDisabled = !lib || busy || !name.trim();
+  // Typing a different name on a saved design does not rename it; say so next to the field.
   const renameHint =
     chosen && name.trim() !== "" && name.trim() !== chosen.name
       ? "Renaming needs Save as new / clone. Save new version keeps the saved name."
       : "";
-  const saveNewDescribedBy =
-    [designHint && "layout-design-hint", renameHint && "layout-rename-hint"].filter(Boolean).join(" ") || undefined;
   return (
-    <div style={{ borderTop: "1px solid #888", marginTop: 12, paddingTop: 12 }}>
-      <h3>Reusable design drafts</h3>
-      <p>
+    <div className="prod-stack prod-rule">
+      <h4 className="ui-card-title">Reusable design drafts</h4>
+      <p className="prod-note">
         Local, versioned 70 × 30 mm designs. Export JSON for backup or transfer; not a printable template. Legacy
         presets remain unchanged.
       </p>
-      <label>
-        Saved design
-        <select
-          aria-label="Saved design"
-          style={control}
-          value={selected}
-          onChange={(e) => choose(e.target.value)}
-          disabled={!lib || busy}
-        >
-          <option value="">New design</option>
-          {lib?.designs.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {chosen && (
-        <label>
-          Saved version
+      <div className="prod-fields">
+        <Field label="Saved design">
           <select
-            aria-label="Saved version"
-            style={control}
-            value={version}
-            onChange={(e) => V(Number(e.target.value))}
-            disabled={busy}
+            aria-label="Saved design"
+            className="ui-select"
+            value={selected}
+            onChange={(e) => choose(e.target.value)}
+            disabled={!lib || busy}
           >
-            {chosen.versions.map((v) => (
-              <option key={v.version} value={v.version}>
-                Version {v.version}
+            <option value="">New design</option>
+            {lib?.designs.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
               </option>
             ))}
           </select>
-        </label>
-      )}
-      <label>
-        Design name
-        <input
-          aria-label="Design name"
-          style={control}
-          value={name}
-          maxLength={80}
-          disabled={!lib || busy}
-          aria-describedby={renameHint ? "layout-rename-hint" : undefined}
-          onChange={(e) => N(e.target.value)}
-        />
-      </label>
-      {renameHint && (
-        <p id="layout-rename-hint" style={hint}>
-          {renameHint}
-        </p>
-      )}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-        <button
-          style={button}
+        </Field>
+        {chosen && (
+          <Field label="Saved version">
+            <select
+              aria-label="Saved version"
+              className="ui-select"
+              value={version}
+              onChange={(e) => V(Number(e.target.value))}
+              disabled={busy}
+            >
+              {chosen.versions.map((v) => (
+                <option key={v.version} value={v.version}>
+                  Version {v.version}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        <Field label="Design name" help={renameHint || undefined}>
+          <input
+            aria-label="Design name"
+            className="ui-input"
+            value={name}
+            maxLength={80}
+            disabled={!lib || busy}
+            onChange={(e) => N(e.target.value)}
+          />
+        </Field>
+      </div>
+      <div className="prod-row">
+        <Button
+          variant="secondary"
           disabled={!chosen || busy}
-          aria-describedby={designHint ? "layout-design-hint" : undefined}
           onClick={() => {
             const v = chosen.versions.find((v) => v.version === version);
             if (v) {
@@ -198,85 +186,84 @@ export function LayoutLibrary({ elements, onLoad }) {
           }}
         >
           Load selected version
-        </button>
-        <button
-          style={button}
-          disabled={!chosen || busy}
-          aria-describedby={saveNewDescribedBy}
+        </Button>
+        <Button
+          variant="primary"
+          tall
+          disabled={saveDisabled}
+          aria-describedby={saveReasonId}
           onClick={() => save(false)}
         >
           Save new version
-        </button>
-        <button
-          style={button}
-          disabled={!lib || busy || !name.trim()}
-          aria-describedby={nameHint ? "layout-name-hint" : undefined}
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={cloneDisabled}
+          aria-describedby={cloneReasonId}
           onClick={() => save(true)}
         >
           Save as new / clone
-        </button>
-        <Button
-          variant="secondary"
-          style={button}
-          disabled={!lib || busy}
-          onClick={exportFile}
-          leftIcon={<Icon as={Download} size="sm" />}
-        >
-          Export draft library
         </Button>
-        <button
-          style={button}
-          disabled={busy}
-          onClick={async () => {
-            B(true);
-            E("");
-            try {
-              const next = await read();
-              L(next);
-              // Keep the selection and typed name unless the selected design is gone.
-              if (selected && !next.designs.some((d) => d.id === selected)) {
-                S("");
-                V(0);
-                N("");
-              }
-              M("Library reloaded.");
-            } catch (e) {
-              L(null);
-              E(e.message);
-            } finally {
-              B(false);
-            }
-          }}
-        >
-          Reload library
-        </button>
       </div>
-      {designHint && (
-        <p id="layout-design-hint" style={hint}>
-          {designHint}
-        </p>
-      )}
-      {nameHint && (
-        <p id="layout-name-hint" style={hint}>
-          {nameHint}
-        </p>
-      )}
-      <label>
-        Import draft library
-        <input
-          style={control}
-          type="file"
-          accept=".json,application/json"
-          disabled={!lib || busy}
-          onChange={importFile}
-        />
-      </label>
-      {error && (
-        <p role="alert" style={{ margin: "8px 0 0", color: "var(--red)" }}>
-          {error}
-        </p>
-      )}
-      <p role="status">{status || (!lib && !error ? "Loading local library…" : "")}</p>
+      <p id={saveReasonId} className="prod-reason">
+        {saveDisabled && !busy ? "Choose a saved design to add a version to it." : ""}
+      </p>
+      <p id={cloneReasonId} className="prod-reason">
+        {cloneDisabled && !busy && lib ? "Name the design to save a clone of it." : ""}
+      </p>
+      <details className="ui-card prod-backup">
+        <summary>Backup and transfer</summary>
+        <div className="prod-stack ui-card-body">
+          <div className="prod-row">
+            <Button variant="secondary" disabled={!lib || busy} onClick={exportFile}>
+              Export draft library
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={async () => {
+                B(true);
+                try {
+                  const next = await read();
+                  L(next);
+                  // Keep the selection and typed name unless the selected design is gone.
+                  if (selected && !next.designs.some((d) => d.id === selected)) {
+                    S("");
+                    V(0);
+                    N("");
+                  }
+                  M("Library reloaded.");
+                } catch (e) {
+                  L(null);
+                  M(e.message, "error");
+                } finally {
+                  B(false);
+                }
+              }}
+            >
+              Reload library
+            </Button>
+          </div>
+          <Field label="Import draft library">
+            <input
+              className="prod-file"
+              type="file"
+              accept=".json,application/json"
+              disabled={!lib || busy}
+              onChange={importFile}
+            />
+          </Field>
+        </div>
+      </details>
+      {status.text &&
+        (status.tone === "error" ? (
+          <InlineAlert>{status.text}</InlineAlert>
+        ) : (
+          <p className="prod-note" role="status">
+            {status.text}
+          </p>
+        ))}
+      {!lib && !status.text && <Skeleton height={44} />}
     </div>
   );
 }

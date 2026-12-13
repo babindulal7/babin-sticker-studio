@@ -1,17 +1,16 @@
-import React, { useEffect, useId, useState } from "react";
-import { C } from "../../config/tokens.js";
+import React, { useEffect, useRef, useState } from "react";
 import { storeLoad, storeSave } from "../../utils/storage.js";
 import { MIN_PIECE_MM } from "../../utils/jobPlanner.js";
+import { Button, InlineAlert } from "../common/index.js";
 
 // Partly used sticker sheets: mark the used parts of a sheet on a grid (or enter the size of a
 // trimmed piece) so the next job fills only the free part. Saved sheets can be loaded again.
 
 export const SAVED_SHEETS_KEY = "babin_sticker_saved_sheets";
-const CELL_MM = 15;
+export const CELL_MM = 15;
+// Phone grid cells are larger so a touch can hit them; the grid scrolls sideways when it is wider than the screen.
 const CELL_PX = 18;
-// Phone sizes: touch targets at least 32 px, and larger grid cells that scroll sideways.
 const CELL_PX_PHONE = 32;
-const TOUCH_MIN_PX = 32;
 
 /** Grid cells (row-major booleans) to rectangles in mm: one rectangle per run of used cells in a row. */
 export function cellsToRects(cells, cols, rows, pageW, pageH, cellMm = CELL_MM) {
@@ -91,10 +90,23 @@ export function savedSheetsFor(saved, paperSize, orientation = "portrait") {
   );
 }
 
+const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+// The grid cell under a pointer. Pointer capture keeps move events on the grid, so the cell is found by position.
+function cellIndexAt(x, y) {
+  if (typeof document === "undefined" || !document.elementFromPoint) return null;
+  const hit = document.elementFromPoint(x, y)?.closest?.("[data-cell]");
+  return hit ? Number(hit.dataset.cell) : null;
+}
+
 /**
  * value: null (fresh sheets) or { mode: "refeed", used, confirmedSafe } or
  *        { mode: "trimmed", pageW, pageH, confirmedSafe }.
  * pageW and pageH are the sheet as it is laid (a landscape sheet is wider than it is tall).
+ *
+ * The lattice is one composite widget: a group of toggle buttons (aria-pressed) with a single tab stop (roving
+ * tabindex), arrow keys move, Space or Enter toggles, Shift with an arrow marks the cells passed over. Pointer and
+ * touch paint by dragging. The cells are marked data-hit-exempt in the audit, because the one tab stop is the target.
  */
 export function SheetReuseEditor({
   value,
@@ -112,10 +124,10 @@ export function SheetReuseEditor({
   const [saved, setSaved] = useState([]);
   const [name, setName] = useState("");
   const [dragValue, setDragValue] = useState(null);
+  const [focusIndex, setFocusIndex] = useState(0);
   const [start, setStart] = useState({ row: "", col: "" });
   const [startError, setStartError] = useState("");
-  const baseId = useId();
-  const pieceHelpId = `${baseId}-piece-help`;
+  const cellRefs = useRef([]);
 
   useEffect(() => {
     let alive = true;
@@ -125,17 +137,22 @@ export function SheetReuseEditor({
     };
   }, []);
 
-  // A drag ends when the mouse button is released anywhere, not only over the grid.
+  // A drag ends when the pointer or mouse button is released anywhere, not only over the grid.
   useEffect(() => {
-    const endDrag = () => setDragValue(null);
-    window.addEventListener("mouseup", endDrag);
-    return () => window.removeEventListener("mouseup", endDrag);
+    const stopDrag = () => setDragValue(null);
+    window.addEventListener("pointerup", stopDrag);
+    window.addEventListener("mouseup", stopDrag);
+    return () => {
+      window.removeEventListener("pointerup", stopDrag);
+      window.removeEventListener("mouseup", stopDrag);
+    };
   }, []);
 
   const on = Boolean(value);
   const mode = value?.mode || "refeed";
   const cells = rectsToCells(value?.used || [], cols, rows);
   const anyMarked = cells.some(Boolean);
+  const tabStop = clamp(focusIndex, 0, Math.max(0, cols * rows - 1));
 
   const setCells = (next) => onChange({ ...value, mode: "refeed", used: cellsToRects(next, cols, rows, pageW, pageH) });
   const toggleCell = (i, to) => {
@@ -205,225 +222,278 @@ export function SheetReuseEditor({
     saveList(saved.filter((x) => x !== s));
   };
 
-  const touch = isPhone ? { minHeight: TOUCH_MIN_PX } : null;
-  const box = { fontSize: 11, color: C.white, lineHeight: 1.45 };
-  const btn = {
-    padding: "4px 8px",
-    background: "var(--control)",
-    border: `1px solid ${C.border}`,
-    borderRadius: 5,
-    color: C.white,
-    fontSize: 11,
-    cursor: "pointer",
-    ...touch,
+  const focusCell = (i) => {
+    setFocusIndex(i);
+    cellRefs.current[i]?.focus();
   };
-  const input = { ...btn, cursor: "text", width: 70 };
+  const onCellKeyDown = (e, i) => {
+    const row = Math.floor(i / cols);
+    const col = i % cols;
+    let to;
+    switch (e.key) {
+      case " ":
+      case "Enter":
+        e.preventDefault();
+        toggleCell(i, !cells[i]);
+        return;
+      case "ArrowUp":
+        to = clamp(row - 1, 0, rows - 1) * cols + col;
+        break;
+      case "ArrowDown":
+        to = clamp(row + 1, 0, rows - 1) * cols + col;
+        break;
+      case "ArrowLeft":
+        to = row * cols + clamp(col - 1, 0, cols - 1);
+        break;
+      case "ArrowRight":
+        to = row * cols + clamp(col + 1, 0, cols - 1);
+        break;
+      case "Home":
+        to = row * cols;
+        break;
+      case "End":
+        to = row * cols + cols - 1;
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    if (e.shiftKey) {
+      const next = cells.slice();
+      next[i] = true;
+      next[to] = true;
+      setCells(next);
+    }
+    focusCell(to);
+  };
+
+  const onGridPointerDown = (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const i = cellIndexAt(e.clientX, e.clientY);
+    if (i === null) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDragValue(!cells[i]);
+    toggleCell(i, !cells[i]);
+    setFocusIndex(i);
+  };
+  const onGridPointerMove = (e) => {
+    if (dragValue === null) return;
+    const i = cellIndexAt(e.clientX, e.clientY);
+    if (i !== null && cells[i] !== dragValue) toggleCell(i, dragValue);
+  };
+  const endDrag = () => setDragValue(null);
 
   return (
-    <div
-      style={{
-        gridColumn: "1 / -1",
-        display: "grid",
-        gap: 6,
-        paddingTop: 4,
-        borderTop: `1px solid ${C.border}`,
-      }}
-    >
-      <label style={{ ...box, display: "flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
+    <div className="prt-reuse" style={{ "--prt-cell": `${cellPx}px` }}>
+      <label className="ui-check">
         <input type="checkbox" checked={on} onChange={(e) => toggleOn(e.target.checked)} />
         First sheet is partly used
       </label>
-      {on && (
-        <>
-          <div style={{ display: "flex", gap: 10, ...box }}>
-            <label>
-              <input
-                type="radio"
-                name="reuse-mode"
-                checked={mode === "refeed"}
-                onChange={() => onChange({ mode: "refeed", used: [], confirmedSafe: false })}
-              />{" "}
-              Used {paperSize} sheet, fed again
-            </label>
-            <label>
-              <input
-                type="radio"
-                name="reuse-mode"
-                checked={mode === "trimmed"}
-                onChange={() => onChange({ mode: "trimmed", pageW: 105, pageH: 148, confirmedSafe: false })}
-              />{" "}
-              Trimmed piece
-            </label>
-          </div>
-
-          {mode === "refeed" ? (
+      <details className="prt-subdisclosure" open={on}>
+        <summary>Used areas</summary>
+        <div className="prt-disclosure-body">
+          {!on && (
+            <p className="prt-mute">Tick &ldquo;First sheet is partly used&rdquo; above to mark the used squares.</p>
+          )}
+          {on && (
             <>
-              <div style={{ ...box, color: C.muted }}>
-                Click or drag over the parts already used or peeled. Each square is {CELL_MM} mm. Top of the grid is the
-                top of the sheet.
-                {isPhone ? " On a narrow screen, the grid scrolls sideways." : ""}
+              <div className="prt-stack">
+                <label className="ui-check">
+                  <input
+                    type="radio"
+                    name="reuse-mode"
+                    checked={mode === "refeed"}
+                    onChange={() => onChange({ mode: "refeed", used: [], confirmedSafe: false })}
+                  />
+                  Used {paperSize} sheet, fed again
+                </label>
+                <label className="ui-check">
+                  <input
+                    type="radio"
+                    name="reuse-mode"
+                    checked={mode === "trimmed"}
+                    onChange={() => onChange({ mode: "trimmed", pageW: 105, pageH: 148, confirmedSafe: false })}
+                  />
+                  Trimmed piece
+                </label>
               </div>
-              <div style={{ maxWidth: "100%", overflowX: "auto" }}>
-                <div
-                  role="group"
-                  aria-label="Used areas of the sheet"
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: `repeat(${cols}, ${cellPx}px)`,
-                    gap: 1,
-                    width: "fit-content",
-                    background: C.border,
-                    border: `1px solid ${C.border}`,
-                    userSelect: "none",
-                  }}
-                >
-                  {cells.map((used, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      aria-label={`Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}: ${used ? "used" : "free"}`}
-                      aria-pressed={used}
-                      onMouseDown={() => {
-                        setDragValue(!used);
-                        toggleCell(i, !used);
-                      }}
-                      onMouseEnter={() => dragValue !== null && used !== dragValue && toggleCell(i, dragValue)}
-                      onKeyDown={(e) => {
-                        if (e.key === " " || e.key === "Enter") {
-                          e.preventDefault();
-                          toggleCell(i, !used);
-                        }
-                      }}
-                      style={{
-                        width: cellPx,
-                        height: cellPx,
-                        padding: 0,
-                        border: "none",
-                        cursor: "pointer",
-                        background: used ? "repeating-linear-gradient(45deg, #555 0 3px, #999 3px 6px)" : "#FFFFFF",
+
+              {mode === "refeed" ? (
+                <>
+                  <p id="sheet-reuse-help" className="prt-mute">
+                    Click, tap or drag over the parts already used or peeled. Each square is {CELL_MM} mm. Top of the
+                    grid is the top of the sheet. With the keyboard, use the arrow keys, then Space to mark a square.
+                    Shift with an arrow marks the squares you pass.
+                    {isPhone ? " On a narrow screen, the grid scrolls sideways." : ""}
+                  </p>
+                  <div className="prt-lattice-wrap">
+                    <div
+                      role="group"
+                      aria-label="Used areas of the sheet"
+                      aria-describedby="sheet-reuse-help"
+                      data-hit-exempt=""
+                      className="prt-lattice"
+                      style={{ "--prt-cols": cols }}
+                      onPointerDown={onGridPointerDown}
+                      onPointerMove={onGridPointerMove}
+                      onPointerUp={endDrag}
+                      onPointerCancel={endDrag}
+                      onLostPointerCapture={endDrag}
+                    >
+                      {Array.from({ length: rows }, (_, r) => (
+                        <div key={r} className="prt-lattice-row">
+                          {Array.from({ length: cols }, (_, c) => {
+                            const i = r * cols + c;
+                            const used = cells[i];
+                            return (
+                              <button
+                                type="button"
+                                key={c}
+                                data-cell={i}
+                                data-used={used ? "true" : "false"}
+                                aria-pressed={used}
+                                ref={(el) => {
+                                  cellRefs.current[i] = el;
+                                }}
+                                tabIndex={i === tabStop ? 0 : -1}
+                                aria-label={`Row ${r + 1}, column ${c + 1}: ${used ? "used" : "free"}`}
+                                className="prt-cell"
+                                onFocus={() => setFocusIndex(i)}
+                                onKeyDown={(e) => onCellKeyDown(e, i)}
+                              />
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="prt-legend" aria-hidden="true">
+                    <span>
+                      <span className="prt-swatch" data-used="false" />
+                      Free
+                    </span>
+                    <span>
+                      <span className="prt-swatch" data-used="true" />
+                      Used
+                    </span>
+                  </div>
+                  <div className="prt-presets">
+                    <Button variant="secondary" size="sm" onClick={() => preset((r) => r < Math.round(rows / 2))}>
+                      Top half used
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => preset((r) => r < Math.round(rows / 3))}>
+                      Top third used
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => preset((_, c) => c < Math.round(cols / 2))}>
+                      Left half used
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={clearCells} disabled={!anyMarked}>
+                      Clear
+                    </Button>
+                  </div>
+                  <div className="prt-start">
+                    <span>Start printing at row</span>
+                    <input
+                      className="ui-input prt-start-input"
+                      aria-label="Start row"
+                      type="number"
+                      min={1}
+                      max={rows}
+                      value={start.row}
+                      onChange={(e) => {
+                        setStart((s) => ({ ...s, row: e.target.value }));
+                        setStartError("");
                       }}
                     />
-                  ))}
-                </div>
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                <button type="button" style={btn} onClick={() => preset((r) => r < Math.round(rows / 2))}>
-                  Top half used
-                </button>
-                <button type="button" style={btn} onClick={() => preset((r) => r < Math.round(rows / 3))}>
-                  Top third used
-                </button>
-                <button type="button" style={btn} onClick={() => preset((_, c) => c < Math.round(cols / 2))}>
-                  Left half used
-                </button>
-                <button type="button" style={btn} onClick={clearCells}>
-                  Clear
-                </button>
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, ...box }}>
-                <span>Start printing at row</span>
-                <input
-                  aria-label="Start row"
-                  type="number"
-                  min={1}
-                  max={rows}
-                  value={start.row}
-                  onChange={(e) => {
-                    setStart((s) => ({ ...s, row: e.target.value }));
-                    setStartError("");
-                  }}
-                  style={input}
-                />
-                <span>column</span>
-                <input
-                  aria-label="Start column"
-                  type="number"
-                  min={1}
-                  max={cols}
-                  value={start.col}
-                  onChange={(e) => {
-                    setStart((s) => ({ ...s, col: e.target.value }));
-                    setStartError("");
-                  }}
-                  style={input}
-                />
-                <button type="button" style={btn} onClick={markBeforeStart}>
-                  Mark squares before this as used
-                </button>
-              </div>
-              {startError && (
-                <div role="alert" style={{ ...box, color: C.red }}>
-                  {startError}
+                    <span>column</span>
+                    <input
+                      className="ui-input prt-start-input"
+                      aria-label="Start column"
+                      type="number"
+                      min={1}
+                      max={cols}
+                      value={start.col}
+                      onChange={(e) => {
+                        setStart((s) => ({ ...s, col: e.target.value }));
+                        setStartError("");
+                      }}
+                    />
+                    <Button variant="secondary" size="sm" onClick={markBeforeStart}>
+                      Mark squares before this as used
+                    </Button>
+                  </div>
+                  {startError && <InlineAlert tone="error">{startError}</InlineAlert>}
+                </>
+              ) : (
+                <div className="prt-piece">
+                  <span>Piece size</span>
+                  <input
+                    className="ui-input"
+                    aria-label="Piece width in mm"
+                    aria-describedby="sheet-reuse-piece-help"
+                    type="number"
+                    min={MIN_PIECE_MM.w}
+                    max={pageW}
+                    value={value.pageW ?? ""}
+                    onChange={(e) => onChange({ ...value, pageW: e.target.value })}
+                  />
+                  <span>x</span>
+                  <input
+                    className="ui-input"
+                    aria-label="Piece height in mm"
+                    aria-describedby="sheet-reuse-piece-help"
+                    type="number"
+                    min={MIN_PIECE_MM.h}
+                    max={pageH}
+                    value={value.pageH ?? ""}
+                    onChange={(e) => onChange({ ...value, pageH: e.target.value })}
+                  />
+                  <span>mm</span>
                 </div>
               )}
+
+              <p className="prt-mute" id="sheet-reuse-piece-help">
+                {mode === "refeed"
+                  ? "Only the inkjet can take a used sheet, and only if the backing lies flat. Never feed used sheets through the thermal printer."
+                  : `Set the printer's paper size to the piece size, and feed it straight against the guide. The printer needs at least ${MIN_PIECE_MM.w} x ${MIN_PIECE_MM.h} mm.`}
+              </p>
+              <label className="ui-check">
+                <input
+                  type="checkbox"
+                  checked={Boolean(value.confirmedSafe)}
+                  onChange={(e) => onChange({ ...value, confirmedSafe: e.target.checked })}
+                />
+                The backing is flat, nothing is peeling, and no label is lifted or missing near the edge that goes in
+                first.
+              </label>
+
+              <div className="prt-saved">
+                <input
+                  className="ui-input"
+                  aria-label="Name for this sheet"
+                  placeholder="Name, e.g. Shelf sheet 3"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+                <Button variant="secondary" onClick={saveCurrent}>
+                  Save sheet
+                </Button>
+              </div>
+              {savedSheetsFor(saved, paperSize, orientation).map((s) => (
+                <div key={s.name} className="prt-saved">
+                  <span>{s.name}</span>
+                  <Button variant="secondary" size="sm" ariaLabel={`Load ${s.name}`} onClick={() => loadSaved(s)}>
+                    Load
+                  </Button>
+                  <Button variant="danger" size="sm" ariaLabel={`Delete ${s.name}`} onClick={() => deleteSaved(s)}>
+                    Delete
+                  </Button>
+                </div>
+              ))}
             </>
-          ) : (
-            <div style={{ display: "flex", alignItems: "center", gap: 6, ...box }}>
-              Piece size
-              <input
-                aria-label="Piece width in mm"
-                aria-describedby={pieceHelpId}
-                type="number"
-                min={MIN_PIECE_MM.w}
-                max={pageW}
-                value={value.pageW ?? ""}
-                onChange={(e) => onChange({ ...value, pageW: e.target.value })}
-                style={input}
-              />
-              x
-              <input
-                aria-label="Piece height in mm"
-                aria-describedby={pieceHelpId}
-                type="number"
-                min={MIN_PIECE_MM.h}
-                max={pageH}
-                value={value.pageH ?? ""}
-                onChange={(e) => onChange({ ...value, pageH: e.target.value })}
-                style={input}
-              />
-              mm
-            </div>
           )}
-
-          <div id={pieceHelpId} style={{ ...box, color: C.muted }}>
-            {mode === "refeed"
-              ? "Only the inkjet can take a used sheet, and only if the backing lies flat. Never feed used sheets through the thermal printer."
-              : `Set the printer's paper size to the piece size, and feed it straight against the guide. The printer needs at least ${MIN_PIECE_MM.w} x ${MIN_PIECE_MM.h} mm.`}
-          </div>
-          <label style={{ ...box, display: "flex", alignItems: "flex-start", gap: 6 }}>
-            <input
-              type="checkbox"
-              checked={Boolean(value.confirmedSafe)}
-              onChange={(e) => onChange({ ...value, confirmedSafe: e.target.checked })}
-            />
-            The backing is flat, nothing is peeling, and no label is lifted or missing near the edge that goes in first.
-          </label>
-
-          <div style={{ display: "flex", gap: 4 }}>
-            <input
-              aria-label="Name for this sheet"
-              placeholder="Name, e.g. Shelf sheet 3"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              style={{ ...input, width: "auto", flex: 1 }}
-            />
-            <button type="button" style={btn} onClick={saveCurrent}>
-              Save sheet
-            </button>
-          </div>
-          {savedSheetsFor(saved, paperSize, orientation).map((s) => (
-            <div key={s.name} style={{ display: "flex", alignItems: "center", gap: 4, ...box }}>
-              <span style={{ flex: 1 }}>{s.name}</span>
-              <button type="button" style={btn} aria-label={`Load ${s.name}`} onClick={() => loadSaved(s)}>
-                Load
-              </button>
-              <button type="button" style={btn} aria-label={`Delete ${s.name}`} onClick={() => deleteSaved(s)}>
-                Delete
-              </button>
-            </div>
-          ))}
-        </>
-      )}
+        </div>
+      </details>
     </div>
   );
 }

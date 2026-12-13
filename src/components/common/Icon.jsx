@@ -1,19 +1,21 @@
-import React from "react";
 import {
   AlertTriangle,
   Aperture,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
-  BadgeCheck,
   Barcode,
+  BadgeCheck,
   BatteryCharging,
   Boxes,
   CheckCircle2,
   Circle,
   CircleX,
+  Camera,
   Clock,
   Copy,
+  FileSpreadsheet,
+  FileText,
   Grid2x2,
   History,
   Info,
@@ -31,8 +33,8 @@ import {
   Printer,
   QrCode,
   Radio,
-  Ruler,
   RefreshCw,
+  Ruler,
   RotateCcw,
   ScanLine,
   Scissors,
@@ -44,19 +46,16 @@ import {
   UploadCloud,
   Wrench,
   X,
-  FileSpreadsheet,
-  FileText,
-  Camera,
 } from "lucide-react";
 
 // One icon system for the whole app. Every line icon takes its size and stroke from here,
 // so an icon always reads at the same weight as the text beside it.
 
-// Sizes follow the text they sit beside: xs with 10-11px text, sm with 12-13px (the default),
-// md in the header and toolbars, lg for empty states and headings, xl for hero art.
-export const ICON_SIZE = { xs: 12, sm: 14, md: 16, lg: 20, xl: 32 };
+// Sizes follow the text they sit beside: xs with 12px text, sm with 13px (the default), md in toolbars,
+// lg for empty states and headings, nav for the navigation (sidebar, rail, bottom bar), xl for hero art.
+export const ICON_SIZE = { xs: 12, sm: 14, md: 16, lg: 20, nav: 20, xl: 32 };
 
-// One stroke weight for every UI icon (lucide's own default).
+// One stroke weight for every UI icon (lucide's own default). Navigation icons pass 1.5 explicitly.
 export const ICON_STROKE = 2;
 
 /**
@@ -89,9 +88,9 @@ export const CONCEPT_ICONS = {
   printQueue: Printer,
   import: UploadCloud,
   production: LayoutDashboard,
+  verify: BadgeCheck,
   // Global tools
   quickScan: ScanLine,
-  verify: BadgeCheck,
   search: Search,
   settings: Settings,
   switchToLight: Sun,

@@ -3,7 +3,6 @@
 // old one and adds a copy under the name given. Unsaved edits are kept for each profile, so choosing
 // another profile and then coming back restores them.
 import React, { useCallback, useEffect, useState } from "react";
-import { C } from "../../config/tokens.js";
 import { readNumber } from "../../utils/calibration.js";
 import {
   SHEET_DEFAULT_GAP_MM,
@@ -13,41 +12,7 @@ import {
   newVersionOf,
   validateMediaProfile,
 } from "../../utils/mediaProfiles.js";
-
-// Touch targets are at least 32px tall.
-const labelStyle = {
-  display: "block",
-  fontSize: 10,
-  fontWeight: 700,
-  color: C.muted,
-  textTransform: "uppercase",
-  marginBottom: 3,
-};
-const fieldStyle = {
-  width: "100%",
-  minHeight: 32,
-  padding: "6px 8px",
-  background: "var(--control)",
-  border: `1px solid ${C.border}`,
-  borderRadius: 5,
-  color: C.white,
-  fontSize: 11,
-  boxSizing: "border-box",
-};
-const invalidFieldStyle = { ...fieldStyle, border: `1px solid ${C.red}` };
-const buttonStyle = {
-  minHeight: 32,
-  padding: "7px 8px",
-  background: "var(--control)",
-  border: `1px solid ${C.border}`,
-  borderRadius: 5,
-  color: C.white,
-  fontSize: 11,
-  fontWeight: 700,
-  cursor: "pointer",
-};
-const summaryStyle = { cursor: "pointer", color: C.white, fontWeight: 700, minHeight: 32, lineHeight: "32px" };
-const twoColumns = { display: "grid", gap: 6, gridTemplateColumns: "1fr 1fr" };
+import { Button, Input, Select, Textarea, InlineAlert, Skeleton } from "../common/index.js";
 
 // A blank box means "not set": the profile then uses its default, or Settings.
 const blankOr = (text) => (String(text).trim() === "" ? null : readNumber(String(text)));
@@ -77,23 +42,18 @@ function problemFor(message) {
   return { field: hit ? hit[1] : null, message };
 }
 
-function NumberField({ id, text, value, placeholder, invalid, onChange }) {
+function NumberField({ id, text, value, placeholder, error, onChange }) {
   return (
-    <div>
-      <label htmlFor={id} style={labelStyle}>
-        {text}
-      </label>
-      <input
-        id={id}
-        type="text"
-        inputMode="decimal"
-        value={value}
-        placeholder={placeholder}
-        aria-invalid={invalid ? "true" : undefined}
-        onChange={(e) => onChange(e.target.value)}
-        style={invalid ? invalidFieldStyle : fieldStyle}
-      />
-    </div>
+    <Input
+      id={id}
+      label={text}
+      type="text"
+      inputMode="decimal"
+      value={value}
+      placeholder={placeholder}
+      error={error}
+      onChange={onChange}
+    />
   );
 }
 
@@ -115,7 +75,8 @@ function StockEditForm({ media, kept, onDraftChange, onSave }) {
         }
   );
   const [problems, setProblems] = useState([]);
-  const invalid = (key) => problems.some((p) => p.field === key);
+  // The message for one field, shown on its own input.
+  const errorFor = (key) => problems.find((p) => p.field === key)?.message;
 
   // Keep the unsaved edits for this profile, so switching away and back does not lose them.
   useEffect(() => {
@@ -154,88 +115,76 @@ function StockEditForm({ media, kept, onDraftChange, onSave }) {
   const dieCut = thermal && geometry === "die_cut";
 
   return (
-    <div style={{ display: "grid", gap: 8, paddingTop: 8 }}>
-      <div>
-        <label htmlFor={idFor("name")} style={labelStyle}>
-          Name
-        </label>
-        <input
-          id={idFor("name")}
-          type="text"
-          value={name}
-          aria-invalid={invalid("name") ? "true" : undefined}
-          onChange={(e) => {
-            setName(e.target.value);
-            setProblems([]);
-          }}
-          style={invalid("name") ? invalidFieldStyle : fieldStyle}
-        />
-      </div>
+    <div className="prt-stock-fields">
+      <Input
+        id={idFor("name")}
+        label="Name"
+        value={name}
+        error={errorFor("name")}
+        onChange={(value) => {
+          setName(value);
+          setProblems([]);
+        }}
+      />
 
       {thermal ? (
         <>
-          <div>
-            <label htmlFor={idFor("geometry")} style={labelStyle}>
-              Labels on the roll
-            </label>
-            <select
-              id={idFor("geometry")}
-              value={geometry}
-              aria-invalid={invalid("geometry") ? "true" : undefined}
-              onChange={(e) => {
-                setGeometry(e.target.value);
-                setProblems([]);
-              }}
-              style={invalid("geometry") ? invalidFieldStyle : fieldStyle}
-            >
-              <option value="continuous">Continuous: cut to each label</option>
-              <option value="die_cut">Die-cut: pre-cut labels of one size</option>
-            </select>
-          </div>
-          <div style={twoColumns}>
+          <Select
+            id={idFor("geometry")}
+            label="Labels on the roll"
+            value={geometry}
+            error={errorFor("geometry")}
+            onChange={(value) => {
+              setGeometry(value);
+              setProblems([]);
+            }}
+            options={[
+              { value: "continuous", label: "Continuous: cut to each label" },
+              { value: "die_cut", label: "Die-cut: pre-cut labels of one size" },
+            ]}
+          />
+          <NumberField
+            id={idFor("rollWidthMm")}
+            text={dieCut ? "Label width, mm" : "Roll width, mm"}
+            value={text.rollWidthMm}
+            placeholder={dieCut ? "62" : "any"}
+            error={errorFor("rollWidthMm")}
+            onChange={setField("rollWidthMm")}
+          />
+          {dieCut && (
             <NumberField
-              id={idFor("rollWidthMm")}
-              text={dieCut ? "Label width, mm" : "Roll width, mm"}
-              value={text.rollWidthMm}
-              placeholder={dieCut ? "62" : "any"}
-              invalid={invalid("rollWidthMm")}
-              onChange={setField("rollWidthMm")}
+              id={idFor("labelLengthMm")}
+              text="Label length, mm"
+              value={text.labelLengthMm}
+              placeholder="29"
+              error={errorFor("labelLengthMm")}
+              onChange={setField("labelLengthMm")}
             />
-            {dieCut && (
-              <NumberField
-                id={idFor("labelLengthMm")}
-                text="Label length, mm"
-                value={text.labelLengthMm}
-                placeholder="29"
-                invalid={invalid("labelLengthMm")}
-                onChange={setField("labelLengthMm")}
-              />
-            )}
-            <NumberField
-              id={idFor("gapMm")}
-              text="Gap, mm"
-              value={text.gapMm}
-              placeholder="not set"
-              invalid={invalid("gapMm")}
-              onChange={setField("gapMm")}
-            />
-            <NumberField
-              id={idFor("dpi")}
-              text="Print resolution, dpi"
-              value={text.dpi}
-              placeholder="not known"
-              onChange={setField("dpi")}
-            />
-          </div>
+          )}
+          <NumberField
+            id={idFor("gapMm")}
+            text="Gap, mm"
+            value={text.gapMm}
+            placeholder="not set"
+            error={errorFor("gapMm")}
+            onChange={setField("gapMm")}
+          />
+          <NumberField
+            id={idFor("dpi")}
+            text="Print resolution, dpi"
+            value={text.dpi}
+            placeholder="not known"
+            onChange={setField("dpi")}
+          />
         </>
       ) : media.family === "vinyl" ? (
-        <div style={twoColumns}>
+        <>
           <NumberField
             id={idFor("bleedMm")}
             text="Bleed, mm"
             value={text.bleedMm}
             placeholder="Settings"
-            invalid={invalid("bleedMm")}
+            error={errorFor("bleedMm")}
             onChange={setField("bleedMm")}
           />
           <NumberField
@@ -243,18 +192,18 @@ function StockEditForm({ media, kept, onDraftChange, onSave }) {
             text="Gap, mm"
             value={text.gapMm}
             placeholder="Settings"
-            invalid={invalid("gapMm")}
+            error={errorFor("gapMm")}
             onChange={setField("gapMm")}
           />
-        </div>
+        </>
       ) : (
-        <div style={twoColumns}>
+        <>
           <NumberField
             id={idFor("marginMm")}
             text="Margin, mm"
             value={text.marginMm}
             placeholder={String(SHEET_DEFAULT_MARGIN_MM)}
-            invalid={invalid("marginMm")}
+            error={errorFor("marginMm")}
             onChange={setField("marginMm")}
           />
           <NumberField
@@ -262,46 +211,53 @@ function StockEditForm({ media, kept, onDraftChange, onSave }) {
             text="Gap, mm"
             value={text.gapMm}
             placeholder={String(SHEET_DEFAULT_GAP_MM)}
-            invalid={invalid("gapMm")}
+            error={errorFor("gapMm")}
             onChange={setField("gapMm")}
           />
-        </div>
+        </>
       )}
 
-      <div>
-        <label htmlFor={idFor("notes")} style={labelStyle}>
-          Notes
-        </label>
-        <textarea
-          id={idFor("notes")}
-          rows={2}
-          value={notes}
-          onChange={(e) => {
-            setNotes(e.target.value);
-            setProblems([]);
-          }}
-          style={{ ...fieldStyle, resize: "vertical" }}
-        />
-      </div>
+      <Textarea
+        id={idFor("notes")}
+        label="Notes"
+        rows={2}
+        value={notes}
+        onChange={(value) => {
+          setNotes(value);
+          setProblems([]);
+        }}
+      />
 
       {problems.length > 0 && (
-        <div role="alert" style={{ fontSize: 11, lineHeight: 1.4, color: C.red }}>
-          {problems.map((p) => (
-            <div key={p.message}>
-              • {p.field && <strong>{FIELD_LABELS[p.field]}: </strong>}
-              {p.message}
-            </div>
-          ))}
-        </div>
+        <InlineAlert tone="error" title="Fix these before saving">
+          <ul className="prt-problems">
+            {problems.map((p) => (
+              <li key={p.message}>
+                {p.field && <strong>{FIELD_LABELS[p.field]}: </strong>}
+                {p.message}
+              </li>
+            ))}
+          </ul>
+        </InlineAlert>
       )}
 
-      <div style={twoColumns}>
-        <button type="button" onClick={() => submit(false)} style={buttonStyle}>
-          Save changes
-        </button>
-        <button type="button" onClick={() => submit(true)} style={buttonStyle}>
-          Save as new stock
-        </button>
+      <div className="prt-stock-actions">
+        <div className="prt-stock-action">
+          <Button variant="selector" onClick={() => submit(false)}>
+            Save changes
+          </Button>
+          <p className="ui-help">
+            Saves a new version of this stock profile. The earlier version stays in its history.
+          </p>
+        </div>
+        <div className="prt-stock-action">
+          <Button variant="secondary" onClick={() => submit(true)}>
+            Save as new stock
+          </Button>
+          <p className="ui-help">
+            Keeps this profile and adds a copy under the name &quot;{name.trim() || media.name} (copy)&quot;.
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -314,33 +270,37 @@ export function StockProfileEditor({ media, profiles, onChoose, onSave }) {
   const [drafts, setDrafts] = useState({});
   const keepDraft = useCallback((id, value) => setDrafts((d) => ({ ...d, [id]: value })), []);
 
-  if (!media) return <div style={{ fontSize: 11, color: C.muted }}>Loading stock profiles...</div>;
+  if (!media) {
+    return (
+      <div className="prt-stock">
+        <Skeleton height={44} />
+        <p className="ui-help">Loading stock profiles...</p>
+      </div>
+    );
+  }
   const savedDraft = drafts[media.id];
   const kept = savedDraft && savedDraft.version === media.version ? savedDraft : null;
   return (
-    <div style={{ display: "grid", gap: 6 }}>
-      <div>
-        <label htmlFor="stock-profile" style={labelStyle}>
-          Stock profile
-        </label>
-        <select id="stock-profile" value={media.id} onChange={(e) => onChoose(e.target.value)} style={fieldStyle}>
-          {profiles.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <div style={{ fontSize: 10, lineHeight: 1.4, color: C.muted, marginTop: 3 }}>{describeMedia(media)}</div>
-      </div>
-      <details style={{ fontSize: 11, color: C.muted }}>
-        <summary style={summaryStyle}>Edit this stock profile</summary>
-        <StockEditForm
-          key={`${media.id}-${media.version}`}
-          media={media}
-          kept={kept}
-          onDraftChange={keepDraft}
-          onSave={onSave}
-        />
+    <div className="prt-stock">
+      <Select
+        id="stock-profile"
+        label="Stock profile"
+        value={media.id}
+        onChange={onChoose}
+        options={profiles.map((p) => ({ value: p.id, label: p.name }))}
+      />
+      <p className="ui-help">{describeMedia(media)}</p>
+      <details className="prt-subdisclosure">
+        <summary>Edit this stock profile</summary>
+        <div className="prt-disclosure-body">
+          <StockEditForm
+            key={`${media.id}-${media.version}`}
+            media={media}
+            kept={kept}
+            onDraftChange={keepDraft}
+            onSave={onSave}
+          />
+        </div>
       </details>
     </div>
   );

@@ -266,8 +266,8 @@ describe("codeSizeCheck", () => {
 });
 
 describe("existing templates", () => {
-  it("keeps the nine sticker sizes and the two text-only tags", () => {
-    expect(TEMPLATE_IDS).toHaveLength(11);
+  it("keeps the standard sticker sizes, text-only tags, and shape variants", () => {
+    expect(TEMPLATE_IDS).toHaveLength(14);
     const sizes = {
       t1: [32, 10],
       t1l: [45, 15],
@@ -280,6 +280,9 @@ describe("existing templates", () => {
       tc: [98, 15],
       tp: [32, 10],
       tq: [51, 25],
+      tsq: [40, 40],
+      tcr: [30, 30],
+      tov: [51, 25],
     };
     for (const [id, [w, h]] of Object.entries(sizes)) {
       expect(TEMPLATES[id].w).toBe(w);

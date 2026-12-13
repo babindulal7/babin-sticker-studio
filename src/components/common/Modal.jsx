@@ -1,25 +1,41 @@
 import React, { useEffect, useId, useRef } from "react";
-import { C } from "../../config/tokens.js";
-import { Button } from "./Button.jsx";
-import { CONCEPT_ICONS, Icon } from "./Icon.jsx";
+import { X } from "lucide-react";
+import { Button, IconButton } from "./Button.jsx";
 
+// Everything a keyboard user can land on inside a dialog.
 const FOCUSABLE_SELECTOR = [
   "button:not([disabled])",
   "[href]",
-  "input:not([disabled])",
+  "input:not([disabled]):not([type=hidden])",
   "select:not([disabled])",
   "textarea:not([disabled])",
+  "summary",
+  "[contenteditable=true]",
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
+
+// A hidden node (display:none, inside a closed <details>) has no layout boxes and cannot take focus.
+const isVisible = (el) => el.getClientRects().length > 0;
 
 /**
  * Focus trap hook for accessibility.
  *
- * Keeps Tab and Shift+Tab inside the container while it is enabled, and moves focus
- * back to the first focusable element when focus escapes the container.
+ * Keeps Tab and Shift+Tab inside the container while it is enabled and gives focus back to whatever
+ * had it before when the container closes.
+ *
+ * Initial focus: the first `[data-autofocus]` inside the container, else the first focusable element,
+ * or the container itself when `focusContainer` is set (the Modal does this so a screen reader starts
+ * at the dialog title, not on the close button).
+ * @param {boolean} enabled
+ * @param {{ focusContainer?: boolean, initialFocus?: React.RefObject<HTMLElement> | string }} [options]
  */
-export function useFocusTrap(enabled) {
+export function useFocusTrap(enabled, { focusContainer = false, initialFocus } = {}) {
   const containerRef = useRef(null);
+  // Read inside the effect through a ref, so a new options object each render does not re-run it.
+  const optionsRef = useRef({ focusContainer, initialFocus });
+  useEffect(() => {
+    optionsRef.current = { focusContainer, initialFocus };
+  });
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -27,7 +43,7 @@ export function useFocusTrap(enabled) {
     const container = containerRef.current;
     if (!container) return undefined;
 
-    const getFocusables = () => Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR));
+    const getFocusables = () => Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(isVisible);
 
     // Remember where focus came from so it can be restored on close.
     const previouslyFocused = document.activeElement;
@@ -46,7 +62,7 @@ export function useFocusTrap(enabled) {
       const last = items[items.length - 1];
       const active = document.activeElement;
 
-      if (e.shiftKey && (active === first || !container.contains(active))) {
+      if (e.shiftKey && (active === first || active === container || !container.contains(active))) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && (active === last || !container.contains(active))) {
@@ -57,14 +73,18 @@ export function useFocusTrap(enabled) {
 
     document.addEventListener("keydown", handleTab);
 
-    // Start on the field the dialog marks with data-autofocus, else the first focusable element. React's
-    // autoFocus is no use here: it moves focus before previouslyFocused is read and sets no attribute.
-    const initial = container.querySelector("[data-autofocus]") || getFocusables()[0] || container;
+    // Move focus into the dialog so keyboard users start inside it.
+    const { focusContainer: wantContainer, initialFocus: wanted } = optionsRef.current;
+    let initial = null;
+    if (wanted && typeof wanted === "object") initial = wanted.current;
+    else if (typeof wanted === "string") initial = container.querySelector(wanted);
+    if (!initial) initial = container.querySelector("[data-autofocus]");
+    if (!initial) initial = wantContainer ? container : getFocusables()[0] || container;
     initial.focus();
 
     return () => {
       document.removeEventListener("keydown", handleTab);
-      if (previouslyFocused && typeof previouslyFocused.focus === "function") {
+      if (previouslyFocused && typeof previouslyFocused.focus === "function" && previouslyFocused.isConnected) {
         previouslyFocused.focus();
       }
     };
@@ -73,8 +93,12 @@ export function useFocusTrap(enabled) {
   return containerRef;
 }
 
+// The open dialogs, bottom to top. Escape closes only the top-most one.
+const openDialogs = [];
+
 /**
- * Modal overlay component with focus trap, keyboard support, and portal rendering.
+ * Modal dialog (a bottom sheet on phones): focus trap, Escape, scroll lock, role="dialog".
+ * Styled by the .ui-modal* classes. The scrim is not a button: a press on it closes the dialog.
  * @param {Object} props
  * @param {boolean} props.isOpen
  * @param {() => void} props.onClose
@@ -82,11 +106,13 @@ export function useFocusTrap(enabled) {
  * @param {string} [props.title]
  * @param {string} [props.description]
  * @param {string} [props.describedBy] id of an element in children that describes the dialog
+ * @param {string} [props.ariaLabel] names the dialog when there is no title
  * @param {"sm"|"md"|"lg"|"xl"|"full"} [props.size="md"]
  * @param {boolean} [props.closeOnOverlayClick=true]
  * @param {boolean} [props.closeOnEscape=true]
  * @param {React.ReactNode} [props.footer]
  * @param {boolean} [props.showCloseButton=true]
+ * @param {React.RefObject<HTMLElement> | string} [props.initialFocus] what to focus first (default: [data-autofocus], else the dialog)
  */
 export function Modal({
   isOpen,
@@ -95,13 +121,15 @@ export function Modal({
   title,
   description,
   describedBy,
+  ariaLabel,
   size = "md",
   closeOnOverlayClick = true,
   closeOnEscape = true,
   footer,
   showCloseButton = true,
+  initialFocus,
 }) {
-  const containerRef = useFocusTrap(isOpen);
+  const containerRef = useFocusTrap(isOpen, { focusContainer: true, initialFocus });
   const reactId = useId();
   const titleId = `modal-title-${reactId}`;
   const descriptionId = `modal-description-${reactId}`;
@@ -109,187 +137,92 @@ export function Modal({
 
   useEffect(() => {
     if (!isOpen) return undefined;
+    const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = previous;
     };
   }, [isOpen]);
 
+  // The latest handlers, read at key time: re-registering on every new onClose would move this dialog
+  // to the top of the stack and let Escape close the wrong one.
+  const latestRef = useRef({ onClose, closeOnEscape });
   useEffect(() => {
+    latestRef.current = { onClose, closeOnEscape };
+  });
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const token = {};
+    openDialogs.push(token);
     function handleKeyDown(e) {
-      if (!closeOnEscape) return;
-      if (e.key === "Escape") {
-        onClose();
-      }
+      if (e.key !== "Escape" || !latestRef.current.closeOnEscape) return;
+      if (openDialogs[openDialogs.length - 1] !== token) return;
+      latestRef.current.onClose();
     }
-    if (isOpen) {
-      document.addEventListener("keydown", handleKeyDown);
-    }
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, closeOnEscape, onClose]);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      const at = openDialogs.indexOf(token);
+      if (at >= 0) openDialogs.splice(at, 1);
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const sizeStyles = {
-    sm: { maxWidth: 420 },
-    md: { maxWidth: 560 },
-    lg: { maxWidth: 720 },
-    xl: { maxWidth: 960 },
-    full: { maxWidth: "90vw" },
-  };
+  const hasHead = Boolean(title || description || showCloseButton);
 
   return (
     <div
       className="ui-modal-overlay"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 9999,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 24,
-        background: "rgba(0,0,0,0.6)",
+      role="presentation"
+      onMouseDown={(e) => {
+        if (closeOnOverlayClick && e.target === e.currentTarget) onClose();
       }}
     >
-      {closeOnOverlayClick && (
-        <button
-          type="button"
-          aria-hidden="true"
-          tabIndex={-1}
-          onClick={onClose}
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            padding: 0,
-            border: "none",
-            background: "transparent",
-            cursor: "default",
-          }}
-        />
-      )}
       <div
         ref={containerRef}
-        className="ui-modal"
+        className={`ui-modal ui-modal--${size}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : ariaLabel}
         aria-describedby={describedById || undefined}
         tabIndex={-1}
-        style={{
-          position: "relative",
-          zIndex: 1,
-          width: "100%",
-          maxHeight: "90vh",
-          overflow: "hidden",
-          background: "var(--card)",
-          border: `1px solid ${C.border}`,
-          borderRadius: 12,
-          boxShadow: "0 20px 50px rgba(0,0,0,0.5)",
-          display: "flex",
-          flexDirection: "column",
-          ...sizeStyles[size],
-        }}
       >
-        {(title || showCloseButton) && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              padding: "16px 20px",
-              borderBottom: `1px solid ${C.border}`,
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ flex: 1, minWidth: 0 }}>
+        {hasHead && (
+          <div className="ui-modal-head">
+            <div>
               {title && (
-                <h2
-                  id={titleId}
-                  style={{
-                    margin: 0,
-                    fontSize: 16,
-                    fontWeight: 700,
-                    color: C.white,
-                  }}
-                >
+                <h2 id={titleId} className="ui-modal-title">
                   {title}
                 </h2>
               )}
               {description && (
-                <p
-                  id={descriptionId}
-                  style={{
-                    margin: "4px 0 0",
-                    fontSize: 13,
-                    color: C.muted,
-                  }}
-                >
+                <p id={descriptionId} className="ui-modal-desc">
                   {description}
                 </p>
               )}
             </div>
             {showCloseButton && (
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close modal"
-                title="Close modal"
-                style={{
-                  padding: 8,
-                  background: "transparent",
-                  border: "none",
-                  color: C.muted,
-                  cursor: "pointer",
-                  borderRadius: 6,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  transition: "all .15s",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = C.white)}
-                onMouseLeave={(e) => (e.currentTarget.style.color = C.muted)}
-              >
-                <Icon as={CONCEPT_ICONS.close} size="md" />
-              </button>
+              <IconButton ariaLabel="Close dialog" onClick={onClose}>
+                <X size={18} aria-hidden="true" />
+              </IconButton>
             )}
           </div>
         )}
 
-        <div
-          style={{
-            flex: 1,
-            overflow: "auto",
-            padding: title ? "20px" : "24px",
-          }}
-        >
-          {children}
-        </div>
+        <div className="ui-modal-body">{children}</div>
 
-        {footer && (
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: 10,
-              padding: "16px 20px",
-              borderTop: `1px solid ${C.border}`,
-              flexShrink: 0,
-              flexWrap: "wrap",
-            }}
-          >
-            {footer}
-          </div>
-        )}
+        {footer && <div className="ui-modal-foot">{footer}</div>}
       </div>
     </div>
   );
 }
 
 /**
- * Confirmation dialog modal.
+ * Confirmation dialog. The safe action sits left and takes initial focus; the confirming action sits right.
+ * Name both buttons with verbs (cancelText "Keep it", confirmText "Delete 3 items").
  */
 export function ConfirmDialog({
   isOpen,
@@ -312,16 +245,16 @@ export function ConfirmDialog({
       size="sm"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={loading}>
+          <Button variant="secondary" onClick={onClose} disabled={loading} data-autofocus="">
             {cancelText}
           </Button>
-          <Button variant={variant} onClick={onConfirm} disabled={loading} loading={loading}>
+          <Button variant={variant} onClick={onConfirm} loading={loading}>
             {confirmText}
           </Button>
         </>
       }
     >
-      <p id={messageId} style={{ margin: 0, color: C.muted, lineHeight: 1.6 }}>
+      <p id={messageId} className="ui-confirm-text">
         {message}
       </p>
     </Modal>

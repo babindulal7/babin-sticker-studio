@@ -13,10 +13,8 @@ import App from "../BabinRentals-StickerApp.jsx";
 import { QuickSearchModal } from "../src/components/common/QuickSearchModal.jsx";
 import { SettingsModal } from "../src/components/common/SettingsModal.jsx";
 import { Modal } from "../src/components/common/Modal.jsx";
-import { Table } from "../src/components/common/Table.jsx";
 import { Button } from "../src/components/common/Button.jsx";
 import { Input, Select, Textarea } from "../src/components/common/Input.jsx";
-import { ToastProvider } from "../src/components/common/Toast.jsx";
 
 describe("the app shell renders", () => {
   it("renders the whole application without throwing", () => {
@@ -62,20 +60,17 @@ describe("the shared primitives render", () => {
     expect(html).toContain("Body");
   });
 
-  it("the table renders its rows and headers", () => {
+  it("the modal is labelled, modal, and has one close button (the scrim is not a button)", () => {
     const html = renderToStaticMarkup(
-      <Table
-        data={[
-          { id: "a", sku: "CAM-01" },
-          { id: "b", sku: "CAM-02" },
-        ]}
-        columns={[{ key: "sku", header: "SKU" }]}
-        rowKey="id"
-      />
+      <Modal isOpen onClose={() => {}} title="Example" description="Why">
+        <p>Body</p>
+      </Modal>
     );
-    expect(html).toContain("CAM-01");
-    expect(html).toContain("CAM-02");
-    expect(html).toContain("SKU");
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain("aria-labelledby=");
+    expect(html).not.toContain("Close modal");
+    const beforeBody = html.slice(0, html.indexOf("ui-modal-body"));
+    expect(beforeBody.match(/<button/g)).toHaveLength(1);
   });
 
   it("the button renders its label", () => {
@@ -93,23 +88,5 @@ describe("the shared primitives render", () => {
     expect(html).toContain("Name");
     expect(html).toContain("Category");
     expect(html).toContain("Notes");
-  });
-});
-
-describe("the toast container is a single live region", () => {
-  // Nested live regions make a screen reader announce the same toast twice, so
-  // only the container may carry live region semantics.
-  it("announces additions once, from the container", () => {
-    const html = renderToStaticMarkup(
-      <ToastProvider>
-        <p>content</p>
-      </ToastProvider>
-    );
-
-    const liveRegions = html.match(/aria-live=/g) ?? [];
-    expect(liveRegions.length).toBe(1);
-    expect(html).toContain('role="status"');
-    expect(html).toContain('aria-relevant="additions"');
-    expect(html).not.toContain('role="alert"');
   });
 });
