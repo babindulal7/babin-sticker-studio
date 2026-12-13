@@ -68,6 +68,15 @@ export const SHELL_CSS = `
 .app-banner{flex-shrink:0;padding:12px 24px 0}
 .app[data-nav="bar"] .app-banner{padding:8px 12px 0}
 
+/* Skin compact refinement: desktop gutters and hierarchy only. Keep navigation widths,
+   touch targets, tablet/phone modes, and all output geometry unchanged. */
+@media (min-width:1280px) and (pointer:fine){
+.app[data-nav="full"] .app-header,.app[data-nav="rail"] .app-header{gap:10px;padding-inline:16px}
+.app[data-nav="full"] .app-title,.app[data-nav="rail"] .app-title{font-size:20px}
+.app[data-nav="full"] .app-nav-item{gap:10px;font-size:14px}
+.app[data-nav="full"] .app-banner,.app[data-nav="rail"] .app-banner{padding-inline:16px}
+}
+
 /* ----- More sheet (phone) ----- */
 .app-more-list{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
 .app-more-item{box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:0 12px;border:1px solid transparent;border-radius:var(--r-md);background:transparent;color:var(--text);font-family:inherit;font-size:16px;font-weight:500;text-align:left;cursor:pointer}
