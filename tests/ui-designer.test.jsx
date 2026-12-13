@@ -224,9 +224,9 @@ describe("SettingsModal", () => {
   });
 
   it("keeps the snapshot-before-restore order the safety test pins", () => {
-    expect(settingsSource).toContain("canSafelyRestore({ mode, snapshotResult })");
+    expect(settingsSource).not.toContain("canSafelyRestore");
     expect(settingsSource.indexOf("await createPreRestoreSnapshot(")).toBeLessThan(
-      settingsSource.indexOf("canSafelyRestore({")
+      settingsSource.indexOf("onRestoreBackup(restoreCandidate.data, mode)")
     );
   });
 
@@ -243,11 +243,8 @@ describe("SettingsModal", () => {
     expect(settingsSource).toContain("{snapshotWarning && (");
   });
 
-  it("sets the safety-backup flag only when the export really downloads a file", () => {
-    expect(settingsSource).toMatch(
-      /const downloaded = await handleBackupExport\(\);\s*if \(downloaded\) setHasSafetyBackupDownloaded\(true\);/
-    );
-    expect(settingsSource).not.toMatch(/handleBackupExport\(\);\s*setHasSafetyBackupDownloaded\(true\)/);
+  it("reports the export as run only after the download call", () => {
+    expect(settingsSource).not.toContain("setHasSafetyBackupDownloaded");
     expect(settingsSource).toMatch(/const handleBackupExport = async \(\) => \{/);
     expect(settingsSource).toMatch(/return false;\s*\}\s*\n\s*let jobHistory;/);
     expect(settingsSource).toMatch(/exportBackupJson\(backupPayload[\s\S]*?return true;\s*\};/);

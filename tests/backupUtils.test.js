@@ -5,7 +5,6 @@ import {
   createPreRestoreSnapshot,
   getPreRestoreSnapshot,
   mergeBackupData,
-  canSafelyRestore,
 } from "../src/utils/backupUtils.js";
 
 describe("backupUtils", () => {
@@ -133,48 +132,6 @@ describe("backupUtils", () => {
     });
   });
 
-  describe("canSafelyRestore", () => {
-    it("blocks replace restore when safety snapshot creation failed", () => {
-      const check = canSafelyRestore({
-        mode: "replace",
-        snapshotResult: { ok: false, error: "Quota exceeded" },
-        hasDownloadedSafetyBackup: false,
-      });
-
-      expect(check.allowed).toBe(false);
-      expect(check.reason).toContain("Quota exceeded");
-    });
-
-    it("allows replace restore when safety snapshot succeeds", () => {
-      const check = canSafelyRestore({
-        mode: "replace",
-        snapshotResult: { ok: true, timestamp: "2026-11-10T00:00:00Z" },
-        hasDownloadedSafetyBackup: false,
-      });
-
-      expect(check.allowed).toBe(true);
-    });
-
-    it("allows replace restore when user manually downloaded a safety backup first", () => {
-      const check = canSafelyRestore({
-        mode: "replace",
-        snapshotResult: { ok: false, error: "Storage full" },
-        hasDownloadedSafetyBackup: true,
-      });
-
-      expect(check.allowed).toBe(true);
-    });
-
-    it("allows merge restore even if snapshot creation failed because merge is non-destructive", () => {
-      const check = canSafelyRestore({
-        mode: "merge",
-        snapshotResult: { ok: false, error: "Storage full" },
-      });
-
-      expect(check.allowed).toBe(true);
-    });
-  });
-
   describe("mergeBackupData", () => {
     it("merges incoming items idempotently and preserves existing IDs and isPrinted flag", () => {
       const currentItems = [
@@ -260,11 +217,14 @@ describe("backupUtils", () => {
 });
 
 describe("SettingsModal Replace All", () => {
-  // The modal once passed the backup file to canSafelyRestore, which refused every restore.
-  it("takes the snapshot before asking whether the restore may go ahead", () => {
+  // Replace is gated by the acknowledgement in its dialog, not by a download. A failed snapshot is noted after the restore.
+  it("takes the snapshot before the restore, and notes a failed snapshot instead of blocking the restore", () => {
     const source = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
-    expect(source).toContain("canSafelyRestore({ mode, snapshotResult })");
-    expect(source.indexOf("await createPreRestoreSnapshot(")).toBeLessThan(source.indexOf("canSafelyRestore({"));
+    expect(source).not.toContain("canSafelyRestore");
+    expect(source.indexOf("await createPreRestoreSnapshot(")).toBeLessThan(
+      source.indexOf("onRestoreBackup(restoreCandidate.data, mode)")
+    );
+    expect(source).toContain("setSnapshotMissing(snapshotResult.error");
   });
 });
 

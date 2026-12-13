@@ -1,14 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy, CheckCircle2 } from "lucide-react";
+import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy } from "lucide-react";
 import { DEFAULT_SETTINGS, STICKER_COLOURS } from "../../config/tokens.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { exportBackupJson } from "../../utils/exportUtils.js";
-import {
-  validateBackupPayload,
-  createPreRestoreSnapshot,
-  getPreRestoreSnapshot,
-  canSafelyRestore,
-} from "../../utils/backupUtils.js";
+import { validateBackupPayload, createPreRestoreSnapshot, getPreRestoreSnapshot } from "../../utils/backupUtils.js";
 import { MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM } from "../../utils/cutterUtils.js";
 import { collectJobHistoryBackup, collectProfileBackup, collectPlacementBackup } from "../../utils/profileBackup.js";
 import { CalibrationPanel } from "../calibration/CalibrationPanel.jsx";
@@ -103,12 +98,12 @@ export function SettingsModal({
   const colourRefs = useRef([]);
 
   const [restoreCandidate, setRestoreCandidate] = useState(null);
-  const [snapshotError, setSnapshotError] = useState(null);
+  // Set when a Replace went ahead without a safety snapshot, so the note says the restore cannot be rolled back.
+  const [snapshotMissing, setSnapshotMissing] = useState(null);
   const [snapshotWarning, setSnapshotWarning] = useState(null);
   const [backupError, setBackupError] = useState(null);
   const [settingsTab, setSettingsTab] = useState("brand");
   const [snapshotTimestamp, setSnapshotTimestamp] = useState(null);
-  const [hasSafetyBackupDownloaded, setHasSafetyBackupDownloaded] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
   // Replace needs the user to acknowledge that the safety snapshot is not a backup file.
@@ -147,7 +142,7 @@ export function SettingsModal({
     reader.readAsDataURL(file);
   };
 
-  // Resolves to true only when the backup file was actually downloaded. Callers that need a real copy use this.
+  // Resolves to true when the export ran. A browser download cannot confirm that the file was saved.
   const handleBackupExport = async () => {
     setBackupError(null);
     let profiles;
@@ -202,7 +197,7 @@ export function SettingsModal({
 
     const reader = new FileReader();
     reader.onload = (event) => {
-      setSnapshotError(null);
+      setSnapshotMissing(null);
       try {
         const parsed = JSON.parse(event.target?.result);
         const validation = validateBackupPayload(parsed, file.size);
@@ -256,22 +251,16 @@ export function SettingsModal({
 
     if (snapshotResult.ok) {
       setSnapshotTimestamp(snapshotResult.timestamp);
-      setSnapshotError(null);
+      setSnapshotMissing(null);
       setSnapshotWarning(snapshotResult.warning || null);
-    } else {
-      // A Replace is blocked unless the snapshot was saved or the user has downloaded a safety backup.
-      const safetyCheck = canSafelyRestore({ mode, snapshotResult });
-      if (!safetyCheck.allowed && !hasSafetyBackupDownloaded) {
-        setSnapshotError(safetyCheck.reason);
-        return;
-      }
+    } else if (mode === "replace") {
+      // The acknowledgement in the Replace dialog is the gate. The restore goes ahead, and a note says it cannot be rolled back.
+      setSnapshotMissing(snapshotResult.error || "No safety snapshot was saved.");
     }
 
     // 2. Restore. The snapshot warning is not cleared here: it stays until the user dismisses it or a new snapshot replaces it.
     onRestoreBackup(restoreCandidate.data, mode);
     setRestoreCandidate(null);
-    setSnapshotError(null);
-    setHasSafetyBackupDownloaded(false);
   };
 
   const requestRollback = async () => {
@@ -655,31 +644,9 @@ export function SettingsModal({
           </InlineAlert>
         )}
 
-        {snapshotError && (
-          <InlineAlert
-            tone="error"
-            title="Replace All Blocked: Safety Snapshot Failed"
-            actions={
-              <Button
-                variant="secondary"
-                onClick={async () => {
-                  const downloaded = await handleBackupExport();
-                  if (downloaded) setHasSafetyBackupDownloaded(true);
-                }}
-                leftIcon={<Download size={16} />}
-              >
-                Download Safety Backup First
-              </Button>
-            }
-          >
-            <span>{snapshotError}</span>{" "}
-            <span>To protect against permanent data loss, please download a safety backup before replacing.</span>
-            {hasSafetyBackupDownloaded && (
-              <span className="dsg-inline-status" role="status">
-                <CheckCircle2 size={14} aria-hidden="true" focusable="false" />
-                Safety backup downloaded. You can now proceed with Replace All.
-              </span>
-            )}
+        {snapshotMissing && (
+          <InlineAlert tone="warn" title="No safety snapshot was saved" onDismiss={() => setSnapshotMissing(null)}>
+            <span>{snapshotMissing} The restore that followed cannot be rolled back.</span>
           </InlineAlert>
         )}
       </SettingsSection>
