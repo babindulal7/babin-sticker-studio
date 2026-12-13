@@ -23,6 +23,7 @@ import { isSerialized, serializedCopiesError } from "../../utils/serialUnits.js"
 import { batchKey } from "../../utils/designerBatch.js";
 import { PREVIEW_SAMPLES, previewSampleItem } from "../../utils/previewSamples.js";
 import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
+import { MANUAL_LIMITS, manualLabelItem, manualLabelProblems } from "../../utils/manualLabels.js";
 
 const chip = (active) => ({
   padding: "5px 10px",
@@ -66,9 +67,18 @@ export function DesignerView({
   settings,
 }) {
   const realItem = selectedItem || items[0] || null;
-  const hasItem = Boolean(realItem);
+  // What the label is made from: a Library item, or text typed here (a manual rack, shelf or case label).
+  const [source, setSource] = useState("equipment");
+  const manualMode = source === "manual";
+  const [manualFields, setManualFields] = useState({ title: "", badge: "", code: "" });
+  const manualItem = useMemo(() => manualLabelItem(manualFields), [manualFields]);
+  // A manual label always has something to preview; whether it can print is decided by manualProblems below.
+  const hasItem = manualMode || Boolean(realItem);
   // The empty item is kept between renders, so the preview is only redrawn when something it shows changes.
-  const currentItem = useMemo(() => realItem || NO_ITEM, [realItem]);
+  const currentItem = useMemo(
+    () => (manualMode ? manualItem : realItem || NO_ITEM),
+    [manualMode, manualItem, realItem]
+  );
   // Touch targets: phones get at least 36px tall controls (the size-chip minimum).
   const phoneMinHeight = isPhone ? { minHeight: 36 } : null;
   const phoneTouch = isPhone ? { minHeight: 36, padding: "8px 12px" } : null;
@@ -123,6 +133,7 @@ export function DesignerView({
   const smartReviewed = Boolean(reviewKey) && reviewedSmart === reviewKey;
   useEffect(() => setReviewedSmart(""), [reviewKey]);
   const smartUnavailable =
+    manualMode ||
     multiSize ||
     Boolean(sequenceConfig.enabled) ||
     isOsUnit(currentItem) ||
@@ -148,7 +159,11 @@ export function DesignerView({
   // is never changed. Text cut short on the drawn label is marked on the label and named under the preview, after
   // each redraw.
   const [sample, setSample] = useState("record");
-  const previewItem = useMemo(() => previewSampleItem(sample, currentItem, items), [sample, currentItem, items]);
+  // Samples test a Library record against the library; a manual label previews what was typed.
+  const previewItem = useMemo(
+    () => (manualMode ? currentItem : previewSampleItem(sample, currentItem, items)),
+    [manualMode, sample, currentItem, items]
+  );
   const [shortened, setShortened] = useState([]);
   const sizesKey = selectedSizes.join(",");
   useEffect(() => {
@@ -224,9 +239,11 @@ export function DesignerView({
   // A serialized item is one physical unit: several copies of it are refused unless its labels are numbered as units.
   const serialRefusal = serializedCopiesError(currentItem, qty, Boolean(sequenceConfig.enabled));
   const mixedBlocked = mixed && (Boolean(sequenceConfig.enabled) || qty > 500);
+  // A manual label is checked as typed: text, a code no equipment uses, and a count the queue takes.
+  const manualProblems = manualMode ? manualLabelProblems(manualFields, { qty, sequenceConfig, items }) : [];
   const blocked = smartSize
     ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue
-    : mixedBlocked || Boolean(serialRefusal);
+    : mixedBlocked || Boolean(serialRefusal) || manualProblems.length > 0;
   const actionsDisabled = blocked || !hasItem;
   const handleQueueStickers = () => {
     if (!hasItem) return;
@@ -283,8 +300,89 @@ export function DesignerView({
       <aside className="studio-controls" data-testid="designer-controls" aria-label="Designer controls">
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
           <section className="studio-section">
-            <h2 className="studio-section-title">Equipment</h2>
-            {batch.length > 1 && (
+            <h2 className="studio-section-title">{manualMode ? "Manual label" : "Equipment"}</h2>
+            <div
+              role="group"
+              aria-label="Label source"
+              style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 8 }}
+            >
+              <button
+                type="button"
+                aria-pressed={!manualMode}
+                onClick={() => setSource("equipment")}
+                style={{ ...chip(!manualMode), ...phoneTouch }}
+              >
+                From Library
+              </button>
+              <button
+                type="button"
+                aria-pressed={manualMode}
+                onClick={() => {
+                  setSource("manual");
+                  setSmartSize(false);
+                }}
+                style={{ ...chip(manualMode), ...phoneTouch }}
+              >
+                Manual label
+              </button>
+            </div>
+            {manualMode && (
+              <div data-testid="manual-label-form" style={{ display: "grid", gap: 8 }}>
+                <p style={{ fontSize: 11, color: C.muted, margin: 0, lineHeight: 1.4 }}>
+                  For racks, shelves, cases and places. Not added to the Library, and its code is never an equipment
+                  code.
+                </p>
+                {[
+                  {
+                    key: "title",
+                    label: "Label text",
+                    placeholder: "Rack A, shelf 3",
+                    max: MANUAL_LIMITS.titleChars,
+                  },
+                  {
+                    key: "code",
+                    label: "Code (in the QR or barcode)",
+                    placeholder: "RACK-A-03",
+                    max: MANUAL_LIMITS.codeChars,
+                  },
+                  {
+                    key: "badge",
+                    label: "Corner word (optional)",
+                    placeholder: "RACK",
+                    max: MANUAL_LIMITS.badgeChars,
+                  },
+                ].map((f) => (
+                  <label key={f.key} style={{ display: "grid", gap: 4, fontSize: 12, color: C.muted }}>
+                    {f.label}
+                    <input
+                      value={manualFields[f.key]}
+                      maxLength={f.max}
+                      placeholder={f.placeholder}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setManualFields((prev) => ({ ...prev, [f.key]: value }));
+                      }}
+                      style={{ ...control, minHeight: 36 }}
+                    />
+                  </label>
+                ))}
+                <p style={{ fontSize: 11, color: C.muted, margin: 0, lineHeight: 1.4 }}>
+                  To number a series, end the code with zero-padded digits (BR-0007), set the quantity and tick Number
+                  each copy.
+                </p>
+                {manualProblems.length > 0 && (
+                  <ul
+                    data-testid="manual-label-problems"
+                    style={{ margin: 0, paddingLeft: 18, fontSize: 11, lineHeight: 1.4, color: C.yellow }}
+                  >
+                    {manualProblems.map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            {!manualMode && batch.length > 1 && (
               <div
                 role="group"
                 aria-label="Items opened together from the Library"
@@ -309,10 +407,10 @@ export function DesignerView({
             )}
             {!hasItem && (
               <p style={{ fontSize: 12, color: C.muted, margin: "4px 0 8px" }}>
-                No equipment yet. Add items in the Library.
+                No equipment yet. Add items in the Library, or make a manual label.
               </p>
             )}
-            {hasItem && (
+            {hasItem && !manualMode && (
               <>
                 <div
                   data-testid="designer-equipment-name"
@@ -561,16 +659,18 @@ export function DesignerView({
           </section>
           <section className="studio-section">
             <h2 className="studio-section-title">Quantity</h2>
-            <button
-              type="button"
-              style={{ ...chip(false), marginBottom: 8 }}
-              onClick={() => {
-                setQty(labelCountFor(currentItem));
-                setSequenceConfig((prev) => ({ ...prev, enabled: false }));
-              }}
-            >
-              Use inventory quantity ({labelCountFor(currentItem)}) as copies
-            </button>
+            {!manualMode && (
+              <button
+                type="button"
+                style={{ ...chip(false), marginBottom: 8 }}
+                onClick={() => {
+                  setQty(labelCountFor(currentItem));
+                  setSequenceConfig((prev) => ({ ...prev, enabled: false }));
+                }}
+              >
+                Use inventory quantity ({labelCountFor(currentItem)}) as copies
+              </button>
+            )}
             {/* Quantity & Sequencing */}
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -894,7 +994,7 @@ export function DesignerView({
             color: C.muted,
           }}
         >
-          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <label style={{ display: manualMode ? "none" : "flex", alignItems: "center", gap: 6 }}>
             Sample text
             <select
               aria-label="Preview sample text"

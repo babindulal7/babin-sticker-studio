@@ -56,7 +56,7 @@ export function sequencePreview(labels = []) {
 /**
  * labels: from expandQueue (each has sku, templateId, entryIndex, copyIndex, numbered, item, copies).
  * items: the library.
- * Returns { errors, warnings, duplicates, collisions, newCodes, clashes, sequences }.
+ * Returns { errors, warnings, duplicates, collisions, newCodes, clashes, manualClashes, sequences }.
  */
 export function checkJobIdentities(labels = [], items = []) {
   const errors = [];
@@ -75,7 +75,15 @@ export function checkJobIdentities(labels = [], items = []) {
   // 2. Numbered units whose code belongs to a different library item.
   const collisions = [];
   const newCodes = [];
+  const manualTaken = [];
   labels.forEach((label) => {
+    // A manual label (rack, shelf, case) is never gear: its code must not be any Library SKU, numbered or not,
+    // and a new manual code is not a rental-system asset, so it gets no "add it to the rental system" warning.
+    if (label.item?.manual === true) {
+      const owner = (index.get(normalizeSku(label.sku)) || [])[0];
+      if (owner) manualTaken.push({ sku: label.sku, owner: owner.name || "" });
+      return;
+    }
     if (!label.numbered) return;
     const owners = index.get(normalizeSku(label.sku)) || [];
     // The item being numbered owns its own codes; any other owner is a clash.
@@ -95,6 +103,15 @@ export function checkJobIdentities(labels = [], items = []) {
   collisions.forEach((c) => {
     errors.push(
       `Numbering "${c.item}" makes ${c.sku}, which is already the SKU of "${c.owner}". Change the start number or the item's SKU.`
+    );
+  });
+  const manualSeen = new Set();
+  manualTaken.forEach((c) => {
+    const key = normalizeSku(c.sku);
+    if (manualSeen.has(key)) return;
+    manualSeen.add(key);
+    errors.push(
+      `The manual label code ${c.sku} is already the SKU of "${c.owner}". Give the manual label a code no equipment uses.`
     );
   });
   if (newCodes.length) {
@@ -139,6 +156,9 @@ export function checkJobIdentities(labels = [], items = []) {
     collisions,
     newCodes,
     clashes,
+    manualClashes: manualTaken.filter(
+      (c, i) => manualTaken.findIndex((d) => normalizeSku(d.sku) === normalizeSku(c.sku)) === i
+    ),
     sequences: sequencePreview(labels),
   };
 }
@@ -150,6 +170,7 @@ export function identityReportCsv(identity) {
   identity.collisions.forEach((c) => rows.push(["numbering collision", c.sku, `${c.item} vs ${c.owner}`]));
   identity.duplicates.forEach((d) => rows.push(["duplicate in job", d.sku, `${d.count} x ${d.size}`]));
   identity.newCodes.forEach((sku) => rows.push(["new code", sku, "not in library"]));
+  (identity.manualClashes || []).forEach((c) => rows.push(["manual label uses a library SKU", c.sku, c.owner]));
   // Names come from the library, so each cell is checked against formula starts before it is quoted.
   return rows.map((r) => r.map((c) => `"${csvSafeText(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
 }

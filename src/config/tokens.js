@@ -279,7 +279,8 @@ function shopHost(website) {
  */
 export function labelShopLink(item, { website } = {}) {
   const sku = labelQrValue(item?.sku);
-  if (!sku) return "";
+  // A manual label (rack, shelf, case) is not a product, so its QR holds the bare code (see manualLabels.js).
+  if (!sku || item?.manual === true) return "";
   const host = shopHost(website);
   let path = "";
   try {

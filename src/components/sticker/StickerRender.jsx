@@ -62,8 +62,17 @@ export function StickerRender({
   const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9712052571" : "";
   const brand = settings?.brand || "Babin Rentals";
   const property = settings?.propertyText || `PROPERTY OF ${brand.toUpperCase()}`;
+  // A manual label shows the word typed for its corner (RACK, CASE), with no gear icon, or nothing.
+  const manual = item?.manual === true;
   const typeKey = getEquipmentType(item?.category, item?.name);
-  const category = (showCategoryBadge ?? settings?.showCategoryBadge ?? true) ? typeKey.toUpperCase() : "";
+  const showBadge = showCategoryBadge ?? settings?.showCategoryBadge ?? true;
+  const category = !showBadge
+    ? ""
+    : manual
+      ? String(item?.badge ?? "")
+          .trim()
+          .toUpperCase()
+      : typeKey.toUpperCase();
   const placement = logoPlacement !== "auto" ? logoPlacement : settings?.logoPlacement || "left";
   const sizeSetting = fontScale !== "auto" ? fontScale : settings?.fontScale || "standard";
   const mult = sizeSetting === "large" ? 1.1 : sizeSetting === "compact" ? 0.9 : 1;
@@ -575,7 +584,7 @@ export function StickerRender({
                 {t.h >= 29 && (
                   <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>
                 )}
-                <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />
+                {!manual && <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />}
               </div>
             )}
             {details}
@@ -606,7 +615,7 @@ export function StickerRender({
             ) : (
               categoryText && (
                 <div style={{ display: "flex", alignItems: "center", gap: px(0.9), flexShrink: 0 }}>
-                  <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />
+                  {!manual && <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />}
                   {t.h >= 29 && (
                     <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>
                   )}
