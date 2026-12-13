@@ -30,6 +30,7 @@ import {
   StatusChip,
 } from "../common/index.js";
 import { StickerRender } from "../sticker/StickerRender.jsx";
+import { SheetThumbnails } from "./SheetThumbnails.jsx";
 import { PlacedSticker } from "./PlacedSticker.jsx";
 import { SheetReuseEditor } from "./SheetReuseEditor.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
@@ -71,6 +72,15 @@ import { useJobHistory } from "./useJobHistory.js";
 import { AwaitingPrints, JobHistoryPanel, ReprintNotice } from "./JobHistoryPanel.jsx";
 import { identityReportCsv } from "../../utils/assetIdentity.js";
 import { repairMixedSizeQueue } from "../../utils/multiSizeQueue.js";
+import {
+  editedLineCount,
+  isEditedLine,
+  resetAllLineStyles,
+  resetLineStyle,
+  setLineStyle,
+  styledEntry,
+  styledQueue,
+} from "../../utils/labelStyle.js";
 import {
   ORIGIN_CORNERS,
   buildSheetHpgl,
@@ -226,9 +236,10 @@ export function PrintView({
     setScanCheckNote("");
   }, [queue]);
   const [paperSize, setPaperSize] = useState(() => settings?.paperSize || "A4"); // "A4" | "A3" | "Letter" | "Roll"
+  // ST-C04 Edit All: the colour for all labels. "auto" keeps each line's own colour; lines edited one by one keep theirs.
   const [themeOverride, setThemeOverride] = useState("auto"); // "auto" | "dark" | "light" | "warning"
-  // "auto" | "qr" | "barcode" | "none" - a fixed override until a picker is added.
-  const codeOverride = "auto";
+  // ST-C04 Edit One: the queue line whose style editor is open, or null.
+  const [styleLine, setStyleLine] = useState(null);
   const [showCutMarks, setShowCutMarks] = useState(false);
   const [sheetGap, setSheetGap] = useState(1.5); // mm
   const [sheetMargin, setSheetMargin] = useState(5); // mm
@@ -297,7 +308,13 @@ export function PrintView({
   // A reprint takes its queue from a saved job, so each label keeps its SKU and copy number. null when not reprinting.
   const [reprint, setReprint] = useState(null);
   const selection = scope?.source === queue && !reprint ? scope : null;
-  const activeQueue = reprint ? reprint.queue : selection ? selection.entries : queue;
+  const rawActiveQueue = reprint ? reprint.queue : selection ? selection.entries : queue;
+  // Every line as it prints, with the colour for all labels and its own edit applied (src/utils/labelStyle.js). The plan,
+  // the preview, the print and the job history all use this, so they agree. A reprint prints exactly as it was recorded.
+  const activeQueue = useMemo(
+    () => styledQueue(rawActiveQueue, reprint ? "auto" : themeOverride),
+    [rawActiveQueue, reprint, themeOverride]
+  );
   // A new queue (any edit to it) ends a selection and clears the picks, so they never point at stale lines.
   useEffect(() => {
     setScope(null);
@@ -616,6 +633,23 @@ export function PrintView({
     setBatch(0);
     setDispatchError("");
   };
+  // ST-C04 Edit One: a line's own style. Only that line changes; its designed options and identity stay as they are.
+  const changeLineStyle = (idx, patch) => {
+    try {
+      setQueue(setLineStyle(queue, idx, patch));
+    } catch (e) {
+      setQueueError(e.message);
+    }
+  };
+  const resetOneLineStyle = (idx) => {
+    try {
+      setQueue(resetLineStyle(queue, idx));
+    } catch (e) {
+      setQueueError(e.message);
+    }
+  };
+  const editedLines = editedLineCount(queue);
+
   const changeQty = (idx, raw) => {
     try {
       if (reprint || selection || printing || exporting) return;
@@ -682,8 +716,8 @@ export function PrintView({
       k={k}
       bleed={cutterMode ? cutterSpacingFor(settings, media).bleed : 0}
       entry={placed.entry}
-      theme={themeOverride !== "auto" ? themeOverride : placed.entry.options?.theme || "light"}
-      codeType={codeOverride !== "auto" ? codeOverride : placed.entry.options?.codeType || "qr"}
+      theme={placed.entry.options?.theme || "light"}
+      codeType={placed.entry.options?.codeType || "qr"}
       logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
       fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
       showCutMarks={showCutMarks && !cutterMode}
@@ -968,7 +1002,7 @@ export function PrintView({
                 )}
                 {blackOnThermal(
                   paperSize,
-                  themeOverride !== "auto" ? [themeOverride] : queue.map((e) => e.options?.theme || "light")
+                  activeQueue.map((e) => e.options?.theme || "light")
                 ) && (
                   <InlineAlert tone="warn" title="Black stickers: print on the A4 printer.">
                     A thermal roll prints a full black fill patchy and wears the print head.
@@ -1074,6 +1108,16 @@ export function PrintView({
                   </select>
                 </label>
               )}
+              {paperSize !== "Roll" && (
+                <SheetThumbnails
+                  pages={previewPages}
+                  pageW={paperDims.w}
+                  pageH={paperDims.h}
+                  usedAreas={plan.usedAreas}
+                  activeIndex={activePageIdx}
+                  onPick={setPreviewPage}
+                />
+              )}
               <p className="prt-mute">Drag to pan. Focus canvas: + / −, F, 0, Page Up / Down.</p>
             </div>
 
@@ -1126,6 +1170,16 @@ export function PrintView({
                     <span>Removed {undoRemoval.label} from the queue.</span>
                     <Button variant="secondary" size="sm" onClick={undoQueueRemoval}>
                       Undo
+                    </Button>
+                  </div>
+                )}
+                {!reprint && editedLines > 0 && (
+                  <div className="prt-undo" role="status" data-testid="edited-lines-summary">
+                    <span>
+                      {editedLines === 1 ? "1 line has its own style." : `${editedLines} lines have their own style.`}
+                    </span>
+                    <Button variant="secondary" size="sm" onClick={() => setQueue(resetAllLineStyles(queue))}>
+                      Reset all edits
                     </Button>
                   </div>
                 )}
@@ -1184,10 +1238,14 @@ export function PrintView({
                                 templateId={entry.templateId}
                                 item={{ ...entry.item, sku: sequenceRange(entry).first }}
                                 scale={Math.min(1.3, 100 / t.w)}
-                                theme={themeOverride !== "auto" ? themeOverride : entry.options?.theme || "light"}
-                                codeType={codeOverride !== "auto" ? codeOverride : entry.options?.codeType || "qr"}
+                                theme={styledEntry(entry, themeOverride).options?.theme || "light"}
+                                codeType={entry.options?.codeType || "qr"}
                                 logoPlacement={entry.options?.logoPlacement || settings?.logoPlacement || "left"}
-                                fontScale={entry.options?.fontScale || settings?.fontScale || "standard"}
+                                fontScale={
+                                  styledEntry(entry, themeOverride).options?.fontScale ||
+                                  settings?.fontScale ||
+                                  "standard"
+                                }
                                 settings={settings}
                               />
                             </div>
@@ -1203,6 +1261,11 @@ export function PrintView({
                               <StatusChip tone="dim" icon={Tag}>
                                 {t.name} ({t.size})
                               </StatusChip>
+                              {isEditedLine(entry) && (
+                                <StatusChip tone="blue" data-testid="queue-line-edited">
+                                  Edited
+                                </StatusChip>
+                              )}
                             </div>
                             {osUnit && (
                               <span className="prt-lock">
@@ -1223,6 +1286,18 @@ export function PrintView({
                                 onClick={() => openNumbering(entry, idx)}
                               >
                                 Numbering
+                              </Button>
+                            )}
+                            {!selection && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                aria-expanded={styleLine === idx}
+                                ariaLabel={`Edit this label: ${itemName} ${t.name}`}
+                                disabled={printing || exporting}
+                                onClick={() => setStyleLine((open) => (open === idx ? null : idx))}
+                              >
+                                Edit this label
                               </Button>
                             )}
                           </div>
@@ -1275,6 +1350,50 @@ export function PrintView({
                               >
                                 <X size={16} aria-hidden="true" focusable="false" />
                               </IconButton>
+                            </div>
+                          )}
+                          {!selection && styleLine === idx && (
+                            <div className="prt-numbering" data-testid="line-style-editor">
+                              <Select
+                                id={`lineTheme-${idx}`}
+                                label="Colour of this label"
+                                value={entry.style?.theme || "auto"}
+                                onChange={(value) => changeLineStyle(idx, { theme: value })}
+                                options={[
+                                  { value: "auto", label: "Same as all labels" },
+                                  { value: "dark", label: "Black" },
+                                  { value: "light", label: "White" },
+                                  { value: "warning", label: "Yellow (hazard)" },
+                                ]}
+                              />
+                              <Select
+                                id={`lineFont-${idx}`}
+                                label="Text size of this label"
+                                value={entry.style?.fontScale || "auto"}
+                                onChange={(value) => changeLineStyle(idx, { fontScale: value })}
+                                options={[
+                                  { value: "auto", label: "As designed" },
+                                  { value: "compact", label: "Compact" },
+                                  { value: "standard", label: "Standard" },
+                                  { value: "large", label: "Large" },
+                                ]}
+                              />
+                              <p className="prt-mute">
+                                Changes only this line. Its SKU, code and numbering stay the same.
+                              </p>
+                              <div className="prt-pair">
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  disabled={!isEditedLine(entry)}
+                                  onClick={() => resetOneLineStyle(idx)}
+                                >
+                                  Reset this label
+                                </Button>
+                                <Button variant="secondary" size="sm" onClick={() => setStyleLine(null)}>
+                                  Done
+                                </Button>
+                              </div>
                             </div>
                           )}
                           {!selection && editLine?.idx === idx && (
@@ -1484,14 +1603,20 @@ export function PrintView({
                 )}
                 <Select
                   id="themeOverrideSelect"
-                  label="Visual Theme Override"
+                  label="Colour for all labels"
                   value={themeOverride}
                   onChange={setThemeOverride}
+                  disabled={Boolean(reprint)}
+                  helper={
+                    reprint
+                      ? "A reprint keeps the colours it was printed with."
+                      : "Labels you changed one by one keep their own colour."
+                  }
                   options={[
-                    { value: "auto", label: "Per-item Theme" },
-                    { value: "dark", label: "Force Black" },
-                    { value: "light", label: "Force White" },
-                    { value: "warning", label: "Force Yellow (hazard)" },
+                    { value: "auto", label: "As designed" },
+                    { value: "dark", label: "Black" },
+                    { value: "light", label: "White" },
+                    { value: "warning", label: "Yellow (hazard)" },
                   ]}
                 />
 
@@ -1852,12 +1977,8 @@ export function PrintView({
                   templateId={currentPage.items[0].entry.templateId}
                   item={{ ...currentPage.items[0].entry.item, sku: currentPage.items[0].entry.sku }}
                   scale={previewScale * 1.5}
-                  theme={
-                    themeOverride !== "auto" ? themeOverride : currentPage.items[0].entry.options?.theme || "light"
-                  }
-                  codeType={
-                    codeOverride !== "auto" ? codeOverride : currentPage.items[0].entry.options?.codeType || "qr"
-                  }
+                  theme={currentPage.items[0].entry.options?.theme || "light"}
+                  codeType={currentPage.items[0].entry.options?.codeType || "qr"}
                   logoPlacement={currentPage.items[0].entry.options?.logoPlacement || settings?.logoPlacement || "left"}
                   fontScale={currentPage.items[0].entry.options?.fontScale || settings?.fontScale || "standard"}
                   showCutMarks={showCutMarks}
@@ -1937,8 +2058,8 @@ export function PrintView({
                     templateId={item.entry.templateId}
                     item={item.entry.item}
                     scale={ARTWORK_PX_PER_MM} // 96 DPI exact conversion
-                    theme={themeOverride !== "auto" ? themeOverride : item.entry.options?.theme || "light"}
-                    codeType={codeOverride !== "auto" ? codeOverride : item.entry.options?.codeType || "qr"}
+                    theme={item.entry.options?.theme || "light"}
+                    codeType={item.entry.options?.codeType || "qr"}
                     logoPlacement={item.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
                     fontScale={item.entry.options?.fontScale || settings?.fontScale || "standard"}
                     showCutMarks={showCutMarks}
