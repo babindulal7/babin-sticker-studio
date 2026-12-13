@@ -24,7 +24,7 @@ jobs:
   quality:
     name: Lint, format and typecheck
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+      ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213') && '["self-hosted","macOS","ARM64"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
     timeout-minutes: 20
 
     steps:
@@ -37,10 +37,24 @@ jobs:
             throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
           }
           Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
+      - name: Verify dedicated Mac runner (Sticker integration pilot)
+        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 ]]; then
+            echo "Unexpected runner platform; refusing Sticker Studio checks." >&2
+            exit 1
+          fi
+          case "$RUNNER_NAME" in
+            BABIN-MAC-STICKER|BABIN-MAC-02) ;;
+            *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
+          esac
+          printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ (runner.os == 'Windows' || runner.os == 'macOS') && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Setup Node.js 22
@@ -69,7 +83,7 @@ jobs:
   node-matrix:
     name: Unit tests on Node ${{ matrix.node }}
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+      ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213') && '["self-hosted","macOS","ARM64"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
     timeout-minutes: 30
 
     strategy:
@@ -88,10 +102,24 @@ jobs:
             throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
           }
           Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
+      - name: Verify dedicated Mac runner (Sticker integration pilot)
+        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 ]]; then
+            echo "Unexpected runner platform; refusing Sticker Studio checks." >&2
+            exit 1
+          fi
+          case "$RUNNER_NAME" in
+            BABIN-MAC-STICKER|BABIN-MAC-02) ;;
+            *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
+          esac
+          printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ (runner.os == 'Windows' || runner.os == 'macOS') && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Setup Node.js ${{ matrix.node }}
@@ -137,6 +165,10 @@ jobs:
           cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
           package-manager-cache: false
 
+      - name: Verify LF checkout on Windows (Mac quality pilot)
+        if: ${{ runner.os == 'Windows' && (github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213') }}
+        run: node scripts/verify-ci-checkout-lf.mjs
+
       - name: Install dependencies
         run: npm ci
         env:
@@ -165,7 +197,7 @@ jobs:
   coverage:
     name: Unit test coverage
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+      ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213') && '["self-hosted","macOS","ARM64"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
     timeout-minutes: 30
 
     steps:
@@ -178,10 +210,24 @@ jobs:
             throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
           }
           Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
+      - name: Verify dedicated Mac runner (Sticker integration pilot)
+        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 ]]; then
+            echo "Unexpected runner platform; refusing Sticker Studio checks." >&2
+            exit 1
+          fi
+          case "$RUNNER_NAME" in
+            BABIN-MAC-STICKER|BABIN-MAC-02) ;;
+            *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
+          esac
+          printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ (runner.os == 'Windows' || runner.os == 'macOS') && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Setup Node.js 22
