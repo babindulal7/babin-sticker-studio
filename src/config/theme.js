@@ -1,5 +1,5 @@
 import { FONT_FACE_CSS, FONT_FAMILY } from "./fonts.js";
-import { SKIN_DARK, SKIN_LIGHT, SKIN_STATUS, SKIN_LAYOUT } from "./skinReference.js";
+import { SKIN_DARK, SKIN_LIGHT, SKIN_LAYOUT, SKIN_STATUS } from "./skinReference.js";
 import { BASE_CSS } from "./css/base.js";
 import { COMPONENT_CSS } from "./css/components.js";
 import { SHELL_CSS } from "./css/shell.js";

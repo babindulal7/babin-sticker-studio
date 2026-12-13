@@ -58,12 +58,12 @@ export const DESIGNER_CSS = `
 .dsg-swatch-chip{display:block;width:40px;height:40px;border:1px solid var(--input-line);border-radius:var(--r-sm)}
 .dsg-plain-list{margin:4px 0 0;padding:0 0 0 20px;font-size:13px;line-height:1.5}
 .dsg-inline-status{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:600}
-.dsg-set-split{display:grid;grid-template-columns:minmax(160px,200px) minmax(0,1fr);gap:16px;align-items:start;min-width:0}
+.dsg-set-split{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:16px;align-items:start;min-width:0}
 .dsg-set-tabs.ui-tabs{flex-direction:column;align-items:stretch;gap:2px;overflow:visible;border-bottom:0}
 .dsg-set-tabs.ui-tabs .ui-tab{justify-content:flex-start;border-bottom:0;border-left:2px solid transparent}
 .dsg-set-tabs.ui-tabs .ui-tab[aria-selected="true"]{border-left-color:var(--text)}
 .dsg-set-content{display:flex;flex-direction:column;gap:12px;min-width:0}
-@media(max-width:767px){
+@media(max-width:1279px){
 .dsg-set-split{grid-template-columns:minmax(0,1fr);gap:12px}
 .dsg-set-tabs.ui-tabs{flex-direction:row;align-items:center;gap:4px;overflow-x:auto;border-bottom:1px solid var(--border)}
 .dsg-set-tabs.ui-tabs .ui-tab{border-bottom:2px solid transparent;border-left:0}

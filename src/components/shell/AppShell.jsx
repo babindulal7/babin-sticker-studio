@@ -1,5 +1,14 @@
 import React, { useState } from "react";
-import { CheckCircle2, MoreHorizontal, Moon, PanelLeftClose, PanelLeftOpen, ScanLine, Settings as SettingsIcon, Sun } from "lucide-react";
+import {
+  CheckCircle2,
+  MoreHorizontal,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ScanLine,
+  Settings as SettingsIcon,
+  Sun,
+} from "lucide-react";
 import { Button, IconButton } from "../common/Button.jsx";
 import { StatusChip } from "../common/StatusChip.jsx";
 import { ICON_SIZE } from "../common/Icon.jsx";
@@ -176,7 +185,11 @@ export function AppShell({
             title={collapsed ? "Expand navigation" : "Collapse navigation"}
             onClick={() => setDesktopCollapsed((value) => !value)}
           >
-            {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
+            {collapsed ? (
+              <PanelLeftOpen size={18} aria-hidden="true" />
+            ) : (
+              <PanelLeftClose size={18} aria-hidden="true" />
+            )}
           </button>
         )}
       </aside>

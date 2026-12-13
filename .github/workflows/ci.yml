@@ -148,6 +148,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
@@ -172,6 +175,32 @@ jobs:
           DEBUG: pw:browser*
           ELECTRON_ENABLE_LOGGING: "1"
         run: bash scripts/run-electron-smoke-ci.sh
+
+      - name: Capture Skin before and after evidence
+        if: github.event_name == 'pull_request' && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213'
+        shell: bash
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          baseline=658821ab95aa9f1f97a225108658852c66ac2a24
+          worktree="$RUNNER_TEMP/sticker-skin-before"
+          git worktree add --detach "$worktree" "$baseline"
+          trap 'git worktree remove --force "$worktree"' EXIT
+          cmp package-lock.json "$worktree/package-lock.json"
+          ln -s "$PWD/node_modules" "$worktree/node_modules"
+          (cd "$worktree" && npm run build)
+          mkdir -p test-results/skin-evidence
+          printf 'Baseline: %s\nCandidate: %s\n' "$baseline" "$(git rev-parse HEAD)" > test-results/skin-evidence/COMMITS.txt
+          node scripts/capture-skin-evidence.mjs "$worktree" test-results/skin-evidence
+
+      - name: Upload Skin screenshot evidence
+        if: always() && github.event_name == 'pull_request' && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213'
+        uses: actions/upload-artifact@v7
+        with:
+          name: skin-before-after
+          path: test-results/skin-evidence/
+          if-no-files-found: warn
+          retention-days: 3
 
       - name: Upload Playwright report on failure
         if: failure()
