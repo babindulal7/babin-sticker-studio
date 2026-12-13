@@ -34,6 +34,39 @@ const parseQuantity = (text) => {
   return Number.isFinite(n) && n >= 1 ? n : 1;
 };
 
+// Column headings that sort the list, and the value each one sorts by.
+const SORT_COLUMNS = {
+  SKU: "sku",
+  "Equipment Name": "name",
+  Category: "category",
+  Qty: "qty",
+  Status: "status",
+};
+
+const sortValue = (item, key) => {
+  if (key === "qty") return labelCountFor(item);
+  if (key === "status") return item.needsReprint ? 2 : item.isPrinted ? 1 : 0; // not printed, printed, needs reprint
+  if (key === "name") return String(item.name ?? "");
+  if (key === "category") return String(item.category ?? "");
+  return String(item.sku ?? "");
+};
+
+// Sorts a copy of the list by one column. Equal values keep their order, so the list stays steady when reversed.
+export function sortItems(list, { key, dir }) {
+  if (!key) return list;
+  const sign = dir === "desc" ? -1 : 1;
+  return list
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const x = sortValue(a.item, key);
+      const y = sortValue(b.item, key);
+      const order =
+        typeof x === "number" ? x - y : x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" });
+      return order !== 0 ? order * sign : a.index - b.index;
+    })
+    .map(({ item }) => item);
+}
+
 export function LibraryView({
   items,
   setItems,
@@ -50,6 +83,7 @@ export function LibraryView({
   const [catFilter, setCatFilter] = useState("All");
   const [categoriesOpen, setCategoriesOpen] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [statusFilter, setStatusFilter] = useState("all"); // "all" | "printed" | "unprinted"
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [showAddModal, setShowAddModal] = useState(false);
@@ -193,25 +227,31 @@ export function LibraryView({
   };
 
   // Filter items
-  const filtered = items.filter((item) => {
-    const matchCat =
-      catFilter === "All" ||
-      String(item.category ?? "")
-        .trim()
-        .toLowerCase() === catFilter.toLowerCase();
-    const matchStatus =
-      statusFilter === "all" ||
-      (statusFilter === "printed" && item.isPrinted) ||
-      (statusFilter === "unprinted" && !item.isPrinted) ||
-      (statusFilter === "reprint" && item.needsReprint);
-    const q = search.trim().toLowerCase();
-    const matchSearch =
-      !q ||
-      (item.name && item.name.toLowerCase().includes(q)) ||
-      (item.sku && item.sku.toLowerCase().includes(q)) ||
-      (item.category && item.category.toLowerCase().includes(q));
-    return matchCat && matchStatus && matchSearch;
-  });
+  const toggleSort = (key) =>
+    setSort((prev) => (prev.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
+
+  const filtered = sortItems(
+    items.filter((item) => {
+      const matchCat =
+        catFilter === "All" ||
+        String(item.category ?? "")
+          .trim()
+          .toLowerCase() === catFilter.toLowerCase();
+      const matchStatus =
+        statusFilter === "all" ||
+        (statusFilter === "printed" && item.isPrinted) ||
+        (statusFilter === "unprinted" && !item.isPrinted) ||
+        (statusFilter === "reprint" && item.needsReprint);
+      const q = search.trim().toLowerCase();
+      const matchSearch =
+        !q ||
+        (item.name && item.name.toLowerCase().includes(q)) ||
+        (item.sku && item.sku.toLowerCase().includes(q)) ||
+        (item.category && item.category.toLowerCase().includes(q));
+      return matchCat && matchStatus && matchSearch;
+    }),
+    sort
+  );
 
   const allSelected = filtered.length > 0 && filtered.every((i) => selectedIds.has(i.id || i.sku));
   const visibleIds = new Set(filtered.map((i) => i.id || i.sku));
@@ -1151,22 +1191,54 @@ export function LibraryView({
                         aria-label="Select all visible items"
                       />
                     </th>
-                    {["SKU", "Equipment Name", "Category", "Qty", "Sizes", "Status", "Actions"].map((h) => (
-                      <th
-                        key={h}
-                        style={{
-                          padding: "12px 14px",
-                          textAlign: "left",
-                          fontSize: 11,
-                          fontWeight: 700,
-                          color: C.muted,
-                          textTransform: "uppercase",
-                          letterSpacing: ".06em",
-                        }}
-                      >
-                        {h}
-                      </th>
-                    ))}
+                    {["SKU", "Equipment Name", "Category", "Qty", "Sizes", "Status", "Actions"].map((h) => {
+                      const key = SORT_COLUMNS[h];
+                      const direction = sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none";
+                      return (
+                        <th
+                          key={h}
+                          aria-sort={key ? direction : undefined}
+                          style={{
+                            padding: "12px 14px",
+                            textAlign: "left",
+                            fontSize: 11,
+                            fontWeight: 700,
+                            color: C.muted,
+                            textTransform: "uppercase",
+                            letterSpacing: ".06em",
+                          }}
+                        >
+                          {key ? (
+                            <button
+                              type="button"
+                              data-testid={`sort-${key}`}
+                              title={`Sort by ${h}`}
+                              onClick={() => toggleSort(key)}
+                              style={{
+                                background: "none",
+                                border: 0,
+                                padding: 0,
+                                font: "inherit",
+                                color: sort.key === key ? C.white : "inherit",
+                                textTransform: "inherit",
+                                letterSpacing: "inherit",
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              {h}
+                              <span aria-hidden="true">
+                                {direction === "none" ? "" : direction === "ascending" ? "▲" : "▼"}
+                              </span>
+                            </button>
+                          ) : (
+                            h
+                          )}
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody>
