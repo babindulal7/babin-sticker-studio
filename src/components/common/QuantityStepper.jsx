@@ -69,6 +69,9 @@ export function QuantityStepper({
   const step = useCallback((delta) => {
     const { min: lo, max: hi } = limitsRef.current;
     const current = valueRef.current;
+    // A press moves only toward the limit it points at. Past that limit the button is unavailable, so a value
+    // above max is not pulled down by plus, and a value below min is not pushed up by minus.
+    if ((delta > 0 && current >= hi) || (delta < 0 && current <= lo)) return false;
     const next = clamp(current + delta, lo, hi);
     if (next === current) return false;
     valueRef.current = next;
@@ -129,6 +132,7 @@ export function QuantityStepper({
     <div className="ui-qty">
       <button
         type="button"
+        className="ui-qty-btn"
         aria-label={`Decrease quantity${subject}`}
         disabled={disabled}
         aria-disabled={disabled || value <= min ? "true" : undefined}
@@ -153,6 +157,7 @@ export function QuantityStepper({
       />
       <button
         type="button"
+        className="ui-qty-btn"
         aria-label={`Increase quantity${subject}`}
         disabled={disabled}
         aria-disabled={disabled || value >= max ? "true" : undefined}

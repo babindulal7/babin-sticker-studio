@@ -17,6 +17,7 @@ import {
   Textarea,
 } from "../src/components/common/index.js";
 import { ConfirmDialog } from "../src/components/common/Modal.jsx";
+import { COMPONENT_CSS } from "../src/config/css/components.js";
 
 const html = (node) => renderToStaticMarkup(node);
 
@@ -202,6 +203,17 @@ describe("QuantityStepper", () => {
     expect(out).toContain('aria-label="Quantity of Sony A7"');
     expect(out).toContain('inputMode="numeric"');
     expect(out).toContain('value="3"');
+  });
+
+  it("gives both buttons the stepper class, so the legacy button rules leave their look to the stepper", () => {
+    const markup = html(<QuantityStepper value={5} min={1} max={5} onChange={() => {}} />);
+    expect(markup.match(/class="ui-qty-btn"/g)).toHaveLength(2);
+  });
+
+  it("styles aria-disabled stepper buttons like disabled ones, with the cursor, hover and fade rules", () => {
+    expect(COMPONENT_CSS).toContain('.ui-qty>button[aria-disabled="true"]{');
+    expect(COMPONENT_CSS).toContain('.ui-qty>button:not(:disabled):not([aria-disabled="true"]){cursor:pointer}');
+    expect(COMPONENT_CSS).toContain("cursor:not-allowed;opacity:.55}");
   });
 
   it("marks decrease at the minimum and increase at the maximum as aria-disabled, and keeps them focusable", () => {
