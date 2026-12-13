@@ -4,20 +4,31 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, integration/sticker-studio-st-r01-r07-20261213]
+    branches: [main, integration/sticker-studio-st-r01-r07-20261213, verify/sticker-final-consolidation-20261213]
 
 concurrency:
   group: ci-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' || github.ref == 'refs/heads/verify/sticker-final-consolidation-20261213' }}
 
 permissions:
   contents: read
 
+# Override the runner's system Git settings for this workflow only.
+env:
+  GIT_CONFIG_COUNT: "2"
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: "false"
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+
+# Runner routing: pushes to main and pull requests from branches in this repository
+# run on Babin's self-hosted Windows runner (BABIN-WIN-STICKER). Pull requests from
+# forks never reach it; they stay on GitHub-hosted Ubuntu.
 jobs:
   quality:
     name: Lint, format and typecheck
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+      ${{ fromJSON(((github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' || github.ref == 'refs/heads/verify/sticker-final-consolidation-20261213')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 20
 
     steps:
@@ -33,20 +44,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-
-      # The Windows runner reuses its checkout, and Git there wrote files with CRLF before
-      # .gitattributes asked for LF. Re-check out every file so Prettier sees LF endings.
-      - name: Re-check out files with LF line endings
-        if: runner.os == 'Windows'
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          git rm -r -q --cached .
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          git reset -q --hard
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
@@ -54,6 +52,10 @@ jobs:
           node-version: "22" # vitest 5 needs Node 22.12 or newer; Node 20 is past end of life
           cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
           package-manager-cache: false
+
+      - name: Verify LF checkout on Windows
+        if: runner.os == 'Windows'
+        run: node scripts/verify-ci-checkout-lf.mjs
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
@@ -70,7 +72,7 @@ jobs:
   node-matrix:
     name: Unit tests on Node ${{ matrix.node }}
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+      ${{ fromJSON(((github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' || github.ref == 'refs/heads/verify/sticker-final-consolidation-20261213')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 30
 
     strategy:
@@ -92,7 +94,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Setup Node.js ${{ matrix.node }}
@@ -111,7 +112,7 @@ jobs:
   test-and-build:
     name: Test & Build (Node 22, Ubuntu) # Legacy check name retained for branch protection; see runner receipt.
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+      ${{ fromJSON(((github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' || github.ref == 'refs/heads/verify/sticker-final-consolidation-20261213')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 30
 
     steps:
@@ -128,7 +129,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0 # Required for branch comparison and repository hygiene.
-          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Setup Node.js 22
@@ -156,7 +156,7 @@ jobs:
         run: npm run check:security
 
       - name: Repository hygiene check (files this pull request adds)
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' || github.ref == 'refs/heads/verify/sticker-final-consolidation-20261213'
         run: node scripts/check-repo-hygiene.mjs --base origin/main
 
       - name: Dependency audit (report only, does not fail the build)
@@ -166,7 +166,7 @@ jobs:
   coverage:
     name: Unit test coverage
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
+      ${{ fromJSON(((github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' || github.ref == 'refs/heads/verify/sticker-final-consolidation-20261213')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 30
 
     steps:
@@ -182,7 +182,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Setup Node.js 22
@@ -208,9 +207,9 @@ jobs:
 
   browser-acceptance:
     name: Browser acceptance (Chromium)
-    # Playwright 1.60 does not support the newer ubuntu-latest image, so pin the release it supports.
+    # Dedicated Windows for trusted branches; disposable Linux for other PRs.
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213')) && '["self-hosted","Windows","X64"]' || '["ubuntu-24.04"]') }}
+      ${{ fromJSON(((github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' || github.ref == 'refs/heads/verify/sticker-final-consolidation-20261213')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-24.04"]') }}
     timeout-minutes: 60
 
     steps:
@@ -227,7 +226,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          ref: ${{ runner.os == 'Windows' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Setup Node.js 22
@@ -277,7 +275,7 @@ jobs:
           exit $LASTEXITCODE
 
       - name: Capture Skin before and after evidence
-        if: runner.os == 'Linux' && ((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213'))
+        if: runner.os == 'Linux' && ((github.event_name == 'push' && (github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' || github.ref == 'refs/heads/verify/sticker-final-consolidation-20261213')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213' || github.head_ref == 'verify/sticker-final-consolidation-20261213')))
         shell: bash
         timeout-minutes: 8
         run: |
@@ -294,7 +292,7 @@ jobs:
           node scripts/capture-skin-evidence.mjs "$worktree" test-results/skin-evidence
 
       - name: Capture Skin before and after evidence (Windows)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && ((github.event_name == 'push' && (github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' || github.ref == 'refs/heads/verify/sticker-final-consolidation-20261213')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213' || github.head_ref == 'verify/sticker-final-consolidation-20261213')))
         shell: powershell
         timeout-minutes: 20
         run: |
@@ -328,7 +326,7 @@ jobs:
           }
 
       - name: Upload Skin screenshot evidence
-        if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213'))
+        if: always() && ((github.event_name == 'push' && (github.ref == 'refs/heads/integration/sticker-studio-st-r01-r07-20261213' || github.ref == 'refs/heads/verify/sticker-final-consolidation-20261213')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213' || github.head_ref == 'verify/sticker-final-consolidation-20261213')))
         uses: actions/upload-artifact@v7
         with:
           name: skin-before-after
