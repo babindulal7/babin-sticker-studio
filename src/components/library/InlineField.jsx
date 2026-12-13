@@ -6,7 +6,7 @@ import { C } from "../../config/tokens.js";
  * Enter or leaving the field saves; Escape puts the saved value back. onCommit returns false (or throws)
  * to refuse a value, which is then put back too.
  */
-export function InlineField({ value, onCommit, ariaLabel, list, type = "text", width, style }) {
+export function InlineField({ value, onCommit, ariaLabel, list, type = "text", width, style, onBlur }) {
   const saved = String(value ?? "");
   const [draft, setDraft] = useState(saved);
   // A change made elsewhere (the full editor, an import) replaces the draft.
@@ -36,7 +36,10 @@ export function InlineField({ value, onCommit, ariaLabel, list, type = "text", w
       max={type === "number" ? 500 : undefined}
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
+      onBlur={(event) => {
+        commit();
+        onBlur?.(event);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
         else if (e.key === "Escape") {
