@@ -299,6 +299,27 @@ export function PlacementEditor({ items = [], history }) {
               placementOk={advice.ok}
             />
           )}
+          {/* The save sits with the advice it acts on, near the top of the tool, so it is in the first view. */}
+          {selected && unique && loaded && (
+            <div className="prod-save">
+              {busy && working === "save" && <p className="prod-note">Saving placement guide…</p>}
+              <p id={ids.save + "-reason"} className="ui-actionbar-info">
+                {saveReason}
+              </p>
+              <Button
+                variant="primary"
+                tall
+                block
+                disabled={saveBlocked}
+                aria-describedby={ids.save + "-reason"}
+                onClick={save}
+              >
+                Save placement guide
+              </Button>
+              {message && <InlineAlert tone="ok">{message}</InlineAlert>}
+              {inlineError("save")}
+            </div>
+          )}
         </section>
         <div className="prod-placement prod-split-controls" data-testid="placement-controls">
           <section className="ui-card ui-card--pad prod-card-section" aria-labelledby={ids.equipment}>
@@ -525,26 +546,6 @@ export function PlacementEditor({ items = [], history }) {
                   onChange={(e) => set("note", e.target.value)}
                 />
               </Field>
-              {busy && working === "save" && <p className="prod-note">Saving placement guide…</p>}
-              {message && <InlineAlert tone="ok">{message}</InlineAlert>}
-              <div className="ui-actionbar ui-actionbar--page">
-                <p id={ids.save + "-reason"} className="ui-actionbar-info">
-                  {saveReason}
-                </p>
-                <div className="ui-actionbar-row">
-                  <Button
-                    variant="primary"
-                    tall
-                    block
-                    disabled={saveBlocked}
-                    aria-describedby={ids.save + "-reason"}
-                    onClick={save}
-                  >
-                    Save placement guide
-                  </Button>
-                </div>
-              </div>
-              {inlineError("save")}
             </section>
           )}
 

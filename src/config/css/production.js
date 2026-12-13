@@ -60,6 +60,7 @@ export const PRODUCTION_CSS = `
 
 /* Placement editor */
 .prod-placement{display:flex;flex-direction:column;gap:12px;min-width:0}
+.prod-save{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--border);min-width:0}
 .prod-zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 12px;margin:0;padding:0;border:0;min-width:0}
 .prod-zones legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--text)}
 .prod-file{box-sizing:border-box;display:block;width:100%;min-height:var(--hit);padding:6px 12px;border:1px dashed var(--input-line);border-radius:var(--r-md);background:var(--surface);color:var(--text);font-family:inherit;font-size:14px;cursor:pointer}
