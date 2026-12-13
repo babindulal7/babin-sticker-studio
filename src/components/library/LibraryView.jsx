@@ -464,7 +464,9 @@ export function LibraryView({
 
   const hasCustomSize = (item) => preferredSizes(item).some((id) => isCustomTemplateId(id));
 
-  // Returns how many labels were added, or null if the batch was refused (the app has said why).
+  // Returns { added, refused }: how many labels were added, and whether any row was refused (the app has said why).
+  // Returns null when nothing was tried, because the batch holds a custom size.
+  const SOME_NOT_ADDED = "Some selected rows were not added. Check them, then try again.";
   // The multi-size batch goes first: it replaces the queue, and the single-size adds build on it.
   const queueRows = (rows) => {
     // Custom sizes are preview only for now. Checked first, so no row of the batch is queued.
@@ -488,7 +490,7 @@ export function LibraryView({
       if (result === false) refused = true;
       else added += Number(result) || 0;
     }
-    return refused ? null : added;
+    return { added, refused };
   };
 
   const handleQueueOne = (item) => {
@@ -501,10 +503,10 @@ export function LibraryView({
       queueItem(item);
       return;
     }
-    const added = queueRows([item]);
-    if (added === null) return;
-    if (!added) showToast(`${item.name} is already in the print queue`);
-    else showToast(`Added ${added} labels of ${item.name} in ${sizes} sizes`);
+    const result = queueRows([item]);
+    if (!result || result.refused) return;
+    if (!result.added) showToast(`${item.name} is already in the print queue`);
+    else showToast(`Added ${result.added} labels of ${item.name} in ${sizes} sizes`);
   };
 
   // Opens every selected item in the Designer together. The selection is cleared, as the queue actions do.
@@ -517,22 +519,27 @@ export function LibraryView({
 
   const handleBulkQueue = (openPrint) => {
     if (selectedVisible.length === 0) return;
-    const labels = queueRows(selectedVisible);
-    if (labels === null) return;
-    showToast(labels ? `Added ${labels} label(s) to print queue` : "Those labels are already in the print queue");
+    const result = queueRows(selectedVisible);
+    if (!result) return;
+    if (result.refused) {
+      if (result.added) showToast(`Added ${result.added} label(s) to print queue`);
+      setRowError(SOME_NOT_ADDED);
+      return;
+    }
+    showToast(
+      result.added ? `Added ${result.added} label(s) to print queue` : "Those labels are already in the print queue"
+    );
     setSelectedIds(new Set());
     if (openPrint === true && onOpenPrintQueue) onOpenPrintQueue();
   };
 
   const confirmQueueUnprinted = () => {
-    const labels = queueRows(toPrintItems);
+    const result = queueRows(toPrintItems);
     setConfirm(null);
-    if (labels === null) return;
-    showToast(
-      labels
-        ? `Added ${labels} label(s) for unprinted or worn items to print queue`
-        : "Those labels are already in the print queue"
-    );
+    if (!result) return;
+    if (result.refused) setRowError(SOME_NOT_ADDED);
+    if (result.added) showToast(`Added ${result.added} label(s) for unprinted or worn items to print queue`);
+    else if (!result.refused) showToast("Those labels are already in the print queue");
   };
 
   const handleBulkMarkPrinted = (printed) => {
@@ -569,6 +576,19 @@ export function LibraryView({
     setItemModal({ item });
   };
 
+  // The row's size group keeps focus when a size chip that had it leaves the row.
+  const sizesGroupId = (item) => `lib-sizes-${String(keyOf(item)).replace(/[^A-Za-z0-9_-]/g, "_")}`;
+  // A chip that had focus can leave the row (a custom size removed, or swapped for new dimensions), and focus then
+  // falls to the body. Focus moves to the group, which stays mounted. It does not move while focus is still on a
+  // live element, such as the editor's opener, which the modal restores itself.
+  const keepFocusOnRowSizes = (item) => {
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && active.isConnected) return;
+      document.getElementById(sizesGroupId(item))?.focus();
+    }, 0);
+  };
+
   // A size chip on a row turns that size on or off for the item, and is remembered with it.
   const setRowSize = (item, templateId) => {
     try {
@@ -578,6 +598,7 @@ export function LibraryView({
         setRowError("Keep at least one size. Choose another size first.");
         return;
       }
+      if (isCustomTemplateId(templateId) && !sizes.includes(templateId)) keepFocusOnRowSizes(item);
       const key = keyOf(item);
       setRowError("");
       setItems((prev) => prev.map((i) => (keyOf(i) === key ? { ...i, preferredStickerSizes: sizes } : i)));
@@ -598,6 +619,7 @@ export function LibraryView({
     const sizes = oldId ? current.map((s) => (s === oldId ? newId : s)) : [...current, newId];
     const key = keyOf(row);
     setItems((prev) => prev.map((i) => (keyOf(i) === key ? { ...i, preferredStickerSizes: sizes } : i)));
+    if (oldId) keepFocusOnRowSizes(row);
     setCustomEdit(null);
     showToast(
       oldId ? "Custom size updated. It is preview only for now." : "Custom size added. It is preview only for now."
@@ -616,6 +638,7 @@ export function LibraryView({
     const key = keyOf(row);
     setRowError("");
     setItems((prev) => prev.map((i) => (keyOf(i) === key ? { ...i, preferredStickerSizes: sizes } : i)));
+    keepFocusOnRowSizes(row);
   };
 
   // Saves one edited field from the table. Only that field changes on the item.
@@ -691,7 +714,13 @@ export function LibraryView({
     const ids = [...groupIds, ...chosen.filter((id) => !groupIds.includes(id))];
     const locked = isOsUnit(item);
     return (
-      <div role="group" aria-label={`Sticker sizes for ${item.sku}`} className="lib-chips">
+      <div
+        role="group"
+        id={sizesGroupId(item)}
+        tabIndex={-1}
+        aria-label={`Sticker sizes for ${item.sku}`}
+        className="lib-chips"
+      >
         {ids.map((id) => {
           const t = sizeOf(id);
           if (!t) return null; // an id that cannot be resolved has no chip, and cannot crash the row

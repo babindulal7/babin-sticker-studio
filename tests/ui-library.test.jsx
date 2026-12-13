@@ -548,3 +548,10 @@ describe("Library source guards", () => {
     }
   });
 });
+
+describe("size group focus target", () => {
+  it("gives each row's size group an id and a tabindex, so focus can move there when a chip leaves", () => {
+    const out = html(<LibraryView {...libraryProps({ items: [ITEMS[1]] })} />);
+    expect(out).toMatch(/<div[^>]*role="group"[^>]*id="lib-sizes-[^"]+"[^>]*tabindex="-1"/);
+  });
+});
