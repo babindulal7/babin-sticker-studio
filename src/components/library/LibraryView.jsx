@@ -12,6 +12,8 @@ import {
 import { CategoryTypeBadge } from "../common/Icons.jsx";
 import { CONCEPT_ICONS, Icon } from "../common/Icon.jsx";
 import { Modal } from "../common/Modal.jsx";
+import { CustomSizeEditor } from "./CustomSizeEditor.jsx";
+import { isCustomTemplateId, parseCustomTemplate } from "../../utils/customTemplate.js";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import {
   preferredSizes,
@@ -40,6 +42,7 @@ const shapeOf = (t) =>
 
 // A size chip's text. Round and square chips name their shape, since the dimensions alone do not show it.
 const chipText = (t) => {
+  if (t.custom) return t.shape === "circle" ? `Custom ${t.w} mm` : `Custom ${t.w}×${t.h}`;
   if (t.shape === "circle") return `Round ${t.w}`;
   if (t.shape === "oval") return `Oval ${t.w}×${t.h}`;
   if (t.w === t.h) return `Square ${t.w}`;
@@ -106,6 +109,7 @@ export function LibraryView({
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [categoriesOpen, setCategoriesOpen] = useState(true);
+  const [customEdit, setCustomEdit] = useState(null); // { item, id } where id is null for a new custom size
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [statusFilter, setStatusFilter] = useState("all"); // "all" | "printed" | "unprinted"
@@ -310,6 +314,11 @@ export function LibraryView({
   // Returns how many labels were added, or null if the batch was refused (the app has said why).
   // The multi-size batch goes first: it replaces the queue, and the single-size adds build on it.
   const queueRows = (rows) => {
+    // Custom sizes are preview only for now. Checked first, so no row of the batch is queued.
+    if (rows.some((i) => preferredSizes(i).some((id) => isCustomTemplateId(id)))) {
+      showToast("Custom sizes are preview only for now. Remove them from the row to queue it.", "error");
+      return null;
+    }
     const multi = rows.filter((i) => preferredSizes(i).length > 1);
     let added = 0;
     if (multi.length) {
@@ -384,6 +393,33 @@ export function LibraryView({
     }
   };
 
+  // Adds a custom size to a row, or swaps the edited one for its new geometry. A row keeps each size once.
+  const saveCustomSize = (item, newId, oldId = null) => {
+    const current = preferredSizes(item);
+    if (newId !== oldId && current.includes(newId)) {
+      showToast("That custom size is already on this row.", "error");
+      return;
+    }
+    const sizes = oldId ? current.map((s) => (s === oldId ? newId : s)) : [...current, newId];
+    const key = item.id || item.sku;
+    setItems((prev) => prev.map((i) => ((i.id || i.sku) === key ? { ...i, preferredStickerSizes: sizes } : i)));
+    setCustomEdit(null);
+    showToast(
+      oldId ? "Custom size updated. It is preview only for now." : "Custom size added. It is preview only for now."
+    );
+  };
+
+  // Takes a custom size off a row. The row keeps at least one size, as with the standard ones.
+  const removeCustomSize = (item, id) => {
+    const sizes = preferredSizes(item).filter((s) => s !== id);
+    if (!sizes.length) {
+      showToast("Keep at least one size. Choose another size first.", "error");
+      return;
+    }
+    const key = item.id || item.sku;
+    setItems((prev) => prev.map((i) => ((i.id || i.sku) === key ? { ...i, preferredStickerSizes: sizes } : i)));
+  };
+
   // Saves one edited field from the table. Only that field changes on the item.
   const commitField = (item, patch) => {
     try {
@@ -415,24 +451,57 @@ export function LibraryView({
         style={{ display: "flex", flexWrap: "wrap", gap: 4, maxWidth: 230 }}
       >
         {ids.map((id) => {
-          const t = TEMPLATES[id];
+          const custom = isCustomTemplateId(id);
+          const t = custom ? parseCustomTemplate(id) : TEMPLATES[id];
           return (
-            <button
-              key={id}
-              type="button"
-              className="library-size-chip"
-              aria-pressed={chosen.includes(id)}
-              aria-label={`${t.name} for ${item.sku}`}
-              title={`${t.name} (${t.size})${id === suggested ? " · suggested" : ""}${locked ? " · set by Rental OS" : ""}`}
-              disabled={locked}
-              onClick={() => setRowSize(item, id)}
-            >
-              <ShapeGlyph shape={shapeOf(t)} />
-              {chipText(t)}
-              {id === suggested ? " ★" : ""}
-            </button>
+            <span key={id} style={{ display: "inline-flex", gap: 2 }}>
+              <button
+                type="button"
+                className="library-size-chip"
+                aria-pressed={chosen.includes(id)}
+                aria-label={`${t.name} for ${item.sku}`}
+                title={`${t.name} (${t.size})${id === suggested ? " · suggested" : ""}${locked ? " · set by Rental OS" : ""}${custom ? " · preview only" : ""}`}
+                disabled={locked}
+                onClick={() => setRowSize(item, id)}
+              >
+                <ShapeGlyph shape={shapeOf(t)} />
+                {chipText(t)}
+                {id === suggested ? " ★" : ""}
+              </button>
+              {custom && !locked && (
+                <>
+                  <button
+                    type="button"
+                    className="library-size-chip"
+                    aria-label={`Edit ${t.name} for ${item.sku}`}
+                    onClick={() => setCustomEdit({ item, id })}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="library-size-chip"
+                    aria-label={`Remove ${t.name} for ${item.sku}`}
+                    onClick={() => removeCustomSize(item, id)}
+                  >
+                    ×
+                  </button>
+                </>
+              )}
+            </span>
           );
         })}
+        {!locked && (
+          <button
+            type="button"
+            className="library-size-chip"
+            data-testid="add-custom-size"
+            aria-label={`Add a custom size for ${item.sku}`}
+            onClick={() => setCustomEdit({ item, id: null })}
+          >
+            + Custom Size
+          </button>
+        )}
       </div>
     );
   };
@@ -1502,6 +1571,13 @@ export function LibraryView({
             setShowAddModal(false);
           }}
           settings={settings}
+        />
+      )}
+      {customEdit && (
+        <CustomSizeEditor
+          initialId={customEdit.id}
+          onClose={() => setCustomEdit(null)}
+          onSave={(id) => saveCustomSize(customEdit.item, id, customEdit.id)}
         />
       )}
     </div>
