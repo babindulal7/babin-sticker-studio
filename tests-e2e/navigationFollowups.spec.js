@@ -63,7 +63,12 @@ test("clicking inside a page after switching to it leaves the list scrollable by
   await nav(page, /Designer/).click();
   await nav(page, /Library/).click();
   await expect(page.locator("main")).toBeFocused();
-  await page.getByRole("cell", { name: "BULK-3", exact: true }).click();
+  // The SKU is an "Edit SKU" button, so click a plain cell in the row for BULK-3 instead.
+  await page
+    .getByRole("row")
+    .filter({ has: page.getByRole("button", { name: "Edit SKU of Bulk item 3", exact: true }) })
+    .getByRole("cell", { name: "Not printed", exact: true })
+    .click();
   await expect(page.locator("main")).not.toBeFocused();
   await page.keyboard.press("PageDown");
   await expect
