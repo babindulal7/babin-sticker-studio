@@ -24,6 +24,7 @@ export function PlacedSticker({
       // The artwork check reads these back from the printed markup and compares them with the plan.
       data-sku={entry.sku}
       data-template-id={t.id}
+      data-theme={theme}
       style={{
         position: "absolute",
         left: (placed.x - b) * k,
