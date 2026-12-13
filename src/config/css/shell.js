@@ -1,8 +1,10 @@
 // App shell: sidebar, rail, bottom bar, header (DESIGN_PLAN B4). The shell writes data-nav="full|rail|bar" on .app
 // (see src/config/breakpoints.js) and this CSS keys off that attribute only.
+import { SKIN_LAYOUT } from "../skinReference.js";
+
 export const SHELL_CSS = `
-.app{--side-w:240px;box-sizing:border-box;display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);overflow:hidden;background:var(--canvas);color:var(--text)}
-.app[data-nav="rail"]{--side-w:88px}
+.app{--side-w:${SKIN_LAYOUT.sidebar};box-sizing:border-box;display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);overflow:hidden;background:var(--canvas);color:var(--text)}
+.app[data-nav="rail"]{--side-w:${SKIN_LAYOUT.tablet}}
 .app[data-nav="bar"]{--side-w:0px;--tabbar-h:58px;--header-h:56px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
 .app[data-density="floor"]{--hit:48px}
 
@@ -35,6 +37,17 @@ export const SHELL_CSS = `
 .app[data-nav="rail"] .app-nav-count{position:absolute;top:4px;right:8px;margin:0}
 .app[data-nav="rail"] .app-side-foot{justify-content:center;padding:8px 4px}
 .app[data-nav="rail"] .app-side-foot-text{display:none}
+
+/* Skin desktop collapsed rail; labels remain in accessible names and tooltips. */
+.app[data-nav="rail"][data-desktop-collapsed="true"]{--side-w:${SKIN_LAYOUT.collapsed}}
+.app[data-desktop-collapsed="true"] .app-nav{padding:8px 7px}
+.app[data-desktop-collapsed="true"] .app-nav-item,.app[data-desktop-collapsed="true"] .app-nav-item--child{min-height:44px;flex-direction:row;gap:0;padding:0;justify-content:center}
+.app[data-desktop-collapsed="true"] .app-nav-label{display:none}
+.app[data-desktop-collapsed="true"] .app-nav-count{top:1px;right:1px;min-width:16px;height:16px;font-size:10px;padding:0 3px}
+.app-nav-toggle{margin:8px;flex-shrink:0;align-self:center}
+.app[data-desktop-collapsed="true"] .app-nav-toggle{margin:8px 0}
+.app[data-nav="full"] .app-nav-item[aria-current="page"],.app[data-desktop-collapsed="true"] .app-nav-item[aria-current="page"]{box-shadow:none}
+.app[data-nav="full"] .app-nav-item[aria-current="page"]::before,.app[data-desktop-collapsed="true"] .app-nav-item[aria-current="page"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--text)}
 
 /* ----- bottom bar (phone) ----- */
 .app[data-nav="bar"] .app-side{grid-row:2;grid-column:1;flex-direction:row;min-height:var(--tabbar-h);padding-bottom:env(safe-area-inset-bottom);border-right:0;border-top:1px solid var(--border)}
@@ -71,10 +84,10 @@ export const SHELL_CSS = `
 /* Skin compact refinement: desktop gutters and hierarchy only. Keep navigation widths,
    touch targets, tablet/phone modes, and all output geometry unchanged. */
 @media (min-width:1280px) and (pointer:fine){
-.app[data-nav="full"] .app-header,.app[data-nav="rail"] .app-header{gap:10px;padding-inline:16px}
+.app[data-nav="full"] .app-header,.app[data-nav="rail"] .app-header{gap:${SKIN_LAYOUT.gap};padding-inline:${SKIN_LAYOUT.gutter}}
 .app[data-nav="full"] .app-title,.app[data-nav="rail"] .app-title{font-size:20px}
-.app[data-nav="full"] .app-nav-item{gap:10px;font-size:14px}
-.app[data-nav="full"] .app-banner,.app[data-nav="rail"] .app-banner{padding-inline:16px}
+.app[data-nav="full"] .app-nav-item{gap:${SKIN_LAYOUT.gap};font-size:15px}
+.app[data-nav="full"] .app-banner,.app[data-nav="rail"] .app-banner{padding-inline:${SKIN_LAYOUT.gutter}}
 }
 
 /* ----- More sheet (phone) ----- */

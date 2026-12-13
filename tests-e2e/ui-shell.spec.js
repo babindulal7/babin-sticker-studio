@@ -34,7 +34,7 @@ test.describe("layout modes", () => {
     await openApp(page, SIZES.full);
     await expect(page.locator(".app")).toHaveAttribute("data-nav", "full");
     const box = await page.locator("aside.app-side").boundingBox();
-    expect(Math.round(box.width)).toBe(240);
+    expect(Math.round(box.width)).toBe(216);
     await expect(page.locator(".app-nav-label").first()).toBeVisible();
     await expect(page.locator(".app-brand-word")).toBeVisible();
     await expect(page.locator(".app-nav-more")).toBeHidden();
@@ -56,10 +56,26 @@ test.describe("layout modes", () => {
     await openApp(page, SIZES.rail);
     await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
     const box = await page.locator("aside.app-side").boundingBox();
-    expect(Math.round(box.width)).toBe(88);
+    expect(Math.round(box.width)).toBe(108);
     // The rail keeps the labels: every destination is still readable.
     await expect(page.locator("nav .app-nav-label").filter({ hasText: "Print Queue" })).toBeVisible();
     await expect(page.locator(".app-nav-more")).toBeHidden();
+  });
+
+  test("Skin desktop navigation collapses to 60px and restores across viewport changes", async ({ page }) => {
+    await openApp(page, SIZES.full);
+    await page.getByRole("button", { name: "Collapse navigation" }).click();
+    await expect(page.locator(".app")).toHaveAttribute("data-desktop-collapsed", "true");
+    expect(Math.round((await page.locator(".app-side").boundingBox()).width)).toBe(60);
+    await expect(nav(page, /^Library$/)).toHaveAttribute("aria-current", "page");
+    await nav(page, /^Designer$/).click();
+    await expect(page.locator("#page-title")).toHaveText("Designer");
+    await page.setViewportSize(SIZES.bar);
+    await expect(page.getByRole("button", { name: "Expand navigation" })).toHaveCount(0);
+    await page.setViewportSize(SIZES.full);
+    await page.getByRole("button", { name: "Expand navigation" }).click();
+    await expect(page.locator(".app")).toHaveAttribute("data-nav", "full");
+    expect(await hasNoHorizontalScroll(page)).toBe(true);
   });
 
   test("the bands change exactly at 768 and 1280", async ({ page }) => {

@@ -1,5 +1,7 @@
 // Library area CSS (.lib-*). Owner: the Library implementer (DESIGN_PLAN section D1).
 // Shared rules come from components.js (.ui-*); this file only adds Library-specific layout.
+import { SKIN_LAYOUT } from "../skinReference.js";
+
 export const LIBRARY_CSS = `
 .lib{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-width:0;min-height:0;overflow:hidden;background:var(--canvas)}
 .lib-controls{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px;border-right:1px solid var(--border);background:var(--surface)}
@@ -90,7 +92,7 @@ export const LIBRARY_CSS = `
 .lib[data-filters-collapsed=true]>.lib-controls{display:none}
 }
 @media(min-width:1280px){
-.lib{grid-template-columns:260px minmax(0,1fr)}
+.lib{grid-template-columns:${SKIN_LAYOUT.filterDock} minmax(0,1fr)}
 .lib-narrow-only{display:none!important}
 }
 @media(max-width:1279px){
