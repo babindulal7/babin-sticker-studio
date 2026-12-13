@@ -47,7 +47,7 @@ jobs:
             exit 1
           fi
           case "$RUNNER_NAME" in
-            BABIN-MAC-STICKER|BABIN-MAC-02) ;;
+            BABIN-MAC-STICKER|Babins-Mac-mini) ;;
             *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
           esac
           printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
@@ -112,7 +112,7 @@ jobs:
             exit 1
           fi
           case "$RUNNER_NAME" in
-            BABIN-MAC-STICKER|BABIN-MAC-02) ;;
+            BABIN-MAC-STICKER|Babins-Mac-mini) ;;
             *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
           esac
           printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
@@ -220,7 +220,7 @@ jobs:
             exit 1
           fi
           case "$RUNNER_NAME" in
-            BABIN-MAC-STICKER|BABIN-MAC-02) ;;
+            BABIN-MAC-STICKER|Babins-Mac-mini) ;;
             *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
           esac
           printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
