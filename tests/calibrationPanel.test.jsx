@@ -63,16 +63,16 @@ describe("saved calibration read failures", () => {
   it("treats nothing saved yet as a normal empty state, not an error", async () => {
     vi.stubGlobal("window", { localStorage: { getItem: () => null } });
     const printer = await readSavedCalibration(STORE_KEYS.printerCalibration, loadPrinterProfiles);
-    expect(printer).toEqual({ ok: true, value: emptyPrinterStore() });
+    expect(printer).toMatchObject({ ok: true, value: emptyPrinterStore() });
     const cutter = await readSavedCalibration(STORE_KEYS.cutterCalibration, loadCutterProfile);
-    expect(cutter).toEqual({ ok: true, value: null });
+    expect(cutter).toMatchObject({ ok: true, value: null });
   });
 
   it("parses a readable saved printer store with the existing loader", async () => {
     const stored = { schema: 1, active: {}, profiles: [] };
     vi.stubGlobal("window", { localStorage: { getItem: () => JSON.stringify(stored) } });
     const r = await readSavedCalibration(STORE_KEYS.printerCalibration, loadPrinterProfiles);
-    expect(r).toEqual({ ok: true, value: stored });
+    expect(r).toMatchObject({ ok: true, value: stored });
   });
 
   it("both wizards read through the checked helper and keep the write controls behind a successful load", () => {
@@ -88,5 +88,38 @@ describe("saved calibration read failures", () => {
     expect(cutter).toContain('<InlineAlert tone="error" role="alert">');
     expect(cutter).toMatch(/if \(!loaded\) return;/);
     expect(cutter).toMatch(/disabled=\{!loaded\}\s+onClick=\{\(\) => setConfirmReset\(true\)\}/);
+  });
+});
+
+describe("saved profiles that are not valid", () => {
+  it("reads a printer store with an invalid active profile as usable, and says what was dropped", async () => {
+    const raw = { profiles: [{ id: "bad", kind: "nope" }], active: { a4: "bad" } };
+    const r = await readSavedCalibration(STORE_KEYS.printerCalibration, loadPrinterProfiles, async () => ({
+      ok: true,
+      value: raw,
+    }));
+    expect(r.ok).toBe(true);
+    expect(r.dropped).toBe(1);
+    expect(r.invalidKinds).toEqual(["a4"]);
+  });
+
+  it("reads an empty printer store as nothing dropped", async () => {
+    const r = await readSavedCalibration(STORE_KEYS.printerCalibration, loadPrinterProfiles, async () => ({
+      ok: true,
+      value: { profiles: [], active: {} },
+    }));
+    expect(r.dropped).toBe(0);
+    expect(r.invalidKinds).toEqual([]);
+  });
+
+  it("reads a cutter profile that is not valid as a note, not as nothing saved", async () => {
+    const r = await readSavedCalibration(STORE_KEYS.cutterCalibration, loadCutterProfile, async () => ({
+      ok: true,
+      value: { schema: 1, profile: "garbage" },
+    }));
+    expect(r.ok).toBe(true);
+    expect(r.value).toBeNull();
+    expect(r.dropped).toBe(1);
+    expect(r.invalidKinds).toEqual(["cutter"]);
   });
 });

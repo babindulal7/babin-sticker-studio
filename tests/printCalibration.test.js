@@ -55,3 +55,37 @@ describe("printCalibrationFrom names what is missing", () => {
     );
   });
 });
+
+describe("printCalibrationFrom with a profile that is not valid", () => {
+  it("says the job's own printer calibration is not valid, and names the side", () => {
+    const r = printCalibrationFrom(
+      { ok: true, value: { profiles: [], active: {} }, invalidKinds: ["a4"] },
+      { ok: true, value: null },
+      "A4"
+    );
+    expect(r.calibrationError).toBe("The saved printer calibration has a profile that is not valid.");
+    expect(r.failed).toEqual(["printer"]);
+  });
+
+  it("does not warn about a profile that is not valid for another paper size", () => {
+    const r = printCalibrationFrom(
+      { ok: true, value: { profiles: [], active: {} }, invalidKinds: ["letter"] },
+      { ok: true, value: null },
+      "A4"
+    );
+    expect(r.calibrationError).toBeNull();
+    expect(r.failed).toEqual([]);
+  });
+
+  it("reports a failed read and an invalid cutter profile together", () => {
+    const r = printCalibrationFrom(
+      { ok: false, error: "bad" },
+      { ok: true, value: null, invalidKinds: ["cutter"] },
+      "A4"
+    );
+    expect(r.calibrationError).toBe(
+      "The saved printer calibration could not be read. The saved cutter calibration has a profile that is not valid."
+    );
+    expect(r.failed).toEqual(["printer", "cutter"]);
+  });
+});

@@ -109,6 +109,7 @@ export function CutterCalibration({
   const [confirmReset, setConfirmReset] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [loadError, setLoadError] = useState(null); // set when the saved profile could not be read
+  const [dropNote, setDropNote] = useState(null); // set when the saved profile is not valid and was not loaded
   const saveReasonId = useId();
 
   // A saved value that cannot be read is an error, not "no profile saved": Save would overwrite it with defaults.
@@ -120,6 +121,7 @@ export function CutterCalibration({
         setLoadError(r.error);
         return;
       }
+      if (r.dropped) setDropNote("The saved cutter profile is not valid, so it was not loaded. Saving replaces it.");
       const p = r.value;
       setSaved(p);
       const base = p || { ...DEFAULT_CUTTER_PROFILE };
@@ -219,6 +221,12 @@ export function CutterCalibration({
       {loadError && (
         <InlineAlert tone="error" role="alert">
           {`${loadError} Calibration is paused so the saved cutter profile is not overwritten. Reopen this screen to try again.`}
+        </InlineAlert>
+      )}
+
+      {dropNote && (
+        <InlineAlert tone="warn" title="A saved profile is not valid" onDismiss={() => setDropNote(null)}>
+          {dropNote}
         </InlineAlert>
       )}
 

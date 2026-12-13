@@ -162,6 +162,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
   const [alert, setAlert] = useState(null); // { tone: "error" | "info", text }
   const [confirmReset, setConfirmReset] = useState(false);
   const [loadError, setLoadError] = useState(null); // set when the saved profiles could not be read
+  const [dropNote, setDropNote] = useState(null); // set when a saved profile is not valid and was not loaded
   const saveReasonId = useId();
   const loaded = store !== null;
 
@@ -170,8 +171,12 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
     let live = true;
     readSavedCalibration(STORE_KEYS.printerCalibration, loadPrinterProfiles).then((r) => {
       if (!live) return;
-      if (r.ok) setStore(r.value);
-      else setLoadError(r.error);
+      if (r.ok) {
+        setStore(r.value);
+        if (r.dropped) setDropNote("A saved printer profile is not valid, so it was not loaded. Saving removes it.");
+      } else {
+        setLoadError(r.error);
+      }
     });
     return () => {
       live = false;
@@ -357,6 +362,12 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
       {loadError && (
         <InlineAlert tone="error" role="alert">
           {`${loadError} Calibration is paused so the saved printer profiles are not overwritten. Reopen this screen to try again.`}
+        </InlineAlert>
+      )}
+
+      {dropNote && (
+        <InlineAlert tone="warn" title="A saved profile is not valid" onDismiss={() => setDropNote(null)}>
+          {dropNote}
         </InlineAlert>
       )}
 
