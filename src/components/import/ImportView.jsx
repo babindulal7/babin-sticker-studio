@@ -89,7 +89,10 @@ function MappingStatus({ field, mapped, auto }) {
   if (mapped) {
     return auto ? <StatusChip tone="blue">Auto-matched</StatusChip> : <StatusChip tone="green">Mapped</StatusChip>;
   }
-  return field.required ? <StatusChip tone="red">Required</StatusChip> : <StatusChip tone="gray">Optional</StatusChip>;
+  if (field.required) return <StatusChip tone="red">Required</StatusChip>;
+  // A blank SKU column is fine: the app makes a SKU for each row that has none.
+  if (field.key === "sku") return <StatusChip tone="gray">Optional: the app makes one for each item</StatusChip>;
+  return <StatusChip tone="gray">Optional</StatusChip>;
 }
 
 function MappingSelect({ field, value, headers, onPick }) {
@@ -233,11 +236,12 @@ export function ImportView({
     labelIndex === null ? undefined : [...shownRows].reverse().find(({ index }) => index < labelIndex);
   const nextLabel = labelIndex === null ? undefined : shownRows.find(({ index }) => index > labelIndex);
 
-  // The map step's gate: Item Name and SKU are needed before the preview can be built, and a column problem blocks it too.
-  const missingFields = [!mapping.name && "Item Name", !mapping.sku && "SKU / Item Code"].filter(Boolean);
-  const mapBlock = missingFields.length ? `Match ${missingFields.join(" and ")} to continue.` : "";
+  // The map step's gate: Item Name is needed before the preview can be built, and a column problem blocks it too.
+  // A SKU is not needed: a row with none gets one made by the app.
+  const mapBlock = mapping.name ? "" : "Match Item Name to continue.";
   const mapGate = Boolean(mapBlock) || issues.length > 0;
 
+  const possibleMatchCount = analysis?.summary?.possibleMatchCount ?? 0;
   const duplicateCount = analysis?.summary?.duplicateInFileCount ?? 0;
   const duplicatesPending = duplicateCount > 0 && !acknowledgedDuplicates;
   const confirmDisabled = importRows.length === 0 || duplicatesPending;
@@ -416,7 +420,10 @@ export function ImportView({
                 Drop CSV or Excel spreadsheet here
               </p>
               <p className="imp-dropzone-hint">or choose a file from this computer (.csv, .xlsx, .xls)</p>
-              <p className="imp-dropzone-hint">Needs an Item Name and a SKU / Item Code column.</p>
+              <p className="imp-dropzone-hint">
+                Needs an Item Name column. A SKU / Item Code column is optional: the app makes one for each row that has
+                none.
+              </p>
               <div className="imp-row">
                 <Button variant="primary" tall onClick={chooseFile} disabled={Boolean(readingName)}>
                   Choose file
@@ -616,6 +623,18 @@ export function ImportView({
               </div>
             )}
 
+            {possibleMatchCount > 0 && (
+              <InlineAlert
+                tone="warn"
+                title={`${possibleMatchCount} row${possibleMatchCount === 1 ? " has" : "s have"} no SKU and the same name as an item already in the library`}
+              >
+                <p className="imp-line">
+                  They are left unticked so nothing is added twice. Tick a row only if it is a different unit; it gets
+                  its own new SKU and the library item is not changed.
+                </p>
+              </InlineAlert>
+            )}
+
             {duplicateCount > 0 && (
               <InlineAlert tone="warn" title={`Duplicate SKUs Detected (${duplicateCount} duplicate rows)`}>
                 <p className="imp-line">
@@ -724,6 +743,19 @@ export function ImportView({
                         <td>
                           <div className="imp-row">
                             <span className="imp-sku">{r.sku}</span>
+                            {r.skuGenerated && (
+                              <StatusChip tone="gray" title="This row had no SKU, so the app made one">
+                                New SKU
+                              </StatusChip>
+                            )}
+                            {r._possibleMatchSkus?.length > 0 && (
+                              <StatusChip
+                                tone="amber"
+                                title={`Same name as ${r._possibleMatchSkus.join(", ")} in the library. Tick the row to add it as another item.`}
+                              >
+                                Already in library? ({r._possibleMatchSkus.join(", ")})
+                              </StatusChip>
+                            )}
                             {r._isDuplicateInFile && (
                               <StatusChip tone="amber" icon={AlertTriangle}>
                                 Duplicate SKU

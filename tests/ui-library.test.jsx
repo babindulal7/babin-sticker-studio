@@ -160,9 +160,10 @@ describe("ItemModal", () => {
     expect(out).toContain('data-testid="item-sku-input"');
   });
 
-  it("starts the SKU empty, with the example as a placeholder", () => {
+  it("starts the SKU from the category with the example as a placeholder", () => {
     const out = html(<ItemModal isOpen onClose={noop} item={null} onSave={noop} />);
     expect(out).toContain('placeholder="CAM-FX3-01"');
+    expect(out).toContain('value="CAM-001"');
     expect(out).not.toMatch(/value="ITEM-/);
   });
 

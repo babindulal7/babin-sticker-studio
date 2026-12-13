@@ -52,6 +52,13 @@ describe("import screen", () => {
     expect(html).toContain("Download CSV template");
   });
 
+  it("says only an Item Name column is needed, because the app makes a SKU for a row that has none", () => {
+    const html = renderToStaticMarkup(<ImportView {...importProps} />);
+    expect(html).toContain("Needs an Item Name column.");
+    expect(html).toContain("the app makes one for each row that has none");
+    expect(html).not.toContain("Needs an Item Name and a SKU");
+  });
+
   it("puts the OS and catalog sources under Other import sources, after the drop zone", () => {
     const html = renderToStaticMarkup(<ImportView {...importProps} />);
     const drop = html.indexOf("ui-dropzone");

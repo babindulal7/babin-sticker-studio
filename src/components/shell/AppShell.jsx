@@ -106,6 +106,8 @@ export function AppShell({
         href="#main"
         onClick={(e) => {
           e.preventDefault();
+          // The skip link needs the region focusable; a click on its content removes the attribute again.
+          mainRef?.current?.setAttribute("tabindex", "-1");
           mainRef?.current?.focus();
         }}
       >
@@ -195,7 +197,14 @@ export function AppShell({
           </div>
         </header>
         {banner && <div className="app-banner">{banner}</div>}
-        <main id="main" ref={mainRef} tabIndex={-1} aria-labelledby="page-title" className="app-main">
+        <main
+          id="main"
+          ref={mainRef}
+          aria-labelledby="page-title"
+          className="app-main"
+          // A click on plain content inside the region must not leave it focused: it does not scroll from the keyboard.
+          onPointerDown={(e) => e.currentTarget.removeAttribute("tabindex")}
+        >
           {children}
         </main>
       </div>

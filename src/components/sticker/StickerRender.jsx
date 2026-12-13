@@ -6,7 +6,7 @@ import {
   getEquipmentType,
   parseContents,
   contentsCount,
-  labelQrValue,
+  labelQrContent,
   labelName,
   codeQuietZoneMm,
   qrOuterMm,
@@ -17,6 +17,7 @@ import { STICKER_FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.j
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
 import { BarcodeSvg } from "./BarcodeSvg.jsx";
+import { labelQrGeometry } from "../../utils/codeGeometry.js";
 import { TypeBadge } from "./TypeBadge.jsx";
 
 export const STICKER_THEMES = {
@@ -54,7 +55,10 @@ export function StickerRender({
   const serial = String(item?.serial_number ?? "").trim();
   const cableLength = String(item?.cableLength ?? "").trim();
   const website = (settings?.website || "babinrentals.com").replace(/^https?:\/\//, "");
-  const qrValue = labelQrValue(sku);
+  // The shop link with the SKU on labels 25 mm tall and up, the bare SKU below that (RULING 2026-12-13).
+  const qrValue = item?.sku ? labelQrContent(item, id, { website: settings?.website }) : sku;
+  // Blank squares drawn around the QR inside its box, so its quiet zone is wide enough to scan.
+  const qrMargin = (hasContents = false) => labelQrGeometry(id, qrValue, { theme, hasContents })?.marginModules ?? 0;
   const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9712052571" : "";
   const brand = settings?.brand || "Babin Rentals";
   const property = settings?.propertyText || `PROPERTY OF ${brand.toUpperCase()}`;
@@ -321,7 +325,7 @@ export function StickerRender({
             </div>
           </>
         )}
-        {codeMm > 0 && <QrCodeSvg value={qrValue} size={px(codeMm)} {...qrBox} />}
+        {codeMm > 0 && <QrCodeSvg value={qrValue} size={px(codeMm)} margin={qrMargin()} {...qrBox} />}
       </>,
       pad
     );
@@ -380,7 +384,7 @@ export function StickerRender({
         {half(
           code === "qr" ? (
             <>
-              <QrCodeSvg value={qrValue} size={px(qrOuterMm(id))} {...qrBox} />
+              <QrCodeSvg value={qrValue} size={px(qrOuterMm(id))} margin={qrMargin()} {...qrBox} />
               {column(
                 <>
                   {skuLine(panel - t.h + 1.8, 3.4)}
@@ -547,7 +551,7 @@ export function StickerRender({
             <div style={text(webMm, { fontWeight: 800 })}>{website}</div>
           </>
         )}
-        {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} {...qrBox} />}
+        {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} margin={qrMargin(hasContents)} {...qrBox} />}
       </>,
       pad
     );
@@ -613,7 +617,7 @@ export function StickerRender({
           {details}
         </>
       )}
-      {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} {...qrBox} />}
+      {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} margin={qrMargin(hasContents)} {...qrBox} />}
     </>,
     pad
   );

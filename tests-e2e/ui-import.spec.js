@@ -50,12 +50,13 @@ test("an unsupported file is refused inline, not as a toast", async ({ page }) =
 
 test("the map step says why Analyze & Preview is disabled and names each select", async ({ page }) => {
   await openImport(page);
-  await chooseCsv(page, "Item Name,Category\nE2E Map Light,Lighting\n");
+  // A SKU is optional now (the app makes one for each valid row), so the gate needs an Item Name column.
+  await chooseCsv(page, "SKU,Category\nE2E-MAP-01,Lighting\n");
   await expect(page.getByRole("heading", { level: 2, name: "Map columns" })).toBeVisible();
   await expect(page.getByLabel("Spreadsheet column for Item Name")).toBeVisible();
   const analyze = page.getByRole("button", { name: /Analyze & Preview/ });
   await expect(analyze).toBeDisabled();
-  await expect(page.getByText("Match SKU / Item Code to continue.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Match Item Name to continue.", { exact: true })).toBeVisible();
 });
 
 test("focus moves to each step's heading and the preview selection gates Confirm", async ({ page }) => {

@@ -4,16 +4,17 @@ import { libraryCategories } from "../../utils/libraryBatch.js";
 import { Button } from "../common/Button.jsx";
 import { Field } from "../common/Field.jsx";
 import { ConfirmDialog, Modal } from "../common/Modal.jsx";
+import { makeSku, takenSkus } from "../../utils/skuGenerator.js";
 
 const FORM_ID = "lib-item-form";
 const FIELD_ORDER = ["name", "sku", "category", "quantity"];
 const CATEGORY_MAX = 100;
 
-function newItemDraft() {
+function newItemDraft(existingItems) {
   return {
     id: uid(),
     name: "",
-    sku: "",
+    sku: makeSku({ name: "", category: "Camera" }, takenSkus(existingItems)),
     category: "Camera",
     quantity: 1,
     notes: "",
@@ -48,12 +49,16 @@ export function parseQuantity(draft) {
 export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
   // What the form started with. Anything different from it is unsaved typing, and closing asks first.
   const [start] = useState(() => {
-    const form = item ? { ...item } : newItemDraft();
+    const form = item ? { ...item } : newItemDraft(existingItems);
     return { form, json: JSON.stringify(form), quantity: String(form.quantity ?? 1) };
   });
   const [formData, setFormData] = useState(start.form);
+  // The quantity is kept as typed, so Backspace can clear the field; it is parsed on blur and on save.
   const [quantityDraft, setQuantityDraft] = useState(start.quantity);
   const [errors, setErrors] = useState({});
+  // A new item's SKU is made from its name and category, and follows them until the SKU is typed over.
+  const [skuIsAuto, setSkuIsAuto] = useState(() => !item);
+  const autoSku = (form) => makeSku({ name: form.name, category: form.category }, takenSkus(existingItems));
   // The label-content group opens by itself when the item already has something in it.
   const [labelContentOpen] = useState(() =>
     Boolean(item && (item.shortName || item.serial_number || item.cableLength || item.contents))
@@ -80,6 +85,26 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
   const setField = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     clearError(field);
+  };
+  // Name and category also re-make the SKU while it is still automatic, so a stale clash message is cleared with it.
+  const setAutoField = (field, value) => {
+    setFormData((prev) => {
+      const next = { ...prev, [field]: value };
+      return skuIsAuto ? { ...next, sku: autoSku(next) } : next;
+    });
+    clearError(field);
+    if (skuIsAuto) clearError("sku");
+  };
+  // Typing into the SKU ends the automatic SKU for good.
+  const setSku = (value) => {
+    setSkuIsAuto(false);
+    setField("sku", value);
+  };
+  // Blur turns a valid quantity into its plain form ("03" becomes "3"). A blank or zero draft is left
+  // as typed, so its inline error stays on screen until it is fixed.
+  const commitQuantity = () => {
+    const quantity = parseQuantity(quantityDraft);
+    if (quantity !== null) setQuantityDraft(String(quantity));
   };
 
   function handleSubmit(event) {
@@ -154,12 +179,17 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
               data-testid="item-name-input"
               placeholder="e.g. Sony FX3 Cinema Line Camera Kit"
               autoComplete="off"
-              onChange={(e) => setField("name", e.target.value)}
+              onChange={(e) => setAutoField("name", e.target.value)}
             />
           </Field>
 
           <div className="lib-form-grid">
-            <Field label="SKU code" required error={errors.sku}>
+            <Field
+              label="SKU code"
+              required
+              error={errors.sku}
+              help={skuIsAuto ? "Made from the name and category. Type here to set your own." : undefined}
+            >
               <input
                 ref={skuRef}
                 className="ui-input"
@@ -167,7 +197,7 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
                 data-testid="item-sku-input"
                 placeholder="CAM-FX3-01"
                 autoComplete="off"
-                onChange={(e) => setField("sku", e.target.value)}
+                onChange={(e) => setSku(e.target.value)}
               />
             </Field>
             <Field
@@ -184,7 +214,7 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
                 data-testid="item-category-input"
                 maxLength={CATEGORY_MAX}
                 autoComplete="off"
-                onChange={(e) => setField("category", e.target.value)}
+                onChange={(e) => setAutoField("category", e.target.value)}
               />
             </Field>
           </div>
@@ -205,6 +235,7 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
                   setQuantityDraft(e.target.value);
                   clearError("quantity");
                 }}
+                onBlur={commitQuantity}
               />
             </Field>
           </div>

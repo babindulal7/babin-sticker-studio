@@ -77,7 +77,8 @@ describe("AppShell landmarks", () => {
   it("has one focusable main labelled by the one h1, and a skip link to it", () => {
     const html = shell();
     expect(html.match(/<main\b/g)).toHaveLength(1);
-    expect(html).toMatch(/<main id="main" tabindex="-1" aria-labelledby="page-title" class="app-main">/);
+    // tabindex is set when the page changes and by the skip link, so the first render has none.
+    expect(html).toMatch(/<main id="main" aria-labelledby="page-title" class="app-main">/);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toContain('id="page-title"');
     expect(html).toContain('href="#main"');
