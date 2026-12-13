@@ -11,7 +11,7 @@ test("the preview filters its rows by what the import adds and by search, and ea
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
   await nav(page, /Import/).click();
   await page
     .getByLabel("Or paste rows from a spreadsheet")
@@ -69,7 +69,7 @@ test("a row is drawn as the label it would print, and Previous and Next step thr
 }) => {
   const long = "Extremely long equipment name for the label preview that runs well past the end of any sticker";
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
   await nav(page, /Import/).click();
   await page
     .getByLabel("Or paste rows from a spreadsheet")
@@ -117,7 +117,7 @@ test("a duplicate SKU imports once, and a new analysis asks for the duplicate ac
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
   await nav(page, /Import/).click();
   await page
     .getByLabel("Or paste rows from a spreadsheet")

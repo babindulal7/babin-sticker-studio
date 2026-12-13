@@ -19,7 +19,7 @@ async function openApp(page, queue = null) {
     }, queue);
   }
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
 }
 
 test("an empty queue explains itself and offers the Library and test labels", async ({ page }) => {

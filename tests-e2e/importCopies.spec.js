@@ -6,7 +6,7 @@ const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 // import, at each item's saved size. A bad copies value stops only its own row, and the preview says why.
 test("a Copies column adds each imported row's copies to the print queue", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
   await nav(page, /Import/).click();
 
   await page
@@ -35,7 +35,7 @@ test("a Copies column adds each imported row's copies to the print queue", async
 
 test("untick the copies option and the import adds nothing to the print queue", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
   await nav(page, /Import/).click();
 
   await page
@@ -56,7 +56,7 @@ test("untick the copies option and the import adds nothing to the print queue", 
 test("an item the Library already queued at the same copies is not refused by a later import", async ({ page }) => {
   const sheet = "Item Name\tSKU\tCategory\tCopies\nLibrary Tag\tCP-020\tLens\t\n";
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
   await nav(page, /Import/).click();
   await page.getByLabel("Or paste rows from a spreadsheet").fill(sheet);
   await page.getByRole("button", { name: "Use pasted rows", exact: true }).click();

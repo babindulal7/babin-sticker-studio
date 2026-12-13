@@ -8,7 +8,7 @@ test("paste spreadsheet rows, see sample values while mapping, and import them w
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
   await nav(page, /Import/).click();
 
   await page

@@ -8,7 +8,7 @@ test("designer steps through the equipment list with Previous and Next", async (
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
   await nav(page, /Designer/).click();
 
   const controls = page.getByTestId("designer-controls");

@@ -7,7 +7,7 @@ const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
 async function openDesignerFor(page, sku) {
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
   await page
     .locator("tr", { hasText: sku })
     .getByRole("button", { name: /Design/ })
@@ -52,7 +52,7 @@ test("a name too long for its label is cut short in the designer, and the report
   const long =
     "Extremely long equipment name for the designer preview that runs well past the end of any sticker label";
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
   await nav(page, /Import/).click();
   await page
     .getByLabel("Or paste rows from a spreadsheet")

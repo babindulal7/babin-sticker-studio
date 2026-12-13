@@ -7,7 +7,7 @@ const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 // Queues one sample item from the Library and opens the Print Queue, as the other print tests do.
 async function queueOneLabel(page) {
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
   await page
     .locator("tr", { hasText: "CAM-FX3-01" })
     .getByRole("button", { name: /Design/ })
@@ -25,7 +25,7 @@ test("a roll job says how much roll it uses, and says that the figure is an esti
 
 test("the custom-size check on a roll is made at the resolution of the roll stock loaded", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
   await nav(page, /Production/).click();
   await page.getByRole("button", { name: "Dimensions", exact: true }).click();
   await page.getByLabel("Paper", { exact: true }).selectOption("Roll");

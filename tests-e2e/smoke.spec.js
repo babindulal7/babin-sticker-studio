@@ -9,7 +9,7 @@ const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 async function openApp(page) {
   await page.goto("/");
   // The Library is the start page and lists the sample items.
-  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await expect(page.getByText("CAM-FX3-01").or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" })).first()).toBeVisible();
 }
 
 test("app loads and shows the Library", async ({ page }) => {
