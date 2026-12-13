@@ -48,6 +48,7 @@ export function LibraryView({
 }) {
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
+  const [categoriesOpen, setCategoriesOpen] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all"); // "all" | "printed" | "unprinted"
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [showAddModal, setShowAddModal] = useState(false);
@@ -701,6 +702,31 @@ export function LibraryView({
                   paddingBottom: 2,
                 }}
               >
+                <button
+                  type="button"
+                  aria-expanded={categoriesOpen}
+                  data-testid="category-toggle"
+                  onClick={() => setCategoriesOpen((open) => !open)}
+                  style={{
+                    padding: "4px 12px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    background: "var(--control)",
+                    color: C.white,
+                    border: `1px solid ${C.border}`,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                    flexShrink: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 8,
+                  }}
+                >
+                  <span>Categories{catFilter !== "All" ? `: ${catFilter}` : ""}</span>
+                  <span aria-hidden="true">{categoriesOpen ? "▾" : "▸"}</span>
+                </button>
                 {categories.map((cat) => {
                   const active = catFilter === cat;
                   return (
@@ -719,6 +745,7 @@ export function LibraryView({
                         cursor: "pointer",
                         whiteSpace: "nowrap",
                         flexShrink: 0,
+                        ...(categoriesOpen ? {} : { display: "none" }),
                       }}
                     >
                       {cat}
