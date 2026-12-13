@@ -336,7 +336,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
 
   return (
     <section aria-label="Printer calibration" className="prod-cal">
-      <div className="prod-row">
+      <div className="prod-row prod-chip-wrap">
         {loadError ? null : !loaded ? (
           <Skeleton height={32} />
         ) : profileId ? (

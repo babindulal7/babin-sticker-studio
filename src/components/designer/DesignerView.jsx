@@ -786,7 +786,7 @@ export function DesignerView({
                 </details>
                 {codeType !== "none" && resolveCodeType({ templateId, requested: codeType, settings }) === "none" && (
                   <InlineAlert tone="info">
-                    This size prints without a code. Small labels need Codes on small labels turned on in Settings.
+                    This size prints without a code. Check the code settings in Settings if you expected one.
                   </InlineAlert>
                 )}
                 {blackOnThermal(settings?.paperSize, [theme]) && (

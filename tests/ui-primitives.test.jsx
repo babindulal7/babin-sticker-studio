@@ -203,13 +203,20 @@ describe("QuantityStepper", () => {
     expect(out).toContain('value="3"');
   });
 
-  it("disables decrease at the minimum and increase at the maximum", () => {
+  it("marks decrease at the minimum and increase at the maximum as aria-disabled, and keeps them focusable", () => {
+    // A native disabled button drops keyboard focus at its limit, so the limit is marked with aria-disabled.
     const atMin = html(<QuantityStepper value={1} min={1} max={5} onChange={() => {}} />);
     expect(atMin).toMatch(
+      /<button[^>]*aria-disabled="true"[^>]*aria-label="Decrease quantity"|<button[^>]*aria-label="Decrease quantity"[^>]*aria-disabled="true"/
+    );
+    expect(atMin).not.toMatch(
       /<button[^>]*disabled=""[^>]*aria-label="Decrease quantity"|<button[^>]*aria-label="Decrease quantity"[^>]*disabled=""/
     );
     const atMax = html(<QuantityStepper value={5} min={1} max={5} onChange={() => {}} />);
     expect(atMax).toMatch(
+      /aria-label="Increase quantity"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*aria-label="Increase quantity"/
+    );
+    expect(atMax).not.toMatch(
       /aria-label="Increase quantity"[^>]*disabled=""|disabled=""[^>]*aria-label="Increase quantity"/
     );
   });
