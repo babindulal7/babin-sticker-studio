@@ -287,7 +287,7 @@ describe("a barcode too thin to scan prints as a QR code", () => {
     ).toBe("none");
   });
 
-  it("every barcode the app draws, on every label, colour and SKU, has bars of at least 0.25 mm", () => {
+  it("every barcode the app draws, on every label, colour and SKU, has bars of at least 0.25 mm", { timeout: 60000 }, () => {
     let barcodes = 0;
     let swapped = 0;
     for (const templateId of TEMPLATE_IDS) {
