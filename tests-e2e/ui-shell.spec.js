@@ -40,6 +40,18 @@ test.describe("layout modes", () => {
     await expect(page.locator(".app-nav-more")).toBeHidden();
   });
 
+  test("desktop compact shell retains accessible navigation and header spacing", async ({ page }) => {
+    await openApp(page, SIZES.full);
+    const finePointer = await page.evaluate(() => matchMedia("(pointer:fine)").matches);
+    if (finePointer) {
+      await expect(page.locator(".app-header")).toHaveCSS("padding-left", "16px");
+      await expect(page.locator(".app-title")).toHaveCSS("font-size", "20px");
+    }
+    const item = await page.locator(".app-nav-item").first().boundingBox();
+    expect(item.height).toBeGreaterThanOrEqual(44);
+    expect(await hasNoHorizontalScroll(page)).toBe(true);
+  });
+
   test("1100 wide shows the icon and label rail", async ({ page }) => {
     await openApp(page, SIZES.rail);
     await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
