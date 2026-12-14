@@ -62,16 +62,18 @@ describe("updateGuards", () => {
     expect(blocked.blockers.length).toBe(4);
   });
 
-  it("resolves GitHub Releases feed for packaged stable builds and isolates test feeds", () => {
+  it("keeps packaged builds disabled and isolates test feeds", () => {
     expect(guards.resolveUpdateFeedConfig({ isPackaged: false, env: {}, channel: "stable" }).mode).toBe("disabled");
-    expect(guards.resolveUpdateFeedConfig({ isPackaged: true, env: {}, channel: "stable" })).toEqual({
-      mode: "github",
-      provider: "github",
-      owner: "babindulal7",
-      repo: "babin-sticker-studio-releases",
-      private: false,
-      releaseType: "release",
-    });
+    expect(guards.resolveUpdateFeedConfig({ isPackaged: true, env: {}, channel: "stable" }).mode).toBe("disabled");
+    for (const channel of ["stable", "test"]) {
+      expect(
+        guards.resolveUpdateFeedConfig({
+          isPackaged: true,
+          env: { BABIN_UPDATE_TEST_FEED: "https://example.invalid/updates", BABIN_UPDATE_APPROVED: "true" },
+          channel,
+        }).mode
+      ).toBe("disabled");
+    }
     expect(guards.resolveUpdateFeedConfig({ isPackaged: true, env: {}, channel: "test" }).mode).toBe("disabled");
     expect(
       guards.resolveUpdateFeedConfig({
