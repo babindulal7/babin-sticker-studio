@@ -33,7 +33,6 @@ export const LIBRARY_CSS = `
 .lib-filter-toggle[aria-expanded="false"] .lib-filter-chevron{transform:rotate(-90deg)}
 .lib-filter-body{display:flex;flex-direction:column;gap:12px;min-width:0}
 .lib-filter-body[hidden]{display:none}
-.lib-sort{min-width:0}
 /* Phones fold the card from its header (chevron); tablet and desktop fold it to the left rail (panel icon). */
 @media(max-width:767px){
 .lib-filter-desk-icon{display:none}
@@ -102,6 +101,17 @@ export const LIBRARY_CSS = `
 .lib-size-dim{display:block;font-size:13px;font-weight:400;color:var(--text-2)}
 .lib-qty{width:88px;flex-shrink:0}
 .lib-qty-warn{align-self:start}
+.lib-head-line{display:flex;align-items:center;gap:8px;min-width:0}
+.lib-head-body{flex:1;min-width:0}
+.lib-panel-toggle{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;min-height:var(--hit);padding:0 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--control);color:var(--text);font-family:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.lib-cat-group{display:grid;gap:6px;min-width:0}
+.lib-cat-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--hit);padding:0 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--control);color:var(--text);font-family:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
+.lib-cats[hidden]{display:none}
+.lib-sort{display:inline-flex;align-items:center;gap:4px;min-height:var(--hit);padding:0;border:0;background:none;color:inherit;font-family:inherit;font-size:inherit;font-weight:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.lib-sort[data-sorted=true]{color:var(--text)}
+.lib-shape-glyph{flex-shrink:0;margin-right:4px;vertical-align:-1px;fill:none;stroke:currentColor;stroke-width:1.2}
+.lib-chip-pair{display:inline-flex;align-items:center;gap:2px}
+.library-size-chip-icon{min-width:var(--hit);padding:0 6px}
 
 /* Breakpoints: 768 px is the phone line (below it the filters stack above the content and phones get cards);
    1280 px is the desktop line (the table drops its Category column below it; the name cell shows it). */
@@ -132,11 +142,21 @@ export const LIBRARY_CSS = `
 .lib-bulk-actions{width:100%}
 .lib-form-grid{grid-template-columns:minmax(0,1fr)}
 }
+/* Desktop filter panel: hidden, it gives its column to the table (the toggle is in the content header). */
+@media(min-width:768px){
+.lib{transition:grid-template-columns 200ms ease}
+.lib.lib-panel-hidden{grid-template-columns:0 minmax(0,1fr)}
+.lib.lib-panel-hidden .lib-controls{visibility:hidden;padding:0;border-right:0}
+}
+@media(prefers-reduced-motion:reduce){
+.lib{transition:none}
+}
 /* A folded filter card becomes a narrow rail on the left, like the navigation rail: the header keeps the expand
    button and the applied-filter count, and the title stays for screen readers only. Phones stack it, so they keep
    the header-only fold. */
 @media(min-width:768px){
 .lib[data-filters="collapsed"]{grid-template-columns:60px minmax(0,1fr)}
+.lib.lib-panel-hidden[data-filters="collapsed"]{grid-template-columns:0 minmax(0,1fr)}
 .lib[data-filters="collapsed"] .lib-controls{padding:8px 6px}
 .lib[data-filters="collapsed"] .lib-filter-toggle{flex-direction:column;justify-content:center;gap:6px;width:100%;min-height:64px;padding:8px 0}
 .lib[data-filters="collapsed"] .lib-filter-icon{display:none}

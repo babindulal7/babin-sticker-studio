@@ -175,6 +175,14 @@ describe("Designer: source rules", () => {
     expect(source).not.toContain("radios.indexOf(document.activeElement)");
   });
 
+  it("returns focus to the Change equipment summary after a choice closes the picker", () => {
+    expect(source).toContain("const equipmentTriggerRef = useRef(null);");
+    expect(source).toContain("<summary ref={equipmentTriggerRef}>Change equipment</summary>");
+    expect(source).toMatch(
+      /const pickItem = \(item\) => \{\s*chooseEquipment\(item\);\s*setPickerOpen\(false\);\s*(?:\/\/[^\n]*\n\s*)?equipmentTriggerRef\.current\?\.focus\(\);\s*\};/
+    );
+  });
+
   it("does not repeat the queue toast the App already shows", () => {
     expect(source).not.toContain("showToast(");
   });
@@ -216,10 +224,37 @@ describe("SettingsModal", () => {
   });
 
   it("keeps the snapshot-before-restore order the safety test pins", () => {
-    expect(settingsSource).toContain("canSafelyRestore({ mode, snapshotResult })");
+    expect(settingsSource).not.toContain("canSafelyRestore");
     expect(settingsSource.indexOf("await createPreRestoreSnapshot(")).toBeLessThan(
-      settingsSource.indexOf("canSafelyRestore({")
+      settingsSource.indexOf("onRestoreBackup(restoreCandidate.data, mode)")
     );
+  });
+
+  it("keeps the snapshot warning after the restore and shows it as a dismissible warn alert", () => {
+    const restoreStep = settingsSource.slice(
+      settingsSource.indexOf("// 2. Restore."),
+      settingsSource.indexOf("const requestRollback")
+    );
+    expect(restoreStep).toContain("onRestoreBackup(restoreCandidate.data, mode);");
+    expect(restoreStep).not.toContain("setSnapshotWarning(null)");
+    expect(settingsSource).toMatch(
+      /<InlineAlert\s+tone="warn"\s+title="Safety copy is in browser storage only"\s+onDismiss=\{\(\) => setSnapshotWarning\(null\)\}/
+    );
+    expect(settingsSource).toContain("{snapshotWarning && (");
+  });
+
+  it("reports the export as run only after the download call", () => {
+    expect(settingsSource).not.toContain("setHasSafetyBackupDownloaded");
+    expect(settingsSource).toMatch(/const handleBackupExport = async \(\) => \{/);
+    expect(settingsSource).toMatch(/return false;\s*\}\s*\n\s*let jobHistory;/);
+    expect(settingsSource).toMatch(/exportBackupJson\(backupPayload[\s\S]*?return true;\s*\};/);
+  });
+
+  it("lets the user dismiss a rejected backup file and cancel a valid one, keeping its restore choices", () => {
+    expect(settingsSource).toContain('title="Invalid backup file" onDismiss={() => setRestoreCandidate(null)}');
+    expect(settingsSource).toMatch(/onClick=\{\(\) => setRestoreCandidate\(null\)\}>\s*Cancel\s*<\/Button>/);
+    expect(settingsSource).toContain("Safe Merge with Current Data");
+    expect(settingsSource).toContain("Replace All Current Data");
   });
 
   it("gives its Logo Placement and Font Scale selects ids of their own, apart from the Designer's", () => {

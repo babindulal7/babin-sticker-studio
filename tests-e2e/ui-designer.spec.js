@@ -137,6 +137,31 @@ test("a failed backup file shows its error inline, and a change shows Saved", as
   await expect(page.getByRole("dialog").getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
 });
 
+test("Replace all data stays disabled until the safety-snapshot acknowledgement is ticked", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await page.getByRole("button", { name: "App Settings & Branding" }).click();
+  await page.getByRole("tab", { name: "Backup", exact: true }).click();
+  // A valid backup, made by the app itself, so the Replace action is offered.
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export Backup" }).click(),
+  ]);
+  await page.getByLabel("Backup file (.json)").setInputFiles(await download.path());
+  await page.getByRole("button", { name: "Replace All Current Data" }).click();
+
+  const confirm = page.getByRole("button", { name: "Replace all data", exact: true });
+  const acknowledge = page.getByRole("checkbox", { name: /safety snapshot stays on this computer/ });
+  await expect(confirm).toBeDisabled();
+  await page.getByRole("button", { name: "Keep local data" }).click();
+
+  // Cancelling clears the acknowledgement, so the next attempt starts locked again.
+  await page.getByRole("button", { name: "Replace All Current Data" }).click();
+  await expect(confirm).toBeDisabled();
+  await acknowledge.check();
+  await expect(confirm).toBeEnabled();
+});
+
 test("the cutter bleed field refuses an out-of-range number inline and keeps the saved value", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();

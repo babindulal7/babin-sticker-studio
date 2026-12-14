@@ -175,6 +175,8 @@ export function DesignerView({
   const navRef = useRef(null);
   const colourRefs = useRef([]);
   const sizeGroupRef = useRef(null);
+  // The "Change equipment" summary: keyboard focus returns here once a choice removes the picker's buttons.
+  const equipmentTriggerRef = useRef(null);
 
   // Opt-in smart sizes: a reviewed, exact breakdown is required before anything is queued.
   const smartRequest = {
@@ -448,6 +450,8 @@ export function DesignerView({
   const pickItem = (item) => {
     chooseEquipment(item);
     setPickerOpen(false);
+    // Focus moves to the trigger before the picker closes, so the focused choice is not removed from the page.
+    equipmentTriggerRef.current?.focus();
   };
 
   const renderSizeCard = (id, label, suggested) => {
@@ -562,7 +566,7 @@ export function DesignerView({
                   open={pickerOpen}
                   onToggle={(e) => setPickerOpen(e.currentTarget.open)}
                 >
-                  <summary>Change equipment</summary>
+                  <summary ref={equipmentTriggerRef}>Change equipment</summary>
                   <div className="dsg-stack">
                     <div className="ui-search">
                       <Search size={16} aria-hidden="true" focusable="false" />
@@ -782,7 +786,7 @@ export function DesignerView({
                 </details>
                 {codeType !== "none" && resolveCodeType({ templateId, requested: codeType, settings }) === "none" && (
                   <InlineAlert tone="info">
-                    This size prints without a code. Small labels need Codes on small labels turned on in Settings.
+                    This size prints without a code. Check the code settings in Settings if you expected one.
                   </InlineAlert>
                 )}
                 {blackOnThermal(settings?.paperSize, [theme]) && (

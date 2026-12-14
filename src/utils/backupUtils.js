@@ -189,28 +189,6 @@ export async function createPreRestoreSnapshot({ items = [], queue = [], setting
   return { ok: true, timestamp, browserOk, desktopOk, warning };
 }
 
-/**
- * Validates whether a restore operation can safely proceed.
- * If mode is 'replace' and snapshot failed, blocks restore unless user downloaded a safety backup.
- */
-export function canSafelyRestore({ mode, snapshotResult, hasDownloadedSafetyBackup = false }) {
-  if (mode === "merge") {
-    return { allowed: true };
-  }
-  if (snapshotResult?.ok) {
-    return { allowed: true };
-  }
-  if (hasDownloadedSafetyBackup) {
-    return { allowed: true };
-  }
-  return {
-    allowed: false,
-    reason:
-      snapshotResult?.error ||
-      "Safety snapshot could not be saved to local storage. 'Replace All' has been blocked to prevent unrecoverable data loss.",
-  };
-}
-
 /** A stored snapshot parsed back into an object, or null when there is none or it cannot be read. */
 function parseStoredSnapshot(raw) {
   if (typeof raw !== "string" || !raw) return null;
