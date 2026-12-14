@@ -1,0 +1,172 @@
+name: Release Desktop App (Manual Approval)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Explicit SemVer release version (e.g. 0.2.0)"
+        required: true
+        type: string
+      publish_approved:
+        description: "Publish signed assets to babindulal7/babin-sticker-studio-releases (keep false until signing & distribution are approved)"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  validate-release-inputs:
+    name: Validate SemVer & release policy
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 10
+    steps:
+      - name: Validate SemVer version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          PUBLISH_APPROVED: ${{ inputs.publish_approved }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release version must be stable SemVer (MAJOR.MINOR.PATCH), got: $INPUT_VERSION"
+            exit 1
+          fi
+          echo "Validated release version: $INPUT_VERSION (publish_approved=$PUBLISH_APPROVED)"
+
+  build-release-windows:
+    name: Build & verify Windows x64 release assets
+    needs: validate-release-inputs
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 30
+    steps:
+      - name: Verify dedicated Windows runner
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to build release.'
+          }
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          HUSKY: "0"
+
+      - name: Verify exact-head quality, tests, security, and prod audit
+        run: |
+          npm run verify
+          npm audit --omit=dev
+
+      - name: Build Windows NSIS + latest.yml (no publish)
+        run: npm run build && npx electron-builder --win nsis --x64 --publish=never
+
+      - name: Verify signing gate before any distribution
+        shell: powershell
+        env:
+          PUBLISH_APPROVED: ${{ inputs.publish_approved }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installers = Get-ChildItem -Path release -Filter '*.exe'
+          if (-not $installers) { throw 'No Windows NSIS installer produced.' }
+          if (-not (Test-Path release/latest.yml)) { throw 'Missing latest.yml manifest.' }
+          foreach ($file in $installers) {
+            $sig = Get-AuthenticodeSignature -FilePath $file.FullName
+            Write-Output "$($file.Name): $($sig.Status)"
+            if ($env:PUBLISH_APPROVED -eq 'true' -and $sig.Status -ne 'Valid') {
+              throw "Refusing to publish unsigned Windows installer: $($file.Name) ($($sig.Status))"
+            }
+          }
+
+      - name: Upload Windows release candidate evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-windows-x64-candidate
+          path: |
+            release/*.exe
+            release/*.blockmap
+            release/latest.yml
+          retention-days: 7
+
+  build-release-mac:
+    name: Build & verify macOS ARM64 release assets
+    needs: validate-release-inputs
+    runs-on: [self-hosted, macOS, ARM64, sticker-full-ci]
+    timeout-minutes: 75
+    steps:
+      - name: Verify dedicated Mac runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 || "$RUNNER_NAME" != BABIN-MAC-FULL-CI ]]; then
+            echo "Unexpected runner; refusing to build Mac release." >&2
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Select cached Node.js 22 ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/22.*/arm64; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && selected="$candidate/bin"
+          done
+          test -n "$selected"
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --prefer-offline && node node_modules/electron/install.js
+        env:
+          HUSKY: "0"
+
+      - name: Verify exact-head quality, tests, security, and prod audit
+        run: |
+          npm run verify
+          npm audit --omit=dev
+
+      - name: Build macOS ARM64 DMG + ZIP + latest-mac.yml (no publish)
+        run: npm run build && npx electron-builder --mac dmg zip --arm64 --publish=never
+
+      - name: Verify Developer ID & Gatekeeper gate before any distribution
+        shell: bash
+        env:
+          PUBLISH_APPROVED: ${{ inputs.publish_approved }}
+        run: |
+          set -euo pipefail
+          test -f release/latest-mac.yml || { echo "::error::Missing latest-mac.yml"; exit 1; }
+          if [[ "$PUBLISH_APPROVED" == "true" ]]; then
+            app_bundle="$(find release -maxdepth 3 -name '*.app' | head -n 1)"
+            if [[ -z "$app_bundle" ]] || ! codesign --verify --deep --strict "$app_bundle" || ! spctl --assess --type exec "$app_bundle"; then
+              echo "::error::Refusing to publish unsigned/unnotarized macOS app bundle."
+              exit 1
+            fi
+          fi
+
+      - name: Upload macOS release candidate evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-macos-arm64-candidate
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.blockmap
+            release/latest-mac.yml
+          retention-days: 7

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { version as appVersion } from "../../../package.json";
-import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy } from "lucide-react";
+import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy, RefreshCw } from "lucide-react";
 import { DEFAULT_SETTINGS, STICKER_COLOURS } from "../../config/tokens.js";
 import { DEFAULT_QR_BASE_URL, QR_RESOLVER_STATUS, validateQrBaseUrl } from "../../utils/qrIdentity.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
@@ -21,10 +21,13 @@ import { Input, Select } from "./Input.jsx";
 import { InlineAlert } from "./InlineAlert.jsx";
 import { StatusChip } from "./StatusChip.jsx";
 
+import { SoftwareUpdatePanel } from "./SoftwareUpdatePanel.jsx";
+
 const SETTINGS_TABS = [
   { id: "brand", label: "Brand", icon: User },
   { id: "printing", label: "Printing", icon: Printer },
   { id: "backup", label: "Backup", icon: HardDrive },
+  { id: "updates", label: "Updates", icon: RefreshCw },
 ];
 
 // One clearly named group of settings: a card with a legend, shared by every tab.
@@ -97,6 +100,8 @@ export function SettingsModal({
   allItems = [],
   allQueue = [],
   onRestoreBackup,
+  updater = null,
+  initialTab = "brand",
   isPhone = false,
 }) {
   const fileInputRef = useRef(null);
@@ -112,7 +117,13 @@ export function SettingsModal({
   const [backupNote, setBackupNote] = useState(null);
   const [snapshotWarning, setSnapshotWarning] = useState(null);
   const [backupError, setBackupError] = useState(null);
-  const [settingsTab, setSettingsTab] = useState("brand");
+  const [settingsTab, setSettingsTab] = useState(initialTab);
+
+  useEffect(() => {
+    if (isOpen && initialTab) {
+      setSettingsTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
   const [snapshotTimestamp, setSnapshotTimestamp] = useState(null);
   const [showSaved, setShowSaved] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
@@ -742,6 +753,7 @@ export function SettingsModal({
     brand: renderBrandTab,
     printing: renderPrintingTab,
     backup: renderBackupTab,
+    updates: () => <SoftwareUpdatePanel updater={updater} appVersion={appVersion} />,
   };
 
   return (

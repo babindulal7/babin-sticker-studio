@@ -24,6 +24,7 @@ import { LibraryView } from "./src/components/library/LibraryView.jsx";
 import { DesignerView } from "./src/components/designer/DesignerView.jsx";
 import { PrintView } from "./src/components/print/PrintView.jsx";
 import { SettingsModal } from "./src/components/common/SettingsModal.jsx";
+import { useDesktopUpdater } from "./src/hooks/useDesktopUpdater.js";
 import { QuickSearchModal } from "./src/components/common/QuickSearchModal.jsx";
 import { StickerRender } from "./src/components/sticker/StickerRender.jsx";
 import {
@@ -661,6 +662,16 @@ export default function App() {
     designerItemName: designerItem?.name || "",
   });
 
+  const [settingsInitialTab, setSettingsInitialTab] = useState("brand");
+  const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
+
+  const updater = useDesktopUpdater({
+    isPrinting: Boolean(directPrintJob),
+    isBackupBusy: false,
+    hasUnsavedChanges: saveState.status === "saving",
+    saveStatus: saveState.status,
+  });
+
   if (loadError) {
     return (
       <div className="app-loaderror">
@@ -678,6 +689,35 @@ export default function App() {
     );
   }
 
+  const openSettingsTab = (tab = "brand") => {
+    setSettingsInitialTab(tab);
+    setIsSettingsOpen(true);
+  };
+
+  const updateBanner =
+    !updateBannerDismissed &&
+    updater.isDesktop &&
+    (updater.state.status === "available" || updater.state.status === "downloaded") ? (
+      <InlineAlert
+        tone={updater.state.status === "downloaded" ? "info" : "warn"}
+        title={
+          updater.state.status === "downloaded"
+            ? `Sticker Studio ${updater.state.availableVersion} is ready to install`
+            : `Sticker Studio ${updater.state.availableVersion} is available`
+        }
+        onDismiss={() => setUpdateBannerDismissed(true)}
+        actions={
+          <Button size="sm" variant="secondary" onClick={() => openSettingsTab("updates")}>
+            Review update
+          </Button>
+        }
+      >
+        {updater.state.status === "downloaded"
+          ? "A verified data backup will be saved before restarting."
+          : "Open Software Update to review release notes and download."}
+      </InlineAlert>
+    ) : null;
+
   const saveBanner =
     saveState.status === "error" ? (
       <InlineAlert
@@ -691,7 +731,9 @@ export default function App() {
       >
         Your last saved copy is still in place.{saveState.reason ? ` (${saveState.reason})` : ""}
       </InlineAlert>
-    ) : null;
+    ) : (
+      updateBanner
+    );
 
   return (
     <>
@@ -711,7 +753,7 @@ export default function App() {
         theme={theme}
         onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
         onOpenSearch={() => setIsSearchOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenSettings={() => openSettingsTab("brand")}
         onGoHome={() => setPage("library")}
         onNavigate={setPage}
         onOpenSection={openPrintSection}
@@ -746,6 +788,8 @@ export default function App() {
               onSaveSettings={setSettings}
               allItems={items}
               allQueue={queue}
+              updater={updater}
+              initialTab={settingsInitialTab}
               onRestoreBackup={(backup, mode = "replace") => {
                 // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
                 applyProfileBackup(backup, mode)

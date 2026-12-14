@@ -2,8 +2,20 @@
 // electron/main.cjs and electron/preload.cjs. Used by tests/electronSecurity.test.js and by
 // scripts/check-electron-security.mjs (run in CI). Returns a list of problems; empty means fine.
 
-const ALLOWED_WORLD_NAMES = ["desktopPrint", "storage"];
-const ALLOWED_CHANNELS = ["print:html", "print:pdf", "storage:get", "storage:set"];
+const REQUIRED_WORLD_NAMES = ["desktopPrint", "storage"];
+const ALLOWED_WORLD_NAMES = ["desktopPrint", "desktopUpdate", "storage"];
+const ALLOWED_CHANNELS = [
+  "print:html",
+  "print:pdf",
+  "storage:get",
+  "storage:set",
+  "update:check",
+  "update:download",
+  "update:getState",
+  "update:install",
+  "update:setPreferences",
+];
+const ALLOWED_EVENT_CHANNELS = ["update:state"];
 
 // Remove // and /* */ comments so a comment cannot hide or fake a setting.
 function stripComments(src) {
@@ -73,14 +85,25 @@ export function checkPreloadSource(rawSrc) {
   const src = stripComments(rawSrc);
   const problems = [];
   const worlds = uniqueSorted([...src.matchAll(/exposeInMainWorld\(\s*["']([^"']+)["']/g)].map((m) => m[1]));
-  if (JSON.stringify(worlds) !== JSON.stringify(ALLOWED_WORLD_NAMES)) {
-    problems.push(`preload exposes ${worlds.join(", ") || "nothing"}; expected only storage and desktopPrint`);
+  const missingWorlds = REQUIRED_WORLD_NAMES.filter((w) => !worlds.includes(w));
+  const extraWorlds = worlds.filter((w) => !ALLOWED_WORLD_NAMES.includes(w));
+  if (missingWorlds.length || extraWorlds.length) {
+    problems.push(
+      `preload exposes ${worlds.join(", ") || "nothing"}; expected storage, desktopPrint, and optional desktopUpdate`
+    );
   }
   const channels = uniqueSorted([...src.matchAll(/ipcRenderer\.invoke\(\s*["']([^"']+)["']/g)].map((m) => m[1]));
   const extra = channels.filter((c) => !ALLOWED_CHANNELS.includes(c));
   if (extra.length) problems.push(`preload calls unexpected IPC channels: ${extra.join(", ")}`);
-  if (/ipcRenderer\.(send|sendSync|on|once|postMessage)\b/.test(src)) {
-    problems.push("preload uses ipcRenderer.send/on; only invoke on the allowed channels is expected");
+  const eventChannels = uniqueSorted(
+    [...src.matchAll(/ipcRenderer\.(?:on|removeListener)\(\s*["']([^"']+)["']/g)].map((m) => m[1])
+  );
+  const extraEvents = eventChannels.filter((c) => !ALLOWED_EVENT_CHANNELS.includes(c));
+  if (extraEvents.length) problems.push(`preload listens on unexpected IPC event channels: ${extraEvents.join(", ")}`);
+  if (/ipcRenderer\.(send|sendSync|once|postMessage)\b/.test(src)) {
+    problems.push(
+      "preload uses ipcRenderer.send/once/postMessage; only invoke and allowlisted state listeners are expected"
+    );
   }
   if (/exposeInMainWorld\([^)]*,\s*ipcRenderer\s*\)/.test(src) || /:\s*ipcRenderer\s*[,}]/.test(src)) {
     problems.push("preload hands ipcRenderer itself to the page");
