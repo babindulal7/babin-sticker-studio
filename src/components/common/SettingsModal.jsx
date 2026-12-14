@@ -176,7 +176,8 @@ export function SettingsModal({
       ...placement,
     };
     try {
-      if (exportBackupJson(backupPayload, `babin-rentals-backup-${new Date().toISOString().slice(0, 10)}.json`) !== true) {
+      const filename = `babin-rentals-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      if (exportBackupJson(backupPayload, filename) !== true) {
         throw new Error("Backup export did not start.");
       }
     } catch (_) {
