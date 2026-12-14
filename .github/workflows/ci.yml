@@ -25,7 +25,7 @@ jobs:
     name: Lint, format and typecheck
     runs-on: >-
       ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213') && '["self-hosted","macOS","ARM64"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
-    timeout-minutes: 20
+    timeout-minutes: 45
 
     steps:
       - name: Verify dedicated Windows runner
@@ -68,7 +68,13 @@ jobs:
         if: runner.os == 'Windows'
         run: node scripts/verify-ci-checkout-lf.mjs
 
-      - name: Install dependencies
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: npm.cmd ci --ignore-scripts
+
+      - name: Install dependencies (Linux or macOS)
+        if: runner.os != 'Windows'
         run: npm ci --ignore-scripts
 
       - name: Check formatting (Prettier)
@@ -84,7 +90,7 @@ jobs:
     name: Unit tests on Node ${{ matrix.node }}
     runs-on: >-
       ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213') && '["self-hosted","macOS","ARM64"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     strategy:
       fail-fast: false
@@ -129,7 +135,13 @@ jobs:
           cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
           package-manager-cache: false
 
-      - name: Install dependencies
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: npm.cmd ci
+
+      - name: Install dependencies (Linux or macOS)
+        if: runner.os != 'Windows'
         run: npm ci
 
       - name: Run unit test suite
@@ -139,7 +151,7 @@ jobs:
     name: Test & Build (Node 22, Ubuntu) # Legacy check name retained for branch protection; see runner receipt.
     runs-on: >-
       ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]') }}
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Verify dedicated Windows runner
@@ -169,7 +181,15 @@ jobs:
         if: ${{ runner.os == 'Windows' && (github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213') }}
         run: node scripts/verify-ci-checkout-lf.mjs
 
-      - name: Install dependencies
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: npm.cmd ci
+        env:
+          HUSKY: "0"
+
+      - name: Install dependencies (Linux or macOS)
+        if: runner.os != 'Windows'
         run: npm ci
         env:
           HUSKY: "0"
@@ -198,7 +218,7 @@ jobs:
     name: Unit test coverage
     runs-on: >-
       ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213') && '["self-hosted","macOS","ARM64"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Verify dedicated Windows runner
@@ -237,7 +257,13 @@ jobs:
           cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
           package-manager-cache: false
 
-      - name: Install dependencies
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: npm.cmd ci
+
+      - name: Install dependencies (Linux or macOS)
+        if: runner.os != 'Windows'
         run: npm ci
 
       - name: Run unit tests with coverage
@@ -256,7 +282,7 @@ jobs:
     # Playwright 1.60 does not support the newer ubuntu-latest image, so pin the release it supports.
     runs-on: >-
       ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-24.04"]') }}
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Verify dedicated Windows runner
@@ -282,7 +308,15 @@ jobs:
           cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
           package-manager-cache: false
 
-      - name: Install dependencies
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: npm.cmd ci
+        env:
+          HUSKY: "0"
+
+      - name: Install dependencies (Linux or macOS)
+        if: runner.os != 'Windows'
         run: npm ci
         env:
           HUSKY: "0"

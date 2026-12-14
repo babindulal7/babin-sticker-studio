@@ -344,6 +344,14 @@ export interface PrintResult {
   cancelled?: boolean;
 }
 
+// The desktop print API (window.desktopPrint), present when the app runs in Electron.
+type DesktopPrintHost = Window & {
+  desktopPrint?: {
+    printHtml: (payload: { html: string; title: string; landscape?: boolean }) => Promise<PrintResult | null>;
+    isElectron?: boolean;
+  };
+};
+
 /**
  * Dispatches HTML to print window (or Electron desktopPrint API if available).
  * If a reservedWindow from a prior click gesture is provided, it writes to it directly.
@@ -357,15 +365,11 @@ export async function executePrintHtml(
   reservedWindow: Window | null = null,
   options: ExecutePrintHtmlOptions = {}
 ): Promise<PrintResult> {
-  // If running in Electron with desktopPrint API
-  const win = window as Window & {
-    desktopPrint?: {
-      printHtml: (payload: { html: string; title: string; landscape?: boolean }) => Promise<PrintResult | null>;
-      isElectron?: boolean;
-    };
-  };
+  // If running in Electron with desktopPrint API. The window is read only when there is one: under Node (tests,
+  // scripts) the global does not exist, and reading it here would throw before the checks below return a result.
+  const host = typeof window !== "undefined" ? (window as DesktopPrintHost) : null;
 
-  if (typeof window !== "undefined" && win.desktopPrint?.printHtml) {
+  if (host?.desktopPrint?.printHtml) {
     if (reservedWindow && !reservedWindow.closed) {
       try {
         reservedWindow.close();
@@ -374,7 +378,7 @@ export async function executePrintHtml(
     try {
       const payload: { html: string; title: string; landscape?: boolean } = { html, title };
       if (options?.landscape === true) payload.landscape = true;
-      const res = await win.desktopPrint.printHtml(payload);
+      const res = await host.desktopPrint.printHtml(payload);
       return res || { ok: true };
     } catch (err) {
       console.error("Desktop print invocation failed:", err);
