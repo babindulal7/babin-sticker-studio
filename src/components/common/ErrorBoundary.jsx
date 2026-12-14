@@ -21,7 +21,6 @@ export class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
-      const { resetKeys = [] } = this.props;
       return (
         <div
           role="alert"
@@ -42,7 +41,7 @@ export class ErrorBoundary extends React.Component {
           <div>
             <h2 style={{ fontSize: 18, marginBottom: 8 }}>Something went wrong</h2>
             <p style={{ fontSize: 13, color: C.muted, marginBottom: 16, maxWidth: 400 }}>
-              This section encountered an error and couldn't render. Your data is safe.
+              This section couldn't display. Try again, or reload the page.
             </p>
             <details style={{ textAlign: "left", maxWidth: 500, margin: "0 auto 16px" }}>
               <summary
@@ -78,11 +77,9 @@ export class ErrorBoundary extends React.Component {
               <Button variant="primary" onClick={this.reset}>
                 Try again
               </Button>
-              {resetKeys.length > 0 && (
-                <Button variant="secondary" onClick={() => window.location.reload()}>
-                  Reload page
-                </Button>
-              )}
+              <Button variant="secondary" onClick={() => window.location.reload()}>
+                Reload page
+              </Button>
             </div>
           </div>
         </div>
