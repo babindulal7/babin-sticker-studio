@@ -39,8 +39,8 @@ jobs:
           HUSKY: "0"
 
       - name: Build Windows installer
-        # --publish never: CI runs electron-builder without a GitHub token, so it must not try to publish.
-        run: npm run desktop:win -- --publish never
+        # desktop:win passes --publish never and package.json sets publish: null so CI never tries to publish without GH_TOKEN.
+        run: npm run desktop:win
 
       - name: Write SHA-256 checksums
         shell: pwsh

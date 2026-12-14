@@ -70,6 +70,7 @@
   "build": {
     "appId": "com.babinrentals.stickerapp",
     "productName": "Babin Rentals Sticker App",
+    "publish": null,
     "directories": {
       "output": "release"
     },
