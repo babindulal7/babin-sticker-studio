@@ -153,13 +153,17 @@ test.describe("layout modes", () => {
   });
 });
 
-// Settings: the category list is a column from 1280 px and a row of tabs below it. Every category stays reachable, and
-// Software update is read-only and shows the version this build reports.
+// Settings: category tabs form a column on desktop, a row on tablet, and a two-column grid on phones.
+// Every category stays reachable, and browser-mode updates remain read-only.
 const APP_VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 test.describe("settings", () => {
   const SETTINGS_SIZES = {
+    "small phone": { width: 320, height: 568 },
     phone: { width: 375, height: 667 },
+    "wide phone": { width: 390, height: 844 },
+    "phone edge": { width: 767, height: 1024 },
+    "tablet edge": { width: 768, height: 1024 },
     tablet: { width: 820, height: 1180 },
     "desktop short": { width: 1024, height: 768 },
     "rail edge": { width: 1279, height: 800 },
@@ -182,9 +186,17 @@ test.describe("settings", () => {
         boxes.push(box);
         expect(box.x).toBeGreaterThanOrEqual(list.x - 0.5);
         expect(box.x + box.width).toBeLessThanOrEqual(list.x + list.width + 0.5);
+        expect(box.y).toBeGreaterThanOrEqual(list.y - 0.5);
+        expect(box.y + box.height).toBeLessThanOrEqual(list.y + list.height + 0.5);
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
       }
       if (size.width >= 1280) expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
       else expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
+      if (size.width < 768) {
+        expect(boxes[2].y).toBeGreaterThanOrEqual(boxes[0].y + boxes[0].height - 0.5);
+        expect(boxes[3].y).toBeGreaterThanOrEqual(boxes[1].y + boxes[1].height - 0.5);
+        expect(boxes[3].x).toBeGreaterThan(boxes[2].x);
+      }
       for (const name of ["Brand", "Printing", "Backup", "Updates"]) {
         const tab = dialog.getByRole("tab", { name, exact: true });
         await tab.click();
