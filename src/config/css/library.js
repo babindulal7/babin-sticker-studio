@@ -21,6 +21,17 @@ export const LIBRARY_CSS = `
 .lib-cats>.ui-chip{min-height:var(--hit)}
 .lib-active{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:8px;color:var(--text-2);font-size:13px}
 .lib-active .ui-chip{min-height:var(--hit);padding:0 12px;font-size:13px}
+.lib-filter-head{display:flex;flex-shrink:0;align-items:center;min-width:0}
+.lib-filter-toggle{display:flex;align-items:center;gap:8px;flex:1 1 auto;box-sizing:border-box;min-width:0;min-height:var(--hit);padding:0 12px;border:1px solid var(--input-line);border-radius:var(--r-md);background:var(--surface);color:var(--text);font-family:inherit;font-size:15px;font-weight:600;text-align:left;white-space:nowrap;cursor:pointer}
+.lib-filter-toggle>svg{flex-shrink:0}
+.lib-filter-toggle:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.lib-filter-toggle:hover{background:var(--surface-2)}}
+.lib-filter-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lib-filter-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-full);background:var(--surface-3);color:var(--text);font-size:12px;font-variant-numeric:tabular-nums}
+.lib-filter-chevron{color:var(--text-2);transition:transform .12s ease}
+.lib-filter-toggle[aria-expanded="false"] .lib-filter-chevron{transform:rotate(-90deg)}
+.lib-filter-body{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lib-filter-body[hidden]{display:none}
 .lib-scroll{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;padding:16px 24px 24px}
 .lib-scroll>.ui-table-wrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .lib-table{min-width:760px}
@@ -111,6 +122,11 @@ export const LIBRARY_CSS = `
 .lib-bulk-sep{display:none}
 .lib-bulk-actions{width:100%}
 .lib-form-grid{grid-template-columns:minmax(0,1fr)}
+}
+/* A folded filter card keeps only its header: the column shrinks to fit it (phones stack it, so nothing to change). */
+@media(min-width:768px){
+.lib[data-filters="collapsed"]{grid-template-columns:auto minmax(0,1fr)}
+.lib[data-filters="collapsed"] .lib-controls{padding:12px}
 }
 .library-inline-field:hover{border-color:var(--border)!important}
 .library-inline-field:focus{border-color:var(--blue)!important;background:var(--control)!important;outline:none}

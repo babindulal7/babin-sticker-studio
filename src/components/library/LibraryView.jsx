@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Boxes,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Download,
   Edit3,
@@ -10,6 +11,7 @@ import {
   Plus,
   Ruler,
   Search,
+  SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
@@ -131,6 +133,8 @@ export function LibraryView({
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("all");
+  // The filter card's body is open by default; the header folds it away. Remembered with the other filters.
+  const [filtersOpen, setFiltersOpen] = useState(true);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [itemModal, setItemModal] = useState(null); // null when closed, otherwise { item: null | item }
   const [confirm, setConfirm] = useState(null); // null, or { kind: "delete", keys, count } | { kind: "queue" }
@@ -206,6 +210,7 @@ export function LibraryView({
       if (typeof saved.search === "string") setSearch(saved.search);
       if (typeof saved.category === "string") setCatFilter(saved.category);
       if (STATUS_IDS.includes(saved.status)) setStatusFilter(saved.status);
+      if (typeof saved.filtersOpen === "boolean") setFiltersOpen(saved.filtersOpen);
       if (typeof saved.scrollTop === "number") pendingScrollRef.current = saved.scrollTop;
     }
     setHydrated(true);
@@ -213,8 +218,8 @@ export function LibraryView({
 
   useEffect(() => {
     if (!hydrated) return;
-    writeSavedView({ search, category: catFilter, status: statusFilter });
-  }, [hydrated, search, catFilter, statusFilter]);
+    writeSavedView({ search, category: catFilter, status: statusFilter, filtersOpen });
+  }, [hydrated, search, catFilter, statusFilter, filtersOpen]);
 
   // The saved sticker-size defaults for bulk selections. A corrupt value is reported, and never overwritten here.
   useEffect(() => {
@@ -870,7 +875,7 @@ export function LibraryView({
   }
 
   return (
-    <div className="lib">
+    <div className="lib" data-filters={filtersOpen ? "open" : "collapsed"}>
       <datalist id="library-category-options">
         {categories
           .filter((c) => c !== "All")
@@ -879,74 +884,99 @@ export function LibraryView({
           ))}
       </datalist>
 
-      {/* Left column (the filters). On phones it stacks above the content. */}
+      {/* Left column (the filters). On phones it stacks above the content. The card header folds the body away;
+          the header keeps the applied-filter count, so filters that are still on remain visible while folded. */}
       <aside className="lib-controls" data-testid="library-controls" aria-label="Library filters">
-        <div className="ui-search lib-search">
-          <Search size={18} aria-hidden="true" focusable="false" />
-          <input
-            type="text"
-            inputMode="search"
-            enterKeyHint="search"
-            className="ui-input"
-            aria-label="Search library"
-            placeholder="Search equipment by SKU or name..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+        <div className="lib-filter-head">
+          <button
+            type="button"
+            className="lib-filter-toggle"
+            aria-expanded={filtersOpen}
+            aria-controls="library-filter-body"
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <SlidersHorizontal size={18} aria-hidden="true" focusable="false" />
+            <span className="lib-filter-title">Filters</span>
+            {activeFilters.length > 0 && (
+              <>
+                <span className="lib-filter-count" aria-hidden="true">
+                  {activeFilters.length}
+                </span>
+                <span className="sr-only">{plural(activeFilters.length, "filter", "filters")} applied</span>
+              </>
+            )}
+            <ChevronDown className="lib-filter-chevron" size={16} aria-hidden="true" focusable="false" />
+          </button>
+        </div>
+
+        <div id="library-filter-body" className="lib-filter-body" hidden={!filtersOpen}>
+          <div className="ui-search lib-search">
+            <Search size={18} aria-hidden="true" focusable="false" />
+            <input
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
+              className="ui-input"
+              aria-label="Search library"
+              placeholder="Search equipment by SKU or name..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button type="button" className="ui-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
+                <X size={18} aria-hidden="true" focusable="false" />
+              </button>
+            )}
+          </div>
+
+          <Tabs
+            className="lib-tabs"
+            ariaLabel="Print state"
+            items={STATUS_TABS.map((tab) => ({ ...tab, count: tabCounts[tab.id] }))}
+            value={statusFilter}
+            onChange={setStatusFilter}
           />
-          {search && (
-            <button type="button" className="ui-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
-              <X size={18} aria-hidden="true" focusable="false" />
-            </button>
-          )}
-        </div>
 
-        <Tabs
-          className="lib-tabs"
-          ariaLabel="Print state"
-          items={STATUS_TABS.map((tab) => ({ ...tab, count: tabCounts[tab.id] }))}
-          value={statusFilter}
-          onChange={setStatusFilter}
-        />
-
-        {/* The only category filter: one chip per category (custom ones included). The chips wrap onto more rows.
-            The count is for sighted users only. */}
-        <div className="lib-cats" role="group" aria-label="Filter by category">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              className="ui-chip"
-              aria-pressed={catFilter === cat}
-              onClick={() => setCatFilter(cat)}
-            >
-              {cat}
-              <span className="ui-n" aria-hidden="true">
-                {cat === "All" ? items.length : categoryCount(cat)}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {activeFilters.length > 0 && (
-          <div className="lib-active">
-            <span>{plural(activeFilters.length, "filter", "filters")} applied</span>
-            {activeFilters.map((filter) => (
+          {/* The only category filter: one chip per category (custom ones included). The chips wrap onto more rows.
+              The count is for sighted users only. */}
+          <div className="lib-cats" role="group" aria-label="Filter by category">
+            {categories.map((cat) => (
               <button
-                key={filter.key}
+                key={cat}
                 type="button"
                 className="ui-chip"
-                aria-label={`Remove ${filter.kind} filter: ${filter.label}`}
-                onClick={filter.clear}
+                aria-pressed={catFilter === cat}
+                onClick={() => setCatFilter(cat)}
               >
-                {filter.label}
-                <X size={14} aria-hidden="true" focusable="false" />
+                {cat}
+                <span className="ui-n" aria-hidden="true">
+                  {cat === "All" ? items.length : categoryCount(cat)}
+                </span>
               </button>
             ))}
-            <Button variant="ghost" size="sm" onClick={clearFilters}>
-              Clear all
-            </Button>
           </div>
-        )}
+
+          {activeFilters.length > 0 && (
+            <div className="lib-active">
+              <span>{plural(activeFilters.length, "filter", "filters")} applied</span>
+              {activeFilters.map((filter) => (
+                <button
+                  key={filter.key}
+                  type="button"
+                  className="ui-chip"
+                  aria-label={`Remove ${filter.kind} filter: ${filter.label}`}
+                  onClick={filter.clear}
+                >
+                  {filter.label}
+                  <X size={14} aria-hidden="true" focusable="false" />
+                </button>
+              ))}
+              <Button variant="ghost" size="sm" onClick={clearFilters}>
+                Clear all
+              </Button>
+            </div>
+          )}
+        </div>
       </aside>
 
       {/* Right column: the count and bulk bar, row messages, the table and the phone bulk dock. */}

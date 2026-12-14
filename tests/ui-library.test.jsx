@@ -123,6 +123,39 @@ describe("LibraryView: table", () => {
   });
 });
 
+describe("LibraryView: collapsible filter card", () => {
+  it("opens the card by default, with a header that controls its body", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toContain('data-filters="open"');
+    expect(out).toContain('aria-expanded="true"');
+    expect(out).toContain('aria-controls="library-filter-body"');
+    expect(out).toMatch(/<div id="library-filter-body" class="lib-filter-body">/);
+    expect(out).not.toMatch(/id="library-filter-body"[^>]*hidden/);
+  });
+
+  it("puts the header at the top of the filter column, with the controls in the body below it", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    const controls = out.indexOf('data-testid="library-controls"');
+    const header = out.indexOf('class="lib-filter-toggle"');
+    const body = out.indexOf('id="library-filter-body"');
+    expect(header).toBeGreaterThan(controls);
+    expect(body).toBeGreaterThan(header);
+    expect(out.indexOf('aria-label="Search library"')).toBeGreaterThan(body);
+    expect(out.indexOf('aria-label="Filter by category"')).toBeGreaterThan(body);
+  });
+
+  it("names the card by its title and says how it is styled when folded", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toMatch(/<span class="lib-filter-title">Filters<\/span>/);
+    const css = source("../src/config/css/library.js");
+    expect(css).toMatch(/\.lib-filter-body\[hidden\]\{display:none\}/);
+    expect(css).toMatch(/@media\(min-width:768px\)\{\s*\.lib\[data-filters="collapsed"\]\{grid-template-columns:auto/);
+    expect(css).toMatch(
+      /\.lib-filter-toggle\[aria-expanded="false"\] \.lib-filter-chevron\{transform:rotate\(-90deg\)/
+    );
+  });
+});
+
 describe("LibraryView: two-column layout", () => {
   it("puts the filters in a left column and the count, table and bulk bar in a right column", () => {
     const out = html(<LibraryView {...libraryProps()} />);

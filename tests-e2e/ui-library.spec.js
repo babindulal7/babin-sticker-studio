@@ -170,6 +170,36 @@ test.describe("the view remembers its filters", () => {
   });
 });
 
+test.describe("filter card", () => {
+  test("folds to its header, keeps the applied-filter count, and opens again with the filters still on", async ({
+    page,
+  }) => {
+    await openLibrary(page);
+    const toggle = page.getByRole("button", { name: /^Filters/ });
+    const search = page.getByRole("textbox", { name: "Search library" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(search).toBeVisible();
+
+    await page
+      .getByRole("group", { name: "Filter by category" })
+      .getByRole("button", { name: "Camera", exact: true })
+      .click();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(search).toBeHidden();
+    await expect(toggle).toHaveAccessibleName("Filters 1 filter applied");
+    await expect(page.getByRole("complementary", { name: "Library filters" })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^Filters/ })).toHaveAttribute("aria-expanded", "false", {
+      timeout: 10_000,
+    });
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    await expect(search).toBeVisible();
+    await expect(page.getByRole("button", { name: /Remove category filter: Camera/ })).toBeVisible();
+  });
+});
+
 test.describe("phone layout", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

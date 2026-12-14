@@ -29,6 +29,29 @@ async function goTo(page, name) {
 
 const hasNoHorizontalScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
+test.describe("collapsible sidebar", () => {
+  test("the desktop sidebar folds to the icon rail, stays folded after a reload, and opens again", async ({ page }) => {
+    await openApp(page, SIZES.full);
+    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
+    await expect(page.locator(".app-brand-word")).toBeHidden();
+
+    await page.reload();
+    await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+    await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
+
+    await page.getByRole("button", { name: "Expand sidebar" }).click();
+    await expect(page.locator(".app")).toHaveAttribute("data-nav", "full");
+    await expect(page.locator(".app-nav-label").first()).toBeVisible();
+  });
+
+  test("tablet and phone widths have no sidebar toggle", async ({ page }) => {
+    await openApp(page, SIZES.rail);
+    await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
+    await expect(page.getByRole("button", { name: /sidebar$/ })).toHaveCount(0);
+  });
+});
+
 test.describe("layout modes", () => {
   test("1440 wide shows the labelled sidebar", async ({ page }) => {
     await openApp(page, SIZES.full);
