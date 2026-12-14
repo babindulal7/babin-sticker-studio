@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -311,5 +311,38 @@ describe("QR-03 / QR-09: Rendered QR decodes across modes, shapes, and EC levels
     });
     expect(comfortable.ok).toBe(true);
     expect(comfortable.quietModules).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("permanent QR identity conflict safety", () => {
+  const token = "7Kp4mN9xQ2aB";
+  const a = { id: "a", sku: "A", qrToken: token };
+  const b = { id: "b", sku: "B", unitQrTokens: { "B-01": token } };
+
+  it("fails closed when secure randomness is unavailable", () => {
+    vi.stubGlobal("crypto", undefined);
+    try {
+      expect(() => generateQrToken()).toThrow(/Secure random/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("refuses duplicate existing product/unit tokens without changing inventory", () => {
+    const items = [a, b];
+    expect(() => ensureBulkQrIdentities(items)).toThrow(/conflict/);
+    expect(items).toEqual([a, b]);
+    expect(a.qrToken).toBe(token);
+    expect(b.unitQrTokens["B-01"]).toBe(token);
+  });
+
+  it("never resolves a duplicate token to an arbitrary asset, including public scans", () => {
+    const url = buildDualPurposeQrUrl(token);
+    for (const role of ["staff", "public"]) {
+      const result = resolveScannedPayload(url, { items: [a, b], role });
+      expect(result.status).toBe("ambiguous");
+      expect(result.assetId).toBeNull();
+      expect(result.sku).toBeNull();
+    }
   });
 });

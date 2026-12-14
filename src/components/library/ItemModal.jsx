@@ -166,9 +166,14 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
       fieldRefs[firstInvalid].current?.focus();
       return;
     }
-    const usedTokens = collectKnownQrTokens(existingItems);
-    const withIdentity = ensureItemQrIdentity({ ...formData, name, sku, category, quantity }, { usedTokens });
-    onSave(withIdentity);
+    try {
+      const usedTokens = collectKnownQrTokens(existingItems);
+      const withIdentity = ensureItemQrIdentity({ ...formData, name, sku, category, quantity }, { usedTokens });
+      onSave(withIdentity);
+    } catch (error) {
+      setErrors({ ...next, sku: error.message });
+      fieldRefs.sku.current?.focus();
+    }
   }
 
   return (

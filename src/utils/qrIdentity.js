@@ -132,7 +132,7 @@ export function isValidQrToken(token) {
 
 /**
  * Generates a high-entropy opaque QR token not present in `existingTokens`.
- * Uses Web Crypto `getRandomValues` when available, with a safe fallback for non-crypto environments.
+ * Requires Web Crypto; never creates a permanent token from non-cryptographic randomness.
  */
 export function generateQrToken(existingTokens = new Set(), length = QR_TOKEN_DEFAULT_LENGTH) {
   const used = existingTokens instanceof Set ? existingTokens : new Set(existingTokens || []);
@@ -141,18 +141,18 @@ export function generateQrToken(existingTokens = new Set(), length = QR_TOKEN_DE
     Math.min(QR_TOKEN_MAX_LENGTH, Math.floor(length) || QR_TOKEN_DEFAULT_LENGTH)
   );
 
+  if (!globalThis.crypto?.getRandomValues) throw new Error("Secure random generation is unavailable.");
+  const limit = 256 - (256 % TOKEN_ALPHABET.length);
   for (let attempt = 0; attempt < 64; attempt++) {
     let token = "";
-    const bytes = new Uint8Array(targetLen);
-    if (typeof globalThis !== "undefined" && globalThis.crypto?.getRandomValues) {
-      globalThis.crypto.getRandomValues(bytes);
-    } else {
-      for (let i = 0; i < targetLen; i++) bytes[i] = Math.floor(Math.random() * 256);
+    // Rejection sampling avoids modulo bias. Bound attempts even if the random source fails.
+    for (let batch = 0; batch < 64 && token.length < targetLen; batch++) {
+      const bytes = globalThis.crypto.getRandomValues(new Uint8Array(targetLen));
+      for (const byte of bytes) {
+        if (byte < limit && token.length < targetLen) token += TOKEN_ALPHABET[byte % TOKEN_ALPHABET.length];
+      }
     }
-    for (let i = 0; i < targetLen; i++) {
-      token += TOKEN_ALPHABET[bytes[i] % TOKEN_ALPHABET.length];
-    }
-    if (!used.has(token)) return token;
+    if (token.length === targetLen && !used.has(token)) return token;
   }
   throw new Error("Could not generate a unique QR token.");
 }
@@ -222,13 +222,20 @@ export function ensureItemQrIdentity(item, { usedTokens = new Set(), retiredToke
  */
 export function ensureBulkQrIdentities(items = [], retiredTokens = []) {
   const retired = new Set((retiredTokens || []).filter(isValidQrToken));
+  // Check every existing identity before assigning anything. A duplicate printed code must be reconciled,
+  // not silently moved to a different asset. Reserve tokens on later rows and on individual units.
   const used = new Set(retired);
+  for (const item of items || []) {
+    const tokens = [item?.qrToken, ...Object.values(item?.unitQrTokens || {})].filter(isValidQrToken);
+    for (const token of tokens) {
+      if (used.has(token)) throw new Error("Existing QR tokens conflict. Review their identities before assigning links.");
+      used.add(token);
+    }
+  }
   let changed = false;
   const next = (items || []).map((item) => {
     const existing = item?.qrToken;
-    const validAndFree = isValidQrToken(existing) && !used.has(existing);
-    if (validAndFree) {
-      used.add(existing);
+    if (isValidQrToken(existing)) {
       const entityType = QR_ENTITY_TYPES.includes(item.entityType) ? item.entityType : "equipment_unit";
       if (item.entityType === entityType) return item;
       changed = true;
@@ -715,17 +722,31 @@ export function resolveScannedPayload(
       };
     }
 
+    const matches = [];
     for (const item of items || []) {
-      if (item?.qrToken === parsed.token) {
-        return formatResolved(item, { token: parsed.token, matchKind: parsed.kind });
-      }
+      if (item?.qrToken === parsed.token) matches.push({ item, unitKey: null });
       if (item?.unitQrTokens && typeof item.unitQrTokens === "object") {
-        for (const [uKey, uToken] of Object.entries(item.unitQrTokens)) {
-          if (uToken === parsed.token) {
-            return formatResolved(item, { token: parsed.token, unitKey: uKey, matchKind: parsed.kind });
-          }
+        for (const [unitKey, token] of Object.entries(item.unitQrTokens)) {
+          if (token === parsed.token) matches.push({ item, unitKey });
         }
       }
+    }
+    if (matches.length === 1) {
+      const { item, unitKey } = matches[0];
+      return formatResolved(item, { token: parsed.token, unitKey, matchKind: parsed.kind });
+    }
+    if (matches.length > 1) {
+      return {
+        entityType: null,
+        assetId: null,
+        sku: null,
+        name: null,
+        url: parsed.url,
+        token: parsed.token,
+        status: "ambiguous",
+        matchKind: parsed.kind,
+        message: "This token matches more than one identity. Review the QR assignments before using it.",
+      };
     }
 
     return {

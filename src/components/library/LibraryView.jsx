@@ -506,14 +506,19 @@ export function LibraryView({
   const openEdit = (item) => setItemModal({ item });
 
   const handleAssignBulkQrTokens = () => {
-    const { items: nextItems, changed } = ensureBulkQrIdentities(items);
-    if (!changed) {
-      showToast("All items already have permanent QR links.");
-      return;
+    try {
+      const { items: nextItems, changed } = ensureBulkQrIdentities(items);
+      if (!changed) {
+        showToast("All items already have permanent QR links.");
+        return;
+      }
+      const assigned = nextItems.filter((it, idx) => it.qrToken !== items[idx]?.qrToken).length;
+      setItems(nextItems);
+      setRowError("");
+      showToast(`Assigned permanent QR links to ${plural(assigned, "item", "items")}.`);
+    } catch (error) {
+      setRowError(error.message);
     }
-    const assigned = nextItems.filter((it, idx) => it.qrToken !== items[idx]?.qrToken).length;
-    setItems(nextItems);
-    showToast(`Assigned permanent QR links to ${plural(assigned, "item", "items")}.`);
   };
 
   // A size chip on a row turns that size on or off for the item, and is remembered with it.
