@@ -116,11 +116,16 @@ export const IMPORT_CSS = `
 .imp-tile{flex:0 0 132px;scroll-snap-align:start}
 /* Import preview (.imp-table): hide Category only, column 5 in ImportView.jsx. Print Status (column 6) stays. */
 .imp-table th:nth-child(5),.imp-table td:nth-child(5){display:none}
-/* Scan check (.imp-table-wrap): hide the count columns that carry .imp-opt. Status stays. */
+/* Scan check (.imp-table-wrap): hide the count columns that carry .imp-opt on phones. Status stays. */
 .imp-table-wrap .imp-opt{display:none}
 .imp-entry{flex-wrap:wrap}
 .imp-entry>.ui-field{flex-basis:100%}
 }
+/* Desktop: SKU, Status and Expected fit the narrow scan panel; Passed and Size scroll sideways inside it. */
+.imp-table-wrap .ui-table th,.imp-table-wrap .ui-table td{padding-inline:8px}
+.imp-table-wrap .imp-sticky{min-width:88px}
+.imp-table-wrap .imp-sku-link{padding-inline:0}
+.imp-table-wrap .ui-status{padding-inline:6px;gap:4px}
 /* Ported from the pre-restyle stylesheet: layout for the feature areas these classes belong to. */
 .studio-import-layout{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:16px;align-items:start;max-width:1120px;margin:0 auto}
 .studio-import-methods{padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;min-width:0}

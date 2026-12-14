@@ -290,13 +290,13 @@ export function ScanCheck({ manifest }) {
               <tr>
                 <th scope="col">SKU</th>
                 <th scope="col">Status</th>
-                <th scope="col">Size</th>
                 <th scope="col" className="imp-num">
                   Expected
                 </th>
                 <th scope="col" className="imp-num">
                   Passed
                 </th>
+                <th scope="col">Size</th>
                 <th scope="col" className="imp-num imp-opt">
                   Extra
                 </th>
@@ -329,9 +329,9 @@ export function ScanCheck({ manifest }) {
                     <td>
                       <StatusChip tone={status.tone}>{status.label}</StatusChip>
                     </td>
-                    <td>{r.sizes.map((s) => sizeName(s.templateId)).join(", ")}</td>
                     <td className="imp-num">{r.expected}</td>
                     <td className="imp-num">{r.passed}</td>
+                    <td>{r.sizes.map((s) => sizeName(s.templateId)).join(", ")}</td>
                     <td className="imp-num imp-opt">{r.duplicates}</td>
                     <td className="imp-num imp-opt">{r.unreadable}</td>
                     <td className="imp-num imp-opt">{r.failed}</td>
