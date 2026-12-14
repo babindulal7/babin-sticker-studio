@@ -179,11 +179,27 @@ test.describe("settings", () => {
       const tabs = dialog.getByRole("tab");
       await expect(tabs).toHaveCount(4);
       await expect(tabs).toHaveText(["Brand", "Printing", "Backup", "Updates"]);
-      const list = await dialog.getByRole("tablist").boundingBox();
-      const boxes = [];
-      for (const tab of await tabs.all()) {
-        const box = await tab.boundingBox();
-        boxes.push(box);
+      // The opening sheet/dialog animates its position. Measure the entire tab strip in one frame
+      // after the finite opening animations and fonts settle, so bounds share the same coordinates.
+      await dialog.evaluate(async (element) => {
+        await document.fonts.ready;
+        const animations = [...element.getAnimations(), ...(element.parentElement?.getAnimations() ?? [])];
+        await Promise.all(
+          animations
+            .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+            .map((animation) => animation.finished.catch(() => undefined)),
+        );
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      const { list, boxes } = await dialog.getByRole("tablist").evaluate((element) => {
+        const bounds = (node) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return { x, y, width, height };
+        };
+        return { list: bounds(element), boxes: [...element.querySelectorAll('[role="tab"]')].map(bounds) };
+      });
+      expect(boxes).toHaveLength(4);
+      for (const box of boxes) {
         expect(box.x).toBeGreaterThanOrEqual(list.x - 0.5);
         expect(box.x + box.width).toBeLessThanOrEqual(list.x + list.width + 0.5);
         expect(box.y).toBeGreaterThanOrEqual(list.y - 0.5);
