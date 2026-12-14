@@ -92,12 +92,20 @@ test("at phone and tablet widths the Designer has no page-wide scroll and no con
 test("on a phone the preview draws the label above the controls, not a sliver", async ({ page }) => {
   await openDesigner(page);
   await page.setViewportSize({ width: 375, height: 667 });
-  const preview = await page.getByTestId("designer-preview").boundingBox();
-  const controls = await page.getByTestId("designer-controls").boundingBox();
-  expect(preview.y + preview.height).toBeLessThanOrEqual(controls.y + 1);
-  const facts = await designerFacts(page);
-  expect(facts.sticker.width).toBeGreaterThanOrEqual(120);
-  expect(facts.sticker.height).toBeGreaterThanOrEqual(40);
+  // Auto-fit recalculates asynchronously via ResizeObserver after the responsive grid settles.
+  // Require the same geometry thresholds, but wait for the rendered preview rather than a transient frame.
+  await expect
+    .poll(async () => {
+      const preview = await page.getByTestId("designer-preview").boundingBox();
+      const controls = await page.getByTestId("designer-controls").boundingBox();
+      const facts = await designerFacts(page);
+      return {
+        stacked: Boolean(preview && controls && preview.y + preview.height <= controls.y + 1),
+        widthOk: Boolean(facts.sticker && facts.sticker.width >= 120),
+        heightOk: Boolean(facts.sticker && facts.sticker.height >= 40),
+      };
+    })
+    .toEqual({ stacked: true, widthOk: true, heightOk: true });
 });
 
 test("the preview has no buttons and sits left of the controls above 767 px", async ({ page }) => {
