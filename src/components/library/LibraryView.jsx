@@ -684,7 +684,9 @@ export function LibraryView({
           if (isCustomTemplateId(id)) {
             return (
               <React.Fragment key={id}>
-                <span className="library-size-chip" title="Preview only">Custom {t.w}×{t.h}</span>
+                <span className="library-size-chip" title="Preview only">
+                  Custom {t.w}×{t.h}
+                </span>
                 {!locked && (
                   <>
                     <Button
