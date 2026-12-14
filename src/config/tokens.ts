@@ -121,7 +121,7 @@ export type Category =
   | "Gimbal"
   | "Other";
 
-export const CAT_TEMPLATE: Record<Category, string> = {
+export const CAT_TEMPLATE: Partial<Record<Category, string>> = {
   Camera: "t3",
   Lens: "t2x",
   Lighting: "t3",
@@ -142,7 +142,6 @@ export const CAT_TEMPLATE: Record<Category, string> = {
   Adapter: "t1",
   Case: "t4",
   Gimbal: "t3",
-  Other: "t1",
 };
 
 export const CATEGORIES: readonly string[] = [
@@ -687,6 +686,20 @@ export function normalizeTemplateIds(ids: unknown): readonly string[] {
   return ids.map(resolveTemplateId).filter((id) => TEMPLATES[id]);
 }
 
+// Preserve the original printed badge types independently of the expanded Library category catalog.
+const BASE_TYPES: readonly Category[] = [
+  "Camera",
+  "Lens",
+  "Lighting",
+  "Grip",
+  "Audio",
+  "Wireless",
+  "Battery / Power",
+  "Monitor",
+  "Accessories",
+  "Other",
+];
+
 export function getEquipmentType(category = "", name = ""): Category {
   const raw = `${category} ${name}`.toLowerCase();
   if (/^camera$/.test(raw.trim())) return "Camera";
@@ -705,7 +718,7 @@ export function getEquipmentType(category = "", name = ""): Category {
   if (/wireless|transmitter|receiver|tx|rx|cineview|cosmo|accsoon|hollyland/.test(raw)) return "Wireless";
   if (/battery|power|v-mount|vmount|charger|plate|np-f|npfz|d-tap|dtap|generator/.test(raw)) return "Battery / Power";
   if (/monitor|ninja|desview|portkeys|feelworld|viltrox/.test(raw)) return "Monitor";
-  if (TYPE_COLORS[category as Category]) return category as Category;
+  if (BASE_TYPES.includes(category as Category)) return category as Category;
   return "Accessories";
 }
 
