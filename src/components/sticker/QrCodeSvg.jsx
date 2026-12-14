@@ -7,16 +7,18 @@ export function QrCodeSvg({
   fgColor = "#000000",
   bgColor = "transparent",
   margin = 0,
+  errorCorrectionLevel = "M",
   boxBg = null,
   boxPadding = 2,
   borderRadius = 3,
   boxBorder = null,
   title = "Scan QR",
 }) {
+  const ecLevel = ["L", "M", "Q", "H"].includes(errorCorrectionLevel) ? errorCorrectionLevel : "M";
   const qrData = useMemo(() => {
     if (!value) return null;
     try {
-      const qr = QRCode.create(String(value), { errorCorrectionLevel: "M" });
+      const qr = QRCode.create(String(value), { errorCorrectionLevel: ecLevel });
       const modCount = qr.modules.size;
       const total = modCount + margin * 2;
       const paths = [];
@@ -32,7 +34,7 @@ export function QrCodeSvg({
       console.warn("QR code generation error:", err);
       return null;
     }
-  }, [value, margin]);
+  }, [value, margin, ecLevel]);
 
   if (!qrData) return null;
 

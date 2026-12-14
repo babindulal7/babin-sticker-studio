@@ -23,6 +23,19 @@ export const APP_FIELDS = [
 export const COPIES_FIELD = { key: "copies", label: "Copies to print", required: false };
 export const MAX_IMPORT_COPIES = 500;
 const COPIES_HEADERS = new Set(["copies", "copy", "printcopies", "copiestoprint"]);
+const LINK_HEADERS = new Set([
+  "link",
+  "links",
+  "url",
+  "qrurl",
+  "qrlink",
+  "producturl",
+  "productlink",
+  "website",
+  "websitelink",
+  "equipmenturl",
+  "equipmentlink",
+]);
 
 export const BOOQABLE_AUTO = {
   name: "name",
@@ -102,6 +115,7 @@ export function autoMapHeaders(hdrs = []) {
     const os = BABIN_OS_AUTO[h.toLowerCase().trim()];
     if (os && !m[os]) m[os] = h;
     if (COPIES_HEADERS.has(hl) && !m.copies) m.copies = h;
+    if (LINK_HEADERS.has(hl) && !m.qr_url) m.qr_url = h;
   });
   return m;
 }
