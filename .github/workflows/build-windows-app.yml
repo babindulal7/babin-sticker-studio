@@ -43,8 +43,9 @@ jobs:
         run: npm run desktop:win
 
       - name: Write SHA-256 checksums
-        shell: pwsh
+        shell: powershell
         run: |
+          $ErrorActionPreference = 'Stop'
           $installers = Get-ChildItem -Path release -Filter '*.exe'
           if (-not $installers) { throw 'No installer was produced in release/' }
           $lines = foreach ($file in $installers) {
