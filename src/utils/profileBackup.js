@@ -29,7 +29,7 @@ export function pickProfileBackup(source = {}) {
 }
 
 /** The saved stock profiles and calibration, cleaned, ready to go into a backup file. */
-export async function collectProfileBackup(
+export async function collectProfileBackupWithNotes(
   load = storeLoad,
   loadChecked = load === storeLoad ? storeLoadChecked : async (key) => ({ ok: true, value: await load(key) })
 ) {
@@ -50,15 +50,42 @@ export async function collectProfileBackup(
   }
   const printerCalibration = normalizePrinterStore(printer);
   const cutterCalibration = normalizeCutterStore(cutter);
-  if (printerProfilesLeftOut(printer, printerCalibration) || cutterProfileLeftOut(cutter, cutterCalibration.profile)) {
-    throw Error("A saved calibration profile is invalid. A complete safety backup cannot be made.");
+  if (manual.value != null && profileBackupErrors({ manualLabels: manual.value }).length) {
+    throw Error("Saved manual labels are invalid. A complete backup cannot be made.");
   }
   return {
-    manualLabels: readSavedManualLabels(manual.value),
-    mediaProfiles: normalizeMediaStore(media),
-    printerCalibration,
-    cutterCalibration,
+    backup: {
+      manualLabels: readSavedManualLabels(manual.value),
+      mediaProfiles: normalizeMediaStore(media),
+      printerCalibration,
+      cutterCalibration,
+    },
+    dropped: {
+      printer: printerProfilesLeftOut(printer, printerCalibration),
+      cutter: cutterProfileLeftOut(cutter, cutterCalibration.profile),
+    },
   };
+}
+
+/** Strict backup for restore safety snapshots: do not proceed if any saved calibration was lost. */
+export async function collectProfileBackup(load = storeLoad, loadChecked) {
+  const { backup, dropped } = await collectProfileBackupWithNotes(load, loadChecked);
+  if (dropped.printer || dropped.cutter) {
+    throw Error("A saved calibration profile is invalid. A complete safety backup cannot be made.");
+  }
+  return backup;
+}
+
+/** The note for an explicitly partial calibration export, or null when all profiles were retained. */
+export function leftOutNote(dropped) {
+  const printer = dropped?.printer || 0;
+  const cutter = dropped?.cutter || 0;
+  const total = printer + cutter;
+  if (!total) return null;
+  const parts = [];
+  if (printer) parts.push(`${printer} saved printer profile${printer === 1 ? "" : "s"}`);
+  if (cutter) parts.push("the saved cutter profile");
+  return `${parts.join(" and ")} ${total === 1 ? "is" : "are"} not valid, so ${total === 1 ? "it was" : "they were"} left out.`;
 }
 
 /** Saved printer profiles that the cleaned store left out, because they are not valid. */

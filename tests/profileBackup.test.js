@@ -328,6 +328,20 @@ describe("what a backup leaves out", () => {
     expect(dropped).toEqual({ printer: 0, cutter: 0 });
   });
 
+  it("refuses a strict safety backup when a saved calibration profile is invalid", async () => {
+    const load = loadFrom({ [STORE_KEYS.printerCalibration]: { profiles: [{ id: "bad", kind: "nope" }], active: {} } });
+    await expect(collectProfileBackup(load)).rejects.toThrow(/complete safety backup/);
+  });
+
+  it("refuses even a noted export when saved manual labels cannot be read", async () => {
+    const load = loadFrom({});
+    const loadChecked = async (key) =>
+      key === STORE_KEYS.manualLabels
+        ? { ok: false, error: "Saved manual labels could not be read." }
+        : { ok: true, value: null };
+    await expect(collectProfileBackupWithNotes(load, loadChecked)).rejects.toThrow(/manual labels could not be read/);
+  });
+
   it("keeps collectProfileBackup's result to the backup itself", async () => {
     const backup = await collectProfileBackup(loadFrom({}));
     expect(backup).not.toHaveProperty("dropped");
