@@ -654,11 +654,7 @@ export function SettingsModal({
             tone="error"
             title="Replace All Blocked: Safety Snapshot Failed"
             actions={
-              <Button
-                variant="secondary"
-                onClick={handleBackupExport}
-                leftIcon={<Download size={16} />}
-              >
+              <Button variant="secondary" onClick={handleBackupExport} leftIcon={<Download size={16} />}>
                 Export Current Backup
               </Button>
             }

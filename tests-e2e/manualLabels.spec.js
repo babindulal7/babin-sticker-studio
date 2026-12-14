@@ -93,7 +93,9 @@ test("designer saves a manual label and fills it in again after a reload", async
   await expect(page.getByTestId("designer-preview-canvas")).toContainText("Rack A, shelf 3");
 
   await saved.getByRole("button", { name: "Remove saved label RACK-A-03" }).click();
-  await expect(form.getByTestId("saved-manual-labels").getByRole("status")).toContainText("Saved label RACK-A-03 removed.");
+  await expect(form.getByTestId("saved-manual-labels").getByRole("status")).toContainText(
+    "Saved label RACK-A-03 removed."
+  );
   await expect(form.getByRole("group", { name: "Saved labels" })).toHaveCount(0);
 
   await nav(page, /Library/).click();

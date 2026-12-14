@@ -247,7 +247,9 @@ test("compact Library retains SKU editing and filters across viewport changes", 
   await page.getByRole("button", { name: "Hide filters" }).click();
   await expect(page.locator("#library-filter-body")).toBeHidden();
   await expect(page.getByTestId("library-controls")).toBeVisible();
-  await expect.poll(async () => (await page.getByTestId("library-controls").boundingBox())?.width ?? 0).toBeLessThanOrEqual(64);
+  await expect
+    .poll(async () => (await page.getByTestId("library-controls").boundingBox())?.width ?? 0)
+    .toBeLessThanOrEqual(64);
   await page.reload();
   await expect(page.getByRole("button", { name: "Show filters" })).toBeVisible();
   await page.getByRole("button", { name: "Show filters" }).click();

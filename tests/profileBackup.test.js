@@ -51,9 +51,7 @@ describe("collecting profiles for a backup", () => {
   it("rejects an unreadable saved calibration instead of backing up empty defaults", async () => {
     const load = async () => null;
     const checked = async (key) =>
-      key === STORE_KEYS.printerCalibration
-        ? { ok: false, error: "Storage read failed" }
-        : { ok: true, value: null };
+      key === STORE_KEYS.printerCalibration ? { ok: false, error: "Storage read failed" } : { ok: true, value: null };
     await expect(collectProfileBackup(load, checked)).rejects.toThrow("Storage read failed");
   });
 
