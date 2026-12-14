@@ -8,9 +8,19 @@ permissions:
 
 jobs:
   build-mac:
-    runs-on: macos-14
+    runs-on: [self-hosted, macOS, ARM64, sticker-full-ci]
     timeout-minutes: 30
     steps:
+      - name: Verify dedicated Mac runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 || "$RUNNER_NAME" != BABIN-MAC-FULL-CI ]]; then
+            echo "Unexpected runner; refusing to package Sticker Studio." >&2
+            exit 1
+          fi
+          echo "Runner: $RUNNER_NAME; requested commit: $GITHUB_SHA"
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -28,7 +38,7 @@ jobs:
           HUSKY: "0"
 
       - name: Build Mac Package
-        run: npm run desktop:mac:dmg
+        run: npm run desktop:mac:dmg -- --arm64
 
       - name: Record test package checksums and signature evidence
         shell: bash
