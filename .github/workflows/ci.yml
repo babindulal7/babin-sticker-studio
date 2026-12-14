@@ -7,29 +7,76 @@ on:
     branches: [main]
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
+# Override the runner's system Git settings for this workflow only.
+env:
+  GIT_CONFIG_COUNT: "2"
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: "false"
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+
+# Trusted PR #73 pilot runs compatible checks on verified Macs. Windows retains native
+# Electron and LF checks. Main and other trusted PRs retain Windows; forks use hosted Linux.
 jobs:
   quality:
     name: Lint, format and typecheck
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: >-
+      ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.number == 73 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/collapsible-nav-and-filter-card') && '["self-hosted","macOS","ARM64"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
+    timeout-minutes: 45
 
     steps:
+      - name: Verify dedicated Windows runner
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
+          }
+          Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
+      - name: Verify dedicated Mac runner (Sticker PR pilot)
+        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.number == 73 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/collapsible-nav-and-filter-card') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 ]]; then
+            echo "Unexpected runner platform; refusing Sticker Studio checks." >&2
+            exit 1
+          fi
+          case "$RUNNER_NAME" in
+            Babins-Mac-mini|BABIN-MAC-FULL-CI|BABIN-MAC-STICKER) ;;
+            *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
+          esac
+          printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: "22" # vitest 5 needs Node 22.12 or newer; Node 20 is past end of life
-          cache: "npm"
+          cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
+          package-manager-cache: false
 
-      - name: Install dependencies
+      - name: Verify LF checkout on Windows
+        if: runner.os == 'Windows'
+        run: node scripts/verify-ci-checkout-lf.mjs
+
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: npm.cmd ci --ignore-scripts
+
+      - name: Install dependencies (Linux or macOS)
+        if: runner.os != 'Windows'
         run: npm ci --ignore-scripts
 
       - name: Check formatting (Prettier)
@@ -43,8 +90,9 @@ jobs:
 
   node-matrix:
     name: Unit tests on Node ${{ matrix.node }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: >-
+      ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.number == 73 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/collapsible-nav-and-filter-card') && '["self-hosted","macOS","ARM64"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
+    timeout-minutes: 60
 
     strategy:
       fail-fast: false
@@ -53,39 +101,105 @@ jobs:
         node: ["22", "24"]
 
     steps:
+      - name: Verify dedicated Windows runner
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
+          }
+          Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
+      - name: Verify dedicated Mac runner (Sticker PR pilot)
+        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.number == 73 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/collapsible-nav-and-filter-card') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 ]]; then
+            echo "Unexpected runner platform; refusing Sticker Studio checks." >&2
+            exit 1
+          fi
+          case "$RUNNER_NAME" in
+            Babins-Mac-mini|BABIN-MAC-FULL-CI|BABIN-MAC-STICKER) ;;
+            *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
+          esac
+          printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js ${{ matrix.node }}
         uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-          cache: "npm"
+          cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
+          package-manager-cache: false
 
-      - name: Install dependencies
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: npm.cmd ci
+
+      - name: Install dependencies (Linux or macOS)
+        if: runner.os != 'Windows'
         run: npm ci
 
       - name: Run unit test suite
         run: npm test
 
   test-and-build:
-    name: Test & Build (Node 22, Ubuntu)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    name: Test & Build (Node 22, Ubuntu) # Legacy check name retained for branch protection; see runner receipt.
+    runs-on: >-
+      ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.number == 73 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/collapsible-nav-and-filter-card') && '["self-hosted","macOS","ARM64"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
+    timeout-minutes: 60
 
     steps:
+      - name: Verify dedicated Windows runner
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
+          }
+          Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
+      - name: Verify dedicated Mac runner (Sticker PR pilot)
+        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.number == 73 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/collapsible-nav-and-filter-card') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 ]]; then
+            echo "Unexpected runner platform; refusing Sticker Studio checks." >&2
+            exit 1
+          fi
+          case "$RUNNER_NAME" in
+            Babins-Mac-mini|BABIN-MAC-FULL-CI|BABIN-MAC-STICKER) ;;
+            *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
+          esac
+          printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the hygiene check compares this pull request with origin/main
+          fetch-depth: 0 # Required for branch comparison and repository hygiene.
+          persist-credentials: false
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: "22"
-          cache: "npm"
+          cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
+          package-manager-cache: false
 
-      - name: Install dependencies
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: npm.cmd ci
+        env:
+          HUSKY: "0"
+
+      - name: Install dependencies (Linux or macOS)
+        if: runner.os != 'Windows'
         run: npm ci
         env:
           HUSKY: "0"
@@ -104,7 +218,7 @@ jobs:
 
       - name: Repository hygiene check (files this pull request adds)
         if: github.event_name == 'pull_request'
-        run: node scripts/check-repo-hygiene.mjs --base origin/${{ github.base_ref }}
+        run: node scripts/check-repo-hygiene.mjs --base origin/main
 
       - name: Dependency audit (report only, does not fail the build)
         continue-on-error: true
@@ -112,20 +226,53 @@ jobs:
 
   coverage:
     name: Unit test coverage
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: >-
+      ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.number == 73 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/collapsible-nav-and-filter-card') && '["self-hosted","macOS","ARM64"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
+    timeout-minutes: 60
 
     steps:
+      - name: Verify dedicated Windows runner
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
+          }
+          Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
+      - name: Verify dedicated Mac runner (Sticker PR pilot)
+        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.number == 73 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/collapsible-nav-and-filter-card') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 ]]; then
+            echo "Unexpected runner platform; refusing Sticker Studio checks." >&2
+            exit 1
+          fi
+          case "$RUNNER_NAME" in
+            Babins-Mac-mini|BABIN-MAC-FULL-CI|BABIN-MAC-STICKER) ;;
+            *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
+          esac
+          printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: "22"
-          cache: "npm"
+          cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
+          package-manager-cache: false
 
-      - name: Install dependencies
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: npm.cmd ci
+
+      - name: Install dependencies (Linux or macOS)
+        if: runner.os != 'Windows'
         run: npm ci
 
       - name: Run unit tests with coverage
@@ -141,37 +288,84 @@ jobs:
 
   browser-acceptance:
     name: Browser acceptance (Chromium)
-    # Playwright 1.60 does not support the newer ubuntu-latest image, so pin the release it supports.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Dedicated Windows for trusted branches; disposable Linux for other PRs.
+    runs-on: >-
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-24.04"]') }}
+    timeout-minutes: 90
 
     steps:
+      - name: Verify dedicated Windows runner
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
+          }
+          Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: "22"
-          cache: "npm"
+          cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
+          package-manager-cache: false
 
-      - name: Install dependencies
+      - name: Verify LF checkout on Windows (Mac quality pilot)
+        if: ${{ runner.os == 'Windows' && (github.event_name == 'pull_request' && github.event.pull_request.number == 73 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/collapsible-nav-and-filter-card') }}
+        run: node scripts/verify-ci-checkout-lf.mjs
+
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: npm.cmd ci
+        env:
+          HUSKY: "0"
+
+      - name: Install dependencies (Linux or macOS)
+        if: runner.os != 'Windows'
         run: npm ci
         env:
           HUSKY: "0"
 
-      - name: Install Chromium for Playwright
+      - name: Install Chromium for Playwright (Linux)
+        if: runner.os == 'Linux'
         run: npx playwright install --with-deps chromium
 
+      - name: Install Chromium for Playwright (Windows, no system dependencies)
+        if: runner.os == 'Windows'
+        run: npx playwright install chromium
+
       - name: Run browser acceptance tests
+        env:
+          STICKER_E2E_PORT: "43173"
         run: npm run test:e2e
 
       - name: Native Electron smoke (isolated Linux profile)
+        if: runner.os == 'Linux'
         timeout-minutes: 4
         env:
           DEBUG: pw:browser*
           ELECTRON_ENABLE_LOGGING: "1"
         run: bash scripts/run-electron-smoke-ci.sh
+
+      - name: Native Electron smoke (isolated Windows profile)
+        if: runner.os == 'Windows'
+        timeout-minutes: 8
+        env:
+          STICKER_WINDOWS_SMOKE: "1"
+          ELECTRON_ENABLE_LOGGING: "1"
+        shell: powershell
+        run: |
+          npm.cmd run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/smoke-electron.mjs
+          exit $LASTEXITCODE
 
       - name: Upload Playwright report on failure
         if: failure()
