@@ -83,7 +83,15 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Check formatting (Prettier)
+        id: format_check
         run: npm run format:check
+
+      - name: Show exact Library formatting diff
+        if: ${{ failure() && steps.format_check.outcome == 'failure' && github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213' }}
+        shell: bash
+        run: |
+          npx --no-install prettier src/components/library/LibraryView.jsx > "$RUNNER_TEMP/library-format.jsx"
+          git diff --no-index -- src/components/library/LibraryView.jsx "$RUNNER_TEMP/library-format.jsx" || test "$?" -eq 1
 
       - name: Lint (ESLint)
         run: npm run lint:ci
