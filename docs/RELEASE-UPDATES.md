@@ -3,7 +3,7 @@
 ## Approved Architecture
 
 - **Source repository**: `babindulal7/babin-sticker-studio` remains **private**.
-- **Update hosting**: **GitHub Releases** on a separate public releases-only repository (`babindulal7/babin-sticker-studio-releases`), with **no Cloudflare** and **no additional subscriptions**.
+- **Proposed update hosting**: **GitHub Releases** on a separate public releases-only repository (`babindulal7/babin-sticker-studio-releases`), with **no Cloudflare** and **no additional subscriptions**. Creating the public repository and distributing assets still require approval.
 - **Supported targets**: Windows (`x64`, NSIS + `latest.yml`) and macOS (`arm64`, DMG + ZIP + `latest-mac.yml`).
 - **Secret-free clients**: No GitHub tokens or credentials are embedded in the application or preload bridge.
 
@@ -21,5 +21,9 @@
 ## Signing & Distribution Gate
 
 - Routine CI and `npm run desktop:win` / `npm run desktop:mac:dmg` use `--publish=never` and `publish: null`.
-- `.github/workflows/release-desktop.yml` is manual-only (`workflow_dispatch`) and refuses to publish unless `publish_approved=true` **and** valid Windows Authenticode / macOS Developer ID + notarization signatures are verified.
+- Packaged updates remain disabled by the compiled policy. Test environment variables cannot enable them.
+- `.github/workflows/release-desktop.yml` is a manual, candidate-only workflow with read-only repository permissions. It rejects `publish_approved=true`. There is no publishing job.
+- Both candidate jobs check out the exact dispatched main SHA, require the input version to match the tracked package and lockfile, check the generated metadata version, and record artifact names, byte counts and SHA-256 hashes in `candidate-evidence.json`. This is unsigned evidence, not an authenticated update manifest.
+- If metadata is absent (including when the packaging tool suppresses it under `publish: null`), the candidate workflow fails closed. Do not enable publishing to resolve this.
+- Production activation still requires signed manifest integration, approved trust anchors, native publisher checks, exact-head CI and both native update tests. Windows Authenticode and macOS Developer ID/notarization remain mandatory release gates.
 - **First-time install**: Once the first signed update-enabled build is installed, subsequent approved releases can be delivered in-app via Settings → Updates.
