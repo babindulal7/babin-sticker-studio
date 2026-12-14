@@ -169,7 +169,7 @@ test("the zoom choice survives a trip to Print and back", async ({ page }) => {
   await expect(page.getByTestId("designer-controls").locator(".dsg-zoom-read")).toHaveText(zoomed);
 });
 
-test("Settings uses three tabs that the arrow keys move between", async ({ page }) => {
+test("Settings uses four tabs that the arrow keys move between", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
   await page.getByRole("button", { name: "App Settings & Branding" }).click();
@@ -178,10 +178,21 @@ test("Settings uses three tabs that the arrow keys move between", async ({ page 
   await brand.focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Printing", exact: true })).toHaveAttribute("aria-selected", "true");
+  const backup = page.getByRole("tab", { name: "Backup", exact: true });
+  const updates = page.getByRole("tab", { name: "Updates", exact: true });
+  await page.keyboard.press("ArrowRight");
+  await expect(backup).toHaveAttribute("aria-selected", "true");
+  await expect(backup).toBeFocused();
   await page.keyboard.press("End");
-  await expect(page.getByRole("tab", { name: "Backup", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(updates).toHaveAttribute("aria-selected", "true");
+  await expect(updates).toBeFocused();
+  await expect(page.getByTestId("software-update-panel")).toBeVisible();
   await page.keyboard.press("Home");
   await expect(brand).toHaveAttribute("aria-selected", "true");
+  await expect(brand).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(updates).toHaveAttribute("aria-selected", "true");
+  await expect(updates).toBeFocused();
 });
 
 test("a failed backup file shows its error inline, and a change shows Saved", async ({ page }) => {
