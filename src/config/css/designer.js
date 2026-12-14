@@ -71,6 +71,10 @@ export const DESIGNER_CSS = `
 .dsg-set-tabs.ui-tabs .ui-tab[aria-selected="true"]{border-bottom-color:var(--text);border-left-color:transparent}
 }
 @media(max-width:767px){
+/* Four settings categories stay visible on phones instead of overflowing the tab strip. */
+.dsg-set-tabs.ui-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;overflow:visible}
+.dsg-set-tabs.ui-tabs .ui-tab{width:100%;min-width:44px;min-height:44px;justify-content:center;padding:4px 8px;white-space:normal}
+.dsg-set-tabs.ui-tabs .ui-tab svg{flex-shrink:0}
 .dsg-section{padding:12px}
 .dsg-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .dsg-actions--solo{grid-template-columns:minmax(0,1fr)}
