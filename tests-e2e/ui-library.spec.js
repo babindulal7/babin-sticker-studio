@@ -245,11 +245,19 @@ test("compact Library retains SKU editing and filters across viewport changes", 
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "Hide filters" }).click();
-  await expect(page.getByTestId("library-controls")).toBeHidden();
+  await expect(page.locator("#library-filter-body")).toBeHidden();
+  await expect(page.getByTestId("library-controls")).toBeVisible();
+  await expect.poll(async () => (await page.getByTestId("library-controls").boundingBox())?.width ?? 0).toBeLessThanOrEqual(64);
   await page.reload();
   await expect(page.getByRole("button", { name: "Show filters" })).toBeVisible();
   await page.getByRole("button", { name: "Show filters" }).click();
-  await expect(page.getByTestId("library-controls")).toBeVisible();
+  await expect(page.locator("#library-filter-body")).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Hide filters" }).click();
+  await expect(page.locator("#library-filter-body")).toBeHidden();
+  await page.getByRole("button", { name: "Show filters" }).click();
+  await expect(page.getByRole("textbox", { name: "Search library" })).toBeVisible();
 });
 
 // Measured responsive checks (Skin compact transfer). Each number is read from the page at each width and theme.

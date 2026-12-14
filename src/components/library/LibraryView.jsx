@@ -6,6 +6,8 @@ import {
   Download,
   Edit3,
   FileSpreadsheet,
+  PanelLeftClose,
+  PanelLeftOpen,
   Palette,
   Plus,
   Ruler,
@@ -980,7 +982,7 @@ export function LibraryView({
   }
 
   return (
-    <div className="lib" data-filters-collapsed={!isPhone && !filtersOpen ? "true" : undefined}>
+    <div className="lib" data-filters-collapsed={!filtersOpen ? "true" : undefined}>
       <datalist id="library-category-options">
         {categories
           .filter((c) => c !== "All")
@@ -991,38 +993,53 @@ export function LibraryView({
 
       {/* Left column (the filters). On phones it stacks above the content. */}
       <aside id="library-filters" className="lib-controls" data-testid="library-controls" aria-label="Library filters">
-        <div className="ui-search lib-search">
-          <Search size={18} aria-hidden="true" focusable="false" />
-          <input
-            type="text"
-            inputMode="search"
-            enterKeyHint="search"
-            className="ui-input"
-            aria-label="Search library"
-            placeholder="Search equipment by SKU or name..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+        <button
+          type="button"
+          className="lib-filter-toggle"
+          aria-label={filtersOpen ? "Hide filters" : "Show filters"}
+          aria-expanded={filtersOpen}
+          aria-controls="library-filter-body"
+          aria-describedby="library-filter-count"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          {filtersOpen ? <PanelLeftClose size={18} aria-hidden="true" /> : <PanelLeftOpen size={18} aria-hidden="true" />}
+          <span className="lib-filter-title">Filters</span>
+          <span id="library-filter-count" className="lib-filter-count">
+            {activeFilters.length}
+          </span>
+        </button>
+        <div id="library-filter-body" className="lib-filter-body" hidden={!filtersOpen}>
+          <div className="ui-search lib-search">
+            <Search size={18} aria-hidden="true" focusable="false" />
+            <input
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
+              className="ui-input"
+              aria-label="Search library"
+              placeholder="Search equipment by SKU or name..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button type="button" className="ui-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
+                <X size={18} aria-hidden="true" focusable="false" />
+              </button>
+            )}
+          </div>
+
+          <Tabs
+            className="lib-tabs"
+            ariaLabel="Print state"
+            items={STATUS_TABS.map((tab) => ({ ...tab, count: tabCounts[tab.id] }))}
+            value={statusFilter}
+            onChange={setStatusFilter}
           />
-          {search && (
-            <button type="button" className="ui-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
-              <X size={18} aria-hidden="true" focusable="false" />
-            </button>
-          )}
-        </div>
 
-        <Tabs
-          className="lib-tabs"
-          ariaLabel="Print state"
-          items={STATUS_TABS.map((tab) => ({ ...tab, count: tabCounts[tab.id] }))}
-          value={statusFilter}
-          onChange={setStatusFilter}
-        />
-
-        {/* The only category filter: one chip per category (custom ones included). The chips wrap onto more rows.
-            The count is for sighted users only. */}
-        {/* Phones put the sort and the category toggle on one row; the desktop filter column stacks them. */}
-        {isPhone ? (
-          <div className="lib-phone-row">
+          {/* The only category filter: one chip per category (custom ones included). The chips wrap onto more rows.
+              The count is for sighted users only. */}
+          {/* Phones put the sort and the category toggle on one row; the desktop filter column stacks them. */}
+          <div className={isPhone ? "lib-phone-row" : "lib-filter-body"}>
             <Select
               label="Sort Library"
               value={sortKey ? `${sortKey}:${sortDir}` : ""}
@@ -1036,56 +1053,58 @@ export function LibraryView({
                 { value: "sku:asc", label: "SKU A–Z" },
                 { value: "sku:desc", label: "SKU Z–A" },
                 { value: "name:asc", label: "Name A–Z" },
+                { value: "name:desc", label: "Name Z–A" },
+                { value: "category:asc", label: "Category A–Z" },
+                { value: "category:desc", label: "Category Z–A" },
                 { value: "quantity:desc", label: "Most units first" },
+                { value: "quantity:asc", label: "Fewest units first" },
               ]}
             />
             {categoryToggle}
           </div>
-        ) : (
-          categoryToggle
-        )}
-        <div
-          className="lib-cats"
-          role="group"
-          aria-label="Filter by category"
-          style={categoriesOpen ? undefined : { display: "none" }}
-        >
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              className="ui-chip"
-              aria-pressed={catFilter === cat}
-              onClick={() => setCatFilter(cat)}
-            >
-              {cat}
-              <span className="ui-n" aria-hidden="true">
-                {cat === "All" ? items.length : categoryCount(cat)}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {activeFilters.length > 0 && (
-          <div className="lib-active">
-            <span>{plural(activeFilters.length, "filter", "filters")} applied</span>
-            {activeFilters.map((filter) => (
+          <div
+            className="lib-cats"
+            role="group"
+            aria-label="Filter by category"
+            style={categoriesOpen ? undefined : { display: "none" }}
+          >
+            {categories.map((cat) => (
               <button
-                key={filter.key}
+                key={cat}
                 type="button"
                 className="ui-chip"
-                aria-label={`Remove ${filter.kind} filter: ${filter.label}`}
-                onClick={filter.clear}
+                aria-pressed={catFilter === cat}
+                onClick={() => setCatFilter(cat)}
               >
-                {filter.label}
-                <X size={14} aria-hidden="true" focusable="false" />
+                {cat}
+                <span className="ui-n" aria-hidden="true">
+                  {cat === "All" ? items.length : categoryCount(cat)}
+                </span>
               </button>
             ))}
-            <Button variant="ghost" size="sm" onClick={clearFilters}>
-              Clear all
-            </Button>
           </div>
-        )}
+
+          {activeFilters.length > 0 && (
+            <div className="lib-active">
+              <span>{plural(activeFilters.length, "filter", "filters")} applied</span>
+              {activeFilters.map((filter) => (
+                <button
+                  key={filter.key}
+                  type="button"
+                  className="ui-chip"
+                  aria-label={`Remove ${filter.kind} filter: ${filter.label}`}
+                  onClick={filter.clear}
+                >
+                  {filter.label}
+                  <X size={14} aria-hidden="true" focusable="false" />
+                </button>
+              ))}
+              <Button variant="ghost" size="sm" onClick={clearFilters}>
+                Clear all
+              </Button>
+            </div>
+          )}
+        </div>
       </aside>
 
       {/* Right column: the count and bulk bar, row messages, the table and the phone bulk dock. */}
@@ -1099,17 +1118,6 @@ export function LibraryView({
                 Showing {filtered.length} of {plural(items.length, "item", "items")}
               </p>
               <div className="lib-actions">
-                {!isPhone && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    aria-expanded={filtersOpen}
-                    aria-controls="library-filters"
-                    onClick={() => setFiltersOpen((open) => !open)}
-                  >
-                    {filtersOpen ? "Hide filters" : "Show filters"}
-                  </Button>
-                )}
                 {onSaveSettings && (
                   <Button variant="secondary" size="sm" onClick={() => setCustomManager(true)}>
                     Custom sizes
