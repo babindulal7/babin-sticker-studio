@@ -21,14 +21,14 @@ env:
   GIT_CONFIG_KEY_1: core.eol
   GIT_CONFIG_VALUE_1: lf
 
-# Trusted PRs: Mac static/unit/coverage lanes and Windows build/native browser lanes.
-# Main retains Windows verification; fork PRs retain the existing hosted isolation.
+# Trusted PRs and main: Mac static/unit/coverage/build lanes plus Mac browser acceptance.
+# Windows retains browser, unit and native Electron verification; forks retain hosted isolation.
 # All existing check names and mandatory steps are preserved.
 jobs:
   quality:
     name: Lint, format and typecheck
     runs-on: >-
-      ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && '["self-hosted","macOS","ARM64"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","macOS","ARM64"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 20
 
     steps:
@@ -41,8 +41,8 @@ jobs:
             throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
           }
           Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
-      - name: Verify dedicated Mac runner (Sticker trusted PR)
-        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+      - name: Verify dedicated Mac runner (trusted CI)
+        if: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -162,7 +162,7 @@ jobs:
   node-matrix:
     name: Unit tests on Node ${{ matrix.node }}
     runs-on: >-
-      ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && '["self-hosted","macOS","ARM64"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","macOS","ARM64"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 30
 
     strategy:
@@ -181,8 +181,8 @@ jobs:
             throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
           }
           Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
-      - name: Verify dedicated Mac runner (Sticker trusted PR)
-        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+      - name: Verify dedicated Mac runner (trusted CI)
+        if: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -270,7 +270,7 @@ jobs:
   test-and-build:
     name: Test & Build (Node 22, Ubuntu) # Legacy check name retained for branch protection; see runner receipt.
     runs-on: >-
-      ${{ fromJSON((((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","macOS","ARM64","sticker-full-ci"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 30
 
     steps:
@@ -283,19 +283,55 @@ jobs:
             throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
           }
           Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
+      - name: Verify dedicated Mac runner (trusted CI)
+        if: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 ]]; then
+            echo "Unexpected runner platform; refusing Sticker Studio checks." >&2
+            exit 1
+          fi
+          case "$RUNNER_NAME" in
+            BABIN-MAC-FULL-CI) ;;
+            *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
+          esac
+          printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0 # Required for branch comparison and repository hygiene.
           persist-credentials: false
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
-          package-manager-cache: false
-
+      # Do not reference setup-node in this job, even behind an if: the
+      # runner downloads referenced actions before any step runs.
+      - name: Select cached Node.js (macOS/Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          REQUESTED_NODE_MAJOR: "22"
+        run: |
+          set -euo pipefail
+          major="$REQUESTED_NODE_MAJOR"
+          case "$major" in 22|24) ;; *) exit 1 ;; esac
+          case "$RUNNER_ARCH" in ARM64) arch=arm64 ;; X64) arch=x64 ;; *) exit 1 ;; esac
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/"$major".*/"$arch"; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!==process.argv[2]) process.exit(1)' "$major" "$arch"; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No complete local Node $major ($arch) tool-cache entry; provision it on this runner before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Using verified local Node $major ($arch); no setup-node download." >> "$GITHUB_STEP_SUMMARY"
       - name: Install dependencies
         run: npm ci --ignore-scripts --prefer-offline
         env:
@@ -324,7 +360,7 @@ jobs:
   coverage:
     name: Unit test coverage
     runs-on: >-
-      ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && '["self-hosted","macOS","ARM64","sticker-full-ci"]' || (((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-latest"]')) }}
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","macOS","ARM64","sticker-full-ci"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 30
 
     steps:
@@ -337,8 +373,8 @@ jobs:
             throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
           }
           Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
-      - name: Verify dedicated Mac runner (Sticker trusted PR)
-        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+      - name: Verify dedicated Mac runner (trusted CI)
+        if: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -499,6 +535,10 @@ jobs:
           ELECTRON_ENABLE_LOGGING: "1"
         run: bash scripts/run-electron-smoke-ci.sh
 
+      - name: Windows unit suite (preserve platform verification)
+        if: runner.os == 'Windows'
+        run: npm test
+
       - name: Native Electron smoke (isolated Windows profile)
         if: runner.os == 'Windows'
         timeout-minutes: 8
@@ -517,5 +557,86 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  mac-browser-acceptance:
+    name: Browser acceptance (dedicated macOS ARM64)
+    if: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
+    runs-on: [self-hosted, macOS, ARM64, sticker-full-ci]
+    timeout-minutes: 90
+
+    steps:
+      - name: Verify dedicated Mac runner (trusted CI)
+        if: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 ]]; then
+            echo "Unexpected runner platform; refusing Sticker Studio checks." >&2
+            exit 1
+          fi
+          case "$RUNNER_NAME" in
+            BABIN-MAC-FULL-CI) ;;
+            *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
+          esac
+          printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Do not reference setup-node in this job, even behind an if: the
+      # runner downloads referenced actions before any step runs.
+      - name: Select cached Node.js (macOS/Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          REQUESTED_NODE_MAJOR: "22"
+        run: |
+          set -euo pipefail
+          major="$REQUESTED_NODE_MAJOR"
+          case "$major" in 22|24) ;; *) exit 1 ;; esac
+          case "$RUNNER_ARCH" in ARM64) arch=arm64 ;; X64) arch=x64 ;; *) exit 1 ;; esac
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/"$major".*/"$arch"; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!==process.argv[2]) process.exit(1)' "$major" "$arch"; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No complete local Node $major ($arch) tool-cache entry; provision it on this runner before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Using verified local Node $major ($arch); no setup-node download." >> "$GITHUB_STEP_SUMMARY"
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --prefer-offline
+        env:
+          HUSKY: "0"
+
+      - name: Install Chromium for Playwright (macOS)
+        run: npx playwright install chromium
+
+      - name: Build browser acceptance bundle
+        timeout-minutes: 15
+        run: npm run build
+
+      - name: Run browser acceptance tests
+        env:
+          STICKER_E2E_PORT: "43174"
+          STICKER_E2E_PREBUILT: "1"
+        run: npm run test:e2e
+
+      - name: Upload Mac Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-macos
           path: playwright-report/
           retention-days: 7
