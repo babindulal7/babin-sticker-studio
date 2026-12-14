@@ -187,7 +187,7 @@ test.describe("settings", () => {
         await Promise.all(
           animations
             .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
-            .map((animation) => animation.finished.catch(() => undefined)),
+            .map((animation) => animation.finished.catch(() => undefined))
         );
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       });
