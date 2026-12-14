@@ -43,4 +43,26 @@ test.describe("Dual-purpose QR workflows (QR-02, QR-03, QR-04)", () => {
     await scanInput.press("Enter");
     await expect(page.getByTestId("qr-scan-status")).toHaveText("Invalid / blocked");
   });
+
+  test("Import view offers QR link mode selection and assigns permanent links on merge", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Import" }).first().click();
+
+    await page
+      .getByLabel(/Or paste rows from a spreadsheet/i)
+      .fill(
+        "Item Name\tSKU\tCategory\tLink\nSony A7S III\tCAM-A7S3-01\tCamera\thttps://babinrentals.com/products/sony-a7s-iii"
+      );
+    await page.getByRole("button", { name: /Use pasted rows/i }).click();
+
+    const mapLinkSelect = page.getByTestId("import-qr-link-mode");
+    await expect(mapLinkSelect).toBeVisible();
+    await expect(mapLinkSelect).toHaveValue("dual-purpose");
+
+    await page.getByRole("button", { name: /Analyze & Preview/i }).click();
+    await expect(page.getByTestId("import-preview-qr-link-mode")).toHaveValue("dual-purpose");
+
+    await page.getByRole("button", { name: /Confirm Safe Merge/i }).click();
+    await expect(page.getByText("CAM-A7S3-01").first()).toBeVisible();
+  });
 });

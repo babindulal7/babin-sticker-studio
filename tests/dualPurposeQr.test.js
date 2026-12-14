@@ -23,6 +23,7 @@ import { decodeQrSvg } from "../src/utils/codeDecode.js";
 import { normalizeScan } from "../src/utils/scanSession.js";
 import { StickerRender } from "../src/components/sticker/StickerRender.jsx";
 import { DEFAULT_SETTINGS } from "../src/config/tokens.js";
+import { autoMapHeaders } from "../src/utils/importUtils.js";
 
 function qrSvgFrom(markup) {
   const m = markup.match(/<svg[^>]*aria-label="Scan QR"[^>]*>[\s\S]*?<\/svg>/);
@@ -311,6 +312,12 @@ describe("QR-03 / QR-09: Rendered QR decodes across modes, shapes, and EC levels
     });
     expect(comfortable.ok).toBe(true);
     expect(comfortable.quietModules).toBeGreaterThanOrEqual(4);
+  });
+
+  it("auto-maps common spreadsheet link headers to qr_url during import", () => {
+    expect(autoMapHeaders(["Item Name", "SKU", "Product Link"]).qr_url).toBe("Product Link");
+    expect(autoMapHeaders(["Item Name", "SKU", "Website"]).qr_url).toBe("Website");
+    expect(autoMapHeaders(["Item Name", "SKU", "URL"]).qr_url).toBe("URL");
   });
 });
 
