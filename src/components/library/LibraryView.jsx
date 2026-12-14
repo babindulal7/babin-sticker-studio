@@ -993,13 +993,16 @@ export function LibraryView({
 
       {/* Left column (the filters). On phones it stacks above the content. */}
       <aside id="library-filters" className="lib-controls" data-testid="library-controls" aria-label="Library filters">
+        <span id="library-filter-summary" hidden>
+          {`${activeFilters.length} filter${activeFilters.length === 1 ? "" : "s"} applied`}
+        </span>
         <button
           type="button"
           className="lib-filter-toggle"
           aria-label={filtersOpen ? "Hide filters" : "Show filters"}
           aria-expanded={filtersOpen}
           aria-controls="library-filter-body"
-          aria-description={`${activeFilters.length} filter${activeFilters.length === 1 ? "" : "s"} applied`}
+          aria-describedby="library-filter-summary"
           onClick={() => setFiltersOpen((open) => !open)}
         >
           {filtersOpen ? (
