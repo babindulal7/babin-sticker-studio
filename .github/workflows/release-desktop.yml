@@ -1,4 +1,4 @@
-name: Release Desktop App (Manual Approval)
+name: Build Desktop Release Candidates (No Publication)
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       publish_approved:
-        description: "Publish signed assets to babindulal7/babin-sticker-studio-releases (keep false until signing & distribution are approved)"
+        description: "Reserved for future publication; true is rejected by this candidate-only workflow"
         required: true
         default: false
         type: boolean
@@ -33,7 +33,11 @@ jobs:
             echo "::error::Release version must be stable SemVer (MAJOR.MINOR.PATCH), got: $INPUT_VERSION"
             exit 1
           fi
-          echo "Validated release version: $INPUT_VERSION (publish_approved=$PUBLISH_APPROVED)"
+          if [[ "$GITHUB_REF" != refs/heads/main || "$PUBLISH_APPROVED" != false ]]; then
+            echo "::error::Only main-branch candidates with publication disabled are allowed."
+            exit 1
+          fi
+          echo "Validated candidate input: $INPUT_VERSION at $GITHUB_SHA"
 
   build-release-windows:
     name: Build & verify Windows x64 release assets
@@ -52,6 +56,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Setup Node
@@ -64,6 +69,12 @@ jobs:
         run: npm ci
         env:
           HUSKY: "0"
+
+      - name: Verify source identity and requested version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          PUBLISH_APPROVED: ${{ inputs.publish_approved }}
+        run: node scripts/release-candidate.mjs validate
 
       - name: Verify exact-head quality, tests, security, and prod audit
         run: |
@@ -90,6 +101,12 @@ jobs:
             }
           }
 
+      - name: Record version, source SHA and artifact hashes (unsigned evidence only)
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          PUBLISH_APPROVED: ${{ inputs.publish_approved }}
+        run: node scripts/release-candidate.mjs evidence
+
       - name: Upload Windows release candidate evidence
         uses: actions/upload-artifact@v7
         with:
@@ -98,6 +115,8 @@ jobs:
             release/*.exe
             release/*.blockmap
             release/latest.yml
+            release/candidate-evidence.json
+          if-no-files-found: error
           retention-days: 7
 
   build-release-mac:
@@ -118,6 +137,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Select cached Node.js 22 ARM64
@@ -136,6 +156,12 @@ jobs:
         run: npm ci --ignore-scripts --prefer-offline && node node_modules/electron/install.js
         env:
           HUSKY: "0"
+
+      - name: Verify source identity and requested version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          PUBLISH_APPROVED: ${{ inputs.publish_approved }}
+        run: node scripts/release-candidate.mjs validate
 
       - name: Verify exact-head quality, tests, security, and prod audit
         run: |
@@ -160,6 +186,12 @@ jobs:
             fi
           fi
 
+      - name: Record version, source SHA and artifact hashes (unsigned evidence only)
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          PUBLISH_APPROVED: ${{ inputs.publish_approved }}
+        run: node scripts/release-candidate.mjs evidence
+
       - name: Upload macOS release candidate evidence
         uses: actions/upload-artifact@v7
         with:
@@ -169,4 +201,6 @@ jobs:
             release/*.zip
             release/*.blockmap
             release/latest-mac.yml
+            release/candidate-evidence.json
+          if-no-files-found: error
           retention-days: 7
