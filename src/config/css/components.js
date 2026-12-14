@@ -61,7 +61,9 @@ export const COMPONENT_CSS = `
 .ui-qty>button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:var(--hit);min-height:var(--hit);border:1px solid var(--input-line);background:var(--surface);color:var(--text);font-size:20px;line-height:1;cursor:pointer}
 .ui-qty>button:first-child{border-radius:var(--r-md) 0 0 var(--r-md);border-right-width:0}
 .ui-qty>button:last-child{border-radius:0 var(--r-md) var(--r-md) 0;border-left-width:0}
-.ui-qty>button:disabled{background:var(--surface-3);color:var(--disabled);cursor:not-allowed}
+.ui-qty>button:not(:disabled):not([aria-disabled="true"]){cursor:pointer}
+.ui-qty>button:not(:disabled):not([aria-disabled="true"]):hover{filter:brightness(1.06)}
+.ui-qty>button:disabled,.ui-qty>button[aria-disabled="true"]{background:var(--surface-3);color:var(--disabled);cursor:not-allowed;opacity:.55}
 .ui-qty>input{box-sizing:border-box;width:64px;min-height:var(--hit);border:1px solid var(--input-line);border-radius:0;background:var(--surface);color:var(--text);text-align:center;font-family:inherit;font-size:16px;font-weight:700}
 @media(max-width:767px){.ui-input,.ui-select,.ui-textarea{font-size:16px}}
 
