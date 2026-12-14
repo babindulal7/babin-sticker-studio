@@ -25,7 +25,11 @@ export const SHELL_CSS = `
 .app-nav-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;margin-left:auto;padding:0 6px;border-radius:var(--r-full);background:var(--surface-3);color:var(--text);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .app-nav-count[data-tone="brand"]{background:var(--red);color:var(--on-accent)}
 .app-nav-more{display:none}
-.app-side-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;padding:8px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--text-2)}
+.app-side-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;padding:8px;border-top:1px solid var(--border);font-size:12px;color:var(--text-2)}
+.app-side-toggle{display:flex;align-items:center;gap:10px;flex:1 1 auto;box-sizing:border-box;min-width:0;min-height:var(--hit);padding:0 12px;border:0;border-radius:var(--r-md);background:transparent;color:var(--text-2);font-family:inherit;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.app-side-toggle svg{flex-shrink:0}
+.app-side-toggle:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.app-side-toggle:hover{background:var(--surface-2);color:var(--text)}}
 
 /* ----- rail (tablet, or desktop collapsed) ----- */
 .app[data-nav="rail"] .app-brand{justify-content:center;padding:0 6px}
@@ -35,7 +39,8 @@ export const SHELL_CSS = `
 .app[data-nav="rail"] .app-nav-item,.app[data-nav="rail"] .app-nav-item--child{flex-direction:column;justify-content:center;gap:4px;width:100%;min-height:60px;margin-left:0;padding:6px 2px;font-size:12px;text-align:center}
 .app[data-nav="rail"] .app-nav-label{max-width:100%;overflow:visible;white-space:normal;line-height:1.15}
 .app[data-nav="rail"] .app-nav-count{position:absolute;top:4px;right:8px;margin:0}
-.app[data-nav="rail"] .app-side-foot{justify-content:center;padding:8px 4px}
+.app[data-nav="rail"] .app-side-foot{justify-content:center;padding:8px 6px}
+.app[data-nav="rail"] .app-side-toggle{flex:0 0 auto;justify-content:center;width:100%;padding:0}
 .app[data-nav="rail"] .app-side-foot-text{display:none}
 
 /* Skin desktop collapsed rail; labels remain in accessible names and tooltips. */
