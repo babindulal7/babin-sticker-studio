@@ -1,10 +1,41 @@
-import React from "react";
-import { CheckCircle2, MoreHorizontal, Moon, ScanLine, Settings as SettingsIcon, Sun } from "lucide-react";
+import React, { useState } from "react";
+import {
+  CheckCircle2,
+  MoreHorizontal,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ScanLine,
+  Settings as SettingsIcon,
+  Sun,
+} from "lucide-react";
 import { Button, IconButton } from "../common/Button.jsx";
 import { StatusChip } from "../common/StatusChip.jsx";
 import { ICON_SIZE } from "../common/Icon.jsx";
 import { MoreSheet } from "./MoreSheet.jsx";
 import { MORE_ITEMS, NAV_ITEMS, navTitle } from "./navItems.js";
+
+// The desktop sidebar's collapsed state is a UI preference (like the cutter mode on the Print page): it is kept in
+// localStorage on its own, so it is read at once on start and a failed write never raises the save banner.
+export const NAV_COLLAPSED_KEY = "babin_sticker_nav_collapsed";
+
+/** The saved collapsed state; false for a new profile or when storage cannot be read. */
+export function readNavCollapsed() {
+  try {
+    return globalThis.localStorage?.getItem(NAV_COLLAPSED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+/** Remembers the collapsed state for the next visit. A failure only means the choice is not kept. */
+export function writeNavCollapsed(collapsed) {
+  try {
+    globalThis.localStorage?.setItem(NAV_COLLAPSED_KEY, collapsed ? "true" : "false");
+  } catch {
+    /* preference only */
+  }
+}
 
 /** "14:02" in the computer's own time zone, or "" when there is no time. */
 export function formatClock(ms) {
@@ -61,6 +92,9 @@ function SaveStatus({ saveState }) {
  * @param {(sectionId: string) => void} props.onOpenSection Job history and Verify
  * @param {boolean} props.moreOpen
  * @param {(open: boolean) => void} props.onMoreOpenChange
+ * @param {boolean} [props.navCollapsed] the desktop sidebar is collapsed to the icon rail
+ * @param {() => void} [props.onToggleNavCollapsed] shows the collapse toggle in the sidebar footer; omit it where the
+ *   sidebar cannot collapse (tablet and phone widths)
  * @param {{ status: "idle"|"saved"|"error", at?: number }} [props.saveState]
  * @param {React.ReactNode} [props.banner] shown between the header and the page (storage-save failure only)
  * @param {React.Ref<HTMLElement>} [props.mainRef]
@@ -84,12 +118,18 @@ export function AppShell({
   onOpenSection,
   moreOpen,
   onMoreOpenChange,
+  navCollapsed = false,
+  onToggleNavCollapsed,
   saveState,
   banner,
   mainRef,
   children,
   extras,
 }) {
+  const [desktopCollapsed] = useState(readNavCollapsed);
+  const desktop = navMode === "full";
+  const collapsed = desktop && (onToggleNavCollapsed ? Boolean(navCollapsed) : desktopCollapsed);
+  const displayNav = collapsed ? "rail" : navMode;
   const select = (item) => {
     onMoreOpenChange(false);
     if (item.section) onOpenSection(item.id);
@@ -100,7 +140,12 @@ export function AppShell({
   const themeLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
 
   return (
-    <div className="app" data-nav={navMode} data-density={density}>
+    <div
+      className="app"
+      data-nav={displayNav}
+      data-density={density}
+      data-desktop-collapsed={collapsed ? "true" : undefined}
+    >
       <a
         className="skip-link"
         href="#main"
@@ -118,7 +163,7 @@ export function AppShell({
           <img className={`app-logo${brand.custom ? " app-logo--custom" : ""}`} src={brand.logoSrc} alt={brand.name} />
           <span className="app-brand-word">Sticker Studio</span>
         </button>
-        <nav className="app-nav" aria-label="Main navigation">
+        <nav id="sticker-main-navigation" className="app-nav" aria-label="Main navigation">
           {NAV_ITEMS.map((item) => {
             const Glyph = item.icon;
             const count = item.count ? counts[item.count] || 0 : 0;
@@ -148,6 +193,8 @@ export function AppShell({
           <button
             type="button"
             className="app-nav-more"
+            aria-label="More"
+            title="More"
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
             data-current={moreIsCurrent ? "true" : undefined}
@@ -157,6 +204,24 @@ export function AppShell({
             <span className="app-nav-label">More</span>
           </button>
         </nav>
+        {onToggleNavCollapsed && (
+          <div className="app-side-foot">
+            <button
+              type="button"
+              className="app-side-toggle"
+              aria-label={navCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={navCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={onToggleNavCollapsed}
+            >
+              {navCollapsed ? (
+                <PanelLeftOpen size={ICON_SIZE.nav} strokeWidth={1.5} aria-hidden="true" focusable="false" />
+              ) : (
+                <PanelLeftClose size={ICON_SIZE.nav} strokeWidth={1.5} aria-hidden="true" focusable="false" />
+              )}
+              <span className="app-side-foot-text">{navCollapsed ? "Expand" : "Collapse"}</span>
+            </button>
+          </div>
+        )}
       </aside>
 
       <div className="app-body">

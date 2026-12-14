@@ -23,9 +23,9 @@
     "verify": "npm run lint:ci && npm run format:check && npm run typecheck && npm test && npm run build && npm run check:bundle && npm run check:security",
     "prepare": "husky",
     "desktop:start": "npm run build && electron .",
-    "desktop:mac": "npm run build && electron-builder --mac --dir --publish never",
-    "desktop:mac:dmg": "npm run build && electron-builder --mac dmg --publish never",
-    "desktop:win": "npm run build && electron-builder --win nsis --publish never",
+    "desktop:mac": "npm run build && electron-builder --mac --dir --publish=never",
+    "desktop:mac:dmg": "npm run build && electron-builder --mac dmg --publish=never",
+    "desktop:win": "npm run build && electron-builder --win nsis --publish=never",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -67,9 +67,16 @@
     "vite": "^7.0.0",
     "vitest": "^5.1.0"
   },
+  "overrides": {
+    "tar": "^8.0.2",
+    "app-builder-lib": {
+      "minimatch": "^11.0.8"
+    }
+  },
   "build": {
     "appId": "com.babinrentals.stickerapp",
     "productName": "Babin Rentals Sticker App",
+    "publish": null,
     "directories": {
       "output": "release"
     },

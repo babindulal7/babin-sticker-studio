@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { appendLibraryBatch, preferredSizes, togglePreferredSize, rowQueueRequest } from "../src/utils/libraryBatch.js";
+import {
+  appendLibraryBatch,
+  editCustomPreferredSize,
+  preferredSizes,
+  togglePreferredSize,
+  rowQueueRequest,
+} from "../src/utils/libraryBatch.js";
 import { planJob } from "../src/utils/jobPlanner.js";
 import { labelKeysOfPlan } from "../src/utils/jobHistory.js";
 const a = { id: "a", sku: "CAM-01", name: "Camera", category: "Camera", quantity: 3 },
@@ -51,5 +57,26 @@ describe("row size chips", () => {
     const q = appendLibraryBatch([], [rowQueueRequest(item)], {}, [item]);
     expect(q.added).toBe(6);
     expect(appendLibraryBatch(q.queue, [rowQueueRequest(item)], {}, [item]).added).toBe(0);
+  });
+});
+
+describe("custom row previews", () => {
+  const size = "custom-rect-700-300-0";
+  const replacement = "custom-rect-800-400-0";
+  it("adds, edits and removes custom sizes without changing the original row", () => {
+    const row = { ...a, preferredStickerSizes: ["t3"] };
+    const added = editCustomPreferredSize(row, null, size);
+    expect(added).toEqual(["t3", size]);
+    const edited = editCustomPreferredSize({ ...row, preferredStickerSizes: added }, size, replacement);
+    expect(edited).toEqual(["t3", replacement]);
+    expect(editCustomPreferredSize({ ...row, preferredStickerSizes: edited }, replacement, null)).toEqual(["t3"]);
+    expect(row.preferredStickerSizes).toEqual(["t3"]);
+  });
+  it("refuses duplicates, invalid geometry, removing the last size and authoritative OS units", () => {
+    const row = { ...a, preferredStickerSizes: [size] };
+    expect(() => editCustomPreferredSize(row, null, size)).toThrow(/already/);
+    expect(() => editCustomPreferredSize(row, size, null)).toThrow(/at least one/);
+    expect(() => editCustomPreferredSize(row, null, "custom-invalid")).toThrow();
+    expect(() => editCustomPreferredSize({ ...row, osUnitId: "os" }, null, replacement)).toThrow(/authoritative/);
   });
 });

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { version as appVersion } from "../../../package.json";
 import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy } from "lucide-react";
 import { DEFAULT_SETTINGS, STICKER_COLOURS } from "../../config/tokens.js";
 import { DEFAULT_QR_BASE_URL, QR_RESOLVER_STATUS, validateQrBaseUrl } from "../../utils/qrIdentity.js";
@@ -607,6 +608,14 @@ export function SettingsModal({
         )}
       </SettingsSection>
 
+      <SettingsSection title="Software update">
+        <p className="ui-help">Current application version: {appVersion}</p>
+        <p className="ui-help">
+          Automatic updates are not enabled. Export a backup before installing a reviewed desktop release. Do not
+          install test-only packages or unverified downloads.
+        </p>
+      </SettingsSection>
+
       <SettingsSection title="Import backup">
         <p className="ui-help">
           Restore from a previously exported backup file. Replace mode overwrites local data, except job history, which
@@ -646,7 +655,14 @@ export function SettingsModal({
                 <Button variant="secondary" onClick={() => handleConfirmRestore("merge")} leftIcon={<Copy size={16} />}>
                   Safe Merge with Current Data
                 </Button>
-                <Button variant="danger" onClick={() => setReplaceOpen(true)} leftIcon={<RotateCcw size={16} />}>
+                <Button
+                  variant="danger"
+                  onClick={() => {
+                    setReplaceAcknowledged(false);
+                    setReplaceOpen(true);
+                  }}
+                  leftIcon={<RotateCcw size={16} />}
+                >
                   Replace All Current Data
                 </Button>
                 <Button variant="secondary" onClick={() => setRestoreCandidate(null)}>

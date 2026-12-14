@@ -11,7 +11,7 @@
 // - Code 128: 10 modules at each end (the barcode standard).
 import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";
-import { codeQuietZoneMm, labelPadMm, layoutTemplate, qrSizeMm } from "../config/tokens.js";
+import { codeQuietZoneMm, labelPadMm, layoutTemplate, qrSizeMm, resolveCodeType } from "../config/tokens.js";
 
 export const QR_ERROR_LEVEL = "M";
 export const QR_QUIET_MODULES = { large: 4, small: 2 };
@@ -151,4 +151,25 @@ export function labelBarcodeGeometry(templateId, text, opts = {}) {
     widthMm: barMm * modules,
     quietMm: barMm * BARCODE_QUIET_MODULES,
   };
+}
+
+// The thinnest barcode bar the app prints: two dots on a 203 dpi thermal roll (0.25 mm). Thinner bars warned
+// and then failed on the shop's USB scanner in the 13 Dec printer test, so one rule for every printer.
+export const SCANNABLE_BAR_MM = minBarMm({ roll: true, dpi: 203 });
+
+/**
+ * The code a label really prints. Settings and label size decide first (resolveCodeType). A barcode whose
+ * bars would come out thinner than SCANNABLE_BAR_MM, because the SKU is long or the label is small, prints a
+ * QR code instead, so no label leaves the printer with a barcode that cannot scan.
+ */
+export function labelCodeType({ templateId, requested, settings, sku, hasContents = false, logoHidden = false }) {
+  const code = resolveCodeType({ templateId, requested, settings });
+  if (code !== "barcode") return code;
+  return barcodeTooThin(templateId, sku, { hasContents, logoHidden }) ? "qr" : code;
+}
+
+/** True when this SKU's barcode on this label would have bars thinner than SCANNABLE_BAR_MM. */
+export function barcodeTooThin(templateId, sku, opts = {}) {
+  const bar = labelBarcodeGeometry(templateId, sku, opts);
+  return Boolean(bar) && bar.barMm < SCANNABLE_BAR_MM - 1e-9;
 }

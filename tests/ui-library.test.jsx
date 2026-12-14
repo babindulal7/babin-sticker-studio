@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { LibraryView, cycleSort, sortItems } from "../src/components/library/LibraryView.jsx";
 import { ItemModal, parseQuantity, quantityNeedsWarning } from "../src/components/library/ItemModal.jsx";
+import { LIBRARY_CSS } from "../src/config/css/library.js";
 import { QuickSearchModal } from "../src/components/common/QuickSearchModal.jsx";
 
 const html = (node) => renderToStaticMarkup(node);
@@ -109,7 +110,8 @@ describe("LibraryView: table", () => {
     expect(out).toContain('role="group"');
     expect(out).toContain('aria-label="Filter by category"');
     expect(out).not.toContain('aria-label="Category"');
-    expect(out).not.toContain("<select");
+    expect(out.match(/<select\b/g)).toHaveLength(1);
+    expect(out).toContain(">Sort by</label>");
     expect(out).toContain('>All<span class="ui-n" aria-hidden="true">3</span>');
     expect(out).toContain('>Lens<span class="ui-n" aria-hidden="true">1</span>');
   });
@@ -120,6 +122,63 @@ describe("LibraryView: table", () => {
     expect(out).not.toMatch(/<div class="lib-cats"[^>]*style=/);
     const css = source("../src/config/css/library.js");
     expect(css).toMatch(/\.lib-cats\{[^}]*flex-wrap:wrap/);
+  });
+});
+
+describe("LibraryView: collapsible filter card", () => {
+  it("opens the card by default, with a header that controls its body", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toContain('data-filters="open"');
+    expect(out).toContain('aria-expanded="true"');
+    expect(out).toContain('aria-controls="library-filter-body"');
+    expect(out).toMatch(/<div id="library-filter-body" class="lib-filter-body">/);
+    expect(out).not.toMatch(/id="library-filter-body"[^>]*hidden/);
+  });
+
+  it("puts the header at the top of the filter column, with the controls in the body below it", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    const controls = out.indexOf('data-testid="library-controls"');
+    const header = out.indexOf('class="lib-filter-toggle"');
+    const body = out.indexOf('id="library-filter-body"');
+    expect(header).toBeGreaterThan(controls);
+    expect(body).toBeGreaterThan(header);
+    expect(out.indexOf('aria-label="Search library"')).toBeGreaterThan(body);
+    expect(out.indexOf('aria-label="Filter by category"')).toBeGreaterThan(body);
+  });
+
+  it("names the card by its title and says how it is styled when folded", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toMatch(/<span class="lib-filter-title">Filters<\/span>/);
+    const css = source("../src/config/css/library.js");
+    expect(css).toMatch(/\.lib-filter-body\[hidden\]\{display:none\}/);
+    expect(css).toMatch(
+      /\.lib-filter-toggle\[aria-expanded="false"\] \.lib-filter-chevron\{transform:rotate\(-90deg\)/
+    );
+  });
+
+  it("folds to a narrow rail on the left on tablet and desktop, and keeps the header-only fold on phones", () => {
+    const css = source("../src/config/css/library.js");
+    expect(css).toMatch(/@media\(min-width:768px\)\{\s*\.lib\[data-filters="collapsed"\]\{grid-template-columns:60px/);
+    // The title stays for screen readers only, so the toggle keeps its name as a narrow rail.
+    expect(css).toMatch(/\.lib\[data-filters="collapsed"\] \.lib-filter-title\{position:absolute;width:1px/);
+    expect(css).toMatch(/@media\(max-width:767px\)\{\s*\.lib-filter-desk-icon\{display:none\}/);
+  });
+
+  it("uses the side-panel icon on desktop and the chevron on phones, and keeps both in the header", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toContain("lib-filter-desk-icon");
+    expect(out).toContain("lib-filter-chevron");
+    expect(out).toContain('title="Hide filters"');
+  });
+});
+
+describe("LibraryView: sort by", () => {
+  it("offers the sort choices in the filter card, with Library order selected by default", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toContain('<option value="library" selected="">Library order</option>');
+    expect(out).toContain('<option value="name-asc">Name A–Z</option>');
+    expect(out).toContain('<option value="units-desc">Units, most first</option>');
+    expect(out.indexOf("Sort by")).toBeGreaterThan(out.indexOf('aria-label="Filter by category"'));
   });
 });
 
@@ -151,7 +210,8 @@ describe("LibraryView: two-column layout", () => {
   it("sets the two columns in the library stylesheet, with no 900 or 640 px breakpoints", () => {
     const css = source("../src/config/css/library.js");
     expect(css).toMatch(/\.lib\{display:grid;grid-template-columns:240px minmax\(0,1fr\)/);
-    expect(css).toMatch(/@media\(min-width:1280px\)\{\s*\.lib\{grid-template-columns:260px/);
+    // The desktop filter column is Skin's filter dock (244 px), taken from the pinned Skin reference.
+    expect(LIBRARY_CSS).toMatch(/@media\(min-width:1280px\)\{\s*\.lib\{grid-template-columns:244px minmax\(0,1fr\)/);
     expect(css).toMatch(
       /@media\(max-width:767px\)\{\s*\.lib\{grid-template-columns:minmax\(0,1fr\);grid-template-rows:auto/
     );
@@ -395,26 +455,29 @@ describe("LibraryView: sortable columns", () => {
 });
 
 describe("LibraryView: filter panel and category disclosure", () => {
-  it("offers a Hide panel control on desktop, expanded and tied to the filter panel", () => {
+  it("offers a filter card toggle on desktop, expanded and tied to the filter body", () => {
     const out = html(<LibraryView {...libraryProps()} />);
     expect(out).toMatch(
-      /<button[^>]*data-testid="sidebar-toggle"[^>]*aria-expanded="true"[^>]*aria-controls="library-sidebar"/
+      /<button[^>]*class="lib-filter-toggle"[^>]*aria-expanded="true"[^>]*aria-controls="library-filter-body"/
     );
-    expect(out).toContain('id="library-sidebar"');
-    expect(out).toContain("Hide panel");
+    expect(out).toContain('aria-label="Hide filters"');
+    expect(out).toContain('id="library-filter-body"');
+    expect(out).not.toContain("Hide panel");
   });
 
-  it("offers no panel toggle on phones, where the filters stack above the content", () => {
+  it("keeps the same filter card on phones, folded at first so the first card is on the first screen", () => {
     const out = html(<LibraryView {...libraryProps({ isPhone: true })} />);
-    expect(out).not.toContain('data-testid="sidebar-toggle"');
+    expect(out).toContain('aria-label="Show filters"');
+    expect(out).toMatch(/id="library-filter-body"[^>]*hidden=""/);
+    expect(out).not.toContain("Hide panel");
   });
 
-  it("keeps the hidden-panel layout on desktop only, with the 44 px toggle", () => {
+  it("folds the filter column to a 60 px rail on desktop and tablets, with the 44 px toggle", () => {
     const css = source("../src/config/css/library.js");
     expect(css).toMatch(
-      /@media\(min-width:768px\)\{[\s\S]*?\.lib\.lib-panel-hidden\{grid-template-columns:0 minmax\(0,1fr\)\}/
+      /@media\(min-width:768px\)\{[\s\S]*?\.lib\[data-filters-collapsed=true\]\{grid-template-columns:60px minmax\(0,1fr\)\}/
     );
-    expect(css).toMatch(/\.lib-panel-toggle\{[^}]*min-height:var\(--hit\)/);
+    expect(css).toMatch(/\.lib-filter-toggle\{[^}]*min-height:44px/);
   });
 
   it("gives the Categories disclosure aria-expanded and the chip group it controls", () => {
@@ -468,8 +531,8 @@ describe("LibraryView: custom sizes", () => {
     const out = html(<LibraryView {...libraryProps({ items: rows })} />);
     expect(out).toContain("Custom 70×30");
     expect(out).toContain('aria-label="Custom label for TEST-LENS-01"');
-    expect(out).toContain('aria-label="Edit Custom label for TEST-LENS-01"');
-    expect(out).toContain('aria-label="Remove Custom label for TEST-LENS-01"');
+    expect(out).toContain('aria-label="Edit custom 70 x 30 mm for TEST-LENS-01"');
+    expect(out).toContain('aria-label="Remove custom 70 x 30 mm for TEST-LENS-01"');
   });
 
   it("shows a stored custom size on a phone card without throwing", () => {
@@ -498,7 +561,7 @@ describe("LibraryView: custom sizes", () => {
 
   it("keeps the queue guard: a batch with a custom size is refused with the preview-only message", () => {
     const text = source("../src/components/library/LibraryView.jsx");
-    expect(text).toContain("Custom sizes are preview only for now. Remove them from the row to queue it.");
+    expect(text).toContain("Custom sizes are preview-only for now. Remove them from the row to queue it.");
     expect(text).toMatch(/if \(rows\.some\(hasCustomSize\)\)/);
     expect(text).toMatch(/const handleQueueOne = \(item\) => \{\s*if \(hasCustomSize\(item\)\)/);
   });
@@ -545,6 +608,18 @@ describe("Library source guards", () => {
   it("does not use the word customer in the library UI", () => {
     for (const file of files) {
       expect(source(file).toLowerCase(), file).not.toContain("customer");
+    }
+  });
+});
+
+describe("custom row preview sizes", () => {
+  it("renders a custom-only row on desktop and phone without dereferencing a standard template", () => {
+    const items = [{ ...ITEMS[0], preferredStickerSizes: ["custom-rect-700-300-0"] }];
+    for (const isPhone of [false, true]) {
+      const out = html(<LibraryView {...libraryProps({ items, isPhone })} />);
+      expect(out).toContain("Custom 70×30");
+      expect(out).toContain("Add a custom size for TEST-CAM-01");
+      expect(out).toContain("Remove custom 70 x 30 mm for TEST-CAM-01");
     }
   });
 });

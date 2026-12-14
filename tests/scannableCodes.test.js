@@ -22,6 +22,9 @@ import {
   minBarMm,
   qrMarginModules,
   qrQuietTarget,
+  SCANNABLE_BAR_MM,
+  barcodeTooThin,
+  labelCodeType,
 } from "../src/utils/codeGeometry.js";
 import { decodeCode128Svg, decodeQrMatrix, matrixFromQrSvg, qrSvgMarginModules } from "../src/utils/codeDecode.js";
 import { planJob } from "../src/utils/jobPlanner.js";
@@ -227,7 +230,9 @@ describe("Code 128 quiet zone", () => {
   });
 });
 
-describe("print check warns about barcodes too thin to scan", () => {
+describe("a barcode too thin to scan prints as a QR code", () => {
+  // 13 Dec printer test: the app warned about a thin barcode on a small label, and the USB scanner could not
+  // read it. Now such a label prints a QR code instead, so no barcode thinner than SCANNABLE_BAR_MM is printed.
   const now = new Date(2026, 11, 12);
   const plan = (sku, templateId, paperSize = "A4") => {
     const item = { id: "x", sku, name: "Test", category: "Audio" };
@@ -238,14 +243,87 @@ describe("print check warns about barcodes too thin to scan", () => {
       now,
     });
   };
+  const render = (templateId, sku, theme = "light") =>
+    renderToStaticMarkup(
+      React.createElement(StickerRender, {
+        templateId,
+        item: { sku, name: "Test item", category: "Audio" },
+        theme,
+        codeType: "barcode",
+        settings: ALL_CODES,
+      })
+    );
 
-  it("passes a short SKU on a 70 x 30 label", () => {
-    expect(plan("CAM-FX3-01", "t3").warnings.filter((w) => w.includes("bars thinner"))).toEqual([]);
+  it("the line is two dots on a 203 dpi roll, 0.25 mm", () => {
+    expect(SCANNABLE_BAR_MM).toBe(0.25);
   });
 
-  it("warns for a long SKU on a 45 x 15 label, naming the SKU", () => {
-    const w = plan("VID-TX-RX-CVSDI2-ACC", "t1l").warnings.find((x) => x.includes("bars thinner"));
-    expect(w).toContain("VID-TX-RX-CVSDI2-ACC on 45 x 15 mm");
-    expect(w).toContain("0.19 mm");
+  it("keeps a barcode where its bars are wide enough", () => {
+    expect(labelCodeType({ templateId: "t3", requested: "barcode", settings: ALL_CODES, sku: "CAM-FX3-01" })).toBe(
+      "barcode"
+    );
+    expect(render("t3", "CAM-FX3-01")).not.toContain('aria-label="Scan QR"');
+  });
+
+  it("switches to a QR code for a long SKU on a 45 x 15 label, and the QR scans to the SKU", () => {
+    const sku = "VID-TX-RX-CVSDI2-ACC";
+    expect(barcodeTooThin("t1l", sku)).toBe(true);
+    expect(labelCodeType({ templateId: "t1l", requested: "barcode", settings: ALL_CODES, sku })).toBe("qr");
+    const svg = qrSvgFrom(render("t1l", sku));
+    expect(svg).not.toBeNull();
+    expect(normalizeScan(decodeQrMatrix(matrixFromQrSvg(svg)).text)).toBe(sku);
+  });
+
+  it("never changes a QR or a label with no code", () => {
+    expect(labelCodeType({ templateId: "t1l", requested: "qr", settings: ALL_CODES, sku: "X" })).toBe("qr");
+    expect(labelCodeType({ templateId: "tp", requested: "barcode", settings: ALL_CODES, sku: "X" })).toBe("none");
+    expect(
+      labelCodeType({
+        templateId: "t1l",
+        requested: "barcode",
+        settings: DEFAULT_SETTINGS,
+        sku: "VID-TX-RX-CVSDI2-ACC",
+      })
+    ).toBe("none");
+  });
+
+  it(
+    "every barcode the app draws, on every label, colour and SKU, has bars of at least 0.25 mm",
+    { timeout: 60000 },
+    () => {
+      let barcodes = 0;
+      let swapped = 0;
+      for (const templateId of TEMPLATE_IDS) {
+        for (const theme of THEMES) {
+          for (const sku of [...SKUS, "TEST-0001"]) {
+            const markup = render(templateId, sku, theme);
+            const code = labelCodeType({ templateId, requested: "barcode", settings: ALL_CODES, sku });
+            if (code === "barcode") {
+              barcodes++;
+              expect(labelBarcodeGeometry(templateId, sku).barMm, `${templateId} ${sku}`).toBeGreaterThanOrEqual(
+                SCANNABLE_BAR_MM - 1e-9
+              );
+              expect(markup, `${templateId} ${theme} ${sku}`).not.toContain('aria-label="Scan QR"');
+            } else if (code === "qr") {
+              swapped++;
+              expect(qrSvgFrom(markup), `${templateId} ${theme} ${sku}`).not.toBeNull();
+            }
+          }
+        }
+      }
+      expect(barcodes).toBeGreaterThan(0);
+      expect(swapped).toBeGreaterThan(0);
+    }
+  );
+
+  it("the print check has no thin barcodes left to warn about, on a sheet or a 203 dpi roll", () => {
+    for (const templateId of ["t1", "t1l", "t2", "t2l", "t3", "t4", "tc"]) {
+      for (const sku of SKUS) {
+        for (const paper of ["A4", "Roll"]) {
+          const warnings = plan(sku, templateId, paper).warnings.filter((w) => w.includes("bars thinner"));
+          expect(warnings, `${templateId} ${sku} ${paper}`).toEqual([]);
+        }
+      }
+    }
   });
 });

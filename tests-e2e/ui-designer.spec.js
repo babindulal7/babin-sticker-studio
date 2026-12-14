@@ -19,9 +19,13 @@ test("the designer's primary action is ink, 56 px tall, and in view at every siz
   const add = page.getByRole("button", { name: "Add 1 to Print Queue", exact: true });
   for (const size of [
     { width: 1440, height: 900 },
+    { width: 1280, height: 800 },
+    { width: 1279, height: 800 },
     { width: 1024, height: 600 },
+    { width: 820, height: 1180 },
     { width: 768, height: 1024 },
     { width: 390, height: 650 },
+    { width: 375, height: 667 },
   ]) {
     await page.setViewportSize(size);
     await expect(add).toBeInViewport();
@@ -29,6 +33,71 @@ test("the designer's primary action is ink, 56 px tall, and in view at every siz
   await page.setViewportSize({ width: 1440, height: 900 });
   const box = await add.boundingBox();
   expect(box.height).toBeGreaterThanOrEqual(56);
+});
+
+// Measured layout facts for the Designer at one viewport: the page-wide overflow, the visible controls under 44 px
+// (a checkbox or radio counts by its 44 px label), and the drawn label. Closed disclosures are skipped: their content
+// keeps layout boxes but is not shown.
+async function designerFacts(page) {
+  return page.evaluate(() => {
+    const ws = document.querySelector('[data-testid="designer-workspace"]');
+    const hidden = (el) => Boolean(el.closest("details:not([open]) > :not(summary)"));
+    const small = [];
+    for (const el of ws.querySelectorAll("button, input:not([type=hidden]), select, textarea, summary")) {
+      if (hidden(el)) continue;
+      let box = el.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      if (el.matches("input[type=checkbox], input[type=radio]")) {
+        const wrap = el.closest("label.ui-check, .ui-choice");
+        if (wrap) box = wrap.getBoundingClientRect();
+      }
+      if (Math.min(box.width, box.height) < 44)
+        small.push(`${el.tagName.toLowerCase()} ${el.textContent.trim().slice(0, 30)}`);
+    }
+    const sticker = ws.querySelector(".dsg-sticker");
+    const sb = sticker ? sticker.getBoundingClientRect() : null;
+    return {
+      pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+      small,
+      sticker: sb ? { width: sb.width, height: sb.height } : null,
+      suggestedChipInside: [...ws.querySelectorAll(".dsg-size")].every((card) => {
+        const chip = card.querySelector(".dsg-size-chip");
+        if (!chip) return true;
+        return chip.getBoundingClientRect().right <= card.getBoundingClientRect().right + 0.5;
+      }),
+    };
+  });
+}
+
+test("at phone and tablet widths the Designer has no page-wide scroll and no control under 44 px", async ({ page }) => {
+  await openDesigner(page);
+  for (const size of [
+    { width: 375, height: 667 },
+    { width: 820, height: 1180 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(page.getByTestId("designer-action-bar")).toBeVisible();
+    // The app picks its phone, tablet or desktop layout from a script that runs after the resize, so measure once
+    // that layout has settled: a control that stays under 44 px still fails when the wait runs out.
+    await expect
+      .poll(async () => (await designerFacts(page)).small, { message: `${size.width} px controls under 44 px` })
+      .toEqual([]);
+    const facts = await designerFacts(page);
+    expect(facts.pageOverflow, `${size.width} px page overflow`).toBeLessThanOrEqual(0);
+    expect(facts.suggestedChipInside, `${size.width} px suggested chip inside its card`).toBe(true);
+  }
+});
+
+test("on a phone the preview draws the label above the controls, not a sliver", async ({ page }) => {
+  await openDesigner(page);
+  await page.setViewportSize({ width: 375, height: 667 });
+  const preview = await page.getByTestId("designer-preview").boundingBox();
+  const controls = await page.getByTestId("designer-controls").boundingBox();
+  expect(preview.y + preview.height).toBeLessThanOrEqual(controls.y + 1);
+  const facts = await designerFacts(page);
+  expect(facts.sticker.width).toBeGreaterThanOrEqual(120);
+  expect(facts.sticker.height).toBeGreaterThanOrEqual(40);
 });
 
 test("the preview has no buttons and sits left of the controls above 767 px", async ({ page }) => {

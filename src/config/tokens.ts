@@ -422,6 +422,8 @@ export const STORE_KEYS = {
   jobHistory: "babin_job_history",
   placementGuides: "babin_placement_guides",
   layoutDrafts: "babin_layout_drafts",
+  // Saved manual labels (rack, shelf, case) to print again; see src/utils/savedManualLabels.js
+  manualLabels: "babin_manual_labels",
 } as const;
 
 export type ThemeMode = "dark" | "light" | "warning";
@@ -517,11 +519,12 @@ function shopHost(website: string | undefined): string {
  * built from the item name. Empty when there is no SKU or no name to build from.
  */
 export function labelShopLink(
-  item: { sku?: string; qr_url?: string; name?: string } | null | undefined,
+  item: { sku?: string; qr_url?: string; name?: string; manual?: boolean } | null | undefined,
   { website }: { website?: string } = {}
 ): string {
   const sku = labelQrValue(item?.sku);
-  if (!sku) return "";
+  // A manual label (rack, shelf, case) is not a product, so its QR holds the bare code (see manualLabels.js).
+  if (!sku || item?.manual === true) return "";
   const host = shopHost(website);
   let path = "";
   try {
@@ -659,7 +662,8 @@ export function resolveCodeType({
   const t = layoutTemplate(templateId);
   if (TEXT_ONLY_TEMPLATES.includes(t.id)) return "none";
   if (t.h <= 19 && !settings?.codeOnSmallLabels) return "none";
-  return requested || settings?.defaultCodeType || "qr";
+  const code = requested || settings?.defaultCodeType || "qr";
+  return isRoundTemplate(t) && code !== "none" ? "qr" : code;
 }
 
 export function uid(): string {
@@ -734,7 +738,9 @@ export function suggestTemplate(category: string, name = ""): string {
   if (/cable|cables|cord|wire|lead|extension|patch|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|power cable|powercon/.test(raw))
     return "tc";
   const type = getEquipmentType(category, name);
-  return CAT_TEMPLATE[type] || CAT_TEMPLATE[category as Category] || "t3";
+  // Case and Gimbal have their own icons now, but their default size stays what it was (Accessories, 32 x 10 mm).
+  const sizeType = type === "Case" || type === "Gimbal" ? "Accessories" : type;
+  return CAT_TEMPLATE[sizeType] || CAT_TEMPLATE[category as Category] || "t3";
 }
 
 export function fitTextPx(
@@ -897,19 +903,29 @@ export function makeSequencedSku(
 }
 
 // How many labels one queue action prints: one per unit owned.
-export function labelCountFor(item: { quantity?: string | number } | null | undefined): number {
+export function labelCountFor(item: { quantity?: string | number | null } | null | undefined): number {
   return Math.max(1, parseInt(String(item?.quantity ?? ""), 10) || 1);
 }
 
 // The item one numbered label stands for. A serial number belongs to one physical unit, so it is
 // left off labels numbered across several units, where it would be wrong on all but one.
-export function unitItem<T extends { serial_number?: string; [key: string]: unknown }>(
-  item: T | null | undefined,
-  sku: string,
-  numbered: boolean
-): T & { sku: string } {
+export function unitItem<
+  T extends {
+    sku?: string;
+    quantity?: string | number | null;
+    serial_number?: string;
+    units?: Array<{ serial?: string } | null>;
+  },
+>(item: T | null | undefined, sku: string, numbered: boolean): T & { sku: string } {
   const unit = { ...item, sku } as T & { sku: string };
-  if (numbered) delete unit.serial_number;
+  if (item && labelCountFor(item) > 1 && Array.isArray(item.units)) {
+    const count = labelCountFor(item);
+    delete unit.serial_number;
+    // Resolve by the actual canonical unit SKU, not the position in a partial or reordered job.
+    const index = item.units.findIndex((_, i) => i < count && makeSequencedSku(item.sku, { enabled: true }, i) === sku);
+    const serial = index >= 0 ? String(item.units[index]?.serial ?? "").trim() : "";
+    if (serial) unit.serial_number = serial;
+  } else if (numbered) delete unit.serial_number;
   return unit;
 }
 

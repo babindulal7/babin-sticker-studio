@@ -1,7 +1,9 @@
-// Experimental custom geometry, isolated from the shipped preset catalog.
+// Custom label geometry, isolated from the shipped preset catalog.
 // Tenths of a mm are encoded losslessly in a stable CSS-safe identifier.
-// The supported proof subset is deliberately conservative; no cable flag output yet.
+// Custom labels are preview-only: the planner refuses them for print until the geometry proof and printer
+// validation are approved (jobPlanner's custom gate, and queueAdd's refusal).
 export const isCustomTemplateId = (id) => typeof id === "string" && id.startsWith("custom-");
+
 // Shapes an identifier can carry. A circle's width and height are the same (its diameter).
 export const CUSTOM_ID_SHAPES = ["rect", "rounded", "circle", "oval"];
 export const CUSTOM_WIDTH_MM = [45, 120];
@@ -35,6 +37,7 @@ export function customTemplateId(size) {
   }
   return "custom-" + shape + "-" + Math.round(w * 10) + "-" + Math.round(h * 10) + "-" + Math.round(radius * 10);
 }
+
 export function parseCustomTemplate(id) {
   const m = typeof id === "string" && /^custom-(rect|rounded|circle|oval)-(\d{3,4})-(\d{3,4})-(\d{1,2})$/.exec(id);
   if (!m) return null;

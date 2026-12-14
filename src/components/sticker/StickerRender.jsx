@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   layoutTemplate,
   resolveLayoutTemplateId,
-  resolveCodeType,
   getEquipmentType,
   parseContents,
   contentsCount,
@@ -12,12 +11,14 @@ import {
   qrOuterMm,
   labelPadMm,
   QR_FRAME_MM,
+  isRoundTemplate,
+  roundCodeMm,
 } from "../../config/tokens.js";
 import { STICKER_FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
 import { BarcodeSvg } from "./BarcodeSvg.jsx";
-import { labelQrGeometry } from "../../utils/codeGeometry.js";
+import { labelCodeType, labelQrGeometry } from "../../utils/codeGeometry.js";
 import { normalizeQrDesignConfig, resolveQrPayload } from "../../utils/qrIdentity.js";
 import { TypeBadge } from "./TypeBadge.jsx";
 
@@ -80,8 +81,17 @@ export function StickerRender({
   const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9712052571" : "";
   const brand = settings?.brand || "Babin Rentals";
   const property = settings?.propertyText || `PROPERTY OF ${brand.toUpperCase()}`;
+  // A manual label shows the word typed for its corner (RACK, CASE), with no gear icon, or nothing.
+  const manual = item?.manual === true;
   const typeKey = getEquipmentType(item?.category, item?.name);
-  const category = (showCategoryBadge ?? settings?.showCategoryBadge ?? true) ? typeKey.toUpperCase() : "";
+  const showBadge = showCategoryBadge ?? settings?.showCategoryBadge ?? true;
+  const category = !showBadge
+    ? ""
+    : manual
+      ? String(item?.badge ?? "")
+          .trim()
+          .toUpperCase()
+      : typeKey.toUpperCase();
   const placement = !showBrandToggle
     ? "hidden"
     : logoPlacement !== "auto"
@@ -89,7 +99,16 @@ export function StickerRender({
       : settings?.logoPlacement || "left";
   const sizeSetting = fontScale !== "auto" ? fontScale : settings?.fontScale || "standard";
   const mult = sizeSetting === "large" ? 1.1 : sizeSetting === "compact" ? 0.9 : 1;
-  const resolvedCode = resolveCodeType({ templateId: id, requested: codeType, settings });
+  // A barcode too thin to scan on this label prints as a QR code instead (labelCodeType). The QR toggle
+  // then turns that QR off, as it does for any other QR.
+  const resolvedCode = labelCodeType({
+    templateId: id,
+    requested: codeType,
+    settings,
+    sku,
+    hasContents: t.h >= 45 && parseContents(item?.contents).length > 0,
+    logoHidden: placement === "hidden",
+  });
   const code = resolvedCode === "qr" && !showQrToggle ? "none" : resolvedCode;
   // Every code sits on white. On black or yellow it gets a white panel with a quiet zone.
   const qz = codeQuietZoneMm(theme, t.h);
@@ -141,12 +160,15 @@ export function StickerRender({
     const size = lines.length > 1 ? Math.min(fit(), 2.4) : fit();
     return (
       <div
+        // The size is fitted to the width above, so the line needs no overflow box. Hiding overflow here cut the
+        // glyph box, which is taller than the tight 1.05 line height, and the responsive audit reported it as clipped.
         style={text(size, {
           fontFeatureSettings: SKU_FEATURES,
           fontWeight: 800,
           whiteSpace: "pre",
           lineHeight: 1.05,
           textOverflow: "clip",
+          overflow: "visible",
         })}
       >
         {lines.join("\n")}
@@ -229,7 +251,13 @@ export function StickerRender({
         // The thin outline shows the label's edge on screen; a sheet going to the cutter
         // leaves it off, since the blade cuts the edge.
         border: outline ? `1px solid ${colors.border}` : "none",
-        borderRadius: t.custom ? px(t.radius) : id === "tc" ? 0 : px(Math.min(2, t.h * 0.12)),
+        borderRadius: isRoundTemplate(t)
+          ? "50%"
+          : t.custom
+            ? px(t.radius)
+            : id === "tc"
+              ? 0
+              : px(Math.min(2, t.h * 0.12)),
         fontFamily: STICKER_FONT_FAMILY,
         WebkitPrintColorAdjust: "exact",
         printColorAdjust: "exact",
@@ -240,6 +268,7 @@ export function StickerRender({
           style={{
             position: "absolute",
             inset: -1,
+            borderRadius: isRoundTemplate(t) ? "50%" : undefined,
             border: "1px dashed rgba(128,128,128,0.5)",
             pointerEvents: "none",
           }}
@@ -251,6 +280,7 @@ export function StickerRender({
             style={{
               position: "absolute",
               inset: px(-t.bleed),
+              borderRadius: isRoundTemplate(t) ? "50%" : undefined,
               border: "1.5px dashed #E8A13A",
               pointerEvents: "none",
             }}
@@ -259,6 +289,7 @@ export function StickerRender({
             style={{
               position: "absolute",
               inset: px(t.safe),
+              borderRadius: isRoundTemplate(t) ? "50%" : undefined,
               border: "1px dashed #39B6D8",
               pointerEvents: "none",
             }}
@@ -271,6 +302,60 @@ export function StickerRender({
 
   // Text sized to fill a width, no larger than maxMm.
   const fitMm = (str, widthMm, maxMm) => Math.min(maxMm, (widthMm - 0.6) / Math.max(emWidth(str), 1));
+
+  // Round and oval labels: the code sits inside the curve, the SKU (and, on the oval, the name) beside or under it.
+  // Positions are fixed fractions of the label, so the code's corners clear the curve at every size.
+  if (isRoundTemplate(t)) {
+    const side = roundCodeMm(t);
+    const circle = t.shape === "circle";
+    const codeLeft = circle ? (t.w - side) / 2 : t.w * 0.1;
+    const codeTop = circle ? t.h * 0.15 : (t.h - side) / 2;
+    const textLeft = codeLeft + side + 1.5;
+    const textWidth = t.w - textLeft - t.w * 0.06;
+    return frame(
+      <>
+        {code !== "none" && (
+          <div style={{ position: "absolute", left: px(codeLeft), top: px(codeTop) }}>
+            <QrCodeSvg value={qrValue} size={px(side)} margin={qrMargin()} {...qrBox} />
+          </div>
+        )}
+        {circle ? (
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: px(t.h * 0.74),
+              display: "flex",
+              justifyContent: "center",
+            }}
+          >
+            {skuLine(t.w * 0.7, 3)}
+          </div>
+        ) : (
+          <div
+            style={{
+              position: "absolute",
+              left: px(textLeft),
+              width: px(textWidth),
+              top: 0,
+              bottom: 0,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              gap: px(0.4),
+            }}
+          >
+            {skuLine(textWidth, 3.4)}
+            <div style={text(fitMm(labelName(item, 1.9, textWidth), textWidth, 1.9), { fontWeight: 700 })}>
+              {labelName(item, 1.9, textWidth)}
+            </div>
+          </div>
+        )}
+      </>,
+      0
+    );
+  }
 
   // Hidden property tag 32x10: a second label out of sight, so ownership can be proved if the
   // main label is peeled off. Owner, SKU and phone; no logo and no code.
@@ -622,7 +707,7 @@ export function StickerRender({
                 {t.h >= 29 && (
                   <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>
                 )}
-                <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />
+                {!manual && <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />}
               </div>
             )}
             {details}
@@ -665,7 +750,7 @@ export function StickerRender({
             ) : (
               categoryText && (
                 <div style={{ display: "flex", alignItems: "center", gap: px(0.9), flexShrink: 0 }}>
-                  <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />
+                  {!manual && <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />}
                   {t.h >= 29 && (
                     <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>
                   )}

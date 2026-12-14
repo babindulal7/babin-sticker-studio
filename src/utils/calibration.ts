@@ -418,7 +418,8 @@ export async function loadPrinterProfiles(load = storeLoad): Promise<PrinterStor
 
 export async function savePrinterProfiles(store: PrinterStore, save = storeSave): Promise<PrinterStore> {
   const clean = normalizePrinterStore(store);
-  await save(STORE_KEYS.printerCalibration, clean);
+  const saved = (await save(STORE_KEYS.printerCalibration, clean)) as { ok?: boolean; error?: string } | undefined;
+  if (saved && saved.ok === false) throw new Error(saved.error || "The calibration could not be written to storage.");
   return clean;
 }
 
@@ -435,6 +436,9 @@ export async function saveCutterProfile(
   save = storeSave
 ): Promise<Awaited<ReturnType<typeof resolveCutterProfile>> | null> {
   const clean = profile ? resolveCutterProfile(profile) : null;
-  await save(STORE_KEYS.cutterCalibration, { schema: 1, profile: clean });
+  const saved = (await save(STORE_KEYS.cutterCalibration, { schema: 1, profile: clean })) as
+    { ok?: boolean; error?: string } | undefined;
+  if (saved && saved.ok === false)
+    throw new Error(saved.error || "The cutter profile could not be written to storage.");
   return clean;
 }

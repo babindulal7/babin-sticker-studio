@@ -30,7 +30,7 @@ export const PRINT_CSS = `
 
 /* preview bar between the status and the queue */
 .prt-previewbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
-.prt-pager,.prt-zoom{display:flex;align-items:center;gap:4px}
+.prt-pager,.prt-zoom{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .prt-pager-text,.prt-zoom-value{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .prt-zoom-value{min-width:48px;text-align:center}
 
@@ -38,10 +38,11 @@ export const PRINT_CSS = `
 .prt-queue{display:flex;flex-direction:column;gap:8px;padding:12px}
 .prt-sort{display:flex;align-items:flex-end;gap:8px;min-width:0}
 .prt-sort>.ui-field{flex:1 1 auto}
-.prt-row{align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.prt-rowmain{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 160px}
+.prt-row{align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.prt-rowmain{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 140px}
 .prt-name{margin:0;font-size:15px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .prt-sub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13px;color:var(--text-2)}
+.prt-sub>.ui-status{max-width:100%;min-width:0;height:auto;min-height:24px;padding:3px 8px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;text-align:left}
 .prt-sku{font-size:13px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .prt-lock{display:flex;align-items:flex-start;gap:6px;font-size:13px;line-height:1.35;color:var(--text-2)}
 .prt-lock>svg{flex-shrink:0;margin-top:1px}
@@ -75,7 +76,9 @@ export const PRINT_CSS = `
 /* outputs */
 .prt-outputs{display:flex;flex-direction:column;gap:8px}
 .prt-outputs .ui-btn{width:100%}
+.prt-body .ui-btn{white-space:normal;text-align:center}
 .prt-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.prt-pair .ui-btn{white-space:normal;min-width:0;text-align:center}
 
 /* preview stage */
 .prt-canvas{justify-content:flex-start;align-items:flex-start;cursor:grab}
@@ -91,7 +94,7 @@ export const PRINT_CSS = `
 .prt-primary{width:100%}
 
 /* sheet reuse: the used-area lattice */
-.prt-reuse{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--border);padding-top:12px}
+.prt-reuse{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--border);padding-top:12px;--prt-cell:18px}
 .prt-lattice-wrap{overflow:auto;max-width:100%}
 .prt-lattice{display:inline-flex;flex-direction:column;gap:1px;padding:1px;border:1px solid var(--border);background:var(--border);user-select:none;touch-action:none}
 /* Touch-action none keeps mouse, pen and (where the pointer is not coarse) touch drag-painting. On a coarse screen a touch pans the page or grid instead; a tap still toggles a square. */
@@ -120,9 +123,17 @@ export const PRINT_CSS = `
 
 /* queue extras: selection, thumbnails, quantity entry, undo, numbering, start square, awaiting list */
 .prt-check-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:var(--hit);font-size:13px;color:var(--text)}
+.prt-check-hit{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:44px;min-height:var(--hit);cursor:pointer}
 .prt-check{flex-shrink:0;width:20px;height:20px;margin:0;accent-color:var(--btn-bg);cursor:pointer}
 .prt-goto{width:auto;min-height:var(--hit)}
-.prt-thumb{flex-shrink:0;overflow:hidden;pointer-events:none;background:#fff;border-radius:var(--r-sm)}
+.prt-thumbs{display:grid;gap:4px;flex-basis:100%}
+.prt-thumbs-list{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;max-height:240px;overflow-y:auto}
+.prt-thumb{display:grid;justify-items:center;gap:2px;min-width:var(--hit);min-height:var(--hit);padding:4px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text-2);font:inherit;font-size:12px;cursor:pointer}
+.prt-thumb[aria-current="page"]{border-color:var(--accent);color:var(--text);box-shadow:0 0 0 1px var(--accent)}
+.prt-thumb-sheet{fill:var(--paper-bg);stroke:var(--border)}
+.prt-thumb-label{fill:var(--accent);fill-opacity:.35;stroke:var(--accent);stroke-width:.5}
+.prt-thumb-used{fill:var(--text-2);fill-opacity:.35}
+.prt-queue .prt-thumb{flex-shrink:0;overflow:hidden;pointer-events:none;background:#fff;border-radius:var(--r-sm)}
 .prt-undo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface2);font-size:13px;color:var(--text)}
 .prt-qty{display:flex;align-items:center;gap:4px}
 .prt-qty-input{width:64px;min-height:var(--hit);padding:4px 2px;text-align:center;font-variant-numeric:tabular-nums}
@@ -131,6 +142,9 @@ export const PRINT_CSS = `
 .prt-start{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--text)}
 .prt-start-input{width:72px;min-height:var(--hit)}
 .prt-awaiting-list{display:grid;gap:4px;max-height:220px;overflow-y:auto;overscroll-behavior:contain}
+
+/* sheet grid squares: a touch target on a phone and tablet (the grid scrolls sideways), dense on a desktop */
+@media(max-width:1279px){.prt-reuse{--prt-cell:44px}}
 
 @media(max-width:767px){
 .prt-rail{padding:8px}

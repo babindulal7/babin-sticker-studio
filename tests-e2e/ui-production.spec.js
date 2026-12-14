@@ -211,3 +211,67 @@ test.describe("calibration wizard", () => {
     await expect(page.getByRole("dialog", { name: "Reset to no correction?" })).toHaveCount(0);
   });
 });
+
+// Acceptance for the next action (Skin transfer, SX-06): the tool's main action is in the first view without scrolling
+// the page, and every tool keeps its targets and width at tablet and desktop sizes.
+const PHONE_SHORT = { width: 375, height: 667 };
+const inFirstView = (locator) =>
+  locator.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= window.innerHeight;
+  });
+
+test.describe("next action in the first view", () => {
+  test("overview: the print queue action is in the first view on a 375 x 667 phone", async ({ page }) => {
+    await openProduction(page, PHONE_SHORT);
+    expect(await inFirstView(page.getByRole("button", { name: "Open print queue & job history" }))).toBe(true);
+  });
+
+  test("verify: Find label is in the first view on a 375 x 667 phone", async ({ page }) => {
+    await openProduction(page, PHONE_SHORT);
+    await tool(page, "Verify / lookup").click();
+    expect(await inFirstView(page.getByRole("button", { name: "Find label", exact: true }))).toBe(true);
+  });
+
+  for (const [label, size] of [
+    ["a 375 x 667 phone", PHONE_SHORT],
+    ["a 1440 x 900 desktop", SIZES.desktop],
+  ]) {
+    test(`placement: once equipment is chosen, the save is in the first view on ${label}`, async ({ page }) => {
+      await openProduction(page, size);
+      await tool(page, "Placement").click();
+      await page
+        .getByLabel("Equipment", { exact: true })
+        .selectOption({ label: "Sony FX3 Cinema Line Camera Kit — CAM-FX3-01" });
+      const save = page.getByRole("button", { name: "Save placement guide" });
+      await expect(save).toBeVisible();
+      expect(await inFirstView(save)).toBe(true);
+    });
+  }
+
+  test("every tool keeps its targets at least 44 px high on a tablet (820 x 1180)", async ({ page }) => {
+    await openProduction(page, { width: 820, height: 1180 });
+    for (const name of TOOLS) {
+      await tool(page, name).click();
+      expect(await smallTargets(page), name).toEqual([]);
+    }
+  });
+
+  for (const width of [1024, 1280]) {
+    test(`no tool scrolls the page sideways at ${width} px`, async ({ page }) => {
+      await openProduction(page, { width, height: 800 });
+      for (const name of TOOLS) {
+        await tool(page, name).click();
+        expect(await noHorizontalScroll(page), `${name} at ${width}`).toBe(true);
+      }
+    });
+  }
+
+  // Open item (measured on the lane branch, 2026-12-13): the layout draft's Save new version sits 900 to 1300 px down
+  // the tool at these sizes. Moving it needs an owner decision about the layout order, so it stays a known gap.
+  test.fixme("layout: Save new version is in the first view on a 375 x 667 phone", async ({ page }) => {
+    await openProduction(page, PHONE_SHORT);
+    await tool(page, "Layout draft").click();
+    expect(await inFirstView(page.getByRole("button", { name: "Save new version", exact: true }))).toBe(true);
+  });
+});

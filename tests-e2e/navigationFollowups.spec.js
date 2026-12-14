@@ -63,7 +63,12 @@ test("clicking inside a page after switching to it leaves the list scrollable by
   await nav(page, /Designer/).click();
   await nav(page, /Library/).click();
   await expect(page.locator("main")).toBeFocused();
-  await page.getByRole("cell", { name: "BULK-3", exact: true }).click();
+  // The SKU, name and category are editable boxes now, so press plain text: the row's status.
+  await page
+    .getByRole("row")
+    .filter({ has: page.getByRole("textbox", { name: "Name of BULK-3", exact: true }) })
+    .getByText("Not printed")
+    .click();
   await expect(page.locator("main")).not.toBeFocused();
   await page.keyboard.press("PageDown");
   await expect

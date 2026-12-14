@@ -1,5 +1,6 @@
 import React from "react";
 import { Icon, CONCEPT_ICONS } from "./Icon.jsx";
+import { Button } from "./Button.jsx";
 import { C } from "../../config/tokens.js";
 
 export class ErrorBoundary extends React.Component {
@@ -20,7 +21,6 @@ export class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
-      const { resetKeys = [] } = this.props;
       return (
         <div
           role="alert"
@@ -41,10 +41,21 @@ export class ErrorBoundary extends React.Component {
           <div>
             <h2 style={{ fontSize: 18, marginBottom: 8 }}>Something went wrong</h2>
             <p style={{ fontSize: 13, color: C.muted, marginBottom: 16, maxWidth: 400 }}>
-              This section encountered an error and couldn't render. Your data is safe.
+              This section couldn't display. Try again, or reload the page.
             </p>
             <details style={{ textAlign: "left", maxWidth: 500, margin: "0 auto 16px" }}>
-              <summary style={{ cursor: "pointer", color: C.muted, fontSize: 12 }}>Technical details</summary>
+              <summary
+                style={{
+                  cursor: "pointer",
+                  color: C.muted,
+                  fontSize: 12,
+                  minHeight: 44,
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
+                Technical details
+              </summary>
               <pre
                 style={{
                   marginTop: 8,
@@ -63,38 +74,12 @@ export class ErrorBoundary extends React.Component {
               </pre>
             </details>
             <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
-              <button
-                type="button"
-                onClick={this.reset}
-                style={{
-                  padding: "10px 20px",
-                  background: C.red,
-                  border: "none",
-                  borderRadius: 6,
-                  color: "#FFFFFF",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
+              <Button variant="primary" onClick={this.reset}>
                 Try again
-              </button>
-              {resetKeys.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => window.location.reload()}
-                  style={{
-                    padding: "10px 20px",
-                    background: "var(--control)",
-                    border: `1px solid ${C.border}`,
-                    borderRadius: 6,
-                    color: C.white,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Reload page
-                </button>
-              )}
+              </Button>
+              <Button variant="secondary" onClick={() => window.location.reload()}>
+                Reload page
+              </Button>
             </div>
           </div>
         </div>

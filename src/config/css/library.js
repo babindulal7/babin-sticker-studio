@@ -1,12 +1,16 @@
+import { SKIN_LAYOUT } from "../skinReference.js";
+
 // Library area CSS (.lib-*). Owner: the Library implementer (DESIGN_PLAN section D1).
 // Shared rules come from components.js (.ui-*); this file only adds Library-specific layout.
+
 export const LIBRARY_CSS = `
-.lib{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-width:0;min-height:0;overflow:hidden;background:var(--canvas)}
+.lib{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-width:0;min-height:0;overflow:auto;background:var(--canvas)}
 .lib-controls{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px;border-right:1px solid var(--border);background:var(--surface)}
-.lib-content{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--canvas)}
+.lib-controls>*{flex-shrink:0}
+.lib-content{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;background:var(--canvas)}
 .lib-head{display:flex;flex-direction:column;gap:8px;flex-shrink:0;padding:12px 24px;border-bottom:1px solid var(--border);background:var(--surface)}
 .lib-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:var(--hit)}
-.lib-count{margin:0 auto 0 0;color:var(--text-2);font-size:14px;font-variant-numeric:tabular-nums}
+.lib-count{margin:0;color:var(--text-2);font-size:14px;font-variant-numeric:tabular-nums}
 .lib-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
 .lib-bulk{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:var(--hit);padding:4px 0}
 .lib-bulk-count{margin:0 auto 0 0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -21,12 +25,38 @@ export const LIBRARY_CSS = `
 .lib-cats>.ui-chip{min-height:var(--hit)}
 .lib-active{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:8px;color:var(--text-2);font-size:13px}
 .lib-active .ui-chip{min-height:var(--hit);padding:0 12px;font-size:13px}
+.lib-filter-head{display:flex;flex-shrink:0;align-items:center;min-width:0}
+.lib-filter-toggle{position:relative;display:flex;align-items:center;gap:8px;flex:1 1 auto;box-sizing:border-box;min-width:0;min-height:var(--hit);padding:0 12px;border:1px solid var(--input-line);border-radius:var(--r-md);background:var(--surface);color:var(--text);font-family:inherit;font-size:15px;font-weight:600;text-align:left;white-space:nowrap;cursor:pointer}
+.lib-filter-toggle>svg{flex-shrink:0}
+.lib-filter-desk-icon{color:var(--text-2)}
+.lib-filter-toggle:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.lib-filter-toggle:hover{background:var(--surface-2)}}
+.lib-filter-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lib-filter-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-full);background:var(--surface-3);color:var(--text);font-size:12px;font-variant-numeric:tabular-nums}
+.lib-filter-chevron{color:var(--text-2);transition:transform .12s ease}
+.lib-filter-toggle[aria-expanded="false"] .lib-filter-chevron{transform:rotate(-90deg)}
+.lib-filter-body{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lib-filter-body[hidden]{display:none}
+/* Phones fold the card from its header (chevron); tablet and desktop fold it to the left rail (panel icon). */
+@media(max-width:767px){
+.lib-filter-desk-icon{display:none}
+}
+@media(min-width:768px){
+.lib-filter-chevron{display:none}
+}
 .lib-scroll{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;padding:16px 24px 24px}
 .lib-scroll>.ui-table-wrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .lib-table{min-width:760px}
 .lib-table th,.lib-table td{padding-left:8px;padding-right:8px}
 .lib-table .lib-col-check{width:44px;padding:0 0 0 8px;text-align:center}
 .lib-table .lib-col-actions{text-align:right}
+/* Minimum widths, not preferred ones: the table takes its columns' minimum content, so each floor is set on the content.
+   The name input, the category stack and the size strip keep their text readable; the table scrolls sideways for the rest. */
+.lib-table .lib-cell-stack{min-width:108px}
+.lib-table .lib-sku .lib-sku-edit{white-space:nowrap}
+/* Table size chips stay on one line, so a row stays short; the strip scrolls sideways and fades at its end. */
+.lib-table .lib-col-sizes .lib-chips{flex-wrap:nowrap;width:0;min-width:184px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,black calc(100% - 24px),transparent);mask-image:linear-gradient(to right,black calc(100% - 24px),transparent)}
+.lib-table .lib-col-sizes .lib-chips>*{flex-shrink:0}
 .lib-sku{font-weight:600;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
 .lib-name{font-weight:600;color:var(--text);overflow-wrap:break-word}
 .lib-cat-inline{display:none;margin-top:4px}
@@ -38,9 +68,10 @@ export const LIBRARY_CSS = `
 .lib-card{align-items:flex-start;flex-shrink:0}
 .lib-card-main{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
 .lib-card-name{font-size:15px;font-weight:600;line-height:1.3;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.lib-card-ids{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
 .lib-card-meta{font-size:13px;color:var(--text-2)}
 .lib-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.lib-card-queue{flex:1 1 100%}
+.lib-card-queue{width:100%}
 
 /* Item modal (ItemModal.jsx) */
 .lib-form{display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -84,7 +115,6 @@ export const LIBRARY_CSS = `
 .lib-qty-warn{align-self:start}
 .lib-head-line{display:flex;align-items:center;gap:8px;min-width:0}
 .lib-head-body{flex:1;min-width:0}
-.lib-panel-toggle{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;min-height:var(--hit);padding:0 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--control);color:var(--text);font-family:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
 .lib-cat-group{display:grid;gap:6px;min-width:0}
 .lib-cat-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--hit);padding:0 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--control);color:var(--text);font-family:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
 .lib-cats[hidden]{display:none}
@@ -97,23 +127,30 @@ export const LIBRARY_CSS = `
 /* Breakpoints: 768 px is the phone line (below it the filters stack above the content and phones get cards);
    1280 px is the desktop line (the table drops its Category column below it; the name cell shows it). */
 @media(min-width:1280px){
-.lib{grid-template-columns:260px minmax(0,1fr)}
+.lib{grid-template-columns:${SKIN_LAYOUT.filterDock} minmax(0,1fr)}
 .lib-narrow-only{display:none!important}
 }
 @media(max-width:1279px){
 .lib-col-cat{display:none}
 .lib-cat-inline{display:block}
 .lib-wide-only{display:none!important}
+/* Below desktop the header reads: count and Add item on one row, the other header actions on the next. */
+.lib-count{order:1}
+.lib-add{order:2}
+.lib-actions{order:3;width:100%;margin-left:0}
 }
 @media(max-width:767px){
 .lib{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-.lib-controls{border-right:0;border-bottom:1px solid var(--border);max-height:44dvh;padding:12px}
-.lib-tabs{flex-direction:row;overflow-x:auto;gap:4px;border-bottom:1px solid var(--border);scrollbar-width:none}
-.lib-tabs::-webkit-scrollbar{display:none}
-.lib-tabs>.ui-tab{width:auto;justify-content:initial;border-left:0;border-bottom:2px solid transparent}
+.lib-controls{border-right:0;border-bottom:1px solid var(--border);box-sizing:border-box;max-height:28dvh;padding:8px 12px;gap:8px}
+.lib-phone-row{display:flex;align-items:flex-end;gap:8px}
+.lib-phone-row>.ui-field{flex:1 1 0;min-width:0}
+.lib-phone-row>.ui-btn{flex:0 0 auto}
+.lib-tabs{display:flex;flex-direction:row;gap:4px;overflow:auto;border-bottom:1px solid var(--border)}
+.lib-tabs::-webkit-scrollbar{height:6px}
+.lib-tabs>.ui-tab{width:auto;min-width:var(--hit);justify-content:space-between;white-space:nowrap;padding:4px 8px;border-left:0;border-bottom:2px solid transparent}
 .lib-tabs>.ui-tab[aria-pressed="true"]{border-bottom-color:var(--text)}
-.lib-head{padding:12px 12px}
-.lib-scroll{padding:12px}
+.lib-head{padding:8px 12px;gap:6px}
+.lib-scroll{padding:8px 12px}
 .lib-alert{padding:8px 12px 0}
 .lib-qs-row{flex-wrap:wrap}
 .lib-qs-option{flex:1 1 100%}
@@ -123,14 +160,34 @@ export const LIBRARY_CSS = `
 .lib-bulk-actions{width:100%}
 .lib-form-grid{grid-template-columns:minmax(0,1fr)}
 }
-/* Desktop filter panel: hidden, it gives its column to the table (the toggle is in the content header). */
+.lib-sku-edit{max-width:100%;min-width:44px;min-height:var(--hit);overflow-wrap:anywhere;white-space:normal;text-align:left}
+/* Filter card: its body folds away. On desktop and tablets the column folds to a rail, and the table takes the room. */
+.lib-filter-body{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lib-filter-body[hidden]{display:none}
+.lib-filter-toggle{display:flex;align-items:center;gap:8px;width:100%;min-width:44px;min-height:44px;padding:8px 10px;border:1px solid var(--input-line);border-radius:var(--r-md);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.lib-filter-title{flex:1;min-width:0;text-align:left}
+.lib-filter-count{font-size:12px;font-variant-numeric:tabular-nums}
+.lib-filter-toggle:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 @media(min-width:768px){
 .lib{transition:grid-template-columns 200ms ease}
-.lib.lib-panel-hidden{grid-template-columns:0 minmax(0,1fr)}
-.lib.lib-panel-hidden .lib-controls{visibility:hidden;padding:0;border-right:0}
+.lib[data-filters-collapsed=true]{grid-template-columns:60px minmax(0,1fr)}
+.lib[data-filters-collapsed=true]>.lib-controls{padding:8px 6px}
+.lib[data-filters-collapsed=true] .lib-filter-toggle{flex-direction:column;justify-content:center;gap:4px;padding:8px 0}
+.lib[data-filters-collapsed=true] .lib-filter-title{display:none}
 }
 @media(prefers-reduced-motion:reduce){
 .lib{transition:none}
+}
+/* A folded filter card becomes a narrow rail on the left, like the navigation rail: the header keeps the expand
+   button and the applied-filter count, and the title stays for screen readers only. Phones stack it, so they keep
+   the header-only fold. */
+@media(min-width:768px){
+.lib[data-filters="collapsed"]{grid-template-columns:60px minmax(0,1fr)}
+.lib.lib-panel-hidden[data-filters="collapsed"]{grid-template-columns:0 minmax(0,1fr)}
+.lib[data-filters="collapsed"] .lib-controls{padding:8px 6px}
+.lib[data-filters="collapsed"] .lib-filter-toggle{flex-direction:column;justify-content:center;gap:6px;width:100%;min-height:64px;padding:8px 0}
+.lib[data-filters="collapsed"] .lib-filter-icon{display:none}
+.lib[data-filters="collapsed"] .lib-filter-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 }
 .library-inline-field:hover{border-color:var(--border)!important}
 .library-inline-field:focus{border-color:var(--blue)!important;background:var(--control)!important;outline:none}

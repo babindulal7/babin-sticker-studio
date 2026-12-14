@@ -50,6 +50,20 @@ describe("collecting profiles for a backup", () => {
     expect(backup.cutterCalibration.profile).toBe(null);
   });
 
+  it("rejects an unreadable saved calibration instead of backing up empty defaults", async () => {
+    const load = async () => null;
+    const checked = async (key) =>
+      key === STORE_KEYS.printerCalibration ? { ok: false, error: "Storage read failed" } : { ok: true, value: null };
+    await expect(collectProfileBackup(load, checked)).rejects.toThrow("Storage read failed");
+  });
+
+  it("rejects an invalid calibration instead of silently dropping it from a safety backup", async () => {
+    const store = memoryStore({
+      [STORE_KEYS.printerCalibration]: { profiles: [{ id: "bad", kind: "nope" }] },
+    });
+    await expect(collectProfileBackup(store.load, store.loadChecked)).rejects.toThrow("complete safety backup");
+  });
+
   it("keeps only the profile keys when it builds a snapshot", () => {
     expect(
       pickProfileBackup({
@@ -297,16 +311,16 @@ describe("collectProfileBackup reads", () => {
 describe("what a backup leaves out", () => {
   const loadFrom = (values) => async (key) => values[key] ?? null;
 
-  it("reports a printer profile that is not valid as left out", async () => {
+  // The newest decision on this branch refuses a backup that would leave out an invalid saved profile.
+  // It used to report the profile as left out; that wording now belongs to a backup that was made, which never happens.
+  it("refuses a backup when a printer profile is not valid, rather than leaving it out", async () => {
     const load = loadFrom({ [STORE_KEYS.printerCalibration]: { profiles: [{ id: "bad", kind: "nope" }], active: {} } });
-    const { dropped } = await collectProfileBackupWithNotes(load);
-    expect(dropped).toEqual({ printer: 1, cutter: 0 });
+    await expect(collectProfileBackupWithNotes(load)).rejects.toThrow("A saved calibration profile is invalid");
   });
 
-  it("reports a cutter profile that is not valid as left out", async () => {
+  it("refuses a backup when the cutter profile is not valid, rather than leaving it out", async () => {
     const load = loadFrom({ [STORE_KEYS.cutterCalibration]: { schema: 1, profile: "garbage" } });
-    const { dropped } = await collectProfileBackupWithNotes(load);
-    expect(dropped).toEqual({ printer: 0, cutter: 1 });
+    await expect(collectProfileBackupWithNotes(load)).rejects.toThrow("A saved calibration profile is invalid");
   });
 
   it("reports nothing left out when nothing is saved", async () => {

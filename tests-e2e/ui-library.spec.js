@@ -11,6 +11,20 @@ async function openLibrary(page) {
 
 const selectionBar = (page) => page.getByRole("region", { name: "Selection actions" });
 
+test("Skin compact library uses desktop gutters without shrinking selection targets", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openLibrary(page);
+  await expect(page.locator(".lib-head")).toHaveCSS("padding-left", "16px");
+  await expect(page.locator(".lib-scroll")).toHaveCSS("padding-top", "12px");
+  const target = await page.locator(".lib-hit").first().boundingBox();
+  expect(target.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByText(SAMPLE_SKU).first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test.describe("selection is limited to the rows on screen", () => {
   test("a filter that hides a selected row drops it from the selection", async ({ page }) => {
     await openLibrary(page);
@@ -170,6 +184,72 @@ test.describe("the view remembers its filters", () => {
   });
 });
 
+test.describe("filter card", () => {
+  test("folds to its header, keeps the applied-filter count, and opens again with the filters still on", async ({
+    page,
+  }) => {
+    await openLibrary(page);
+    const toggle = page.getByRole("button", { name: "Hide filters" });
+    const search = page.getByRole("textbox", { name: "Search library" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(search).toBeVisible();
+
+    await page
+      .getByRole("group", { name: "Filter by category" })
+      .getByRole("button", { name: "Camera", exact: true })
+      .click();
+    await toggle.click();
+    const showToggle = page.getByRole("button", { name: "Show filters" });
+    await expect(showToggle).toHaveAttribute("aria-expanded", "false");
+    await expect(search).toBeHidden();
+    await expect(showToggle).toHaveAccessibleDescription("1 filter applied");
+    await expect(page.getByRole("complementary", { name: "Library filters" })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Show filters" })).toHaveAttribute("aria-expanded", "false", {
+      timeout: 10_000,
+    });
+    await page.getByRole("button", { name: "Show filters" }).click();
+    await expect(search).toBeVisible();
+    await expect(page.getByRole("button", { name: /Remove category filter: Camera/ })).toBeVisible();
+  });
+
+  test("on desktop the folded card is a narrow rail on the left, and the rail opens the card again", async ({
+    page,
+  }) => {
+    await openLibrary(page);
+    const controls = page.getByTestId("library-controls");
+    const toggle = page.getByRole("button", { name: "Hide filters" });
+    await expect(controls).toBeVisible();
+    const openWidth = (await controls.boundingBox()).width;
+
+    await toggle.click();
+    const showToggle = page.getByRole("button", { name: "Show filters" });
+    await expect(showToggle).toHaveAttribute("aria-expanded", "false");
+    await expect.poll(async () => (await controls.boundingBox())?.width ?? 0).toBeLessThanOrEqual(64);
+    const rail = await showToggle.boundingBox();
+    expect(rail.width).toBeGreaterThanOrEqual(44);
+    expect(rail.height).toBeGreaterThanOrEqual(44);
+
+    await showToggle.click();
+    await expect(page.getByRole("textbox", { name: "Search library" })).toBeVisible();
+    await expect.poll(async () => (await controls.boundingBox())?.width ?? 0).toBeGreaterThan(openWidth - 2);
+  });
+
+  test("Sort by orders the rows on screen, and the choice survives a reload", async ({ page }) => {
+    await openLibrary(page);
+    const rows = page.locator("table.lib-table tbody tr");
+    await expect(rows.nth(1)).toContainText("LNS-SIG-2470");
+
+    await page.getByRole("combobox", { name: "Sort by" }).selectOption("sku-asc");
+    await expect(rows.nth(1)).toContainText("LGT-APU-MC8");
+
+    await page.reload();
+    await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("sku-asc", { timeout: 10_000 });
+    await expect(page.locator("table.lib-table tbody tr").nth(1)).toContainText("LGT-APU-MC8");
+  });
+});
+
 test.describe("phone layout", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -214,4 +294,270 @@ test.describe("touch targets", () => {
     });
     expect(small).toEqual([]);
   });
+});
+
+test("compact Library retains SKU editing and filters across viewport changes", async ({ page }) => {
+  await openLibrary(page);
+  for (const width of [1440, 820, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByText(SAMPLE_SKU, { exact: true }).first()).toBeVisible();
+    const edit = page.getByRole("button", { name: /Edit SKU of/ }).first();
+    await edit.click();
+    const input = page.getByRole("textbox", { name: /SKU of/ }).first();
+    await expect(input).toBeFocused();
+    await input.press("Escape");
+    await expect(edit).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Hide filters" }).click();
+  await expect(page.locator("#library-filter-body")).toBeHidden();
+  await expect(page.getByTestId("library-controls")).toBeVisible();
+  await expect
+    .poll(async () => (await page.getByTestId("library-controls").boundingBox())?.width ?? 0)
+    .toBeLessThanOrEqual(64);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Show filters" })).toBeVisible();
+  await page.getByRole("button", { name: "Show filters" }).click();
+  await expect(page.locator("#library-filter-body")).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Hide filters" }).click();
+  await expect(page.locator("#library-filter-body")).toBeHidden();
+  await page.getByRole("button", { name: "Show filters" }).click();
+  await expect(page.getByRole("textbox", { name: "Search library" })).toBeVisible();
+});
+
+test("collapsed filters retain their count and sorting survives a reload", async ({ page }) => {
+  await openLibrary(page);
+  const rows = page.locator("table.lib-table tbody tr");
+  const sort = page.getByRole("combobox", { name: "Sort by" });
+  await sort.selectOption("sku-asc");
+  await expect(rows.nth(1)).toContainText("LGT-APU-MC8");
+  await page.reload();
+  await expect(sort).toHaveValue("sku-asc");
+  await expect(rows.nth(1)).toContainText("LGT-APU-MC8");
+
+  await page.getByRole("textbox", { name: "Search library" }).fill("CAM-FX3");
+  await page.getByRole("button", { name: "Hide filters" }).click();
+  const toggle = page.getByRole("button", { name: "Show filters" });
+  await expect(toggle).toHaveAccessibleDescription("1 filter applied");
+  await page.reload();
+  await expect(toggle).toHaveAccessibleDescription("1 filter applied");
+  await toggle.click();
+  await expect(page.getByRole("textbox", { name: "Search library" })).toHaveValue("CAM-FX3");
+});
+
+// Measured responsive checks (Skin compact transfer). Each number is read from the page at each width and theme.
+// Phone and tablet widths keep 44 px targets; the page never scrolls sideways; the table scrolls inside itself.
+const RESPONSIVE_SIZES = [
+  { width: 375, height: 667, band: "phone" },
+  { width: 820, height: 1180, band: "tablet" },
+  { width: 1024, height: 768, band: "tablet" },
+  { width: 1279, height: 800, band: "tablet" },
+  { width: 1280, height: 800, band: "desktop" },
+  { width: 1440, height: 900, band: "desktop" },
+];
+
+// Runs in the page. Returns plain data for the assertions.
+function readLibraryLayout() {
+  const innerW = window.innerWidth;
+  const innerH = window.innerHeight;
+  const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  // The part of an element that is painted: its box cut by every ancestor that scrolls or clips.
+  const paintedRect = (el) => {
+    const r = el.getBoundingClientRect();
+    let left = r.left;
+    let top = r.top;
+    let right = r.right;
+    let bottom = r.bottom;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (cs.overflowX !== "visible" || cs.overflowY !== "visible") {
+        const pr = p.getBoundingClientRect();
+        left = Math.max(left, pr.left);
+        top = Math.max(top, pr.top);
+        right = Math.min(right, pr.right);
+        bottom = Math.min(bottom, pr.bottom);
+      }
+    }
+    return { left, top, right, bottom };
+  };
+  const label = (el) =>
+    (el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || el.tagName)
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 60);
+  // The bottom bar on phones covers the page's lower edge, so a control under it is not on the first screen.
+  const bar = document.querySelector('.app[data-nav="bar"] .app-side');
+  const limitBottom = bar ? bar.getBoundingClientRect().top : innerH;
+  const onScreen = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.top >= 0 && r.left >= 0 && r.bottom <= limitBottom && r.right <= innerW;
+  };
+
+  const controls = Array.from(
+    document.querySelectorAll(
+      ".lib button, .lib select, .lib summary, .lib input:not([type=checkbox]), .lib label.lib-hit"
+    )
+  ).filter(visible);
+  const small = controls
+    .filter((el) => {
+      const r = el.getBoundingClientRect();
+      return Math.min(r.width, r.height) < 44;
+    })
+    .map((el) => ({
+      label: label(el),
+      w: Math.round(el.getBoundingClientRect().width),
+      h: Math.round(el.getBoundingClientRect().height),
+    }));
+
+  const painted = controls
+    .map((el) => ({ el, r: paintedRect(el) }))
+    .filter(({ r }) => r.right - r.left > 1 && r.bottom - r.top > 1);
+  const overlaps = [];
+  for (let i = 0; i < painted.length; i += 1) {
+    for (let j = i + 1; j < painted.length; j += 1) {
+      const a = painted[i];
+      const b = painted[j];
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const ix = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const iy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (ix > 1 && iy > 1) overlaps.push(`${label(a.el)} / ${label(b.el)}`);
+    }
+  }
+
+  // Text cut by its own box with no scroll of its own. Inputs scroll their text, and screen-reader text is 1 px by design.
+  const clipped = Array.from(document.querySelectorAll(".lib *"))
+    .filter((el) => visible(el))
+    .filter(
+      (el) => el.tagName !== "INPUT" && !el.classList.contains("sr-only") && !el.classList.contains("lib-card-name")
+    )
+    .filter((el) => !(el.classList.contains("lib-chips") && el.closest(".lib-col-sizes")))
+    .filter((el) => {
+      const cs = getComputedStyle(el);
+      return (
+        el.clientWidth > 0 &&
+        el.scrollWidth > el.clientWidth + 1 &&
+        cs.overflowX !== "auto" &&
+        cs.overflowX !== "scroll"
+      );
+    })
+    .map((el) => label(el));
+
+  const addItem = document.querySelector('[data-testid="add-item"]');
+  const firstQueue = Array.from(document.querySelectorAll('[data-testid="queue-item"]')).find(visible);
+  const card = Array.from(document.querySelectorAll(".lib-card")).find(visible);
+  const cardMain = card?.querySelector(".lib-card-main");
+  const cardQueue = card?.querySelector('[data-testid="queue-item"]');
+  const header = document.querySelector(".lib .ui-table th");
+
+  return {
+    innerW,
+    docW: document.documentElement.scrollWidth,
+    small,
+    overlaps,
+    clipped,
+    addInView: Boolean(addItem && visible(addItem) && onScreen(addItem)),
+    queueInView: Boolean(firstQueue && onScreen(firstQueue)),
+    queueWidthRatio:
+      cardQueue && cardMain ? cardQueue.getBoundingClientRect().width / cardMain.getBoundingClientRect().width : null,
+    headerPosition: header ? getComputedStyle(header).position : null,
+  };
+}
+
+test.describe("measured responsive layout", () => {
+  for (const size of RESPONSIVE_SIZES) {
+    for (const theme of ["light", "dark"]) {
+      test(`${size.width} px, ${theme} theme: fits the page, keeps 44 px targets, and shows the primary action`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await openLibrary(page);
+        if (theme === "dark") {
+          await page.getByRole("button", { name: "Switch to dark mode" }).click();
+          await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+        }
+        const m = await page.evaluate(readLibraryLayout);
+        expect(m.docW, "page width against the window").toBeLessThanOrEqual(m.innerW);
+        expect(m.small, "controls under 44 px on their short side").toEqual([]);
+        expect(m.overlaps, "controls painted over each other").toEqual([]);
+        expect(m.clipped, "text cut by its own box").toEqual([]);
+        expect(m.addInView, "Add item on the first screen").toBe(true);
+        if (size.band === "phone") {
+          expect(m.queueInView, "first queue action on the first screen").toBe(true);
+          expect(m.queueWidthRatio, "queue action spans its card").toBeGreaterThanOrEqual(0.95);
+        } else {
+          expect(m.headerPosition, "table header stays on top while the rows scroll").toBe("sticky");
+        }
+      });
+    }
+  }
+});
+
+test("sorting by Item lists the names A to Z, and a second press reverses them", async ({ page }) => {
+  await openLibrary(page);
+  const itemHeading = page.getByRole("columnheader", { name: "Item" });
+  await page.getByRole("button", { name: "Item", exact: true }).click();
+  await expect(itemHeading).toHaveAttribute("aria-sort", "ascending");
+  await expect(page.locator(".lib-table tbody tr").first()).toContainText("LGT-APU-MC8");
+  await page.getByRole("button", { name: "Item", exact: true }).click();
+  await expect(itemHeading).toHaveAttribute("aria-sort", "descending");
+  await expect(page.locator(".lib-table tbody tr").first()).toContainText("CAM-FX3-01");
+});
+
+test("a SKU and a unit serial keep their leading zeros", async ({ page }) => {
+  await openLibrary(page);
+  // Two units give the serial editor two rows.
+  const units = page.getByLabel("Units owned of CAM-FX3-01");
+  await units.fill("2");
+  await units.press("Enter");
+  await expect(units).toHaveValue("2");
+
+  await page
+    .getByRole("button", { name: /Edit SKU of/ })
+    .first()
+    .click();
+  await page
+    .getByRole("textbox", { name: /SKU of/ })
+    .first()
+    .fill("CAM-0042");
+  await page
+    .getByRole("textbox", { name: /SKU of/ })
+    .first()
+    .press("Enter");
+  await expect(page.locator(".lib-table tbody tr", { hasText: "CAM-0042" })).toHaveCount(1);
+
+  await page
+    .getByRole("button", { name: /serials/ })
+    .first()
+    .click();
+  await page.getByLabel("Serial number for unit 1").fill("007");
+  await page.getByTestId("save-unit-serials").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: /serials/ })
+    .first()
+    .click();
+  await expect(page.getByLabel("Serial number for unit 1")).toHaveValue("007");
+});
+
+test("row custom sizes can be saved, edited, and removed without queuing preview geometry", async ({ page }) => {
+  await openLibrary(page);
+  const row = page.locator("tr", { hasText: SAMPLE_SKU });
+  await row.getByRole("button", { name: `Add a custom size for ${SAMPLE_SKU}` }).click();
+  await page.getByLabel("Width in mm").fill("70");
+  await page.getByLabel("Height in mm").fill("30");
+  await page.getByTestId("save-custom-size").click();
+  await expect(row).toContainText("Custom 70×30");
+  await row.getByTestId("queue-item").click();
+  await expect(
+    page.getByText("Custom sizes are preview-only for now. Remove them from the row to queue it.")
+  ).toBeVisible();
+  await row.getByRole("button", { name: /Edit custom/ }).click();
+  await page.getByLabel("Width in mm").fill("80");
+  await page.getByTestId("save-custom-size").click();
+  await expect(row).toContainText("Custom 80×30");
+  await row.getByRole("button", { name: /Remove custom/ }).click();
+  await expect(row).not.toContainText("Custom 80×30");
 });

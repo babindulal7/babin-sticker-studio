@@ -6,6 +6,8 @@
 // computer has. It is also kept out of the pre-restore snapshot, which is written to a small store.
 
 import { STORE_KEYS } from "../config/tokens.js";
+import { normalizeSku } from "./importUtils.js";
+import { readSavedManualLabels, SAVED_MANUAL_LIMIT, SAVED_MANUAL_VERSION } from "./savedManualLabels.js";
 import { readPlacementStore, mergePlacementStores } from "./placementRecords.js";
 import { storeLoad, storeLoadChecked, storeSave } from "./storage.js";
 import { normalizeMediaStore } from "./mediaProfiles.js";
@@ -13,7 +15,7 @@ import { normalizePrinterStore } from "./calibration.js";
 import { normalizeCutterStore } from "./cutterUtils.js";
 import { JOB_HISTORY_VERSION, historyVersionProblem, mergeHistories, storedEvents } from "./jobHistory.js";
 
-export const PROFILE_BACKUP_KEYS = ["mediaProfiles", "printerCalibration", "cutterCalibration"];
+export const PROFILE_BACKUP_KEYS = ["mediaProfiles", "printerCalibration", "cutterCalibration", "manualLabels"];
 
 const isPlainObject = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 
@@ -26,34 +28,59 @@ export function pickProfileBackup(source = {}) {
   return out;
 }
 
-// A store that cannot be read throws. A backup made from it would hold empty calibration without saying so.
-const loadOrThrow = async (key) => {
-  const r = await storeLoadChecked(key);
-  if (!r.ok) throw new Error(r.error);
-  return r.value;
-};
-
 /**
- * The saved stock profiles and calibration, cleaned, ready to go into a backup file, and the saved calibration profiles
- * that were left out because they are not valid (dropped). Throws when a store cannot be read.
+ * The saved stock profiles, calibration and manual labels, cleaned, ready to go into a backup file. An invalid
+ * saved calibration profile refuses the backup, so nothing is left out silently; `dropped` is therefore always zero.
  */
-export async function collectProfileBackupWithNotes(load = loadOrThrow) {
+export async function collectProfileBackupWithNotes(
+  load = storeLoad,
+  loadChecked = load === storeLoad ? storeLoadChecked : async (key) => ({ ok: true, value: await load(key) })
+) {
+  const read = async (key) => {
+    const result = await loadChecked(key);
+    if (!result.ok) throw Error(result.error || "Saved profiles could not be read.");
+    return result.value;
+  };
   const [media, printer, cutter] = await Promise.all([
-    load(STORE_KEYS.mediaProfiles),
-    load(STORE_KEYS.printerCalibration),
-    load(STORE_KEYS.cutterCalibration),
+    read(STORE_KEYS.mediaProfiles),
+    read(STORE_KEYS.printerCalibration),
+    read(STORE_KEYS.cutterCalibration),
   ]);
+  const manual = await loadChecked(STORE_KEYS.manualLabels);
+  if (!manual.ok) throw Error(manual.error || "Saved manual labels could not be read.");
+  if (manual.value != null && manual.value.version !== SAVED_MANUAL_VERSION) {
+    throw Error("Unsupported saved manual label version.");
+  }
   const printerCalibration = normalizePrinterStore(printer);
   const cutterCalibration = normalizeCutterStore(cutter);
+  if (printerProfilesLeftOut(printer, printerCalibration) || cutterProfileLeftOut(cutter, cutterCalibration.profile)) {
+    throw Error("A saved calibration profile is invalid. A complete safety backup cannot be made.");
+  }
   return {
-    backup: { mediaProfiles: normalizeMediaStore(media), printerCalibration, cutterCalibration },
-    dropped: droppedProfiles(printer, printerCalibration, cutter, cutterCalibration),
+    backup: {
+      manualLabels: readSavedManualLabels(manual.value),
+      mediaProfiles: normalizeMediaStore(media),
+      printerCalibration,
+      cutterCalibration,
+    },
+    dropped: { printer: 0, cutter: 0 },
   };
 }
 
-/** The saved stock profiles and calibration, cleaned, ready to go into a backup file. Throws when a store cannot be read. */
-export async function collectProfileBackup(load = loadOrThrow) {
-  return (await collectProfileBackupWithNotes(load)).backup;
+/** The saved stock profiles and calibration, cleaned, ready to go into a backup file. */
+export async function collectProfileBackup(load = storeLoad, loadChecked) {
+  return (await collectProfileBackupWithNotes(load, loadChecked)).backup;
+}
+
+export function leftOutNote(dropped) {
+  const printer = dropped?.printer || 0;
+  const cutter = dropped?.cutter || 0;
+  const total = printer + cutter;
+  if (!total) return null;
+  const parts = [];
+  if (printer) parts.push(`${printer} saved printer profile${printer === 1 ? "" : "s"}`);
+  if (cutter) parts.push("the saved cutter profile");
+  return `${parts.join(" and ")} ${total === 1 ? "is" : "are"} not valid, so ${total === 1 ? "it was" : "they were"} left out.`;
 }
 
 /** Saved printer profiles that the cleaned store left out, because they are not valid. */
@@ -66,25 +93,6 @@ export function printerProfilesLeftOut(rawPrinter, printer) {
 /** 1 when a saved cutter profile is present but the cleaned value has none, because it is not valid; otherwise 0. */
 export function cutterProfileLeftOut(rawCutter, cutterProfile) {
   return rawCutter?.profile && !cutterProfile ? 1 : 0;
-}
-
-function droppedProfiles(rawPrinter, printer, rawCutter, cutter) {
-  return {
-    printer: printerProfilesLeftOut(rawPrinter, printer),
-    cutter: cutterProfileLeftOut(rawCutter, cutter.profile),
-  };
-}
-
-/** The note a backup or safety snapshot shows when it left saved calibration out, or null when it kept all of it. */
-export function leftOutNote(dropped) {
-  const printer = dropped?.printer || 0;
-  const cutter = dropped?.cutter || 0;
-  const total = printer + cutter;
-  if (!total) return null;
-  const parts = [];
-  if (printer) parts.push(`${printer} saved printer profile${printer === 1 ? "" : "s"}`);
-  if (cutter) parts.push("the saved cutter profile");
-  return `${parts.join(" and ")} ${total === 1 ? "is" : "are"} not valid, so ${total === 1 ? "it was" : "they were"} left out.`;
 }
 
 /**
@@ -109,6 +117,17 @@ export async function collectPlacementBackup(loadChecked = storeLoadChecked) {
 /** Problems with the profile sections of a backup file. Empty when they are absent or sound. */
 export function profileBackupErrors(data = {}) {
   const errors = [];
+  if (data.manualLabels != null) {
+    const raw = data.manualLabels;
+    if (
+      !isPlainObject(raw) ||
+      raw.version !== SAVED_MANUAL_VERSION ||
+      !Array.isArray(raw.labels) ||
+      readSavedManualLabels(raw).labels.length !== raw.labels.length
+    ) {
+      errors.push("Invalid saved manual labels.");
+    }
+  }
   if (data.placementGuides != null) {
     try {
       readPlacementStore(data.placementGuides);
@@ -214,6 +233,30 @@ export async function applyProfileBackup(
       });
       if (saved?.ok === false) skipped.push("job history");
       else written.push("job history");
+    }
+  }
+
+  if (backup.manualLabels != null) {
+    try {
+      if (profileBackupErrors({ manualLabels: backup.manualLabels }).length) throw Error("Invalid manual labels.");
+      const local = await loadChecked(STORE_KEYS.manualLabels);
+      if (!local.ok || (local.value != null && local.value.version !== SAVED_MANUAL_VERSION)) {
+        throw Error("Saved manual labels could not be read safely.");
+      }
+      const incoming = readSavedManualLabels(backup.manualLabels);
+      const current = readSavedManualLabels(local.value);
+      const byCode = new Map(current.labels.map((entry) => [normalizeSku(entry.code), entry]));
+      for (const entry of incoming.labels) {
+        const key = normalizeSku(entry.code);
+        if (!byCode.has(key)) byCode.set(key, entry);
+      }
+      if (merging && byCode.size > SAVED_MANUAL_LIMIT) throw Error("Too many saved labels to merge without loss.");
+      const next = merging ? { version: SAVED_MANUAL_VERSION, labels: [...byCode.values()] } : incoming;
+      const result = await save(STORE_KEYS.manualLabels, next);
+      if (result?.ok === false) throw Error(result.error);
+      written.push("manual labels");
+    } catch {
+      skipped.push("manual labels");
     }
   }
 

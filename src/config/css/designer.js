@@ -20,11 +20,12 @@ export const DESIGNER_CSS = `
 .dsg-stack-choice{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:56px;padding-right:40px}
 .dsg-stack-choice[aria-pressed="true"]::after{position:absolute;top:50%;right:16px;margin:-7px 0 0}
 .dsg-sizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
-.dsg-size{min-height:56px;gap:8px;padding-right:12px}
+.dsg-size{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:6px;min-height:56px;padding-right:12px}
 .dsg-size-mini{display:block;flex-shrink:0;border:1.5px solid var(--text-2);border-radius:2px}
-.dsg-size-text{display:flex;flex-direction:column;align-items:flex-start;gap:4px;flex:1 1 auto;min-width:0}
+.dsg-size-text{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
 .dsg-size-name{min-width:0;font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-.dsg-size .ui-status{height:22px;padding:0 6px;font-size:12px}
+.dsg-size[aria-pressed="true"]::after{grid-column:3;grid-row:1;margin-left:0}
+.dsg-size>.dsg-size-chip{grid-column:1 / -1;justify-self:start;height:22px;padding:0 6px;font-size:12px}
 .dsg-colours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
 .dsg-colour{min-height:56px;gap:8px;padding:8px 10px 8px 12px}
 .dsg-swatch{display:block;flex-shrink:0;width:20px;height:20px;border:1px solid var(--input-line);border-radius:4px}
@@ -38,7 +39,7 @@ export const DESIGNER_CSS = `
 .dsg-smart{display:grid;gap:8px;min-width:0;font-size:13px}
 .dsg-smart-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-width:0;padding-bottom:6px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
 .dsg-preview-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 18px 0;min-width:0}
-.dsg-preview-tools .ui-select{min-height:32px;padding:4px 8px;font-size:12px}
+.dsg-preview-tools .ui-select{min-height:var(--hit);padding:4px 8px;font-size:12px}
 .dsg-shortened{margin:0;padding:4px 18px 6px;color:var(--text-2);font-size:12px;line-height:1.4}
 .dsg-stage{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:24px;min-width:0;margin:auto}
 .dsg-piece{display:grid;flex-shrink:0;justify-items:center;gap:8px}
@@ -58,12 +59,12 @@ export const DESIGNER_CSS = `
 .dsg-swatch-chip{display:block;width:40px;height:40px;border:1px solid var(--input-line);border-radius:var(--r-sm)}
 .dsg-plain-list{margin:4px 0 0;padding:0 0 0 20px;font-size:13px;line-height:1.5}
 .dsg-inline-status{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:600}
-.dsg-set-split{display:grid;grid-template-columns:minmax(160px,200px) minmax(0,1fr);gap:16px;align-items:start;min-width:0}
+.dsg-set-split{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:16px;align-items:start;min-width:0}
 .dsg-set-tabs.ui-tabs{flex-direction:column;align-items:stretch;gap:2px;overflow:visible;border-bottom:0}
 .dsg-set-tabs.ui-tabs .ui-tab{justify-content:flex-start;border-bottom:0;border-left:2px solid transparent}
 .dsg-set-tabs.ui-tabs .ui-tab[aria-selected="true"]{border-left-color:var(--text)}
 .dsg-set-content{display:flex;flex-direction:column;gap:12px;min-width:0}
-@media(max-width:767px){
+@media(max-width:1279px){
 .dsg-set-split{grid-template-columns:minmax(0,1fr);gap:12px}
 .dsg-set-tabs.ui-tabs{flex-direction:row;align-items:center;gap:4px;overflow-x:auto;border-bottom:1px solid var(--border)}
 .dsg-set-tabs.ui-tabs .ui-tab{border-bottom:2px solid transparent;border-left:0}
@@ -73,6 +74,20 @@ export const DESIGNER_CSS = `
 .dsg-section{padding:12px}
 .dsg-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .dsg-actions--solo{grid-template-columns:minmax(0,1fr)}
+}
+/* Designer inspector widths and chrome. Scoped to .dsg-workspace so the shared Print grid in workspace.js is unchanged. */
+.dsg-workspace .ui-actionbar-info{margin:0}
+@media(min-width:768px) and (max-width:1279px){
+.studio-workspace.dsg-workspace{grid-template-columns:minmax(0,1fr) minmax(340px,38%)}
+.dsg-colour{padding:8px 8px 8px 10px;gap:6px}
+}
+@media(max-width:767px){
+.studio-workspace.dsg-workspace{grid-template-rows:minmax(216px,42%) minmax(0,1fr)}
+.dsg-preview-tools{padding:6px 12px 0}
+.dsg-preview-tools .ui-field{flex:1 1 100%;flex-direction:row;align-items:center;gap:8px}
+.dsg-preview-tools .ui-label{white-space:nowrap}
+.dsg-preview-tools .ui-select{flex:1 1 auto;min-width:0;font-size:16px}
+.dsg-shortened{padding:2px 12px 4px;max-height:52px;overflow-y:auto}
 }
 /* Ported from the pre-restyle stylesheet: layout for the feature areas these classes belong to. */
 .studio-section{padding:12px 14px;border-bottom:1px solid var(--border);min-width:0}

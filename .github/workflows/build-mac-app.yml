@@ -8,27 +8,94 @@ permissions:
 
 jobs:
   build-mac:
-    runs-on: macos-14
-    timeout-minutes: 30
+    # The repository's dedicated self-hosted Mac (GitHub-hosted macOS is not available to this account).
+    runs-on: [self-hosted, macOS, ARM64, sticker-full-ci]
+    # 75: up to three Electron download attempts (about 12 minutes each when cut off), npm ci, the package
+    # build (which has no retry and has hung for 10 minutes before), the smoke test, evidence and upload.
+    timeout-minutes: 75
     steps:
+      - name: Verify dedicated Mac runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 || "$RUNNER_NAME" != BABIN-MAC-FULL-CI ]]; then
+            echo "Unexpected runner; refusing to package Sticker Studio." >&2
+            exit 1
+          fi
+          echo "Runner: $RUNNER_NAME; requested commit: $GITHUB_SHA"
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
+      # Do not reference setup-node in this job: reuse verified local Node 22 arm64 tool-cache.
+      - name: Select cached Node.js (macOS/Linux)
+        shell: bash
+        env:
+          REQUESTED_NODE_MAJOR: "22"
+        run: |
+          set -euo pipefail
+          major="$REQUESTED_NODE_MAJOR"
+          case "$major" in 22|24) ;; *) exit 1 ;; esac
+          case "$RUNNER_ARCH" in ARM64) arch=arm64 ;; X64) arch=x64 ;; *) exit 1 ;; esac
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/"$major".*/"$arch"; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!==process.argv[2]) process.exit(1)' "$major" "$arch"; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No complete local Node $major ($arch) tool-cache entry; provision it on this runner before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Using verified local Node $major ($arch); no setup-node download." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install Dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts --prefer-offline
         env:
           HUSKY: "0"
 
+      - name: Install the Electron binary (its install script is skipped above)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The Electron zip downloads from GitHub on first use on this runner. A download was cut off
+          # after about 11 minutes, so retry up to three times. There is no wall-clock cap: a slow but
+          # live download would be killed by it. Each retry starts the download from the beginning.
+          for attempt in 1 2 3; do
+            start=$SECONDS
+            if node node_modules/electron/install.js; then
+              platform_path="$(cat node_modules/electron/path.txt 2>/dev/null || true)"
+              if [[ -n "$platform_path" && -x "node_modules/electron/dist/$platform_path" ]]; then
+                echo "Electron binary ready on attempt ${attempt} after $((SECONDS - start)) s."
+                exit 0
+              fi
+              echo "::error::Electron install exited 0 but the binary is missing."
+              exit 1
+            fi
+            echo "::warning::Electron install attempt ${attempt} failed after $((SECONDS - start)) s."
+            if (( attempt < 3 )); then
+              sleep 10
+            fi
+          done
+          echo "::error::Electron binary could not be installed after 3 attempts."
+          exit 1
+
       - name: Build Mac Package
-        run: npm run desktop:mac:dmg
+        run: npm run desktop:mac:dmg -- --arm64
+
+      - name: Isolated Mac Electron smoke test
+        env:
+          STICKER_MAC_SMOKE: "1"
+          ELECTRON_ENABLE_LOGGING: "1"
+        run: node scripts/smoke-electron.mjs
 
       - name: Record test package checksums and signature evidence
         shell: bash

@@ -5,6 +5,7 @@ import { Button } from "../common/Button.jsx";
 import { Field } from "../common/Field.jsx";
 import { InlineAlert } from "../common/InlineAlert.jsx";
 import { StatusChip } from "../common/StatusChip.jsx";
+import { isDialogOpen } from "../../utils/navigation.js";
 import {
   createScanSession,
   recordScan,
@@ -69,8 +70,14 @@ export function ScanCheck({ manifest }) {
   useEffect(() => {
     const details = inputRef.current?.closest("details");
     if (!details) return undefined;
+    // An app dialog on screen keeps the focus: typing and a scanner's Enter must not reach the page behind it.
+    // The header's Verify request focuses the scan box once the dialog closes.
     const focusWhenOpen = () => {
-      if (details.open) requestAnimationFrame(() => inputRef.current?.focus());
+      if (!details.open) return;
+      requestAnimationFrame(() => {
+        if (isDialogOpen(document)) return;
+        inputRef.current?.focus();
+      });
     };
     details.addEventListener("toggle", focusWhenOpen);
     return () => details.removeEventListener("toggle", focusWhenOpen);
@@ -177,22 +184,6 @@ export function ScanCheck({ manifest }) {
 
   return (
     <div className="imp-scan">
-      <div className="imp-scan-status">
-        <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
-        <p className="imp-line">{sessionReportText(session)}</p>
-        <div
-          className="imp-progress"
-          role="progressbar"
-          aria-label="Labels passed"
-          aria-valuemin={0}
-          aria-valuemax={summary.expectedLabels}
-          aria-valuenow={summary.passed}
-          aria-valuetext={`${summary.passed} of ${summary.expectedLabels} labels passed`}
-        >
-          <span className="imp-progress-bar" style={{ width: `${passedPercent}%` }} />
-        </div>
-      </div>
-
       <div className="imp-entry">
         <Field label="Scan or type" id="scan-input">
           <input
@@ -217,6 +208,22 @@ export function ScanCheck({ manifest }) {
         <Button variant="primary" onClick={readInput}>
           Record
         </Button>
+      </div>
+
+      <div className="imp-scan-status">
+        <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
+        <p className="imp-line">{sessionReportText(session)}</p>
+        <div
+          className="imp-progress"
+          role="progressbar"
+          aria-label="Labels passed"
+          aria-valuemin={0}
+          aria-valuemax={summary.expectedLabels}
+          aria-valuenow={summary.passed}
+          aria-valuetext={`${summary.passed} of ${summary.expectedLabels} labels passed`}
+        >
+          <span className="imp-progress-bar" style={{ width: `${passedPercent}%` }} />
+        </div>
       </div>
 
       {message && (
@@ -282,13 +289,14 @@ export function ScanCheck({ manifest }) {
             <thead>
               <tr>
                 <th scope="col">SKU</th>
-                <th scope="col">Size</th>
+                <th scope="col">Status</th>
                 <th scope="col" className="imp-num">
                   Expected
                 </th>
                 <th scope="col" className="imp-num">
                   Passed
                 </th>
+                <th scope="col">Size</th>
                 <th scope="col" className="imp-num imp-opt">
                   Extra
                 </th>
@@ -301,7 +309,6 @@ export function ScanCheck({ manifest }) {
                 <th scope="col" className="imp-num imp-opt">
                   Missing
                 </th>
-                <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -319,16 +326,16 @@ export function ScanCheck({ manifest }) {
                         {r.sku}
                       </button>
                     </th>
-                    <td>{r.sizes.map((s) => sizeName(s.templateId)).join(", ")}</td>
+                    <td>
+                      <StatusChip tone={status.tone}>{status.label}</StatusChip>
+                    </td>
                     <td className="imp-num">{r.expected}</td>
                     <td className="imp-num">{r.passed}</td>
+                    <td>{r.sizes.map((s) => sizeName(s.templateId)).join(", ")}</td>
                     <td className="imp-num imp-opt">{r.duplicates}</td>
                     <td className="imp-num imp-opt">{r.unreadable}</td>
                     <td className="imp-num imp-opt">{r.failed}</td>
                     <td className="imp-num imp-opt">{r.missing}</td>
-                    <td>
-                      <StatusChip tone={status.tone}>{status.label}</StatusChip>
-                    </td>
                   </tr>
                 );
               })}

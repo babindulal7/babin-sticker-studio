@@ -4,7 +4,7 @@
 // below 768px, and the layout draft stacks below 1280px. Paper surfaces (layout canvas, photo marker ring,
 // SVG proofs) use the --paper-* tokens, which stay light in both themes because they simulate printed material.
 export const PRODUCTION_CSS = `
-.studio-production{display:grid;flex:1;grid-template-columns:minmax(0,1fr) 220px;grid-template-areas:"content tools";min-width:0;min-height:0;overflow:hidden;background:var(--canvas)}
+.studio-production{display:grid;flex:1;grid-template-columns:minmax(0,1fr) 220px;grid-template-areas:"content tools";min-width:0;min-height:0;overflow:auto;background:var(--canvas)}
 .studio-production-content{grid-area:content;min-width:0;min-height:0;padding:24px;overflow:auto;overscroll-behavior:contain}
 .studio-production-nav{grid-area:tools;display:flex;flex-direction:column;gap:4px;min-height:0;padding:12px;overflow:auto;border-left:1px solid var(--border);background:var(--surface)}
 .prod-nav-title{margin:4px 8px 8px;font-size:13px;font-weight:600;color:var(--text-2)}
@@ -60,6 +60,7 @@ export const PRODUCTION_CSS = `
 
 /* Placement editor */
 .prod-placement{display:flex;flex-direction:column;gap:12px;min-width:0}
+.prod-save{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--border);min-width:0}
 .prod-zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 12px;margin:0;padding:0;border:0;min-width:0}
 .prod-zones legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--text)}
 .prod-file{box-sizing:border-box;display:block;width:100%;min-height:var(--hit);padding:6px 12px;border:1px dashed var(--input-line);border-radius:var(--r-md);background:var(--surface);color:var(--text);font-family:inherit;font-size:14px;cursor:pointer}
@@ -106,7 +107,7 @@ export const PRODUCTION_CSS = `
 
 @media(max-width:767px){
 .studio-production{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"tools" "content"}
-.studio-production-nav{flex-direction:row;align-items:center;gap:4px;min-height:calc(var(--hit-floor) + 16px);padding:8px;overflow-x:auto;overflow-y:hidden;border-left:0;border-bottom:1px solid var(--border);scrollbar-width:none}
+.studio-production-nav{flex-direction:row;align-items:center;gap:4px;min-height:calc(var(--hit-floor) + 16px);padding:8px;overflow-x:auto;overflow-y:auto;border-left:0;border-bottom:1px solid var(--border);scrollbar-width:none}
 .studio-production-nav::-webkit-scrollbar{display:none}
 .prod-nav-title{display:none}
 .prod-tool{flex:none;width:auto;min-width:var(--hit);min-height:var(--hit-floor);padding:0 12px}

@@ -749,6 +749,11 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null })
           {tab === "overview" && (
             <section className="ui-card ui-card--pad prod-stack">
               <h3 className="ui-card-title">Recorded production totals</h3>
+              <div className="prod-row">
+                <Button variant={emptyHistory ? "primary" : "secondary"} onClick={onOpenPrint}>
+                  Open print queue & job history
+                </Button>
+              </div>
               {!ready &&
                 (dash.kind === "error" ? (
                   <InlineAlert>{dash.message}</InlineAlert>
@@ -761,15 +766,7 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null })
                     {counts.jobs} jobs · {counts.labels.total} unique label keys in recorded history
                   </p>
                   {emptyHistory && (
-                    <EmptyState
-                      icon={ListChecks}
-                      title="No print jobs recorded yet."
-                      actions={
-                        <Button variant="primary" onClick={onOpenPrint}>
-                          Open print queue & job history
-                        </Button>
-                      }
-                    >
+                    <EmptyState icon={ListChecks} title="No print jobs recorded yet.">
                       Labels appear here once you print them from the Print Queue.
                     </EmptyState>
                   )}
@@ -799,13 +796,6 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null })
                     included.
                   </p>
                 </>
-              )}
-              {!emptyHistory && (
-                <div className="prod-row">
-                  <Button variant="secondary" onClick={onOpenPrint}>
-                    Open print queue & job history
-                  </Button>
-                </div>
               )}
             </section>
           )}
