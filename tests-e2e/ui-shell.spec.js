@@ -173,7 +173,8 @@ test.describe("settings", () => {
       const dialog = page.getByRole("dialog", { name: "App & Sticker Settings" });
       await expect(dialog).toBeVisible();
       const tabs = dialog.getByRole("tab");
-      await expect(tabs).toHaveCount(3);
+      await expect(tabs).toHaveCount(4);
+      await expect(tabs).toHaveText(["Brand", "Printing", "Backup", "Updates"]);
       const list = await dialog.getByRole("tablist").boundingBox();
       const boxes = [];
       for (const tab of await tabs.all()) {
@@ -184,11 +185,18 @@ test.describe("settings", () => {
       }
       if (size.width >= 1280) expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
       else expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
-      expect(await hasNoHorizontalScroll(page)).toBe(true);
+      for (const name of ["Brand", "Printing", "Backup", "Updates"]) {
+        const tab = dialog.getByRole("tab", { name, exact: true });
+        await tab.click();
+        await expect(tab).toHaveAttribute("aria-selected", "true");
+        await expect(dialog.getByRole("tabpanel", { name, exact: true })).toBeVisible();
+        await expect(dialog.getByRole("tabpanel")).toHaveCount(1);
+        expect(await hasNoHorizontalScroll(page)).toBe(true);
+      }
     });
   }
 
-  test("Software update is read-only and shows the current application version", async ({ page }) => {
+  test("Backup retains read-only software version information", async ({ page }) => {
     await openApp(page, SIZES.full);
     await page.getByRole("button", { name: "App Settings & Branding" }).click();
     const dialog = page.getByRole("dialog", { name: "App & Sticker Settings" });
@@ -196,6 +204,20 @@ test.describe("settings", () => {
     const update = dialog.getByRole("group", { name: "Software update" });
     await expect(update).toContainText(`Current application version: ${APP_VERSION}`);
     await expect(update.locator("button, input, select, textarea")).toHaveCount(0);
+  });
+
+  test("Updates shows the installed version without desktop update actions in browser mode", async ({ page }) => {
+    await openApp(page, SIZES.full);
+    await page.getByRole("button", { name: "App Settings & Branding" }).click();
+    const dialog = page.getByRole("dialog", { name: "App & Sticker Settings" });
+    await dialog.getByRole("tab", { name: "Updates", exact: true }).click();
+    const panel = dialog.getByTestId("software-update-panel");
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText(`Installed version: v${APP_VERSION}`);
+    await expect(panel).toContainText("Running in browser mode");
+    await expect(panel.getByRole("button", { name: "Check for Updates" })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Download Update" })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Backup & Restart to Install" })).toHaveCount(0);
   });
 });
 
