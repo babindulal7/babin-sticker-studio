@@ -56,6 +56,7 @@ export function PlacedSticker({
           showCutMarks={showCutMarks}
           outline={outline}
           settings={settings}
+          qrConfig={entry?.options?.qrConfig || null}
         />
       </div>
     </div>
