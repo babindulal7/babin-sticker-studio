@@ -155,14 +155,15 @@ describe("backupUtils", () => {
       expect(check.allowed).toBe(true);
     });
 
-    it("allows replace restore when user manually downloaded a safety backup first", () => {
+    it("blocks replace even if a download was requested when snapshot creation failed", () => {
       const check = canSafelyRestore({
         mode: "replace",
         snapshotResult: { ok: false, error: "Storage full" },
         hasDownloadedSafetyBackup: true,
       });
 
-      expect(check.allowed).toBe(true);
+      expect(check.allowed).toBe(false);
+      expect(check.reason).toContain("Storage full");
     });
 
     it("allows merge restore even if snapshot creation failed because merge is non-destructive", () => {

@@ -110,7 +110,8 @@ describe("LibraryView: table", () => {
     expect(out).toContain('role="group"');
     expect(out).toContain('aria-label="Filter by category"');
     expect(out).not.toContain('aria-label="Category"');
-    expect(out).not.toContain("<select");
+    expect(out.match(/<select\b/g)).toHaveLength(1);
+    expect(out).toContain("Sort Library");
     expect(out).toContain('>All<span class="ui-n" aria-hidden="true">3</span>');
     expect(out).toContain('>Lens<span class="ui-n" aria-hidden="true">1</span>');
   });

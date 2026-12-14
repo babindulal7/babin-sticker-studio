@@ -1002,7 +1002,11 @@ export function LibraryView({
           aria-describedby="library-filter-count"
           onClick={() => setFiltersOpen((open) => !open)}
         >
-          {filtersOpen ? <PanelLeftClose size={18} aria-hidden="true" /> : <PanelLeftOpen size={18} aria-hidden="true" />}
+          {filtersOpen ? (
+            <PanelLeftClose size={18} aria-hidden="true" />
+          ) : (
+            <PanelLeftOpen size={18} aria-hidden="true" />
+          )}
           <span className="lib-filter-title">Filters</span>
           <span id="library-filter-count" className="lib-filter-count">
             {activeFilters.length}
