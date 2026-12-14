@@ -28,9 +28,14 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command:
+      process.env.CI && process.env.STICKER_E2E_PREBUILT === "1"
+        ? `node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port ${PORT} --strictPort`
+        : `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    stdout: "pipe",
+    stderr: "pipe",
   },
 });

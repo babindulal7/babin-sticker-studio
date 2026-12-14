@@ -1,6 +1,7 @@
+import { SKIN_LAYOUT } from "../skinReference.js";
+
 // Library area CSS (.lib-*). Owner: the Library implementer (DESIGN_PLAN section D1).
 // Shared rules come from components.js (.ui-*); this file only adds Library-specific layout.
-import { SKIN_LAYOUT } from "../skinReference.js";
 
 export const LIBRARY_CSS = `
 .lib{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-width:0;min-height:0;overflow:auto;background:var(--canvas)}
@@ -16,12 +17,6 @@ export const LIBRARY_CSS = `
 .lib-bulk-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .lib-bulk-sep{display:inline-block;width:1px;height:28px;margin:0 4px;background:var(--border)}
 .lib-dock{flex-shrink:0;padding:8px 24px;border-top:1px solid var(--border);background:var(--surface)}
-.lib-filter-body{display:flex;flex-direction:column;gap:12px;min-width:0}
-.lib-filter-body[hidden]{display:none}
-.lib-filter-toggle{display:flex;align-items:center;gap:8px;width:100%;min-width:44px;min-height:44px;padding:8px 10px;border:1px solid var(--input-line);border-radius:var(--r-md);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
-.lib-filter-title{flex:1;min-width:0;text-align:left}
-.lib-filter-count{font-size:12px;font-variant-numeric:tabular-nums}
-.lib-filter-toggle:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .lib-search{min-width:0}
 .lib-tabs{flex-direction:column;align-items:stretch;gap:2px;overflow:visible;border-bottom:0}
 .lib-tabs>.ui-tab{width:100%;justify-content:space-between;min-height:var(--hit);padding:0 12px;border-bottom:0;border-left:3px solid transparent;border-radius:var(--r-md)}
@@ -99,15 +94,19 @@ export const LIBRARY_CSS = `
 .lib-size-dim{display:block;font-size:13px;font-weight:400;color:var(--text-2)}
 .lib-qty{width:88px;flex-shrink:0}
 .lib-qty-warn{align-self:start}
+.lib-head-line{display:flex;align-items:center;gap:8px;min-width:0}
+.lib-head-body{flex:1;min-width:0}
+.lib-cat-group{display:grid;gap:6px;min-width:0}
+.lib-cat-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--hit);padding:0 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--control);color:var(--text);font-family:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
+.lib-cats[hidden]{display:none}
+.lib-sort{display:inline-flex;align-items:center;gap:4px;min-height:var(--hit);padding:0;border:0;background:none;color:inherit;font-family:inherit;font-size:inherit;font-weight:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.lib-sort[data-sorted=true]{color:var(--text)}
+.lib-shape-glyph{flex-shrink:0;margin-right:4px;vertical-align:-1px;fill:none;stroke:currentColor;stroke-width:1.2}
+.lib-chip-pair{display:inline-flex;align-items:center;gap:2px}
+.library-size-chip-icon{min-width:var(--hit);padding:0 6px}
 
 /* Breakpoints: 768 px is the phone line (below it the filters stack above the content and phones get cards);
    1280 px is the desktop line (the table drops its Category column below it; the name cell shows it). */
-@media(min-width:768px){
-.lib[data-filters-collapsed=true]{grid-template-columns:60px minmax(0,1fr)}
-.lib[data-filters-collapsed=true]>.lib-controls{padding:8px 6px}
-.lib[data-filters-collapsed=true] .lib-filter-toggle{flex-direction:column;justify-content:center;gap:4px;padding:8px 0}
-.lib[data-filters-collapsed=true] .lib-filter-title{display:none}
-}
 @media(min-width:1280px){
 .lib{grid-template-columns:${SKIN_LAYOUT.filterDock} minmax(0,1fr)}
 .lib-narrow-only{display:none!important}
@@ -143,6 +142,23 @@ export const LIBRARY_CSS = `
 .lib-form-grid{grid-template-columns:minmax(0,1fr)}
 }
 .lib-sku-edit{max-width:100%;min-width:44px;min-height:var(--hit);overflow-wrap:anywhere;white-space:normal;text-align:left}
+/* Filter card: its body folds away. On desktop and tablets the column folds to a rail, and the table takes the room. */
+.lib-filter-body{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lib-filter-body[hidden]{display:none}
+.lib-filter-toggle{display:flex;align-items:center;gap:8px;width:100%;min-width:44px;min-height:44px;padding:8px 10px;border:1px solid var(--input-line);border-radius:var(--r-md);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.lib-filter-title{flex:1;min-width:0;text-align:left}
+.lib-filter-count{font-size:12px;font-variant-numeric:tabular-nums}
+.lib-filter-toggle:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media(min-width:768px){
+.lib{transition:grid-template-columns 200ms ease}
+.lib[data-filters-collapsed=true]{grid-template-columns:60px minmax(0,1fr)}
+.lib[data-filters-collapsed=true]>.lib-controls{padding:8px 6px}
+.lib[data-filters-collapsed=true] .lib-filter-toggle{flex-direction:column;justify-content:center;gap:4px;padding:8px 0}
+.lib[data-filters-collapsed=true] .lib-filter-title{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+.lib{transition:none}
+}
 .library-inline-field:hover{border-color:var(--border)!important}
 .library-inline-field:focus{border-color:var(--blue)!important;background:var(--control)!important;outline:none}
 .library-inline-field{min-height:var(--hit)!important;margin:0!important;padding:8px 6px!important;box-sizing:border-box}

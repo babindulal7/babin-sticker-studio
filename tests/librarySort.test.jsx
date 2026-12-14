@@ -32,7 +32,7 @@ function libraryProps(overrides = {}) {
 
 // The header cell (<th>) that holds the named sort button.
 function headerCell(out, name) {
-  const at = out.indexOf(`>${name}</button>`);
+  const at = out.indexOf(`title="Sort by ${name}"`);
   const start = out.lastIndexOf("<th", at);
   return out.slice(start, out.indexOf("</th>", at));
 }
@@ -60,15 +60,15 @@ describe("LibraryView: phone layout defaults", () => {
     const out = html(<LibraryView {...libraryProps({ isPhone: true })} />);
     expect(out).toContain('class="lib-phone-row"');
     expect(out).toContain("Sort Library");
-    expect(out).toContain("Show categories · All");
-    expect(out).toMatch(/class="lib-cats"[^>]*style="display:none"/);
+    expect(out).toMatch(/data-testid="category-toggle"[^>]*aria-expanded="false"/);
+    expect(out).toMatch(/class="lib-cats"[^>]*hidden=""/);
   });
 
   it("starts the category chips open on the desktop filter column, with no phone row", () => {
     const out = html(<LibraryView {...libraryProps()} />);
-    expect(out).toContain("Hide categories");
+    expect(out).toMatch(/data-testid="category-toggle"[^>]*aria-expanded="true"/);
     expect(out).not.toContain("lib-phone-row");
-    expect(out).not.toMatch(/class="lib-cats"[^>]*style="display:none"/);
+    expect(out).not.toMatch(/class="lib-cats"[^>]*hidden=""/);
   });
 
   it("puts each phone card's queue action before its size chips, so it is on the first screen", () => {

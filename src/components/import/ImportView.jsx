@@ -32,6 +32,14 @@ import { copiesLabelTotal, copiesRowsToQueue, queueImportedCopies } from "../../
 import { mappingProblems, parsePastedRows, sampleValues, workbookRows } from "../../utils/importRows.js";
 import { PREVIEW_FILTERS, countPreviewFilters, visiblePreviewRows } from "../../utils/previewFilter.js";
 import { downloadTextFile } from "../../utils/cutterUtils.js";
+import { DEFAULT_QR_BASE_URL, ensureBulkQrIdentities, validateCustomQrUrl } from "../../utils/qrIdentity.js";
+import { Select } from "../common/Input.jsx";
+
+const IMPORT_QR_LINK_MODES = [
+  { value: "dual-purpose", label: "Assign permanent dual-purpose QR links (/e/<token>)" },
+  { value: "keep-mapped", label: "Use mapped QR URL / Link column only" },
+  { value: "sku-only", label: "No QR links — SKU only (Legacy)" },
+];
 
 const STEPS = [
   ["upload", "Upload"],
@@ -193,6 +201,7 @@ export function ImportView({
   const [pasteError, setPasteError] = useState("");
   const [confirmError, setConfirmError] = useState("");
   const [queueCopies, setQueueCopies] = useState(true);
+  const [qrLinkMode, setQrLinkMode] = useState("dual-purpose");
   const [previewFilter, setPreviewFilter] = useState("all");
   const [previewSearch, setPreviewSearch] = useState("");
   // The row drawn as a label, by its index in the preview. Null when no label is open.
@@ -334,15 +343,26 @@ export function ImportView({
   };
 
   const confirmImport = () => {
-    const merged = mergeImportedItems({
-      existingItems: items,
-      preparedRows: preview,
+    const preparedWithLinks = preview.map((row) => {
+      if (qrLinkMode === "sku-only") {
+        return { ...row, qr_url: "" };
+      }
+      if (row.qr_url) {
+        const checked = validateCustomQrUrl(row.qr_url);
+        return checked.ok ? { ...row, qr_url: checked.url } : { ...row, qr_url: "" };
+      }
+      return row;
     });
+    const mergedBase = mergeImportedItems({
+      existingItems: items,
+      preparedRows: preparedWithLinks,
+    });
+    const merged = qrLinkMode === "dual-purpose" ? ensureBulkQrIdentities(mergedBase).items : mergedBase;
     // The copies join the print queue in the same step, so a batch the queue refuses imports nothing.
     let queued = null;
     if (copiesMapped && queueCopies && copyRows.length) {
       try {
-        queued = queueImportedCopies(queue, preview, merged, settings);
+        queued = queueImportedCopies(queue, preparedWithLinks, merged, settings);
       } catch (err) {
         setConfirmError(`Nothing was imported. The copies cannot go to the print queue: ${err.message}`);
         return;
@@ -356,7 +376,14 @@ export function ImportView({
         ? ` Added ${queued.added} label(s) to the print queue.`
         : " The print queue already has these copies.";
     }
-    showToast(`Successfully processed ${importRows.length} equipment item(s).${queueNote}`);
+    const linkNote =
+      qrLinkMode === "dual-purpose"
+        ? " Permanent dual-purpose QR links assigned."
+        : qrLinkMode === "sku-only"
+          ? " Imported in SKU-only mode."
+          : "";
+    // The queue sentence stays right after the item count, where the import tests read it; the link note follows it.
+    showToast(`Successfully processed ${importRows.length} equipment item(s).${queueNote}${linkNote}`);
     setStep("done");
     if (onDone) onDone();
   };
@@ -580,6 +607,23 @@ export function ImportView({
             )}
 
             <div className="ui-actionbar ui-actionbar--page">
+              <div style={{ marginBottom: 10 }}>
+                <Select
+                  label="QR links for imported items"
+                  name="import-qr-link-mode"
+                  data-testid="import-qr-link-mode"
+                  value={qrLinkMode}
+                  onChange={setQrLinkMode}
+                  options={IMPORT_QR_LINK_MODES}
+                />
+                <p className="ui-help" style={{ marginTop: 4 }}>
+                  {qrLinkMode === "dual-purpose"
+                    ? `Each imported item receives a permanent opaque link under ${settings?.qrBaseUrl || DEFAULT_QR_BASE_URL}/e/<token> (existing tokens are preserved).`
+                    : qrLinkMode === "keep-mapped"
+                      ? "Keeps valid HTTPS URLs from your mapped QR URL / Link column; unsafe links are ignored."
+                      : "Leaves QR links off so labels print bare SKUs until links are assigned."}
+                </p>
+              </div>
               {mapBlock && (
                 <p id="imp-map-reason" className="imp-reason">
                   {mapBlock}
@@ -806,6 +850,16 @@ export function ImportView({
             </div>
 
             <div className="ui-actionbar ui-actionbar--page">
+              <div style={{ marginBottom: 10 }}>
+                <Select
+                  label="QR links for imported items"
+                  name="import-preview-qr-link-mode"
+                  data-testid="import-preview-qr-link-mode"
+                  value={qrLinkMode}
+                  onChange={setQrLinkMode}
+                  options={IMPORT_QR_LINK_MODES}
+                />
+              </div>
               {copiesMapped && (
                 <label className="ui-check" data-testid="copies-queue-option">
                   <input

@@ -335,6 +335,7 @@ export function PrintView({
   // A partly used first sheet (ST-08): null for fresh sheets.
   const [reuse, setReuse] = useState(null);
   const cutterOn = cutterMode && paperSize !== "Roll";
+  // Which correction this job lacks. A cutter read that failed matters only to a job that cuts.
   const printerUncorrected = calibrationFailed.includes("printer");
   const cutterUncorrected = calibrationFailed.includes("cutter") && cutterOn;
   const calibrationNote = printerUncorrected

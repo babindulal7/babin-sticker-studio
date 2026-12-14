@@ -122,6 +122,21 @@ describe("backupUtils", () => {
       expect(recovered.settings.brand).toBe("Original Brand");
     });
 
+    it("keeps the items, queue and settings when the stock profiles are not given", async () => {
+      const snapRes = await createPreRestoreSnapshot({
+        items: [{ id: "1", name: "Lens", sku: "LENS-01" }],
+        queue: [],
+        settings: { brand: "Original Brand" },
+        profiles: null,
+      });
+      expect(snapRes.ok).toBe(true);
+      const recovered = await getPreRestoreSnapshot();
+      expect(recovered.items[0].sku).toBe("LENS-01");
+      expect(recovered.settings.brand).toBe("Original Brand");
+      expect(recovered).not.toHaveProperty("printerCalibration");
+      expect(recovered).not.toHaveProperty("mediaProfiles");
+    });
+
     it("handles storage write errors gracefully when quota is exceeded", async () => {
       global.window.localStorage.setItem = () => {
         throw new Error("QuotaExceededError: storage is full");
@@ -261,13 +276,35 @@ describe("backupUtils", () => {
 });
 
 describe("SettingsModal Replace All", () => {
-  // The modal once passed the backup file to canSafelyRestore, which refused every restore.
-  it("takes the snapshot before asking whether the restore may go ahead", () => {
+  it("blocks destructive replace when the safety snapshot is failed or incomplete", () => {
     const source = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
-    expect(source).toContain("canSafelyRestore({ mode, snapshotResult })");
-    expect(source.indexOf("await createPreRestoreSnapshot(")).toBeLessThan(source.indexOf("canSafelyRestore({"));
-    expect(source).toContain("if (!safetyCheck.allowed)");
-    expect(source).not.toContain("hasSafetyBackupDownloaded");
-    expect(source).not.toContain("setHasSafetyBackupDownloaded");
+    const snapshot = source.indexOf("await createPreRestoreSnapshot(");
+    const gate = source.indexOf(
+      'if (mode === "replace" && (!snapshotResult.ok || profilesUnreadable || Boolean(left)))'
+    );
+    const restore = source.indexOf("onRestoreBackup(restoreCandidate.data, mode)");
+    expect(snapshot).toBeGreaterThanOrEqual(0);
+    expect(gate).toBeGreaterThan(snapshot);
+    expect(restore).toBeGreaterThan(gate);
+    expect(source.slice(gate, restore)).toContain("return;");
+    expect(source.slice(gate, restore)).toContain("Replace all data was blocked");
+  });
+});
+
+describe("SettingsModal Replace gate", () => {
+  // Replace is destructive, and its safety snapshot stays on this computer. The user acknowledges that first.
+  it("keeps Replace all data disabled until the safety-snapshot acknowledgement is ticked", () => {
+    const source = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
+    expect(source).toContain("confirmDisabled={!replaceAcknowledged}");
+    expect(source).toContain("onClose={closeReplaceConfirm}");
+    expect(source).toMatch(/onConfirm=\{\(\) => \{\s*closeReplaceConfirm\(\);\s*handleConfirmRestore\("replace"\);/);
+  });
+});
+
+describe("SettingsModal snapshot without the stock profiles", () => {
+  it("keeps the items and settings when the stock profiles cannot be read, and says so", () => {
+    const source = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
+    expect(source).toContain("without the stock profiles and calibration, because they could not be read");
+    expect(source).not.toContain("so no safety copy was saved");
   });
 });

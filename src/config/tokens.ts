@@ -121,7 +121,7 @@ export type Category =
   | "Gimbal"
   | "Other";
 
-export const CAT_TEMPLATE: Record<Category, string> = {
+export const CAT_TEMPLATE: Partial<Record<Category, string>> = {
   Camera: "t3",
   Lens: "t2x",
   Lighting: "t3",
@@ -142,8 +142,6 @@ export const CAT_TEMPLATE: Record<Category, string> = {
   Adapter: "t1",
   Case: "t4",
   Gimbal: "t3",
-  // Default size as before the TypeScript migration (no key meant the 70 x 30 mm fallback).
-  Other: "t3",
 };
 
 export const CATEGORIES: readonly string[] = [
@@ -434,6 +432,9 @@ export type LogoPlacement = "left" | "header" | "hidden";
 export type FontScale = "compact" | "standard" | "large";
 export type PaperSize = "A4" | "A3" | "Letter" | "Roll";
 
+export type QrMode = "dual-purpose" | "sku-only" | "website-only" | "custom-url";
+export type QrResolverStatus = "unverified" | "staging" | "verified";
+
 export interface Settings {
   brand: string;
   phone: string;
@@ -452,6 +453,10 @@ export interface Settings {
   showIfFound: boolean;
   cutterBleedMm: number;
   cutterGapMm: number;
+  qrBaseUrl?: string;
+  qrRoutePrefix?: string;
+  qrResolverStatus?: QrResolverStatus;
+  qrMode?: QrMode;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -472,6 +477,9 @@ export const DEFAULT_SETTINGS: Settings = {
   showIfFound: true,
   cutterBleedMm: 1,
   cutterGapMm: 2,
+  qrBaseUrl: "https://babinrentals.com",
+  qrRoutePrefix: "/e/",
+  qrResolverStatus: "unverified",
 };
 
 // The bare SKU, the same value as the label's barcode. Small labels print this in their QR.
@@ -688,6 +696,21 @@ export function normalizeTemplateIds(ids: unknown): readonly string[] {
   return ids.map(resolveTemplateId).filter((id) => TEMPLATES[id]);
 }
 
+// The category names that stand for themselves. Other categories (cables, cases, gimbals, ...) are
+// "Accessories" for the printed badge and the suggested template, as they were before the migration.
+const BASE_TYPES: readonly Category[] = [
+  "Camera",
+  "Lens",
+  "Lighting",
+  "Grip",
+  "Audio",
+  "Wireless",
+  "Battery / Power",
+  "Monitor",
+  "Accessories",
+  "Other",
+];
+
 export function getEquipmentType(category = "", name = ""): Category {
   const raw = `${category} ${name}`.toLowerCase();
   if (/^camera$/.test(raw.trim())) return "Camera";
@@ -706,7 +729,7 @@ export function getEquipmentType(category = "", name = ""): Category {
   if (/wireless|transmitter|receiver|tx|rx|cineview|cosmo|accsoon|hollyland/.test(raw)) return "Wireless";
   if (/battery|power|v-mount|vmount|charger|plate|np-f|npfz|d-tap|dtap|generator/.test(raw)) return "Battery / Power";
   if (/monitor|ninja|desview|portkeys|feelworld|viltrox/.test(raw)) return "Monitor";
-  if (TYPE_COLORS[category as Category]) return category as Category;
+  if (BASE_TYPES.includes(category as Category)) return category as Category;
   return "Accessories";
 }
 

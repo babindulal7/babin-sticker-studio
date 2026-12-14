@@ -879,6 +879,7 @@ export default function App() {
                             fontScale={entry.options?.fontScale || settings.fontScale || "standard"}
                             showCutMarks={settings?.showCutMarks || false}
                             settings={settings}
+                            qrConfig={entry.options?.qrConfig || null}
                           />
                         </div>
                       ))}

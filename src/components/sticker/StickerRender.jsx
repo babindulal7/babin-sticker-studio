@@ -19,6 +19,7 @@ import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
 import { BarcodeSvg } from "./BarcodeSvg.jsx";
 import { labelCodeType, labelQrGeometry } from "../../utils/codeGeometry.js";
+import { normalizeQrDesignConfig, resolveQrPayload } from "../../utils/qrIdentity.js";
 import { TypeBadge } from "./TypeBadge.jsx";
 
 export const STICKER_THEMES = {
@@ -40,6 +41,7 @@ export function StickerRender({
   showPhone = null,
   showCategoryBadge = null,
   settings = null,
+  qrConfig = null,
   outline = true,
 }) {
   const [customLogoFailed, setCustomLogoFailed] = useState(false);
@@ -52,14 +54,30 @@ export function StickerRender({
   // Photo-style blending: removes the logo's white box on yellow stickers
   const logoBlend = theme === "warning" ? "multiply" : theme === "dark" ? "screen" : "normal";
 
+  const qrCfg = qrConfig ? normalizeQrDesignConfig(qrConfig) : null;
+  const showQrToggle = qrCfg ? qrCfg.showQr : true;
+  const showNameToggle = qrCfg ? qrCfg.showName : true;
+  const showSkuToggle = qrCfg ? qrCfg.showSku : true;
+  const showSerialToggle = qrCfg ? qrCfg.showSerial : true;
+  const showBrandToggle = qrCfg ? qrCfg.showBrand : true;
+  const showWebsiteToggle = qrCfg ? qrCfg.showWebsite : true;
+  const qrEcLevel = qrCfg?.errorCorrectionLevel || "M";
+  const qrSizeMult = qrCfg?.sizePreset === "compact" ? 0.86 : qrCfg?.sizePreset === "large" ? 1.12 : 1;
+  const qrOnLeft = qrCfg?.placement === "left";
+
   const sku = item?.sku || "SKU-XXXX";
   const serial = String(item?.serial_number ?? "").trim();
   const cableLength = String(item?.cableLength ?? "").trim();
-  const website = (settings?.website || "babinrentals.com").replace(/^https?:\/\//, "");
-  // The shop link with the SKU on labels 25 mm tall and up, the bare SKU below that (RULING 2026-12-13).
-  const qrValue = item?.sku ? labelQrContent(item, id, { website: settings?.website }) : sku;
+  const rawWebsite = (settings?.website || "babinrentals.com").replace(/^https?:\/\//, "");
+  const website = showWebsiteToggle ? rawWebsite : "";
+  const qrValue = qrCfg
+    ? resolveQrPayload({ item, templateId: id, settings, qrConfig: qrCfg })
+    : item?.sku
+      ? labelQrContent(item, id, { website: settings?.website })
+      : sku;
   // Blank squares drawn around the QR inside its box, so its quiet zone is wide enough to scan.
-  const qrMargin = (hasContents = false) => labelQrGeometry(id, qrValue, { theme, hasContents })?.marginModules ?? 0;
+  const qrMargin = (hasContents = false) =>
+    labelQrGeometry(id, qrValue, { theme, hasContents, errorCorrectionLevel: qrEcLevel })?.marginModules ?? 0;
   const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9712052571" : "";
   const brand = settings?.brand || "Babin Rentals";
   const property = settings?.propertyText || `PROPERTY OF ${brand.toUpperCase()}`;
@@ -74,11 +92,16 @@ export function StickerRender({
           .trim()
           .toUpperCase()
       : typeKey.toUpperCase();
-  const placement = logoPlacement !== "auto" ? logoPlacement : settings?.logoPlacement || "left";
+  const placement = !showBrandToggle
+    ? "hidden"
+    : logoPlacement !== "auto"
+      ? logoPlacement
+      : settings?.logoPlacement || "left";
   const sizeSetting = fontScale !== "auto" ? fontScale : settings?.fontScale || "standard";
   const mult = sizeSetting === "large" ? 1.1 : sizeSetting === "compact" ? 0.9 : 1;
-  // A barcode too thin to scan on this label prints as a QR code instead (labelCodeType).
-  const code = labelCodeType({
+  // A barcode too thin to scan on this label prints as a QR code instead (labelCodeType). The QR toggle
+  // then turns that QR off, as it does for any other QR.
+  const resolvedCode = labelCodeType({
     templateId: id,
     requested: codeType,
     settings,
@@ -86,6 +109,7 @@ export function StickerRender({
     hasContents: t.h >= 45 && parseContents(item?.contents).length > 0,
     logoHidden: placement === "hidden",
   });
+  const code = resolvedCode === "qr" && !showQrToggle ? "none" : resolvedCode;
   // Every code sits on white. On black or yellow it gets a white panel with a quiet zone.
   const qz = codeQuietZoneMm(theme, t.h);
   const codeBox = {
@@ -409,7 +433,15 @@ export function StickerRender({
             </div>
           </>
         )}
-        {codeMm > 0 && <QrCodeSvg value={qrValue} size={px(codeMm)} margin={qrMargin()} {...qrBox} />}
+        {codeMm > 0 && (
+          <QrCodeSvg
+            value={qrValue}
+            size={px(codeMm)}
+            margin={qrMargin()}
+            errorCorrectionLevel={qrEcLevel}
+            {...qrBox}
+          />
+        )}
       </>,
       pad
     );
@@ -468,7 +500,13 @@ export function StickerRender({
         {half(
           code === "qr" ? (
             <>
-              <QrCodeSvg value={qrValue} size={px(qrOuterMm(id))} margin={qrMargin()} {...qrBox} />
+              <QrCodeSvg
+                value={qrValue}
+                size={px(qrOuterMm(id))}
+                margin={qrMargin()}
+                errorCorrectionLevel={qrEcLevel}
+                {...qrBox}
+              />
               {column(
                 <>
                   {skuLine(panel - t.h + 1.8, 3.4)}
@@ -498,7 +536,7 @@ export function StickerRender({
   // Flight Case labels (100 x 45) list the contents instead of the property line
   // A case label with a contents list gives the footer to the contents, not to the case's own serial.
   const listsContents = t.h >= 45 && parseContents(item?.contents).length > 0;
-  const showSerial = Boolean(serial) && t.h >= 29 && !listsContents;
+  const showSerial = showSerialToggle && Boolean(serial) && t.h >= 29 && !listsContents;
   const showIfFound = t.h >= 45 && settings?.showIfFound !== false;
   // Contents share the footer with the "If found" line; the footer keeps its four lines.
   const contentsMax = Math.max(2, 3 - (showIfFound ? 1 : 0));
@@ -511,7 +549,9 @@ export function StickerRender({
   const topBarcode = code === "barcode" && t.h >= 45;
   const pad = labelPadMm(t, hasContents);
   const inner = t.h - pad * 2;
-  const qrMm = code === "qr" ? qrOuterMm(id, { hasContents }) : 0;
+  const baseQrMm = code === "qr" ? qrOuterMm(id, { hasContents }) : 0;
+  // Keep QR square and within label height while honouring sizePreset
+  const qrMm = baseQrMm > 0 ? Math.min(inner, baseQrMm * qrSizeMult) : 0;
   // With no code the right side is free, so on labels 25 mm and taller the logo becomes a tall block
   // on the left and the text sits beside it. It takes at most 40% of the width so the SKU
   // stays large. Smaller labels keep the logo on top, so the SKU stays on one line.
@@ -527,7 +567,7 @@ export function StickerRender({
   // A serial number takes a footer line, so below Flight Case size the name keeps to one line.
   const nameLines = t.h >= 25 && code !== "barcode" && !(showSerial && (t.h < 45 || hasContents)) ? 2 : 1;
   // A 19 mm label has no height for the name as well as a barcode; the SKU and barcode identify the item.
-  const showName = !(code === "barcode" && t.h <= 19);
+  const showName = showNameToggle && !(code === "barcode" && t.h <= 19);
   const baseFootMm = Math.max(2.1, t.h * 0.072);
   const baseNameMm = Math.max(2.2, t.h * 0.098) * mult;
   const logoMm = t.h * (code === "barcode" ? 0.21 : hasContents ? 0.21 : t.h >= 45 ? 0.27 : 0.32);
@@ -582,7 +622,7 @@ export function StickerRender({
           {labelName(item, nameMm, textW, nameLines)}
         </div>
       )}
-      {skuLine(textW, Math.max(3.4, t.h * 0.17) * fitH)}
+      {showSkuToggle && skuLine(textW, Math.max(3.4, t.h * 0.17) * fitH)}
       {code === "barcode" && !topBarcode && (
         <div style={{ alignSelf: "flex-start", maxWidth: "100%" }}>
           <BarcodeSvg value={sku} height={px(barcodeMm * fitH)} width={1.2} {...barBox} />
@@ -635,7 +675,15 @@ export function StickerRender({
             <div style={text(webMm, { fontWeight: 800 })}>{website}</div>
           </>
         )}
-        {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} margin={qrMargin(hasContents)} {...qrBox} />}
+        {qrMm > 0 && (
+          <QrCodeSvg
+            value={qrValue}
+            size={px(qrMm)}
+            margin={qrMargin(hasContents)}
+            errorCorrectionLevel={qrEcLevel}
+            {...qrBox}
+          />
+        )}
       </>,
       pad
     );
@@ -670,8 +718,20 @@ export function StickerRender({
     );
   }
 
+  const qrNode =
+    qrMm > 0 ? (
+      <QrCodeSvg
+        value={qrValue}
+        size={px(qrMm)}
+        margin={qrMargin(hasContents)}
+        errorCorrectionLevel={qrEcLevel}
+        {...qrBox}
+      />
+    ) : null;
+
   return frame(
     <>
+      {qrOnLeft && qrNode}
       {column(
         <>
           <div
@@ -701,7 +761,7 @@ export function StickerRender({
           {details}
         </>
       )}
-      {qrMm > 0 && <QrCodeSvg value={qrValue} size={px(qrMm)} margin={qrMargin(hasContents)} {...qrBox} />}
+      {!qrOnLeft && qrNode}
     </>,
     pad
   );

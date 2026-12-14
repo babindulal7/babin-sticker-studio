@@ -28,8 +28,11 @@ export function pickProfileBackup(source = {}) {
   return out;
 }
 
-/** The saved stock profiles and calibration, cleaned, ready to go into a backup file. */
-export async function collectProfileBackup(
+/**
+ * The saved stock profiles, calibration and manual labels, cleaned, ready to go into a backup file. An invalid
+ * saved calibration profile refuses the backup, so nothing is left out silently; `dropped` is therefore always zero.
+ */
+export async function collectProfileBackupWithNotes(
   load = storeLoad,
   loadChecked = load === storeLoad ? storeLoadChecked : async (key) => ({ ok: true, value: await load(key) })
 ) {
@@ -54,11 +57,30 @@ export async function collectProfileBackup(
     throw Error("A saved calibration profile is invalid. A complete safety backup cannot be made.");
   }
   return {
-    manualLabels: readSavedManualLabels(manual.value),
-    mediaProfiles: normalizeMediaStore(media),
-    printerCalibration,
-    cutterCalibration,
+    backup: {
+      manualLabels: readSavedManualLabels(manual.value),
+      mediaProfiles: normalizeMediaStore(media),
+      printerCalibration,
+      cutterCalibration,
+    },
+    dropped: { printer: 0, cutter: 0 },
   };
+}
+
+/** The saved stock profiles and calibration, cleaned, ready to go into a backup file. */
+export async function collectProfileBackup(load = storeLoad, loadChecked) {
+  return (await collectProfileBackupWithNotes(load, loadChecked)).backup;
+}
+
+export function leftOutNote(dropped) {
+  const printer = dropped?.printer || 0;
+  const cutter = dropped?.cutter || 0;
+  const total = printer + cutter;
+  if (!total) return null;
+  const parts = [];
+  if (printer) parts.push(`${printer} saved printer profile${printer === 1 ? "" : "s"}`);
+  if (cutter) parts.push("the saved cutter profile");
+  return `${parts.join(" and ")} ${total === 1 ? "is" : "are"} not valid, so ${total === 1 ? "it was" : "they were"} left out.`;
 }
 
 /** Saved printer profiles that the cleaned store left out, because they are not valid. */

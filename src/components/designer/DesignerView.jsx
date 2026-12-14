@@ -34,6 +34,8 @@ import { manualLabelItem, manualLabelProblems, MANUAL_LIMITS } from "../../utils
 import { SavedManualLabels } from "./SavedManualLabels.jsx";
 import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
 import { clampZoom, previewShortcut } from "../../utils/previewNavigation.js";
+import { DEFAULT_QR_DESIGN_CONFIG, normalizeQrDesignConfig } from "../../utils/qrIdentity.js";
+import { QrSettingsPanel } from "./QrSettingsPanel.jsx";
 
 // Appearance choices survive a trip to another page (sessionStorage, read in an effect). Quantity and the
 // numbering sequence are not stored (DESIGN_PLAN G10).
@@ -78,6 +80,9 @@ function readPrefs() {
     if (typeof data.zoom === "number" && data.zoom >= ZOOM_MIN && data.zoom <= ZOOM_MANUAL_MAX) prefs.zoom = data.zoom;
     // Auto-fit is stored too: a zoom chosen by hand stays until Auto-fit or Fit preview is used again.
     if (typeof data.autoFit === "boolean") prefs.autoFit = data.autoFit;
+    if (data.qrConfig && typeof data.qrConfig === "object") {
+      prefs.qrConfig = normalizeQrDesignConfig(data.qrConfig);
+    }
     return prefs;
   } catch (_) {
     return {};
@@ -154,9 +159,10 @@ export function DesignerView({
     logoPlacement: settings?.logoPlacement || "left",
     fontScale: settings?.fontScale || "standard",
     zoom: 1.3,
+    qrConfig: { ...DEFAULT_QR_DESIGN_CONFIG, mode: settings?.qrMode || DEFAULT_QR_DESIGN_CONFIG.mode },
   }));
   const prefsRef = useRef(prefs);
-  const { theme, codeType, logoPlacement, fontScale, zoom } = prefs;
+  const { theme, codeType, logoPlacement, fontScale, zoom, qrConfig } = prefs;
 
   const [showDielines, setShowDielines] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -182,6 +188,7 @@ export function DesignerView({
   const navRef = useRef(null);
   const colourRefs = useRef([]);
   const sizeGroupRef = useRef(null);
+  // The "Change equipment" summary: keyboard focus returns here once a choice removes the picker's buttons.
   const equipmentTriggerRef = useRef(null);
 
   // Opt-in smart sizes: a reviewed, exact breakdown is required before anything is queued.
@@ -347,6 +354,7 @@ export function DesignerView({
   const setCodeType = (value) => savePrefs({ codeType: value });
   const setLogoPlacement = (value) => savePrefs({ logoPlacement: value });
   const setFontScale = (value) => savePrefs({ fontScale: value });
+  const setQrConfig = (value) => savePrefs({ qrConfig: normalizeQrDesignConfig(value) });
 
   function onColourKeyDown(e, index) {
     const next = stepFor(e.key, index, STICKER_COLOURS.length);
@@ -418,7 +426,13 @@ export function DesignerView({
     manualProblems.length > 0 ||
     Boolean(serialRefusal) ||
     (smartSize ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue : mixedBlocked);
-  const appearance = { theme, codeType, logoPlacement, fontScale };
+  const appearance = {
+    theme,
+    codeType,
+    logoPlacement,
+    fontScale,
+    ...(codeType === "qr" && qrConfig ? { qrConfig } : {}),
+  };
   const soloAction = mixed || smartSize;
 
   const handleQueueStickers = () => {
@@ -467,6 +481,7 @@ export function DesignerView({
   const pickItem = (item) => {
     chooseEquipment(item);
     setPickerOpen(false);
+    // Focus moves to the trigger before the picker closes, so the focused choice is not removed from the page.
     equipmentTriggerRef.current?.focus();
   };
 
@@ -852,7 +867,7 @@ export function DesignerView({
                 </details>
                 {codeType !== "none" && resolveCodeType({ templateId, requested: codeType, settings }) === "none" && (
                   <InlineAlert tone="info">
-                    This size prints without a code. Small labels need Codes on small labels turned on in Settings.
+                    This size prints without a code. Check the code settings in Settings if you expected one.
                   </InlineAlert>
                 )}
                 {codeType === "barcode" &&
@@ -866,6 +881,17 @@ export function DesignerView({
                 )}
               </div>
             </section>
+          )}
+
+          {currentItem && codeType === "qr" && (
+            <QrSettingsPanel
+              qrConfig={qrConfig}
+              onChange={setQrConfig}
+              item={previewItem}
+              templateId={templateId}
+              theme={theme}
+              settings={settings}
+            />
           )}
 
           {currentItem && (
@@ -1156,6 +1182,7 @@ export function DesignerView({
                         logoPlacement={logoPlacement}
                         fontScale={fontScale}
                         settings={settings}
+                        qrConfig={codeType === "qr" ? qrConfig : null}
                       />
                     </div>
                   </div>

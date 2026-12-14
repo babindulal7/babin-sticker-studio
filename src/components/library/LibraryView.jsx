@@ -1,15 +1,21 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Boxes,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Clock,
   Download,
   Edit3,
   FileSpreadsheet,
+  Palette,
   PanelLeftClose,
   PanelLeftOpen,
-  Palette,
   Plus,
+  QrCode,
   Ruler,
   Search,
   Trash2,
@@ -41,6 +47,7 @@ import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js
 import { batchFromSelection } from "../../utils/designerBatch.js";
 import {
   editCustomPreferredSize,
+  isSizeId,
   libraryCategories,
   normalizeBatchPreference,
   preferredSizes,
@@ -48,16 +55,24 @@ import {
   rowQueueRequest,
   togglePreferredSize,
 } from "../../utils/libraryBatch.js";
+import { isCustomTemplateId, parseCustomTemplate } from "../../utils/customTemplate.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
+import { CustomSizeEditor } from "./CustomSizeEditor.jsx";
 import { InlineField } from "./InlineField.jsx";
 import { SkuField } from "./SkuField.jsx";
 import { ItemModal } from "./ItemModal.jsx";
 import { UnitEditor } from "./UnitEditor.jsx";
-import { CustomSizeEditor } from "./CustomSizeEditor.jsx";
-import { isCustomTemplateId, parseCustomTemplate } from "../../utils/customTemplate.js";
 import { serialSummary, skuChangeError, unitFieldsFor, unitFieldsForCount, unitsOf } from "../../utils/itemUnits.js";
 import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
+import { QrScanModal } from "./QrScanModal.jsx";
+import {
+  DEFAULT_QR_BASE_URL,
+  DEFAULT_QR_ROUTE_PREFIX,
+  QR_RESOLVER_STATUS,
+  ensureBulkQrIdentities,
+  parseQrPayload,
+} from "../../utils/qrIdentity.js";
 
 const STORAGE_KEY = "bsa.ui.library";
 const STATUS_TABS = [
@@ -78,9 +93,6 @@ const BATCH_MODE_HELP = {
 
 // Selection is keyed by id, or by SKU for items that have no id (as before).
 const keyOf = (item) => item.id || item.sku;
-const sizeOf = (id) => (isCustomTemplateId(id) ? parseCustomTemplate(id) : TEMPLATES[id]) || null;
-const sizesGroupId = (item) => `lib-sizes-${encodeURIComponent(String(keyOf(item)))}`;
-const CUSTOM_PREVIEW_MESSAGE = "Custom sizes are preview-only for now. Remove them from the row to queue it.";
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 const matchesCategory = (item, category) =>
@@ -95,11 +107,111 @@ const matchesStatus = (item, status) =>
   (status === "unprinted" && !item.isPrinted) ||
   (status === "reprint" && item.needsReprint);
 
-const matchesSearch = (item, query) =>
-  !query ||
-  (item.name && item.name.toLowerCase().includes(query)) ||
-  (item.sku && item.sku.toLowerCase().includes(query)) ||
-  (item.category && item.category.toLowerCase().includes(query));
+const matchesSearch = (item, query, rawSearch = "", settings = null) => {
+  if (!query) return true;
+  if (
+    (item.name && item.name.toLowerCase().includes(query)) ||
+    (item.sku && item.sku.toLowerCase().includes(query)) ||
+    (item.category && item.category.toLowerCase().includes(query)) ||
+    (item.serial_number && String(item.serial_number).toLowerCase().includes(query)) ||
+    (item.qrToken && item.qrToken.toLowerCase().includes(query))
+  ) {
+    return true;
+  }
+  if (/^https?:\/\//i.test(rawSearch.trim())) {
+    const parsed = parseQrPayload(rawSearch.trim(), {
+      approvedBaseUrl: settings?.qrBaseUrl || DEFAULT_QR_BASE_URL,
+      routePrefix: settings?.qrRoutePrefix || DEFAULT_QR_ROUTE_PREFIX,
+      allowLocalhost: settings?.qrResolverStatus === QR_RESOLVER_STATUS.staging,
+    });
+    if (parsed.valid && parsed.kind === "dual_purpose_token") {
+      if (item.qrToken === parsed.token) return true;
+      if (item.unitQrTokens && Object.values(item.unitQrTokens).includes(parsed.token)) return true;
+    }
+    if (parsed.valid && parsed.sku) {
+      return (
+        String(item.sku ?? "")
+          .trim()
+          .toLowerCase() === parsed.sku.toLowerCase()
+      );
+    }
+  }
+  return false;
+};
+
+// The outline of a label's shape, for its size chip: rectangle, square, circle or oval.
+const shapeOf = (t) =>
+  t.shape === "circle" ? "circle" : t.shape === "oval" ? "oval" : t.w === t.h ? "square" : "rect";
+
+// A size chip's text. Round, square and custom chips name their shape, since the dimensions alone do not show it.
+const chipText = (t) => {
+  if (t.custom) return t.shape === "circle" ? `Custom ${t.w} mm` : `Custom ${t.w}×${t.h}`;
+  if (t.shape === "circle") return `Round ${t.w}`;
+  if (t.shape === "oval") return `Oval ${t.w}×${t.h}`;
+  if (t.w === t.h) return `Square ${t.w}`;
+  return `${t.w}×${t.h}`;
+};
+
+// A size id's geometry: a standard template, or a custom label read from its identifier. Null for anything else,
+// so a stored id that cannot be resolved is skipped rather than read as a template.
+const sizeOf = (id) => {
+  if (!isSizeId(id)) return null;
+  return Object.hasOwn(TEMPLATES, id) ? TEMPLATES[id] : parseCustomTemplate(id);
+};
+
+function ShapeGlyph({ shape }) {
+  return (
+    <svg className="lib-shape-glyph" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false">
+      {shape === "circle" && <circle cx="5" cy="5" r="4" />}
+      {shape === "oval" && <ellipse cx="5" cy="5" rx="4.5" ry="2.6" />}
+      {shape === "square" && <rect x="1.5" y="1.5" width="7" height="7" />}
+      {shape === "rect" && <rect x="0.8" y="2.7" width="8.4" height="4.6" />}
+    </svg>
+  );
+}
+
+// Column headings that sort the list, and the value each one sorts by.
+const SORT_KEYS = { SKU: "sku", Item: "name", Category: "category", Units: "qty", Status: "status" };
+
+const sortValue = (item, key) => {
+  if (key === "qty") return labelCountFor(item);
+  if (key === "status") return item.needsReprint ? 2 : item.isPrinted ? 1 : 0; // not printed, printed, needs reprint
+  if (key === "name") return String(item.name ?? "");
+  if (key === "category") return String(item.category ?? "");
+  return String(item.sku ?? "");
+};
+
+// Sorts a copy of the list by one column. Equal values keep their order, so the list stays steady when reversed.
+export function sortItems(list, { key, dir }) {
+  if (!key) return list;
+  const sign = dir === "desc" ? -1 : 1;
+  return list
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const x = sortValue(a.item, key);
+      const y = sortValue(b.item, key);
+      const order =
+        typeof x === "number" ? x - y : x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" });
+      if (order !== 0) return order * sign;
+      // Equal categories read in name order whichever way the column runs; any other tie keeps the list's own order.
+      if (key === "category") {
+        const byName = String(a.item.name ?? "").localeCompare(String(b.item.name ?? ""), undefined, { numeric: true });
+        if (byName !== 0) return byName;
+      }
+      return a.index - b.index;
+    })
+    .map(({ item }) => item);
+}
+
+// A heading click cycles: ascending, then descending, then back to the list's own order.
+export function cycleSort(prev, key) {
+  if (prev.key !== key) return { key, dir: "asc" };
+  if (prev.dir === "asc") return { key, dir: "desc" };
+  return { key: null, dir: "asc" };
+}
+
+// The message for a custom size the queue will not take yet. It sits inline, never in a toast.
+const PREVIEW_ONLY_MESSAGE = "Custom sizes are preview-only for now. Remove them from the row to queue it.";
 
 // Search, category and print state survive a trip to the Designer. sessionStorage only: UI preference, not data.
 // Every access is in an effect, so server rendering never touches window.
@@ -138,23 +250,24 @@ export function LibraryView({
   loaded = true,
   queuedKeys = NO_QUEUED_KEYS,
   queue = [],
-  settings = {},
+  settings = null,
   onSaveSettings,
   onOpenImport,
 }) {
-  const [sortKey, setSortKey] = useState("");
-  const [customManager, setCustomManager] = useState(false);
-  const [customEditor, setCustomEditor] = useState(null);
-  const [sortDir, setSortDir] = useState("asc");
-  // Phones start with the category chips folded away, so the cards are on the first screen (a saved choice still wins).
-  const [categoriesOpen, setCategoriesOpen] = useState(() => !isPhone);
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
+  // Phones start with the category chips folded away, so the cards are on the first screen (a saved choice still wins).
+  const [catsOpen, setCatsOpen] = useState(() => !isPhone); // the category chips can fold away
+  const [filtersOpen, setFiltersOpen] = useState(true); // the filter card folds: a rail on desktop, a bar on phones
+  const [customManager, setCustomManager] = useState(false); // the reusable custom sizes list, kept in the settings
+  const [presetEditor, setPresetEditor] = useState(null); // null, or { id } where id is null for a new reusable size
+  const [customEdit, setCustomEdit] = useState(null); // null, or { item, id } where id is null for a new custom size
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [unitEditKey, setUnitEditKey] = useState(null);
   const [itemModal, setItemModal] = useState(null); // null when closed, otherwise { item: null | item }
+  const [scanOpen, setScanOpen] = useState(false);
   const [confirm, setConfirm] = useState(null); // null, or { kind: "delete", keys, count } | { kind: "queue" }
   const [hydrated, setHydrated] = useState(false);
   // The sticker-size chooser: null when closed, otherwise the keys of the rows it applies to.
@@ -177,30 +290,10 @@ export function LibraryView({
   const categories = libraryCategories(items);
   const categoryCount = (category) => items.filter((item) => matchesCategory(item, category)).length;
   const inCategory = items.filter((item) => matchesCategory(item, catFilter));
-  const filtered = inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query));
-  const valueOf = (item) => {
-    if (sortKey === "quantity") return labelCountFor(item);
-    if (sortKey === "status") return item.needsReprint ? 2 : item.isPrinted ? 1 : 0;
-    return String(item[sortKey] ?? "");
-  };
-  if (sortKey)
-    filtered.sort((a, b) => {
-      const x = valueOf(a);
-      const y = valueOf(b);
-      const order = typeof x === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
-      if (!order && sortKey === "category")
-        return String(a.name ?? "").localeCompare(String(b.name ?? ""), undefined, { numeric: true });
-      return sortDir === "asc" ? order : -order;
-    });
-  const sortBy = (key) => {
-    if (sortKey === key && sortDir === "desc") {
-      setSortKey("");
-      setSortDir("asc");
-      return;
-    }
-    setSortDir(sortKey === key && sortDir === "asc" ? "desc" : "asc");
-    setSortKey(key);
-  };
+  const filtered = sortItems(
+    inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query, search, settings)),
+    sort
+  );
   const tabCounts = {
     all: inCategory.length,
     unprinted: inCategory.filter((item) => !item.isPrinted).length,
@@ -252,9 +345,11 @@ export function LibraryView({
       if (typeof saved.category === "string") setCatFilter(saved.category);
       if (STATUS_IDS.includes(saved.status)) setStatusFilter(saved.status);
       if (typeof saved.scrollTop === "number") pendingScrollRef.current = saved.scrollTop;
-      if (["", "sku", "name", "category", "quantity", "status"].includes(saved.sortKey)) setSortKey(saved.sortKey);
-      if (["asc", "desc"].includes(saved.sortDir)) setSortDir(saved.sortDir);
-      if (typeof saved.categoriesOpen === "boolean") setCategoriesOpen(saved.categoriesOpen);
+      // The stored sort keeps the names it has always had: "quantity" is the "qty" key here.
+      const savedSortKey = saved.sortKey === "quantity" ? "qty" : saved.sortKey;
+      if (Object.values(SORT_KEYS).includes(savedSortKey))
+        setSort({ key: savedSortKey, dir: saved.sortDir === "desc" ? "desc" : "asc" });
+      if (typeof saved.categoriesOpen === "boolean") setCatsOpen(saved.categoriesOpen);
       if (typeof saved.filtersOpen === "boolean") setFiltersOpen(saved.filtersOpen);
     }
     setHydrated(true);
@@ -262,16 +357,17 @@ export function LibraryView({
 
   useEffect(() => {
     if (!hydrated) return;
+    // filtersOpen is the key the desktop filter panel has always been stored under.
     writeSavedView({
       search,
       category: catFilter,
       status: statusFilter,
-      sortKey,
-      sortDir,
-      categoriesOpen,
+      sortKey: sort.key ?? "",
+      sortDir: sort.dir,
+      categoriesOpen: catsOpen,
       filtersOpen,
     });
-  }, [hydrated, search, catFilter, statusFilter, sortKey, sortDir, categoriesOpen, filtersOpen]);
+  }, [hydrated, search, catFilter, statusFilter, sort, catsOpen, filtersOpen]);
 
   // The saved sticker-size defaults for bulk selections. A corrupt value is reported, and never overwritten here.
   useEffect(() => {
@@ -361,7 +457,7 @@ export function LibraryView({
     !batchItems.length ||
     batchItems.some(isOsUnit) ||
     !batchSizes.length ||
-    batchSizes.some(isCustomTemplateId) ||
+    batchSizes.some((id) => isCustomTemplateId(id)) ||
     (batchMode === "inventory" && batchSizes.length !== 1) ||
     (batchMode === "copies" ? !batchSizes.every(validQty) : batchItems.some((item) => labelCountFor(item) > 500));
   const batchTotal =
@@ -435,34 +531,40 @@ export function LibraryView({
     return onAddToQueue(item, preferredSizes(item)[0], count, sequence, null, { wholeSet: true });
   };
 
-  // Returns how many labels were added, or null if the batch was refused (the app has said why).
+  const hasCustomSize = (item) => preferredSizes(item).some((id) => isCustomTemplateId(id));
+
+  // Returns { added, refused }: how many labels were added, and whether any row was refused (the app has said why).
+  // Returns null when nothing was tried, because the batch holds a custom size.
+  const SOME_NOT_ADDED = "Some selected rows were not added. Check them, then try again.";
   // The multi-size batch goes first: it replaces the queue, and the single-size adds build on it.
   const queueRows = (rows) => {
-    if (rows.some((item) => preferredSizes(item).some(isCustomTemplateId))) {
-      setRowError(CUSTOM_PREVIEW_MESSAGE);
+    // Custom sizes are preview only for now. Checked first, so no row of the batch is queued.
+    if (rows.some(hasCustomSize)) {
+      setRowError(PREVIEW_ONLY_MESSAGE);
       return null;
     }
     const multi = rows.filter((item) => preferredSizes(item).length > 1);
     let added = 0;
+    let refused = false;
     if (multi.length) {
       const result = onAddLibraryBatch?.(multi.map(rowQueueRequest), { quiet: true });
-      if (!result) return null;
-      added += result.added;
+      if (result) added += result.added;
+      else refused = true;
     }
-    // Every other row is still queued. A refused row has already said why, so the result is null for the caller.
-    let refused = false;
+    // Every other row is still queued, even when a multi-size row was refused. A refused row has already said
+    // why, so the result is null for the caller.
     for (const item of rows) {
       if (preferredSizes(item).length !== 1) continue;
       const result = queueItem(item);
       if (result === false) refused = true;
       else added += Number(result) || 0;
     }
-    return refused ? null : added;
+    return { added, refused };
   };
 
   const handleQueueOne = (item) => {
-    if (preferredSizes(item).some(isCustomTemplateId)) {
-      setRowError(CUSTOM_PREVIEW_MESSAGE);
+    if (hasCustomSize(item)) {
+      setRowError(PREVIEW_ONLY_MESSAGE);
       return;
     }
     const sizes = preferredSizes(item).length;
@@ -470,10 +572,10 @@ export function LibraryView({
       queueItem(item);
       return;
     }
-    const added = queueRows([item]);
-    if (added === null) return;
-    if (!added) showToast(`${item.name} is already in the print queue`);
-    else showToast(`Added ${added} labels of ${item.name} in ${sizes} sizes`);
+    const result = queueRows([item]);
+    if (!result || result.refused) return;
+    if (!result.added) showToast(`${item.name} is already in the print queue`);
+    else showToast(`Added ${result.added} labels of ${item.name} in ${sizes} sizes`);
   };
 
   // Opens every selected item in the Designer together. The selection is cleared, as the queue actions do.
@@ -486,22 +588,27 @@ export function LibraryView({
 
   const handleBulkQueue = (openPrint) => {
     if (selectedVisible.length === 0) return;
-    const labels = queueRows(selectedVisible);
-    if (labels === null) return;
-    showToast(labels ? `Added ${labels} label(s) to print queue` : "Those labels are already in the print queue");
+    const result = queueRows(selectedVisible);
+    if (!result) return;
+    if (result.refused) {
+      if (result.added) showToast(`Added ${result.added} label(s) to print queue`);
+      setRowError(SOME_NOT_ADDED);
+      return;
+    }
+    showToast(
+      result.added ? `Added ${result.added} label(s) to print queue` : "Those labels are already in the print queue"
+    );
     setSelectedIds(new Set());
     if (openPrint === true && onOpenPrintQueue) onOpenPrintQueue();
   };
 
   const confirmQueueUnprinted = () => {
-    const labels = queueRows(toPrintItems);
+    const result = queueRows(toPrintItems);
     setConfirm(null);
-    if (labels === null) return;
-    showToast(
-      labels
-        ? `Added ${labels} label(s) for unprinted or worn items to print queue`
-        : "Those labels are already in the print queue"
-    );
+    if (!result) return;
+    if (result.refused) setRowError(SOME_NOT_ADDED);
+    if (result.added) showToast(`Added ${result.added} label(s) for unprinted or worn items to print queue`);
+    else if (!result.refused) showToast("Those labels are already in the print queue");
   };
 
   const handleBulkMarkPrinted = (printed) => {
@@ -530,7 +637,42 @@ export function LibraryView({
   };
 
   const openAdd = () => setItemModal({ item: null });
-  const openEdit = (item) => setItemModal({ item });
+  const openEdit = (item) => {
+    if (isOsUnit(item)) {
+      setRowError("Rental OS units are changed in their authoritative source, not here.");
+      return;
+    }
+    setItemModal({ item });
+  };
+
+  // The row's size group keeps focus when a size chip that had it leaves the row.
+  const sizesGroupId = (item) => `lib-sizes-${String(keyOf(item)).replace(/[^A-Za-z0-9_-]/g, "_")}`;
+  // A chip that had focus can leave the row (a custom size removed, or swapped for new dimensions), and focus then
+  // falls to the body. Focus moves to the group, which stays mounted. It does not move while focus is still on a
+  // live element, such as the editor's opener, which the modal restores itself.
+  const keepFocusOnRowSizes = (item) => {
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && active.isConnected) return;
+      document.getElementById(sizesGroupId(item))?.focus();
+    }, 0);
+  };
+
+  const handleAssignBulkQrTokens = () => {
+    try {
+      const { items: nextItems, changed } = ensureBulkQrIdentities(items);
+      if (!changed) {
+        showToast("All items already have permanent QR links.");
+        return;
+      }
+      const assigned = nextItems.filter((it, idx) => it.qrToken !== items[idx]?.qrToken).length;
+      setItems(nextItems);
+      setRowError("");
+      showToast(`Assigned permanent QR links to ${plural(assigned, "item", "items")}.`);
+    } catch (error) {
+      setRowError(error.message);
+    }
+  };
 
   // A size chip on a row turns that size on or off for the item, and is remembered with it.
   const setRowSize = (item, templateId) => {
@@ -541,12 +683,52 @@ export function LibraryView({
         setRowError("Keep at least one size. Choose another size first.");
         return;
       }
+      if (isCustomTemplateId(templateId) && !sizes.includes(templateId)) keepFocusOnRowSizes(item);
       const key = keyOf(item);
       setRowError("");
       setItems((prev) => prev.map((i) => (keyOf(i) === key ? { ...i, preferredStickerSizes: sizes } : i)));
     } catch (error) {
       setRowError(error.message);
     }
+  };
+
+  // The row as it is now, so an edit made after the editor opened never works from an old copy.
+  const currentRow = (item) => items.find((i) => keyOf(i) === keyOf(item)) ?? item;
+
+  // Adds a custom size to a row, or swaps the edited one for its new geometry. A row keeps each size once.
+  // Returns the message the editor shows, or null once the size is saved.
+  const saveCustomSize = (item, newId, oldId = null) => {
+    if (!items.some((i) => keyOf(i) === keyOf(item))) return "This equipment is no longer in the Library.";
+    const row = currentRow(item);
+    // The library's own rules decide: a real custom geometry, no duplicate on the row, and a row that keeps a size.
+    let sizes;
+    try {
+      sizes = editCustomPreferredSize(row, oldId, newId);
+    } catch (error) {
+      return error.message;
+    }
+    const key = keyOf(row);
+    setItems((prev) => prev.map((i) => (keyOf(i) === key ? { ...i, preferredStickerSizes: sizes } : i)));
+    if (oldId) keepFocusOnRowSizes(row);
+    setCustomEdit(null);
+    showToast(
+      oldId ? "Custom size updated. It is preview only for now." : "Custom size added. It is preview only for now."
+    );
+    return null;
+  };
+
+  // Takes a custom size off a row. The row keeps at least one size, as with the standard ones.
+  const removeCustomSize = (item, id) => {
+    const row = currentRow(item);
+    const sizes = preferredSizes(row).filter((s) => s !== id);
+    if (!sizes.length) {
+      setRowError("Keep at least one size. Choose another size first.");
+      return;
+    }
+    const key = keyOf(row);
+    setRowError("");
+    setItems((prev) => prev.map((i) => (keyOf(i) === key ? { ...i, preferredStickerSizes: sizes } : i)));
+    keepFocusOnRowSizes(row);
   };
 
   // Saves one edited field from the table. Only that field changes on the item.
@@ -587,22 +769,6 @@ export function LibraryView({
     setRowError("");
     if (item.isPrinted) showToast("SKU updated. Existing printed labels still show the previous SKU.");
     return true;
-  };
-
-  const changeCustomSize = (itemKey, oldId, newId) => {
-    const row = items.find((item) => keyOf(item) === itemKey);
-    if (!row) return "This equipment is no longer in the Library.";
-    try {
-      const sizes = editCustomPreferredSize(row, oldId, newId);
-      if (oldId) document.getElementById(sizesGroupId(row))?.focus();
-      setItems((prev) =>
-        prev.map((item) => (keyOf(item) === itemKey ? { ...item, preferredStickerSizes: sizes } : item))
-      );
-      setRowError("");
-      return null;
-    } catch (error) {
-      return error.message;
-    }
   };
 
   const renderSerials = (item) => {
@@ -680,64 +846,56 @@ export function LibraryView({
       >
         {ids.map((id) => {
           const t = sizeOf(id);
-          if (!t) return null;
-          if (isCustomTemplateId(id)) {
-            return (
-              <React.Fragment key={id}>
-                <span className="library-size-chip" title="Preview only">
-                  Custom {t.w}×{t.h}
-                </span>
-                {!locked && (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      ariaLabel={`Edit custom ${t.size} for ${item.sku}`}
-                      onClick={() => setCustomEditor({ id, itemKey: keyOf(item) })}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      ariaLabel={`Remove custom ${t.size} for ${item.sku}`}
-                      onClick={() => {
-                        const error = changeCustomSize(keyOf(item), id, null);
-                        if (error) setRowError(error);
-                      }}
-                    >
-                      Remove
-                    </Button>
-                  </>
-                )}
-              </React.Fragment>
-            );
-          }
+          if (!t) return null; // an id that cannot be resolved has no chip, and cannot crash the row
+          const custom = Boolean(t.custom);
           return (
-            <button
-              key={id}
-              type="button"
-              className="library-size-chip"
-              aria-pressed={chosen.includes(id)}
-              aria-label={`${t.name} for ${item.sku}`}
-              title={`${t.name} (${t.size})${id === suggested ? " · suggested" : ""}${locked ? " · set by Rental OS" : ""}`}
-              disabled={locked}
-              onClick={() => setRowSize(item, id)}
-            >
-              {t.shape === "circle" ? `Round ${t.w}` : t.shape === "oval" ? `Oval ${t.w}×${t.h}` : `${t.w}×${t.h}`}
-              {id === suggested ? " ★" : ""}
-            </button>
+            <span key={id} className="lib-chip-pair">
+              <button
+                type="button"
+                className="library-size-chip"
+                aria-pressed={chosen.includes(id)}
+                aria-label={`${t.name} for ${item.sku}`}
+                title={`${t.name} (${t.size})${id === suggested ? " · suggested" : ""}${locked ? " · set by Rental OS" : ""}${custom ? " · preview only" : ""}`}
+                disabled={locked}
+                onClick={() => setRowSize(item, id)}
+              >
+                <ShapeGlyph shape={shapeOf(t)} />
+                {chipText(t)}
+                {id === suggested ? " ★" : ""}
+              </button>
+              {custom && !locked && (
+                <>
+                  <button
+                    type="button"
+                    className="library-size-chip"
+                    aria-label={`Edit custom ${t.size} for ${item.sku}`}
+                    onClick={() => setCustomEdit({ item, id })}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="library-size-chip library-size-chip-icon"
+                    aria-label={`Remove custom ${t.size} for ${item.sku}`}
+                    onClick={() => removeCustomSize(item, id)}
+                  >
+                    ×
+                  </button>
+                </>
+              )}
+            </span>
           );
         })}
         {!locked && (
-          <Button
-            variant="ghost"
-            size="sm"
-            ariaLabel={`Add a custom size for ${item.sku}`}
-            onClick={() => setCustomEditor({ id: null, itemKey: keyOf(item) })}
+          <button
+            type="button"
+            className="library-size-chip"
+            data-testid="add-custom-size"
+            aria-label={`Add a custom size for ${item.sku}`}
+            onClick={() => setCustomEdit({ item, id: null })}
           >
-            + Custom
-          </Button>
+            + Custom Size
+          </button>
         )}
       </div>
     );
@@ -835,9 +993,11 @@ export function LibraryView({
             <IconButton ariaLabel="Sizes" className="lib-wide-only" onClick={() => openSizes([item])}>
               <Ruler size={16} aria-hidden="true" focusable="false" />
             </IconButton>
-            <IconButton ariaLabel={`Edit ${item.name}`} className="lib-wide-only" onClick={() => openEdit(item)}>
-              <Edit3 size={16} aria-hidden="true" focusable="false" />
-            </IconButton>
+            {!isOsUnit(item) && (
+              <IconButton ariaLabel={`Edit ${item.name}`} className="lib-wide-only" onClick={() => openEdit(item)}>
+                <Edit3 size={16} aria-hidden="true" focusable="false" />
+              </IconButton>
+            )}
             <div className="lib-narrow-only">
               <Menu
                 label="More"
@@ -845,7 +1005,9 @@ export function LibraryView({
                 items={[
                   { id: "design", label: "Design", icon: Palette, onSelect: () => onOpenDesigner(item, suggested) },
                   { id: "sizes", label: "Sizes", onSelect: () => openSizes([item]) },
-                  { id: "edit", label: "Edit", icon: Edit3, onSelect: () => openEdit(item) },
+                  ...(isOsUnit(item)
+                    ? []
+                    : [{ id: "edit", label: "Edit", icon: Edit3, onSelect: () => openEdit(item) }]),
                 ]}
               />
             </div>
@@ -860,6 +1022,7 @@ export function LibraryView({
     const checked = selectedIds.has(key);
     const suggested = suggestTemplate(item.category, item.name);
     const chosen = preferredSizes(item);
+    const firstSize = sizeOf(chosen[0]);
     const queued = isQueued(item);
     return (
       <div key={key} className="ui-rowcard lib-card" data-selected={checked ? "true" : undefined}>
@@ -882,9 +1045,7 @@ export function LibraryView({
             {renderSerials(item)}
           </div>
           <div className="lib-card-meta">
-            {chosen.length > 1
-              ? `${chosen.length} sizes`
-              : `${sizeOf(chosen[0])?.name || "Size"} · ${sizeOf(chosen[0])?.size || ""}`}
+            {chosen.length > 1 ? `${chosen.length} sizes` : firstSize ? `${firstSize.name} · ${firstSize.size}` : ""}
             {labelCountFor(item) > 1 ? ` · ${labelCountFor(item)} units` : ""}
           </div>
           {statusChips(item, queued)}
@@ -901,13 +1062,37 @@ export function LibraryView({
             <Button variant="secondary" onClick={() => openSizes([item])}>
               Sizes
             </Button>
-            <IconButton ariaLabel={`Edit ${item.name}`} onClick={() => openEdit(item)}>
-              <Edit3 size={18} aria-hidden="true" focusable="false" />
-            </IconButton>
+            {!isOsUnit(item) && (
+              <IconButton ariaLabel={`Edit ${item.name}`} onClick={() => openEdit(item)}>
+                <Edit3 size={18} aria-hidden="true" focusable="false" />
+              </IconButton>
+            )}
           </div>
           {renderSizeChips(item)}
         </div>
       </div>
+    );
+  };
+
+  // A sortable column heading: a button, with aria-sort on its cell. Clicking cycles ascending, descending, none.
+  const sortHeading = (label, className) => {
+    const key = SORT_KEYS[label];
+    const direction = sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none";
+    const Mark = direction === "ascending" ? ArrowUp : direction === "descending" ? ArrowDown : ArrowUpDown;
+    return (
+      <th scope="col" className={className} aria-sort={direction}>
+        <button
+          type="button"
+          className="lib-sort"
+          data-testid={`sort-${key}`}
+          data-sorted={direction !== "none"}
+          title={`Sort by ${label}`}
+          onClick={() => setSort((prev) => cycleSort(prev, key))}
+        >
+          {label}
+          <Mark size={14} aria-hidden="true" focusable="false" />
+        </button>
+      </th>
     );
   };
 
@@ -966,13 +1151,6 @@ export function LibraryView({
 
   const addPrimary = !(isPhone && selectedCount > 0);
 
-  // Folds the category chips away and back (the chips are hidden, not removed, so the filter keeps working).
-  const categoryToggle = (
-    <Button variant="secondary" aria-expanded={categoriesOpen} onClick={() => setCategoriesOpen((open) => !open)}>
-      {categoriesOpen ? "Hide categories" : `Show categories · ${catFilter}`}
-    </Button>
-  );
-
   let body;
   if (!loaded) {
     body = <Skeleton height={56} count={6} gap={8} />;
@@ -1030,48 +1208,14 @@ export function LibraryView({
                   <input ref={headerCheckRef} type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll} />
                 </label>
               </th>
-              <th scope="col" aria-sort={sortKey === "sku" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
-                <Button variant="ghost" size="sm" onClick={() => sortBy("sku")}>
-                  SKU
-                </Button>
-              </th>
-              <th
-                scope="col"
-                aria-sort={sortKey === "name" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
-              >
-                <Button variant="ghost" size="sm" onClick={() => sortBy("name")}>
-                  Item
-                </Button>
-              </th>
-              <th
-                scope="col"
-                className="lib-col-cat"
-                aria-sort={sortKey === "category" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
-              >
-                <Button variant="ghost" size="sm" onClick={() => sortBy("category")}>
-                  Category
-                </Button>
-              </th>
-              <th
-                scope="col"
-                className="lib-col-units"
-                aria-sort={sortKey === "quantity" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
-              >
-                <Button variant="ghost" size="sm" onClick={() => sortBy("quantity")}>
-                  Units
-                </Button>
-              </th>
+              {sortHeading("SKU")}
+              {sortHeading("Item")}
+              {sortHeading("Category", "lib-col-cat")}
+              {sortHeading("Units", "lib-col-units")}
               <th scope="col" className="lib-col-sizes">
                 Sizes
               </th>
-              <th
-                scope="col"
-                aria-sort={sortKey === "status" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
-              >
-                <Button variant="ghost" size="sm" onClick={() => sortBy("status")}>
-                  Status
-                </Button>
-              </th>
+              {sortHeading("Status")}
               <th scope="col" className="lib-col-actions">
                 Actions
               </th>
@@ -1082,6 +1226,31 @@ export function LibraryView({
       </div>
     );
   }
+
+  // The sort select: on phones it sits in its own row; on desktop it sits in the filter column. Both sort the same way.
+  const sortSelect = (
+    <Select
+      label="Sort Library"
+      value={sort.key ? `${sort.key}:${sort.dir}` : ""}
+      onChange={(value) => {
+        const [key, direction = "asc"] = value.split(":");
+        setSort(key ? { key, dir: direction } : { key: null, dir: "asc" });
+      }}
+      options={[
+        { value: "", label: "Original order" },
+        { value: "sku:asc", label: "SKU A–Z" },
+        { value: "sku:desc", label: "SKU Z–A" },
+        { value: "name:asc", label: "Name A–Z" },
+        { value: "name:desc", label: "Name Z–A" },
+        { value: "category:asc", label: "Category A–Z" },
+        { value: "category:desc", label: "Category Z–A" },
+        { value: "qty:desc", label: "Most units first" },
+        { value: "qty:asc", label: "Fewest units first" },
+        { value: "status:asc", label: "Not printed first" },
+        { value: "status:desc", label: "Needs reprint first" },
+      ]}
+    />
+  );
 
   return (
     <div className="lib" data-filters-collapsed={!filtersOpen ? "true" : undefined}>
@@ -1108,9 +1277,9 @@ export function LibraryView({
           onClick={() => setFiltersOpen((open) => !open)}
         >
           {filtersOpen ? (
-            <PanelLeftClose size={18} aria-hidden="true" />
+            <PanelLeftClose size={18} aria-hidden="true" focusable="false" />
           ) : (
-            <PanelLeftOpen size={18} aria-hidden="true" />
+            <PanelLeftOpen size={18} aria-hidden="true" focusable="false" />
           )}
           <span className="lib-filter-title">Filters</span>
           <span className="lib-filter-count" aria-hidden="true">
@@ -1145,54 +1314,51 @@ export function LibraryView({
             onChange={setStatusFilter}
           />
 
+          {/* Phones put the sort in a row of its own, above the categories. The desktop filter column has the same select. */}
+          {isPhone && <div className="lib-phone-row">{sortSelect}</div>}
+
           {/* The only category filter: one chip per category (custom ones included). The chips wrap onto more rows.
-              The count is for sighted users only. */}
-          {/* Phones put the sort and the category toggle on one row; the desktop filter column stacks them. */}
-          <div className={isPhone ? "lib-phone-row" : "lib-filter-body"}>
-            <Select
-              label="Sort Library"
-              value={sortKey ? `${sortKey}:${sortDir}` : ""}
-              onChange={(value) => {
-                const [key, direction = "asc"] = value.split(":");
-                setSortKey(key);
-                setSortDir(direction);
-              }}
-              options={[
-                { value: "", label: "Original order" },
-                { value: "sku:asc", label: "SKU A–Z" },
-                { value: "sku:desc", label: "SKU Z–A" },
-                { value: "name:asc", label: "Name A–Z" },
-                { value: "name:desc", label: "Name Z–A" },
-                { value: "category:asc", label: "Category A–Z" },
-                { value: "category:desc", label: "Category Z–A" },
-                { value: "quantity:desc", label: "Most units first" },
-                { value: "quantity:asc", label: "Fewest units first" },
-                { value: "status:asc", label: "Not printed first" },
-                { value: "status:desc", label: "Needs reprint first" },
-              ]}
-            />
-            {categoryToggle}
-          </div>
-          <div
-            className="lib-cats"
-            role="group"
-            aria-label="Filter by category"
-            style={categoriesOpen ? undefined : { display: "none" }}
-          >
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                className="ui-chip"
-                aria-pressed={catFilter === cat}
-                onClick={() => setCatFilter(cat)}
-              >
-                {cat}
-                <span className="ui-n" aria-hidden="true">
-                  {cat === "All" ? items.length : categoryCount(cat)}
-                </span>
-              </button>
-            ))}
+            The count is for sighted users only. */}
+          {/* The disclosure folds the chips away; when folded, its text still names the active category. */}
+          {!isPhone && <div className="lib-sort-desktop">{sortSelect}</div>}
+          <div className="lib-cat-group">
+            <button
+              type="button"
+              className="lib-cat-toggle"
+              data-testid="category-toggle"
+              aria-expanded={catsOpen}
+              aria-controls="library-category-chips"
+              onClick={() => setCatsOpen((open) => !open)}
+            >
+              <span>Categories{catFilter !== "All" ? `: ${catFilter}` : ""}</span>
+              {catsOpen ? (
+                <ChevronDown size={16} aria-hidden="true" focusable="false" />
+              ) : (
+                <ChevronRight size={16} aria-hidden="true" focusable="false" />
+              )}
+            </button>
+            <div
+              id="library-category-chips"
+              className="lib-cats"
+              role="group"
+              aria-label="Filter by category"
+              hidden={!catsOpen}
+            >
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className="ui-chip"
+                  aria-pressed={catFilter === cat}
+                  onClick={() => setCatFilter(cat)}
+                >
+                  {cat}
+                  <span className="ui-n" aria-hidden="true">
+                    {cat === "All" ? items.length : categoryCount(cat)}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
 
           {activeFilters.length > 0 && (
@@ -1221,44 +1387,63 @@ export function LibraryView({
       {/* Right column: the count and bulk bar, row messages, the table and the phone bulk dock. */}
       <div className="lib-content" data-testid="library-content">
         <div className="lib-head">
-          {selectedCount > 0 && !isPhone ? (
-            bulkBar
-          ) : (
-            <div className="lib-row">
-              <p className="lib-count">
-                Showing {filtered.length} of {plural(items.length, "item", "items")}
-              </p>
-              <div className="lib-actions">
-                {onSaveSettings && (
-                  <Button variant="secondary" size="sm" onClick={() => setCustomManager(true)}>
-                    Custom sizes
+          <div className="lib-head-line">
+            <div className="lib-head-body">
+              {selectedCount > 0 && !isPhone ? (
+                bulkBar
+              ) : (
+                <div className="lib-row">
+                  <p className="lib-count">
+                    Showing {filtered.length} of {plural(items.length, "item", "items")}
+                  </p>
+                  <div className="lib-actions">
+                    {onSaveSettings && (
+                      <Button variant="secondary" size="sm" onClick={() => setCustomManager(true)}>
+                        Custom sizes
+                      </Button>
+                    )}
+                    <Button
+                      data-testid="library-scan-qr"
+                      variant="secondary"
+                      leftIcon={<QrCode size={16} />}
+                      onClick={() => setScanOpen(true)}
+                    >
+                      Scan QR
+                    </Button>
+                    <Menu label="Export" icon={Download} items={exportItems} />
+                    <Menu
+                      label="More"
+                      items={[
+                        {
+                          id: "queue-unprinted",
+                          label: `Queue unprinted & worn (${toPrintItems.length})`,
+                          icon: Plus,
+                          disabled: toPrintItems.length === 0,
+                          onSelect: () => setConfirm({ kind: "queue" }),
+                        },
+                        {
+                          id: "assign-qr-tokens",
+                          label: "Assign permanent QR links",
+                          icon: QrCode,
+                          disabled: items.length === 0,
+                          onSelect: handleAssignBulkQrTokens,
+                        },
+                      ]}
+                    />
+                  </div>
+                  <Button
+                    data-testid="add-item"
+                    className="lib-add"
+                    variant={addPrimary ? "primary" : "secondary"}
+                    leftIcon={<Plus size={16} />}
+                    onClick={openAdd}
+                  >
+                    Add item
                   </Button>
-                )}
-                <Menu label="Export" icon={Download} items={exportItems} />
-                <Menu
-                  label="More"
-                  items={[
-                    {
-                      id: "queue-unprinted",
-                      label: `Queue unprinted & worn (${toPrintItems.length})`,
-                      icon: Plus,
-                      disabled: toPrintItems.length === 0,
-                      onSelect: () => setConfirm({ kind: "queue" }),
-                    },
-                  ]}
-                />
-              </div>
-              <Button
-                data-testid="add-item"
-                className="lib-add"
-                variant={addPrimary ? "primary" : "secondary"}
-                leftIcon={<Plus size={16} />}
-                onClick={openAdd}
-              >
-                Add item
-              </Button>
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
 
         {rowError && (
@@ -1274,7 +1459,7 @@ export function LibraryView({
         {selectedCount > 0 && isPhone && <div className="lib-dock">{bulkBar}</div>}
       </div>
 
-      {customManager && customEditor === null && (
+      {customManager && presetEditor === null && (
         <Modal
           isOpen
           title="Reusable custom sizes"
@@ -1285,43 +1470,37 @@ export function LibraryView({
             {(Array.isArray(settings?.customSizePresets) ? settings.customSizePresets : [])
               .filter((id) => parseCustomTemplate(id))
               .map((id) => (
-                <Button key={id} variant="secondary" onClick={() => setCustomEditor({ id })}>
+                <Button key={id} variant="secondary" onClick={() => setPresetEditor({ id })}>
                   Edit {parseCustomTemplate(id).name} · {parseCustomTemplate(id).size}
                 </Button>
               ))}
-            <Button variant="primary" onClick={() => setCustomEditor({ id: null })}>
+            <Button variant="primary" onClick={() => setPresetEditor({ id: null })}>
               Add custom size
             </Button>
           </div>
         </Modal>
       )}
 
-      {customEditor && (
+      {presetEditor && (
         <CustomSizeEditor
-          initialId={customEditor.id}
-          onClose={() => setCustomEditor(null)}
+          initialId={presetEditor.id}
+          onClose={() => setPresetEditor(null)}
           onSave={(id) => {
             if (!parseCustomTemplate(id)) return "Choose valid custom dimensions.";
-            if (customEditor.itemKey != null) {
-              const error = changeCustomSize(customEditor.itemKey, customEditor.id, id);
-              if (error) return error;
-              setCustomEditor(null);
-              showToast("Custom preview size saved.");
-              return null;
-            }
             onSaveSettings?.((previous) => ({
               ...previous,
               customSizePresets: [
                 ...new Set([
                   ...(Array.isArray(previous?.customSizePresets) ? previous.customSizePresets : []).filter(
-                    (entry) => entry !== customEditor.id
+                    (entry) => entry !== presetEditor.id
                   ),
                   id,
                 ]),
               ],
             }));
-            setCustomEditor(null);
+            setPresetEditor(null);
             showToast("Custom preview size saved.");
+            return null;
           }}
         />
       )}
@@ -1389,11 +1568,13 @@ export function LibraryView({
                 </label>
               </div>
             ))}
-            {batchSizes.some(isCustomTemplateId) && <InlineAlert tone="warn">{CUSTOM_PREVIEW_MESSAGE}</InlineAlert>}
             {batchItems.some(isOsUnit) && (
               <InlineAlert tone="warn">
                 Rental OS imported units must use their authoritative label workflow.
               </InlineAlert>
+            )}
+            {batchSizes.some((id) => isCustomTemplateId(id)) && (
+              <InlineAlert tone="warn">{PREVIEW_ONLY_MESSAGE}</InlineAlert>
             )}
             {prefError && <InlineAlert tone="warn">{prefError}</InlineAlert>}
             {sizesError && <InlineAlert tone="error">{sizesError}</InlineAlert>}
@@ -1423,6 +1604,25 @@ export function LibraryView({
             </div>
           </div>
         </Modal>
+      )}
+
+      {scanOpen && (
+        <QrScanModal
+          isOpen
+          onClose={() => setScanOpen(false)}
+          items={items}
+          settings={settings}
+          onViewEquipment={(item) => onOpenDesigner?.(item)}
+          showToast={showToast}
+        />
+      )}
+
+      {customEdit && (
+        <CustomSizeEditor
+          initialId={customEdit.id}
+          onClose={() => setCustomEdit(null)}
+          onSave={(id) => saveCustomSize(customEdit.item, id, customEdit.id)}
+        />
       )}
 
       {itemModal && (
