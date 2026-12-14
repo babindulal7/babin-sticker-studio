@@ -1,0 +1,294 @@
+import React, { useMemo, useState } from "react";
+import QRCode from "qrcode";
+import { CheckCircle2, Copy, ShieldAlert } from "lucide-react";
+import {
+  DEFAULT_QR_DESIGN_CONFIG,
+  QR_RESOLVER_STATUS,
+  normalizeQrDesignConfig,
+  resolveQrPayload,
+  validateCustomQrUrl,
+  validateQrPrintability,
+} from "../../utils/qrIdentity.js";
+import { decodeQrMatrix, matrixFromQrModel } from "../../utils/codeDecode.js";
+import { Button } from "../common/Button.jsx";
+import { InlineAlert } from "../common/InlineAlert.jsx";
+import { Input, Select } from "../common/Input.jsx";
+import { StatusChip } from "../common/StatusChip.jsx";
+
+const MODE_OPTIONS = [
+  { value: "dual-purpose", label: "Dual-purpose (Link + SKU)" },
+  { value: "sku-only", label: "SKU only (Legacy)" },
+  { value: "website-only", label: "Website link only" },
+  { value: "custom-url", label: "Custom URL (Opt-in)" },
+];
+
+const EC_OPTIONS = [
+  { value: "L", label: "L — Low (7% recovery, smallest)" },
+  { value: "M", label: "M — Medium (15%, standard)" },
+  { value: "Q", label: "Q — Quartile (25%)" },
+  { value: "H", label: "H — High (30%, densest)" },
+];
+
+const SIZE_OPTIONS = [
+  { value: "auto", label: "Auto (recommended)" },
+  { value: "compact", label: "Compact" },
+  { value: "standard", label: "Standard" },
+  { value: "large", label: "Large" },
+];
+
+const PLACEMENT_OPTIONS = [
+  { value: "right", label: "Right side" },
+  { value: "left", label: "Left side" },
+];
+
+export function QrSettingsPanel({ qrConfig, onChange, item, templateId, theme = "light", settings = null }) {
+  const cfg = useMemo(() => normalizeQrDesignConfig(qrConfig || DEFAULT_QR_DESIGN_CONFIG), [qrConfig]);
+  const [verifyResult, setVerifyResult] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  const patch = (updates) => {
+    setVerifyResult(null);
+    onChange({ ...cfg, ...updates });
+  };
+
+  const payload = useMemo(
+    () => resolveQrPayload({ item, templateId, settings, qrConfig: cfg }),
+    [item, templateId, settings, cfg]
+  );
+
+  const customUrlCheck = useMemo(
+    () => (cfg.mode === "custom-url" ? validateCustomQrUrl(cfg.customUrl) : { ok: true, error: null }),
+    [cfg.mode, cfg.customUrl]
+  );
+
+  const printability = useMemo(
+    () =>
+      validateQrPrintability({
+        payload,
+        templateId,
+        theme,
+        errorCorrectionLevel: cfg.errorCorrectionLevel,
+        sizePreset: cfg.sizePreset,
+        paperSize: settings?.paperSize || "A4",
+      }),
+    [payload, templateId, theme, cfg.errorCorrectionLevel, cfg.sizePreset, settings?.paperSize]
+  );
+
+  const resolverStatus = settings?.qrResolverStatus || QR_RESOLVER_STATUS.unverified;
+  const usesPublicLink = cfg.mode === "dual-purpose" || cfg.mode === "website-only";
+
+  const handleVerifyDecode = () => {
+    if (!payload) {
+      setVerifyResult({ ok: false, message: "No valid QR payload to verify." });
+      return;
+    }
+    try {
+      const model = QRCode.create(payload, { errorCorrectionLevel: cfg.errorCorrectionLevel });
+      const decoded = decodeQrMatrix(matrixFromQrModel(model));
+      if (decoded.text === payload) {
+        setVerifyResult({
+          ok: true,
+          message: `Verified: QR v${decoded.version} (EC ${decoded.ecLevel}) decodes to exact payload.`,
+        });
+      } else {
+        setVerifyResult({
+          ok: false,
+          message: `Mismatch: decoded "${decoded.text}" instead of expected payload.`,
+        });
+      }
+    } catch (err) {
+      setVerifyResult({
+        ok: false,
+        message: `Decode verification failed: ${err?.message || "unreadable QR"}`,
+      });
+    }
+  };
+
+  const handleCopyPayload = async () => {
+    if (!payload || typeof navigator === "undefined" || !navigator.clipboard?.writeText) return;
+    try {
+      await navigator.clipboard.writeText(payload);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts
+    }
+  };
+
+  return (
+    <section className="dsg-section" data-testid="qr-settings-section">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <h2 className="dsg-title" style={{ margin: 0 }}>
+          QR &amp; display
+        </h2>
+        <StatusChip
+          tone={printability.level === "ok" ? "green" : printability.level === "warn" ? "amber" : "red"}
+          data-testid="qr-printability-chip"
+        >
+          {printability.level === "ok"
+            ? `v${printability.version} · ${printability.moduleMm.toFixed(2)} mm`
+            : printability.level === "warn"
+              ? "Check size"
+              : "Too dense"}
+        </StatusChip>
+      </div>
+
+      <div className="dsg-stack">
+        <Select
+          label="QR mode"
+          name="qr-mode"
+          value={cfg.mode}
+          onChange={(mode) => patch({ mode })}
+          options={MODE_OPTIONS}
+        />
+
+        {cfg.mode === "custom-url" && (
+          <Input
+            label="Custom HTTPS URL"
+            value={cfg.customUrl}
+            onChange={(customUrl) => patch({ customUrl })}
+            placeholder="https://babinrentals.com/..."
+            error={!customUrlCheck.ok ? customUrlCheck.error : null}
+          />
+        )}
+
+        {usesPublicLink && resolverStatus !== QR_RESOLVER_STATUS.verified && (
+          <InlineAlert tone="warn" data-testid="qr-unverified-resolver-alert">
+            {resolverStatus === QR_RESOLVER_STATUS.staging
+              ? "Staging QR link mode active. Verify the live domain resolver before production printing."
+              : "Public QR link resolver is unverified. Use SKU only for immediate production labels until the public domain is approved."}
+          </InlineAlert>
+        )}
+
+        <Select
+          label="Error correction"
+          name="qr-ec-level"
+          value={cfg.errorCorrectionLevel}
+          onChange={(errorCorrectionLevel) => patch({ errorCorrectionLevel })}
+          options={EC_OPTIONS}
+        />
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <Select
+            label="QR size"
+            name="qr-size-preset"
+            value={cfg.sizePreset}
+            onChange={(sizePreset) => patch({ sizePreset })}
+            options={SIZE_OPTIONS}
+          />
+          <Select
+            label="QR placement"
+            name="qr-placement"
+            value={cfg.placement}
+            onChange={(placement) => patch({ placement })}
+            options={PLACEMENT_OPTIONS}
+          />
+        </div>
+
+        <details className="dsg-disclosure">
+          <summary>Visible label elements</summary>
+          <div className="dsg-stack">
+            <label className="ui-check">
+              <input type="checkbox" checked={cfg.showQr} onChange={(e) => patch({ showQr: e.target.checked })} />
+              <span>Show QR code</span>
+            </label>
+            <label className="ui-check">
+              <input type="checkbox" checked={cfg.showName} onChange={(e) => patch({ showName: e.target.checked })} />
+              <span>Show equipment name</span>
+            </label>
+            <label className="ui-check">
+              <input type="checkbox" checked={cfg.showSku} onChange={(e) => patch({ showSku: e.target.checked })} />
+              <span>Show SKU</span>
+            </label>
+            <label className="ui-check">
+              <input
+                type="checkbox"
+                checked={cfg.showSerial}
+                onChange={(e) => patch({ showSerial: e.target.checked })}
+              />
+              <span>Show serial number</span>
+            </label>
+            <label className="ui-check">
+              <input type="checkbox" checked={cfg.showBrand} onChange={(e) => patch({ showBrand: e.target.checked })} />
+              <span>Show company logo</span>
+            </label>
+            <label className="ui-check">
+              <input
+                type="checkbox"
+                checked={cfg.showWebsite}
+                onChange={(e) => patch({ showWebsite: e.target.checked })}
+              />
+              <span>Show website text</span>
+            </label>
+          </div>
+        </details>
+
+        <div
+          style={{
+            padding: "8px 10px",
+            borderRadius: 6,
+            background: "var(--surface-2, rgba(0,0,0,0.04))",
+            border: "1px solid var(--border)",
+            fontSize: 12,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+            <span style={{ fontWeight: 600 }}>Encoded QR payload</span>
+            <button
+              type="button"
+              className="ui-link"
+              onClick={handleCopyPayload}
+              disabled={!payload}
+              style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11 }}
+            >
+              <Copy size={12} aria-hidden="true" />
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <code
+            data-testid="qr-encoded-payload"
+            style={{
+              display: "block",
+              wordBreak: "break-all",
+              fontSize: 11,
+              color: "var(--text)",
+            }}
+          >
+            {payload || "(none)"}
+          </code>
+        </div>
+
+        <div className="dsg-row">
+          <Button
+            variant="secondary"
+            size="sm"
+            data-testid="qr-verify-decode"
+            leftIcon={<CheckCircle2 size={14} />}
+            onClick={handleVerifyDecode}
+            disabled={!payload}
+          >
+            Verify QR decode
+          </Button>
+        </div>
+
+        {verifyResult && (
+          <InlineAlert tone={verifyResult.ok ? "ok" : "error"} data-testid="qr-verify-result">
+            {verifyResult.message}
+          </InlineAlert>
+        )}
+
+        {printability.issues.length > 0 && (
+          <InlineAlert
+            tone={printability.level === "error" ? "error" : "warn"}
+            data-testid="qr-printability-alert"
+            icon={ShieldAlert}
+          >
+            {printability.issues.join(" ")}
+          </InlineAlert>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default QrSettingsPanel;
