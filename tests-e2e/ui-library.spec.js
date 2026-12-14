@@ -262,6 +262,26 @@ test("compact Library retains SKU editing and filters across viewport changes", 
   await expect(page.getByRole("textbox", { name: "Search library" })).toBeVisible();
 });
 
+test("collapsed filters retain their count and sorting survives a reload", async ({ page }) => {
+  await openLibrary(page);
+  const rows = page.locator("table.lib-table tbody tr");
+  const sort = page.getByRole("combobox", { name: "Sort Library" });
+  await sort.selectOption("sku:asc");
+  await expect(rows.nth(1)).toContainText("LGT-APU-MC8");
+  await page.reload();
+  await expect(sort).toHaveValue("sku:asc");
+  await expect(rows.nth(1)).toContainText("LGT-APU-MC8");
+
+  await page.getByRole("textbox", { name: "Search library" }).fill("CAM-FX3");
+  await page.getByRole("button", { name: "Hide filters" }).click();
+  const toggle = page.getByRole("button", { name: "Show filters" });
+  await expect(toggle).toHaveAccessibleDescription("1 filter applied");
+  await page.reload();
+  await expect(toggle).toHaveAccessibleDescription("1 filter applied");
+  await toggle.click();
+  await expect(page.getByRole("textbox", { name: "Search library" })).toHaveValue("CAM-FX3");
+});
+
 // Measured responsive checks (Skin compact transfer). Each number is read from the page at each width and theme.
 // Phone and tablet widths keep 44 px targets; the page never scrolls sideways; the table scrolls inside itself.
 const RESPONSIVE_SIZES = [
