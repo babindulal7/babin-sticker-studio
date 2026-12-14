@@ -21,9 +21,11 @@ env:
   GIT_CONFIG_KEY_1: core.eol
   GIT_CONFIG_VALUE_1: lf
 
-# Runner routing: trusted PR pilot uses verified Macs for quality, unit tests and coverage.
-# PR #72 also runs build/security on Mac; Windows retains LF verification and native browser acceptance.
-# Main and other trusted PRs retain Windows; forks remain on disposable hosted Linux.
+# Runner routing: pushes to main and pull requests from branches in this repository
+# run on Babin's self-hosted Windows runner (BABIN-WIN-STICKER), except pull request #72:
+# its quality, unit-test, coverage and build/security jobs run on the verified Mac runners,
+# and its browser acceptance stays on Windows. Pull requests from forks never reach a
+# self-hosted runner; they stay on GitHub-hosted Ubuntu.
 jobs:
   quality:
     name: Lint, format and typecheck
