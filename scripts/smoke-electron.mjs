@@ -2,7 +2,7 @@
 // Actual Electron process and IPC, not the web preview or mocked native bridge.
 // Linux CI or dedicated Windows CI only; isolated user data, no physical print or production data.
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, realpath, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -27,13 +27,13 @@ if (process.platform !== "linux" && !allowedWindows && !allowedMac) {
   throw Error("Use the isolated Linux CI smoke or the dedicated Windows/Mac CI runner.");
 }
 const require = createRequire(import.meta.url);
-const root = await mkdtemp(path.join(os.tmpdir(), "babin-electron-acceptance-"));
+const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "babin-electron-acceptance-")));
 const userData = path.join(root, "userdata");
 const config = path.join(root, "config");
 const cache = path.join(root, "cache");
 await Promise.all([userData, config, cache].map((p) => mkdir(p, { recursive: true })));
 const env = { ...process.env, XDG_CONFIG_HOME: config, XDG_CACHE_HOME: cache, ELECTRON_START_URL: "" };
-if (windows) {
+if (windows || mac) {
   const temp = path.join(root, "temp");
   await mkdir(temp, { recursive: true });
   Object.assign(env, {
@@ -46,22 +46,25 @@ if (windows) {
 }
 delete env.ELECTRON_RUN_AS_NODE;
 let instance;
+const entry = windows
+  ? path.join(process.cwd(), "scripts", "smoke-electron-windows.cjs")
+  : mac
+    ? path.join(process.cwd(), "scripts", "smoke-electron-mac.cjs")
+    : process.cwd();
 const launch = async () => {
   instance = await electron.launch({
     executablePath: require("electron"),
-    args: [
-      windows ? path.join(process.cwd(), "scripts", "smoke-electron-windows.cjs") : process.cwd(),
-      "--user-data-dir=" + userData,
-    ],
+    args: [entry, "--user-data-dir=" + userData],
     env,
     chromiumSandbox: true,
     timeout: 30000,
   });
-  const dir = await instance.evaluate(({ app }) => app.getPath("userData"));
-  if (windows) {
+  const dir = await realpath(await instance.evaluate(({ app }) => app.getPath("userData")));
+  if (windows || mac) {
     const paths = await instance.evaluate(({ app }) => [app.getPath("sessionData"), app.getPath("temp")]);
     for (const candidate of paths) {
-      const relative = path.relative(root, candidate);
+      const resolvedCandidate = await realpath(candidate).catch(() => path.resolve(candidate));
+      const relative = path.relative(root, resolvedCandidate);
       assert(relative && !relative.startsWith("..") && !path.isAbsolute(relative), "Non-isolated Electron path");
     }
   }
