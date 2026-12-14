@@ -38,18 +38,18 @@ function headerCell(out, name) {
 }
 
 describe("LibraryView: sortable headings", () => {
-  it("makes SKU, Item and Units sort buttons, each reporting no sort until one is chosen", () => {
+  it("makes all five sortable headings report no sort until one is chosen", () => {
     const out = html(<LibraryView {...libraryProps()} />);
-    for (const name of ["SKU", "Item", "Units"]) {
+    for (const name of ["SKU", "Item", "Category", "Units", "Status"]) {
       expect(headerCell(out, name), name).toContain('aria-sort="none"');
       expect(headerCell(out, name), name).toContain("<button");
     }
-    expect(out.match(/aria-sort="none"/g)).toHaveLength(3);
+    expect(out.match(/aria-sort="none"/g)).toHaveLength(5);
   });
 
   it("leaves the non-sortable headings as plain text", () => {
     const out = html(<LibraryView {...libraryProps()} />);
-    for (const name of ["Category", "Sizes", "Status", "Actions"]) {
+    for (const name of ["Sizes", "Actions"]) {
       expect(out, name).toContain(`>${name}</th>`);
     }
   });

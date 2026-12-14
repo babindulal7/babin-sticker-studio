@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { appendLibraryBatch, editCustomPreferredSize, preferredSizes, togglePreferredSize, rowQueueRequest } from "../src/utils/libraryBatch.js";
+import {
+  appendLibraryBatch,
+  editCustomPreferredSize,
+  preferredSizes,
+  togglePreferredSize,
+  rowQueueRequest,
+} from "../src/utils/libraryBatch.js";
 import { planJob } from "../src/utils/jobPlanner.js";
 import { labelKeysOfPlan } from "../src/utils/jobHistory.js";
 const a = { id: "a", sku: "CAM-01", name: "Camera", category: "Camera", quantity: 3 },
@@ -53,7 +59,6 @@ describe("row size chips", () => {
     expect(appendLibraryBatch(q.queue, [rowQueueRequest(item)], {}, [item]).added).toBe(0);
   });
 });
-
 
 describe("custom row previews", () => {
   const size = "custom-rect-700-300-0";

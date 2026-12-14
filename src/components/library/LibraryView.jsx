@@ -188,7 +188,8 @@ export function LibraryView({
       const x = valueOf(a);
       const y = valueOf(b);
       const order = typeof x === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
-      if (!order && sortKey === "category") return String(a.name ?? "").localeCompare(String(b.name ?? ""), undefined, { numeric: true });
+      if (!order && sortKey === "category")
+        return String(a.name ?? "").localeCompare(String(b.name ?? ""), undefined, { numeric: true });
       return sortDir === "asc" ? order : -order;
     });
   const sortBy = (key) => {
@@ -594,9 +595,7 @@ export function LibraryView({
     try {
       const sizes = editCustomPreferredSize(row, oldId, newId);
       if (oldId) document.getElementById(sizesGroupId(row))?.focus();
-      setItems((prev) =>
-        prev.map((item) => (keyOf(item) === itemKey ? { ...item, preferredStickerSizes: sizes } : item))
-      );
+      setItems((prev) => prev.map((item) => (keyOf(item) === itemKey ? { ...item, preferredStickerSizes: sizes } : item)));
       setRowError("");
       return null;
     } catch (error) {
@@ -670,21 +669,43 @@ export function LibraryView({
     const ids = [...groupIds, ...chosen.filter((id) => !groupIds.includes(id))];
     const locked = isOsUnit(item);
     return (
-      <div role="group" id={sizesGroupId(item)} tabIndex={-1} aria-label={`Sticker sizes for ${item.sku}`} className="lib-chips">
+      <div
+        role="group"
+        id={sizesGroupId(item)}
+        tabIndex={-1}
+        aria-label={`Sticker sizes for ${item.sku}`}
+        className="lib-chips"
+      >
         {ids.map((id) => {
           const t = sizeOf(id);
           if (!t) return null;
           if (isCustomTemplateId(id)) {
             return (
               <React.Fragment key={id}>
-                <span className="library-size-chip" title="Preview only">Custom {t.w}×{t.h}</span>
+                <span className="library-size-chip" title="Preview only">
+                  Custom {t.w}×{t.h}
+                </span>
                 {!locked && (
                   <>
-                    <Button variant="ghost" size="sm" ariaLabel={`Edit custom ${t.size} for ${item.sku}`} onClick={() => setCustomEditor({ id, itemKey: keyOf(item) })}>Edit</Button>
-                    <Button variant="ghost" size="sm" ariaLabel={`Remove custom ${t.size} for ${item.sku}`} onClick={() => {
-                      const error = changeCustomSize(keyOf(item), id, null);
-                      if (error) setRowError(error);
-                    }}>Remove</Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      ariaLabel={`Edit custom ${t.size} for ${item.sku}`}
+                      onClick={() => setCustomEditor({ id, itemKey: keyOf(item) })}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      ariaLabel={`Remove custom ${t.size} for ${item.sku}`}
+                      onClick={() => {
+                        const error = changeCustomSize(keyOf(item), id, null);
+                        if (error) setRowError(error);
+                      }}
+                    >
+                      Remove
+                    </Button>
                   </>
                 )}
               </React.Fragment>
@@ -707,7 +728,12 @@ export function LibraryView({
           );
         })}
         {!locked && (
-          <Button variant="ghost" size="sm" ariaLabel={`Add a custom size for ${item.sku}`} onClick={() => setCustomEditor({ id: null, itemKey: keyOf(item) })}>
+          <Button
+            variant="ghost"
+            size="sm"
+            ariaLabel={`Add a custom size for ${item.sku}`}
+            onClick={() => setCustomEditor({ id: null, itemKey: keyOf(item) })}
+          >
             + Custom
           </Button>
         )}
@@ -1015,7 +1041,11 @@ export function LibraryView({
                   Item
                 </Button>
               </th>
-              <th scope="col" className="lib-col-cat" aria-sort={sortKey === "category" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+              <th
+                scope="col"
+                className="lib-col-cat"
+                aria-sort={sortKey === "category" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+              >
                 <Button variant="ghost" size="sm" onClick={() => sortBy("category")}>
                   Category
                 </Button>
@@ -1032,7 +1062,10 @@ export function LibraryView({
               <th scope="col" className="lib-col-sizes">
                 Sizes
               </th>
-              <th scope="col" aria-sort={sortKey === "status" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+              <th
+                scope="col"
+                aria-sort={sortKey === "status" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+              >
                 <Button variant="ghost" size="sm" onClick={() => sortBy("status")}>
                   Status
                 </Button>

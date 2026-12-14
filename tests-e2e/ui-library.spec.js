@@ -476,7 +476,6 @@ test("a SKU and a unit serial keep their leading zeros", async ({ page }) => {
   await expect(page.getByLabel("Serial number for unit 1")).toHaveValue("007");
 });
 
-
 test("row custom sizes can be saved, edited, and removed without queuing preview geometry", async ({ page }) => {
   await openLibrary(page);
   const row = page.locator("tr", { hasText: SAMPLE_SKU });
@@ -486,7 +485,9 @@ test("row custom sizes can be saved, edited, and removed without queuing preview
   await page.getByTestId("save-custom-size").click();
   await expect(row).toContainText("Custom 70×30");
   await row.getByTestId("queue-item").click();
-  await expect(page.getByText("Custom sizes are preview-only for now. Remove them from the row to queue it.")).toBeVisible();
+  await expect(
+    page.getByText("Custom sizes are preview-only for now. Remove them from the row to queue it.")
+  ).toBeVisible();
   await row.getByRole("button", { name: /Edit custom/ }).click();
   await page.getByLabel("Width in mm").fill("80");
   await page.getByTestId("save-custom-size").click();

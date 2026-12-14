@@ -362,7 +362,6 @@ describe("Library source guards", () => {
   });
 });
 
-
 describe("custom row preview sizes", () => {
   it("renders a custom-only row on desktop and phone without dereferencing a standard template", () => {
     const items = [{ ...ITEMS[0], preferredStickerSizes: ["custom-rect-700-300-0"] }];
