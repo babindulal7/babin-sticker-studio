@@ -97,8 +97,13 @@ function SizePreview({ shape, w, h, radius = 0 }) {
  */
 export function CustomSizeEditor({ initialId = null, onClose, onSave }) {
   const [values, setValues] = useState(() => startingValues(initialId));
+  // onSave returns a message when the size cannot be kept (for example, it is already on the row). It shows here.
+  const [saveError, setSaveError] = useState("");
   const { shape } = values;
-  const set = (patch) => setValues((prev) => ({ ...prev, ...patch }));
+  const set = (patch) => {
+    setSaveError("");
+    setValues((prev) => ({ ...prev, ...patch }));
+  };
 
   const single = shape === "square" || shape === "circle";
   const geomShape = shape === "square" ? "rect" : shape;
@@ -110,6 +115,12 @@ export function CustomSizeEditor({ initialId = null, onClose, onSave }) {
   });
   const previewW = result.ok ? result.geometry.w : Number(values.a) || 0;
   const previewH = result.ok ? result.geometry.h : single ? Number(values.a) || 0 : Number(values.b) || 0;
+
+  const save = () => {
+    if (!result.ok) return;
+    const message = onSave(result.id);
+    if (message) setSaveError(message);
+  };
 
   const label = (text) => (
     <span style={{ fontSize: 12, color: C.muted, display: "block", marginBottom: 4 }}>{text}</span>
@@ -130,7 +141,7 @@ export function CustomSizeEditor({ initialId = null, onClose, onSave }) {
           <button
             type="button"
             disabled={!result.ok}
-            onClick={() => result.ok && onSave(result.id)}
+            onClick={save}
             data-testid="save-custom-size"
             style={{
               ...buttonStyle,
@@ -220,6 +231,12 @@ export function CustomSizeEditor({ initialId = null, onClose, onSave }) {
               ))}
             </ul>
           )
+        )}
+
+        {saveError && (
+          <p role="alert" style={{ margin: 0, fontSize: 12, color: C.red || "var(--red)" }}>
+            {saveError}
+          </p>
         )}
 
         {previewW > 0 && previewH > 0 && (
