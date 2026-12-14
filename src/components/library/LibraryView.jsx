@@ -14,8 +14,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Palette,
-  PanelLeftClose,
-  PanelLeftOpen,
   Plus,
   QrCode,
   Ruler,
@@ -274,9 +272,8 @@ export function LibraryView({
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
-  const [catsOpen, setCatsOpen] = useState(true); // the category chips can fold away
+  const [catsOpen, setCatsOpen] = useState(() => !isPhone); // the category chips can fold away
   const [panelOpen, setPanelOpen] = useState(true); // desktop: the left filter panel can hide for more table room
-  const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [customManager, setCustomManager] = useState(false); // the reusable custom sizes list, kept in the settings
   const [presetEditor, setPresetEditor] = useState(null); // null, or { id } where id is null for a new reusable size
@@ -1279,6 +1276,7 @@ export function LibraryView({
           <button
             type="button"
             className="lib-filter-toggle"
+            aria-label={filtersOpen ? "Hide filters" : "Show filters"}
             aria-expanded={filtersOpen}
             aria-controls="library-filter-body"
             title={filtersOpen ? "Hide filters" : "Show filters"}
@@ -1303,7 +1301,6 @@ export function LibraryView({
           </button>
         </div>
 
->>>>>>> origin/feat/collapsible-nav-and-filter-card
         <div id="library-filter-body" className="lib-filter-body" hidden={!filtersOpen}>
           <div className="ui-search lib-search">
             <Search size={18} aria-hidden="true" focusable="false" />

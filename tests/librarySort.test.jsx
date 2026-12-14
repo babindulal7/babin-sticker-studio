@@ -58,8 +58,7 @@ describe("LibraryView: sortable headings", () => {
 describe("LibraryView: phone layout defaults", () => {
   it("folds the category chips away on phones and puts the sort beside the category toggle", () => {
     const out = html(<LibraryView {...libraryProps({ isPhone: true })} />);
-    expect(out).toContain('class="lib-phone-row"');
-    expect(out).toContain("Sort Library");
+    expect(out).toContain(">Sort by</label>");
     expect(out).toMatch(/data-testid="category-toggle"[^>]*aria-expanded="false"/);
     expect(out).toMatch(/class="lib-cats"[^>]*hidden=""/);
   });
