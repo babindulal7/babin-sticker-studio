@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, net, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -15,6 +15,7 @@ const {
   isStalePrintTempFile,
 } = require("./ipcGuards.cjs");
 const { createFileStore } = require("./fileStore.cjs");
+const { createUpdateManager } = require("./updater.cjs");
 
 // Saved data lives in the app's data folder (on Windows %APPDATA%\<productName>\app-storage.json,
 // on Mac ~/Library/Application Support/<productName>/app-storage.json).
@@ -112,6 +113,40 @@ ipcMain.handle("storage:get", async (event, key) => {
 // Saves run one at a time. Two saves at once (a backup restore saves items, queue and settings
 // together) would each start from the same old store, and the later write would drop the other's change.
 let saveChain = Promise.resolve();
+const flushSaves = () => saveChain.catch(() => {});
+
+const updateManager = createUpdateManager({
+  app,
+  net,
+  BrowserWindow,
+  storeFileName: APP_STORE_FILE,
+  flushSaves,
+});
+
+ipcMain.handle("update:getState", async (event) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("update:getState");
+  return { ok: true, state: updateManager.getSnapshot() };
+});
+
+ipcMain.handle("update:check", async (event) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("update:check");
+  return updateManager.checkForUpdates();
+});
+
+ipcMain.handle("update:download", async (event) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("update:download");
+  return updateManager.downloadUpdate();
+});
+
+ipcMain.handle("update:install", async (event, safetyContext) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("update:install");
+  return updateManager.installUpdate(safetyContext);
+});
+
+ipcMain.handle("update:setPreferences", async (event, prefs) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("update:setPreferences");
+  return updateManager.setPreferences(prefs);
+});
 ipcMain.handle("storage:set", (event, key, value) => {
   if (!isTrustedSender(event, trustedOrigins)) return rejectSender("storage:set");
   const problem = checkStorageKey(key) || checkStorageValue(value);
@@ -293,6 +328,9 @@ if (!hasSingleInstanceLock) {
   app.whenReady().then(() => {
     createWindow();
     removeStalePrintFiles();
+    updateManager.init().catch((err) => {
+      console.warn("Updater init failed:", err?.message || err);
+    });
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
