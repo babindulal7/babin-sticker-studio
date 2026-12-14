@@ -33,10 +33,15 @@ export async function collectProfileBackup(
   load = storeLoad,
   loadChecked = load === storeLoad ? storeLoadChecked : async (key) => ({ ok: true, value: await load(key) })
 ) {
+  const read = async (key) => {
+    const result = await loadChecked(key);
+    if (!result.ok) throw Error(result.error || "Saved profiles could not be read.");
+    return result.value;
+  };
   const [media, printer, cutter] = await Promise.all([
-    load(STORE_KEYS.mediaProfiles),
-    load(STORE_KEYS.printerCalibration),
-    load(STORE_KEYS.cutterCalibration),
+    read(STORE_KEYS.mediaProfiles),
+    read(STORE_KEYS.printerCalibration),
+    read(STORE_KEYS.cutterCalibration),
   ]);
   const manual = await loadChecked(STORE_KEYS.manualLabels);
   if (!manual.ok) throw Error(manual.error || "Saved manual labels could not be read.");

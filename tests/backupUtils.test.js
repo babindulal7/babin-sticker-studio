@@ -265,5 +265,8 @@ describe("SettingsModal Replace All", () => {
     const source = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
     expect(source).toContain("canSafelyRestore({ mode, snapshotResult })");
     expect(source.indexOf("await createPreRestoreSnapshot(")).toBeLessThan(source.indexOf("canSafelyRestore({"));
+    expect(source).toContain("if (!safetyCheck.allowed)");
+    expect(source).not.toContain("hasSafetyBackupDownloaded");
+    expect(source).not.toContain("setHasSafetyBackupDownloaded");
   });
 });

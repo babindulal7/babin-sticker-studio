@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { version as appVersion } from "../../../package.json";
-import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy, CheckCircle2 } from "lucide-react";
+import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy } from "lucide-react";
 import { DEFAULT_SETTINGS, STICKER_COLOURS } from "../../config/tokens.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { exportBackupJson } from "../../utils/exportUtils.js";
@@ -109,7 +109,6 @@ export function SettingsModal({
   const [backupError, setBackupError] = useState(null);
   const [settingsTab, setSettingsTab] = useState("brand");
   const [snapshotTimestamp, setSnapshotTimestamp] = useState(null);
-  const [hasSafetyBackupDownloaded, setHasSafetyBackupDownloaded] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
   const [rollbackSnapshot, setRollbackSnapshot] = useState(null);
@@ -175,7 +174,13 @@ export function SettingsModal({
       ...jobHistory,
       ...placement,
     };
-    exportBackupJson(backupPayload, `babin-rentals-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    try {
+      if (exportBackupJson(backupPayload, `babin-rentals-backup-${new Date().toISOString().slice(0, 10)}.json`) !== true) {
+        throw new Error("Backup export did not start.");
+      }
+    } catch (_) {
+      setBackupError("The backup export failed. No data was replaced.");
+    }
   };
 
   const handleBackupFileSelect = (e) => {
@@ -242,11 +247,12 @@ export function SettingsModal({
       setSnapshotError(null);
       setSnapshotWarning(snapshotResult.warning || null);
     } else {
-      // A Replace is blocked unless the snapshot was saved or the user has downloaded a safety backup.
+      // A browser download request does not prove that a recoverable file exists.
+      setSnapshotTimestamp(null);
+      setSnapshotWarning(null);
       const safetyCheck = canSafelyRestore({ mode, snapshotResult });
-      if (!safetyCheck.allowed && !hasSafetyBackupDownloaded) {
+      if (!safetyCheck.allowed) {
         setSnapshotError(safetyCheck.reason);
-        setSnapshotWarning(null);
         return;
       }
     }
@@ -255,8 +261,6 @@ export function SettingsModal({
     onRestoreBackup(restoreCandidate.data, mode);
     setRestoreCandidate(null);
     setSnapshotError(null);
-    setSnapshotWarning(null);
-    setHasSafetyBackupDownloaded(false);
   };
 
   const requestRollback = async () => {
@@ -644,24 +648,15 @@ export function SettingsModal({
             actions={
               <Button
                 variant="secondary"
-                onClick={() => {
-                  handleBackupExport();
-                  setHasSafetyBackupDownloaded(true);
-                }}
+                onClick={handleBackupExport}
                 leftIcon={<Download size={16} />}
               >
-                Download Safety Backup First
+                Export Current Backup
               </Button>
             }
           >
             <span>{snapshotError}</span>{" "}
-            <span>To protect against permanent data loss, please download a safety backup before replacing.</span>
-            {hasSafetyBackupDownloaded && (
-              <span className="dsg-inline-status" role="status">
-                <CheckCircle2 size={14} aria-hidden="true" focusable="false" />
-                Safety backup downloaded. You can now proceed with Replace All.
-              </span>
-            )}
+            <span>Export a backup if possible, resolve the snapshot error, and retry. Replacement stays blocked.</span>
           </InlineAlert>
         )}
       </SettingsSection>
@@ -749,7 +744,7 @@ export function SettingsModal({
         isOpen={replaceOpen}
         onClose={() => setReplaceOpen(false)}
         title="Replace all local data?"
-        message="This overwrites every item, setting, queued label and job history on this computer with the backup file. A safety snapshot is saved first."
+        message="This replaces local items, settings, queued labels and saved profiles. Job history is merged, not replaced. A safety snapshot is required first."
         confirmText="Replace all data"
         cancelText="Keep local data"
         onConfirm={() => {
