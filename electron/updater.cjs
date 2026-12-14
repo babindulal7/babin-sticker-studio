@@ -167,7 +167,7 @@ function createUpdateManager({
     }
 
     if (autoUpdater) {
-      autoUpdater.autoDownload = Boolean(preferences.autoDownload);
+      autoUpdater.autoDownload = feed.mode !== "disabled" && Boolean(preferences.autoDownload);
       autoUpdater.autoInstallOnAppQuit = false;
       autoUpdater.allowPrerelease = preferences.channel === "test";
       autoUpdater.allowDowngrade = false;
@@ -187,7 +187,20 @@ function createUpdateManager({
         });
       }
     }
-    setState({ feedMode: feed.mode });
+    if (feed.mode === "disabled") {
+      setState({
+        feedMode: "disabled",
+        status: "disabled",
+        availableVersion: null,
+        progress: null,
+        error: feed.reason,
+        errorCode: "feed-disabled",
+        retryable: false,
+      });
+    } else {
+      setState({ feedMode: feed.mode });
+      bindAutoUpdaterEvents();
+    }
     return feed;
   }
 
@@ -196,6 +209,7 @@ function createUpdateManager({
     listenersBound = true;
 
     autoUpdater.on("checking-for-update", () => {
+      if (state.feedMode === "disabled") return;
       isChecking = true;
       setState({
         status: "checking",
@@ -206,6 +220,7 @@ function createUpdateManager({
     });
 
     autoUpdater.on("update-available", (info) => {
+      if (state.feedMode === "disabled") return;
       isChecking = false;
       const version = info?.version ? String(info.version) : "";
       const verdict = evaluateCandidateVersion(version, currentVersion, {
@@ -249,6 +264,7 @@ function createUpdateManager({
     });
 
     autoUpdater.on("update-not-available", () => {
+      if (state.feedMode === "disabled") return;
       isChecking = false;
       setState({
         status: "up-to-date",
@@ -263,6 +279,7 @@ function createUpdateManager({
     });
 
     autoUpdater.on("download-progress", (prog) => {
+      if (state.feedMode === "disabled") return;
       isDownloading = true;
       setState({
         status: "downloading",
@@ -276,6 +293,7 @@ function createUpdateManager({
     });
 
     autoUpdater.on("update-downloaded", (info) => {
+      if (state.feedMode === "disabled") return;
       isDownloading = false;
       const version = info?.version ? String(info.version) : state.availableVersion;
       const verdict = evaluateCandidateVersion(version, currentVersion, {
@@ -309,6 +327,7 @@ function createUpdateManager({
     });
 
     autoUpdater.on("error", (err) => {
+      if (state.feedMode === "disabled") return;
       isChecking = false;
       isDownloading = false;
       const isOnline = typeof net?.isOnline === "function" ? net.isOnline() : true;
@@ -436,7 +455,6 @@ function createUpdateManager({
   async function init() {
     await loadPreferences();
     await verifyOrRecoverStorageOnStartup();
-    bindAutoUpdaterEvents();
     const feed = applyFeedAndPolicy();
     if (preferences.checkOnStartup && feed.mode !== "disabled" && autoUpdater && supportedTarget) {
       checkForUpdates().catch(() => {});
@@ -492,6 +510,9 @@ function createUpdateManager({
   }
 
   async function downloadUpdate() {
+    if (state.feedMode === "disabled") {
+      return { ok: false, error: "Update distribution is disabled for this build." };
+    }
     if (!supportedTarget || !autoUpdater) {
       return { ok: false, error: "Updates are not supported on this platform." };
     }
@@ -527,6 +548,9 @@ function createUpdateManager({
   }
 
   async function installUpdate(safetyContext) {
+    if (state.feedMode === "disabled") {
+      return { ok: false, error: "Update distribution is disabled for this build." };
+    }
     if (!supportedTarget || !autoUpdater) {
       return { ok: false, error: "Updates are not supported on this platform." };
     }
