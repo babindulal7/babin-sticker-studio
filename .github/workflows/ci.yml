@@ -301,6 +301,13 @@ jobs:
         env:
           HUSKY: "0"
 
+      - name: Desktop security check
+        run: npm run check:security
+
+      - name: Repository hygiene check (files this pull request adds)
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-repo-hygiene.mjs --base origin/main
+
       - name: Run unit test suite
         run: npm test
 
@@ -309,13 +316,6 @@ jobs:
 
       - name: Check bundle size budget
         run: npm run check:bundle
-
-      - name: Desktop security check
-        run: npm run check:security
-
-      - name: Repository hygiene check (files this pull request adds)
-        if: github.event_name == 'pull_request'
-        run: node scripts/check-repo-hygiene.mjs --base origin/main
 
       - name: Dependency audit (report only, does not fail the build)
         continue-on-error: true
