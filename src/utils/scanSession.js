@@ -5,6 +5,8 @@
 // list, or the expanded print queue). count > 1 means intentional copies: that many scans of the
 // same SKU are expected before another scan counts as a duplicate.
 
+import { parseQrPayload } from "./qrIdentity.js";
+
 export const SCAN_STATUS = {
   pass: "pass", // matches a label still expected
   wrong: "wrong", // not in this job
@@ -13,21 +15,37 @@ export const SCAN_STATUS = {
 };
 
 /**
- * Cleans one scanner read: drops CR, LF, tab and other control characters, then trims spaces. A label QR on a
- * label 25 mm tall or more holds the shop link with the SKU as ?sku= (RULING 2026-12-13), so a read that is a
- * web link with a sku value gives that SKU.
+ * Cleans one scanner read: drops CR, LF, tab and other control characters, then trims spaces.
+ * Recognizes approved dual-purpose QR links (/e/<token>), legacy shop links (?sku=), and bare SKUs.
+ * Rejects unsafe URL schemes and lookalike/hostile origins.
  */
-export function normalizeScan(raw) {
+export function normalizeScan(raw, options = {}) {
   const value = String(raw ?? "")
     .replace(/[\u0000-\u001f\u007f]/g, "")
     .trim();
-  if (!/^https?:\/\//i.test(value)) return value;
-  try {
-    const sku = new URL(value).searchParams.get("sku");
-    return sku ? sku.trim() : value;
-  } catch {
+  if (!value) return "";
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) return value;
+  const parsed = parseQrPayload(value, options);
+  if (!parsed.valid) {
+    // Reject unsafe schemes or hostile origins cleanly instead of extracting untrusted params.
+    if (parsed.kind === "unsafe_scheme" || parsed.kind === "hostile_origin" || parsed.kind === "malformed_token") {
+      return "";
+    }
     return value;
   }
+  if (parsed.kind === "dual_purpose_token") {
+    const items = options.items || [];
+    for (const item of items) {
+      if (item?.qrToken === parsed.token && item?.sku) return String(item.sku).trim();
+      if (item?.unitQrTokens && typeof item.unitQrTokens === "object") {
+        for (const [unitSku, token] of Object.entries(item.unitQrTokens)) {
+          if (token === parsed.token) return String(unitSku).trim();
+        }
+      }
+    }
+    return parsed.token;
+  }
+  return parsed.sku || value;
 }
 
 /**

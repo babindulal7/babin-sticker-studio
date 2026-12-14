@@ -30,6 +30,8 @@ import { isSerialized, serializedCopiesError } from "../../utils/serialUnits.js"
 import { PREVIEW_SAMPLES, previewSampleItem } from "../../utils/previewSamples.js";
 import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
 import { clampZoom, previewShortcut } from "../../utils/previewNavigation.js";
+import { DEFAULT_QR_DESIGN_CONFIG, normalizeQrDesignConfig } from "../../utils/qrIdentity.js";
+import { QrSettingsPanel } from "./QrSettingsPanel.jsx";
 
 // Appearance choices survive a trip to another page (sessionStorage, read in an effect). Quantity and the
 // numbering sequence are not stored (DESIGN_PLAN G10).
@@ -74,6 +76,9 @@ function readPrefs() {
     if (typeof data.zoom === "number" && data.zoom >= ZOOM_MIN && data.zoom <= ZOOM_MANUAL_MAX) prefs.zoom = data.zoom;
     // Auto-fit is stored too: a zoom chosen by hand stays until Auto-fit or Fit preview is used again.
     if (typeof data.autoFit === "boolean") prefs.autoFit = data.autoFit;
+    if (data.qrConfig && typeof data.qrConfig === "object") {
+      prefs.qrConfig = normalizeQrDesignConfig(data.qrConfig);
+    }
     return prefs;
   } catch (_) {
     return {};
@@ -147,9 +152,10 @@ export function DesignerView({
     logoPlacement: settings?.logoPlacement || "left",
     fontScale: settings?.fontScale || "standard",
     zoom: 1.3,
+    qrConfig: { ...DEFAULT_QR_DESIGN_CONFIG, mode: settings?.qrMode || DEFAULT_QR_DESIGN_CONFIG.mode },
   }));
   const prefsRef = useRef(prefs);
-  const { theme, codeType, logoPlacement, fontScale, zoom } = prefs;
+  const { theme, codeType, logoPlacement, fontScale, zoom, qrConfig } = prefs;
 
   const [showDielines, setShowDielines] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -335,6 +341,7 @@ export function DesignerView({
   const setCodeType = (value) => savePrefs({ codeType: value });
   const setLogoPlacement = (value) => savePrefs({ logoPlacement: value });
   const setFontScale = (value) => savePrefs({ fontScale: value });
+  const setQrConfig = (value) => savePrefs({ qrConfig: normalizeQrDesignConfig(value) });
 
   function onColourKeyDown(e, index) {
     const next = stepFor(e.key, index, STICKER_COLOURS.length);
@@ -403,7 +410,13 @@ export function DesignerView({
   const blockReason = mixedBlocked ? "Turn off numbering and use at most 500 copies per size." : null;
   const blocked =
     Boolean(serialRefusal) || (smartSize ? Boolean(smartError) || !smartReviewed || !onAddSmartToQueue : mixedBlocked);
-  const appearance = { theme, codeType, logoPlacement, fontScale };
+  const appearance = {
+    theme,
+    codeType,
+    logoPlacement,
+    fontScale,
+    ...(codeType === "qr" && qrConfig ? { qrConfig } : {}),
+  };
   const soloAction = mixed || smartSize;
 
   const handleQueueStickers = () => {
@@ -794,6 +807,17 @@ export function DesignerView({
             </section>
           )}
 
+          {currentItem && codeType === "qr" && (
+            <QrSettingsPanel
+              qrConfig={qrConfig}
+              onChange={setQrConfig}
+              item={previewItem}
+              templateId={templateId}
+              theme={theme}
+              settings={settings}
+            />
+          )}
+
           {currentItem && (
             <section className="dsg-section">
               <h2 className="dsg-title">Quantity</h2>
@@ -1071,6 +1095,7 @@ export function DesignerView({
                         logoPlacement={logoPlacement}
                         fontScale={fontScale}
                         settings={settings}
+                        qrConfig={codeType === "qr" ? qrConfig : null}
                       />
                     </div>
                   </div>

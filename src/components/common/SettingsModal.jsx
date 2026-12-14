@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy, CheckCircle2 } from "lucide-react";
 import { DEFAULT_SETTINGS, STICKER_COLOURS } from "../../config/tokens.js";
+import { DEFAULT_QR_BASE_URL, QR_RESOLVER_STATUS, validateQrBaseUrl } from "../../utils/qrIdentity.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { exportBackupJson } from "../../utils/exportUtils.js";
 import {
@@ -125,6 +126,9 @@ export function SettingsModal({
   }, [isOpen]);
 
   const currentSettings = { ...DEFAULT_SETTINGS, ...settings };
+  const qrBaseDraftCheck = validateQrBaseUrl(currentSettings.qrBaseUrl || DEFAULT_QR_BASE_URL, {
+    allowLocalhost: currentSettings.qrResolverStatus === QR_RESOLVER_STATUS.staging,
+  });
 
   const handleChange = (key, value) => {
     onSaveSettings({ ...currentSettings, [key]: value });
@@ -324,6 +328,28 @@ export function SettingsModal({
           value={currentSettings.propertyText}
           onChange={(v) => handleChange("propertyText", v)}
           placeholder="PROPERTY OF BABIN RENTALS"
+        />
+      </SettingsSection>
+
+      <SettingsSection title="Dual-purpose QR link">
+        <Input
+          label="Approved QR Base URL"
+          value={currentSettings.qrBaseUrl || DEFAULT_QR_BASE_URL}
+          onChange={(v) => handleChange("qrBaseUrl", v)}
+          placeholder="https://babinrentals.com"
+          error={!qrBaseDraftCheck.ok ? qrBaseDraftCheck.error : null}
+          help="HTTPS origin used for dual-purpose QR links (/e/<token>). Only approved origins are accepted on scan."
+        />
+        <Select
+          label="Public resolver status"
+          name="qr-resolver-status"
+          value={currentSettings.qrResolverStatus || QR_RESOLVER_STATUS.unverified}
+          onChange={(v) => handleChange("qrResolverStatus", v)}
+          options={[
+            { value: QR_RESOLVER_STATUS.unverified, label: "Unverified (warn before printing links)" },
+            { value: QR_RESOLVER_STATUS.staging, label: "Staging / Test route" },
+            { value: QR_RESOLVER_STATUS.verified, label: "Verified production resolver" },
+          ]}
         />
       </SettingsSection>
 
