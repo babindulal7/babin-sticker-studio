@@ -5,6 +5,7 @@ import { Button } from "../common/Button.jsx";
 import { Field } from "../common/Field.jsx";
 import { InlineAlert } from "../common/InlineAlert.jsx";
 import { StatusChip } from "../common/StatusChip.jsx";
+import { isDialogOpen } from "../../utils/navigation.js";
 import {
   createScanSession,
   recordScan,
@@ -69,8 +70,14 @@ export function ScanCheck({ manifest }) {
   useEffect(() => {
     const details = inputRef.current?.closest("details");
     if (!details) return undefined;
+    // An app dialog on screen keeps the focus: typing and a scanner's Enter must not reach the page behind it.
+    // The header's Verify request focuses the scan box once the dialog closes.
     const focusWhenOpen = () => {
-      if (details.open) requestAnimationFrame(() => inputRef.current?.focus());
+      if (!details.open) return;
+      requestAnimationFrame(() => {
+        if (isDialogOpen(document)) return;
+        inputRef.current?.focus();
+      });
     };
     details.addEventListener("toggle", focusWhenOpen);
     return () => details.removeEventListener("toggle", focusWhenOpen);
