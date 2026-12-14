@@ -430,6 +430,9 @@ export type LogoPlacement = "left" | "header" | "hidden";
 export type FontScale = "compact" | "standard" | "large";
 export type PaperSize = "A4" | "A3" | "Letter" | "Roll";
 
+export type QrMode = "dual-purpose" | "sku-only" | "website-only" | "custom-url";
+export type QrResolverStatus = "unverified" | "staging" | "verified";
+
 export interface Settings {
   brand: string;
   phone: string;
@@ -448,6 +451,10 @@ export interface Settings {
   showIfFound: boolean;
   cutterBleedMm: number;
   cutterGapMm: number;
+  qrBaseUrl?: string;
+  qrRoutePrefix?: string;
+  qrResolverStatus?: QrResolverStatus;
+  qrMode?: QrMode;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -468,6 +475,9 @@ export const DEFAULT_SETTINGS: Settings = {
   showIfFound: true,
   cutterBleedMm: 1,
   cutterGapMm: 2,
+  qrBaseUrl: "https://babinrentals.com",
+  qrRoutePrefix: "/e/",
+  qrResolverStatus: "unverified",
 };
 
 // The bare SKU, the same value as the label's barcode. Small labels print this in their QR.
