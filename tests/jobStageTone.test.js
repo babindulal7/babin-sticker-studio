@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { jobStageTone } from "../src/components/print/jobStageTone.js";
 
@@ -38,5 +39,14 @@ describe("jobStageTone", () => {
     const a = jobStageTone("printed");
     a.tone = "red";
     expect(jobStageTone("printed").tone).toBe("green");
+  });
+});
+
+// The job history panel shows this module's labels. It must not keep its own copy, which could drift.
+describe("job history panel stage labels", () => {
+  it("imports the shared stage labels instead of keeping its own map", () => {
+    const panel = readFileSync(new URL("../src/components/print/JobHistoryPanel.jsx", import.meta.url), "utf8");
+    expect(panel).toContain('import { jobStageTone } from "./jobStageTone.js";');
+    expect(panel).not.toContain("STAGE_CHIPS");
   });
 });

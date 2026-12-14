@@ -20,6 +20,7 @@ import { EmptyState } from "../common/EmptyState.jsx";
 import { InlineAlert } from "../common/InlineAlert.jsx";
 import { Menu } from "../common/Menu.jsx";
 import { StatusChip } from "../common/StatusChip.jsx";
+import { jobStageTone } from "./jobStageTone.js";
 
 const PRINTED = new Set(["printed", "cut", "verified", "applied"]);
 const STEPS = [
@@ -28,27 +29,6 @@ const STEPS = [
   ["applied", "Applied"],
 ];
 const SHOWN_BY_DEFAULT = 30;
-
-// Job stage -> chip tone and sentence-case word. This is the contract of print/jobStageTone.js (owner I4); it is
-// kept here until that file lands, and then this copy is replaced by the import.
-const STAGE_CHIPS = {
-  draft: ["gray", "Draft"],
-  ready: ["blue", "Ready"],
-  exported: ["blue", "Exported"],
-  "partly printed": ["orange", "Partly printed"],
-  "print submitted": ["amber", "Waiting for result"],
-  "needs reprint": ["red", "Needs reprint"],
-  printed: ["green", "Printed"],
-  cut: ["green", "Cut"],
-  verified: ["green", "Verified"],
-  applied: ["green", "Applied"],
-};
-function jobStageTone(stage) {
-  // Own keys only: a stage named like an Object.prototype member (constructor, toString) must not resolve.
-  const known = Object.prototype.hasOwnProperty.call(STAGE_CHIPS, stage) ? STAGE_CHIPS[stage] : null;
-  const [tone, label] = known || ["gray", String(stage || "Unknown")];
-  return { tone, label };
-}
 
 const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const when = (iso) => {
