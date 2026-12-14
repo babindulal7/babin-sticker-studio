@@ -82,12 +82,63 @@ jobs:
           fi
           echo "Changed files: $(wc -l < "$RUNNER_TEMP/sticker-ci-changes.txt")" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22" # vitest 5 needs Node 22.12 or newer; Node 20 is past end of life
-          cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
-          package-manager-cache: false
+      # Do not reference setup-node in this job, even behind an if: the
+      # runner downloads referenced actions before any step runs.
+      - name: Select cached Node.js (macOS/Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          REQUESTED_NODE_MAJOR: "22"
+        run: |
+          set -euo pipefail
+          major="$REQUESTED_NODE_MAJOR"
+          case "$major" in 22|24) ;; *) exit 1 ;; esac
+          case "$RUNNER_ARCH" in ARM64) arch=arm64 ;; X64) arch=x64 ;; *) exit 1 ;; esac
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/"$major".*/"$arch"; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!==process.argv[2]) process.exit(1)' "$major" "$arch"; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No complete local Node $major ($arch) tool-cache entry; provision it on this runner before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Using verified local Node $major ($arch); no setup-node download." >> "$GITHUB_STEP_SUMMARY"
+      - name: Select cached Node.js (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        env:
+          REQUESTED_NODE_MAJOR: "22"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $major = $env:REQUESTED_NODE_MAJOR
+          if ($major -notin @('22', '24') -or $env:RUNNER_ARCH -ne 'X64') { throw 'Unexpected Node major or runner architecture.' }
+          $root = Join-Path $env:RUNNER_TOOL_CACHE 'node'
+          $selected = $null
+          $versions = Get-ChildItem -LiteralPath $root -Directory | Where-Object { $_.Name -match ('^' + $major + '\.\d+\.\d+$') } | Sort-Object { [version]$_.Name } -Descending
+          foreach ($version in $versions) {
+            $candidate = Join-Path $version.FullName 'x64'
+            $node = Join-Path $candidate 'node.exe'
+            $npm = Join-Path $candidate 'npm.cmd'
+            if (!(Test-Path -LiteralPath ($candidate + '.complete')) -or !(Test-Path -LiteralPath $node) -or !(Test-Path -LiteralPath $npm)) { continue }
+            & $node -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!=="x64") process.exit(1)' $major
+            if ($LASTEXITCODE -eq 0) { $selected = $candidate; break }
+          }
+          if (!$selected) { throw "No complete local Node $major x64 tool-cache entry; provision it before retrying." }
+          $env:PATH = "$selected;$env:PATH"
+          & node.exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & npm.cmd --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $selected | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "Using verified local Node $major (x64); no setup-node download." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
 
       - name: Verify LF checkout on Windows
         if: runner.os == 'Windows'
@@ -146,12 +197,63 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js ${{ matrix.node }}
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ matrix.node }}
-          cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
-          package-manager-cache: false
+      # Do not reference setup-node in this job, even behind an if: the
+      # runner downloads referenced actions before any step runs.
+      - name: Select cached Node.js (macOS/Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          REQUESTED_NODE_MAJOR: "${{ matrix.node }}"
+        run: |
+          set -euo pipefail
+          major="$REQUESTED_NODE_MAJOR"
+          case "$major" in 22|24) ;; *) exit 1 ;; esac
+          case "$RUNNER_ARCH" in ARM64) arch=arm64 ;; X64) arch=x64 ;; *) exit 1 ;; esac
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/"$major".*/"$arch"; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!==process.argv[2]) process.exit(1)' "$major" "$arch"; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No complete local Node $major ($arch) tool-cache entry; provision it on this runner before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Using verified local Node $major ($arch); no setup-node download." >> "$GITHUB_STEP_SUMMARY"
+      - name: Select cached Node.js (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        env:
+          REQUESTED_NODE_MAJOR: "${{ matrix.node }}"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $major = $env:REQUESTED_NODE_MAJOR
+          if ($major -notin @('22', '24') -or $env:RUNNER_ARCH -ne 'X64') { throw 'Unexpected Node major or runner architecture.' }
+          $root = Join-Path $env:RUNNER_TOOL_CACHE 'node'
+          $selected = $null
+          $versions = Get-ChildItem -LiteralPath $root -Directory | Where-Object { $_.Name -match ('^' + $major + '\.\d+\.\d+$') } | Sort-Object { [version]$_.Name } -Descending
+          foreach ($version in $versions) {
+            $candidate = Join-Path $version.FullName 'x64'
+            $node = Join-Path $candidate 'node.exe'
+            $npm = Join-Path $candidate 'npm.cmd'
+            if (!(Test-Path -LiteralPath ($candidate + '.complete')) -or !(Test-Path -LiteralPath $node) -or !(Test-Path -LiteralPath $npm)) { continue }
+            & $node -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!=="x64") process.exit(1)' $major
+            if ($LASTEXITCODE -eq 0) { $selected = $candidate; break }
+          }
+          if (!$selected) { throw "No complete local Node $major x64 tool-cache entry; provision it before retrying." }
+          $env:PATH = "$selected;$env:PATH"
+          & node.exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & npm.cmd --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $selected | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "Using verified local Node $major (x64); no setup-node download." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
 
       - name: Install dependencies
         run: npm ci --ignore-scripts --prefer-offline
@@ -248,12 +350,63 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: ${{ runner.os == 'Linux' && 'npm' || '' }}
-          package-manager-cache: false
+      # Do not reference setup-node in this job, even behind an if: the
+      # runner downloads referenced actions before any step runs.
+      - name: Select cached Node.js (macOS/Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          REQUESTED_NODE_MAJOR: "22"
+        run: |
+          set -euo pipefail
+          major="$REQUESTED_NODE_MAJOR"
+          case "$major" in 22|24) ;; *) exit 1 ;; esac
+          case "$RUNNER_ARCH" in ARM64) arch=arm64 ;; X64) arch=x64 ;; *) exit 1 ;; esac
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/"$major".*/"$arch"; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!==process.argv[2]) process.exit(1)' "$major" "$arch"; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No complete local Node $major ($arch) tool-cache entry; provision it on this runner before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Using verified local Node $major ($arch); no setup-node download." >> "$GITHUB_STEP_SUMMARY"
+      - name: Select cached Node.js (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        env:
+          REQUESTED_NODE_MAJOR: "22"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $major = $env:REQUESTED_NODE_MAJOR
+          if ($major -notin @('22', '24') -or $env:RUNNER_ARCH -ne 'X64') { throw 'Unexpected Node major or runner architecture.' }
+          $root = Join-Path $env:RUNNER_TOOL_CACHE 'node'
+          $selected = $null
+          $versions = Get-ChildItem -LiteralPath $root -Directory | Where-Object { $_.Name -match ('^' + $major + '\.\d+\.\d+$') } | Sort-Object { [version]$_.Name } -Descending
+          foreach ($version in $versions) {
+            $candidate = Join-Path $version.FullName 'x64'
+            $node = Join-Path $candidate 'node.exe'
+            $npm = Join-Path $candidate 'npm.cmd'
+            if (!(Test-Path -LiteralPath ($candidate + '.complete')) -or !(Test-Path -LiteralPath $node) -or !(Test-Path -LiteralPath $npm)) { continue }
+            & $node -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!=="x64") process.exit(1)' $major
+            if ($LASTEXITCODE -eq 0) { $selected = $candidate; break }
+          }
+          if (!$selected) { throw "No complete local Node $major x64 tool-cache entry; provision it before retrying." }
+          $env:PATH = "$selected;$env:PATH"
+          & node.exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & npm.cmd --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $selected | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "Using verified local Node $major (x64); no setup-node download." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
 
       - name: Install dependencies
         run: npm ci --ignore-scripts --prefer-offline
