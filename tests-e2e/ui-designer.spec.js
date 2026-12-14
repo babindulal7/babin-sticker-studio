@@ -78,9 +78,13 @@ test("at phone and tablet widths the Designer has no page-wide scroll and no con
   ]) {
     await page.setViewportSize(size);
     await expect(page.getByTestId("designer-action-bar")).toBeVisible();
+    // The app picks its phone, tablet or desktop layout from a script that runs after the resize, so measure once
+    // that layout has settled: a control that stays under 44 px still fails when the wait runs out.
+    await expect
+      .poll(async () => (await designerFacts(page)).small, { message: `${size.width} px controls under 44 px` })
+      .toEqual([]);
     const facts = await designerFacts(page);
     expect(facts.pageOverflow, `${size.width} px page overflow`).toBeLessThanOrEqual(0);
-    expect(facts.small, `${size.width} px controls under 44 px`).toEqual([]);
     expect(facts.suggestedChipInside, `${size.width} px suggested chip inside its card`).toBe(true);
   }
 });
