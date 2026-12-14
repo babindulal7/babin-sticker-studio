@@ -232,18 +232,14 @@ describe("backupUtils", () => {
 });
 
 describe("SettingsModal Replace All", () => {
-  it("blocks destructive replace when the safety snapshot is failed or incomplete", () => {
+  // Replace is gated by the acknowledgement in its dialog, not by a download. A failed snapshot is noted after the restore.
+  it("takes the snapshot before the restore, and notes a failed snapshot instead of blocking the restore", () => {
     const source = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
-    const snapshot = source.indexOf("await createPreRestoreSnapshot(");
-    const gate = source.indexOf(
-      'if (mode === "replace" && (!snapshotResult.ok || profilesUnreadable || Boolean(left)))'
+    expect(source).not.toContain("canSafelyRestore");
+    expect(source.indexOf("await createPreRestoreSnapshot(")).toBeLessThan(
+      source.indexOf("onRestoreBackup(restoreCandidate.data, mode)")
     );
-    const restore = source.indexOf("onRestoreBackup(restoreCandidate.data, mode)");
-    expect(snapshot).toBeGreaterThanOrEqual(0);
-    expect(gate).toBeGreaterThan(snapshot);
-    expect(restore).toBeGreaterThan(gate);
-    expect(source.slice(gate, restore)).toContain("return;");
-    expect(source.slice(gate, restore)).toContain("Replace all data was blocked");
+    expect(source).toContain("setSnapshotMissing(snapshotResult.error");
   });
 });
 
