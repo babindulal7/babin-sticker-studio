@@ -485,6 +485,16 @@ jobs:
         timeout-minutes: 15
         run: npm run build
 
+      - name: Record prebuilt bundle receipt (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (!(Test-Path -LiteralPath 'dist/index.html')) { throw 'Missing prebuilt application.' }
+          $files = @(Get-ChildItem -LiteralPath dist -File -Recurse | Sort-Object FullName)
+          if ($files.Count -eq 0) { throw 'Empty production bundle.' }
+          $files | ForEach-Object { '{0} {1}' -f $_.FullName, (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash } | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'sticker-bundle-receipt.txt')
+
       - name: Run browser acceptance tests
         env:
           STICKER_E2E_PORT: "43173"
@@ -507,8 +517,21 @@ jobs:
           ELECTRON_ENABLE_LOGGING: "1"
         shell: powershell
         run: |
-          npm.cmd run build
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $ErrorActionPreference = 'Stop'
+          $receipt = Join-Path $env:RUNNER_TEMP 'sticker-bundle-receipt.txt'
+          $same = $false
+          if ((Test-Path -LiteralPath 'dist/index.html') -and (Test-Path -LiteralPath $receipt)) {
+            $expected = @(Get-Content -LiteralPath $receipt)
+            $actual = @(Get-ChildItem -LiteralPath dist -File -Recurse | Sort-Object FullName | ForEach-Object { '{0} {1}' -f $_.FullName, (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash })
+            $same = $expected.Count -gt 0 -and $actual.Count -eq $expected.Count -and (($expected -join "`n") -ceq ($actual -join "`n"))
+          }
+          if ($same) {
+            Write-Output 'Verified unchanged production bundle; reusing it for native Electron smoke.'
+          } else {
+            Write-Output 'Bundle receipt missing or changed; rebuilding before native Electron smoke.'
+            npm.cmd run build
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           node scripts/smoke-electron.mjs
           exit $LASTEXITCODE
 
