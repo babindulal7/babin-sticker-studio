@@ -111,6 +111,7 @@ export function SettingsModal({
   const [snapshotTimestamp, setSnapshotTimestamp] = useState(null);
   const [showSaved, setShowSaved] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
+  const [replaceAcknowledged, setReplaceAcknowledged] = useState(false);
   const [rollbackSnapshot, setRollbackSnapshot] = useState(null);
 
   useEffect(() => {
@@ -591,7 +592,14 @@ export function SettingsModal({
                 <Button variant="secondary" onClick={() => handleConfirmRestore("merge")} leftIcon={<Copy size={16} />}>
                   Safe Merge with Current Data
                 </Button>
-                <Button variant="danger" onClick={() => setReplaceOpen(true)} leftIcon={<RotateCcw size={16} />}>
+                <Button
+                  variant="danger"
+                  onClick={() => {
+                    setReplaceAcknowledged(false);
+                    setReplaceOpen(true);
+                  }}
+                  leftIcon={<RotateCcw size={16} />}
+                >
                   Replace All Current Data
                 </Button>
               </>
@@ -742,16 +750,26 @@ export function SettingsModal({
 
       <ConfirmDialog
         isOpen={replaceOpen}
-        onClose={() => setReplaceOpen(false)}
+        onClose={() => {
+          setReplaceOpen(false);
+          setReplaceAcknowledged(false);
+        }}
         title="Replace all local data?"
         message="This replaces local items, settings, queued labels and saved profiles. Job history is merged, not replaced. A safety snapshot is required first."
         confirmText="Replace all data"
         cancelText="Keep local data"
+        confirmDisabled={!replaceAcknowledged}
         onConfirm={() => {
+          if (!replaceAcknowledged) return;
           setReplaceOpen(false);
+          setReplaceAcknowledged(false);
           handleConfirmRestore("replace");
         }}
-      />
+      >
+        <CheckRow checked={replaceAcknowledged} onChange={setReplaceAcknowledged}>
+          I understand that local data will be replaced only after a complete safety snapshot is saved.
+        </CheckRow>
+      </ConfirmDialog>
 
       <ConfirmDialog
         isOpen={Boolean(rollbackSnapshot)}

@@ -136,12 +136,15 @@ export function StickerRender({
     const size = lines.length > 1 ? Math.min(fit(), 2.4) : fit();
     return (
       <div
+        // The size is fitted to the width above, so the line needs no overflow box. Hiding overflow here cut the
+        // glyph box, which is taller than the tight 1.05 line height, and the responsive audit reported it as clipped.
         style={text(size, {
           fontFeatureSettings: SKU_FEATURES,
           fontWeight: 800,
           whiteSpace: "pre",
           lineHeight: 1.05,
           textOverflow: "clip",
+          overflow: "visible",
         })}
       >
         {lines.join("\n")}

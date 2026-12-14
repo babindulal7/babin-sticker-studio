@@ -57,6 +57,13 @@ describe("collecting profiles for a backup", () => {
     await expect(collectProfileBackup(load, checked)).rejects.toThrow("Storage read failed");
   });
 
+  it("rejects an invalid calibration instead of silently dropping it from a safety backup", async () => {
+    const store = memoryStore({
+      [STORE_KEYS.printerCalibration]: { profiles: [{ id: "bad", kind: "nope" }] },
+    });
+    await expect(collectProfileBackup(store.load, store.loadChecked)).rejects.toThrow("complete safety backup");
+  });
+
   it("keeps only the profile keys when it builds a snapshot", () => {
     expect(
       pickProfileBackup({

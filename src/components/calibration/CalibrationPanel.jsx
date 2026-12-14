@@ -11,7 +11,7 @@ import {
   RotateCcw,
   Save,
 } from "lucide-react";
-import { TEMPLATES, TEMPLATE_IDS } from "../../config/tokens.js";
+import { TEMPLATES, TEMPLATE_IDS, STORE_KEYS } from "../../config/tokens.js";
 import {
   PRINTER_KINDS,
   defaultPrinterProfile,
@@ -28,7 +28,7 @@ import {
 import { buildCalibrationSheetHtml, calibrationSheetLayout } from "../../utils/calibrationSheet.js";
 import { executePrintHtml, reservePrintWindow, getPaperDimensions } from "../../utils/printUtils.js";
 import { downloadTextFile } from "../../utils/cutterUtils.js";
-import { announceCalibrationChange } from "./useCalibrationProfiles.js";
+import { announceCalibrationChange, readSavedCalibration } from "./useCalibrationProfiles.js";
 import { Button, ConfirmDialog, Field, IconButton, InlineAlert, Skeleton, StatusChip } from "../common/index.js";
 
 // Printer calibration wizard (ST-04): choose a printer profile, print the test sheet, type in
@@ -161,12 +161,23 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
   const [bounds, setBounds] = useState(EMPTY_BOUNDS);
   const [alert, setAlert] = useState(null); // { tone: "error" | "info", text }
   const [confirmReset, setConfirmReset] = useState(false);
+  const [loadError, setLoadError] = useState(null); // set when the saved profiles could not be read
+  const [dropNote, setDropNote] = useState(null); // set when a saved profile is not valid and was not loaded
   const saveReasonId = useId();
   const loaded = store !== null;
 
+  // A saved value that cannot be read is an error, not "no profiles saved": Save would overwrite it.
   useEffect(() => {
     let live = true;
-    loadPrinterProfiles().then((s) => live && setStore(s));
+    readSavedCalibration(STORE_KEYS.printerCalibration, loadPrinterProfiles).then((r) => {
+      if (!live) return;
+      if (r.ok) {
+        setStore(r.value);
+        if (r.dropped) setDropNote("A saved printer profile is not valid, so it was not loaded. Saving removes it.");
+      } else {
+        setLoadError(r.error);
+      }
+    });
     return () => {
       live = false;
     };
@@ -265,7 +276,11 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
 
   const persist = async (profile, message) => {
     try {
-      const next = await savePrinterProfiles(upsertPrinterProfile(store, profile));
+      // Write onto the store as it is now. A backup restore can change it while the panel is open, and writing
+      // the copy from mount would drop the restored profiles.
+      const current = await readSavedCalibration(STORE_KEYS.printerCalibration, loadPrinterProfiles);
+      if (!current.ok) throw new Error(current.error);
+      const next = await savePrinterProfiles(upsertPrinterProfile(current.value, profile));
       setStore(next);
       setProfileId(profile.id);
       setDraft(profile);
@@ -311,8 +326,9 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
     setConfirmReset(true);
   };
 
+  const loadingReason = loadError ? "Saved profiles could not be read." : "Saved profiles are still loading.";
   const saveReason = !loaded
-    ? "Saved profiles are still loading."
+    ? loadingReason
     : !c
       ? "Type the measurements first (step 3)."
       : !result.ok
@@ -329,8 +345,8 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
 
   return (
     <section aria-label="Printer calibration" className="prod-cal">
-      <div className="prod-row">
-        {!loaded ? (
+      <div className="prod-row prod-chip-wrap">
+        {loadError ? null : !loaded ? (
           <Skeleton height={32} />
         ) : profileId ? (
           <StatusChip tone="green" icon={CheckCircle2}>
@@ -342,6 +358,18 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
           <StatusChip tone="gray">Not calibrated</StatusChip>
         )}
       </div>
+
+      {loadError && (
+        <InlineAlert tone="error" role="alert">
+          {`${loadError} Calibration is paused so the saved printer profiles are not overwritten. Reopen this screen to try again.`}
+        </InlineAlert>
+      )}
+
+      {dropNote && (
+        <InlineAlert tone="warn" title="A saved profile is not valid" onDismiss={() => setDropNote(null)}>
+          {dropNote}
+        </InlineAlert>
+      )}
 
       <ol className="ui-steps prod-cal-steps" aria-label="Calibration steps">
         {STEPS.map((s, i) => (
@@ -630,7 +658,7 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
             >
               Save correction
             </Button>
-            <Button variant="danger" leftIcon={<RotateCcw size={16} />} onClick={askReset}>
+            <Button variant="danger" leftIcon={<RotateCcw size={16} />} disabled={!loaded} onClick={askReset}>
               Reset to no correction
             </Button>
           </div>
