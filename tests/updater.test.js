@@ -35,7 +35,7 @@ describe("electron/updater", () => {
     mockApp = {
       getVersion: () => "0.1.0",
       getPath: () => tmpDir,
-      isPackaged: true,
+      isPackaged: false,
     };
     mockUpdater = createMockAutoUpdater();
     mockBrowserWindow = {
@@ -55,6 +55,34 @@ describe("electron/updater", () => {
     await fs.rm(tmpDir, { recursive: true, force: true });
   });
 
+  it("blocks packaged startup, manual checks, downloads and installation even with test environment settings", async () => {
+    mockApp.isPackaged = true;
+    const manager = createUpdateManager({
+      app: mockApp,
+      net: { isOnline: () => true },
+      BrowserWindow: mockBrowserWindow,
+      autoUpdater: mockUpdater,
+      env: { BABIN_UPDATE_TEST_FEED: "https://example.invalid/updates", BABIN_UPDATE_APPROVED: "true" },
+      platform: "win32",
+      arch: "x64",
+    });
+    await manager.init();
+    expect(manager.getSnapshot().status).toBe("disabled");
+    await manager.setPreferences({ checkOnStartup: true, autoDownload: true, channel: "test" });
+    mockUpdater.emit("update-available", { version: "0.2.0" });
+    mockUpdater.emit("update-downloaded", { version: "0.2.0" });
+    expect((await manager.checkForUpdates()).ok).toBe(false);
+    expect((await manager.downloadUpdate()).ok).toBe(false);
+    expect((await manager.installUpdate({})).ok).toBe(false);
+    expect(manager.getSnapshot().status).toBe("disabled");
+    expect(mockUpdater.setFeedURL).not.toHaveBeenCalled();
+    expect(mockUpdater.checkForUpdates).not.toHaveBeenCalled();
+    expect(mockUpdater.downloadUpdate).not.toHaveBeenCalled();
+    expect(mockUpdater.quitAndInstall).not.toHaveBeenCalled();
+    expect(mockUpdater.autoDownload).toBe(false);
+    expect(mockUpdater.autoInstallOnAppQuit).toBe(false);
+  });
+
   it("checks, downloads, creates a verified pre-update backup, and installs on user confirmation", async () => {
     const storagePath = path.join(tmpDir, "app-storage.json");
     const sampleData = JSON.stringify({ babin_items: [{ sku: "CAM-01", name: "Cinema Camera" }] });
@@ -65,6 +93,7 @@ describe("electron/updater", () => {
       net: { isOnline: () => true },
       BrowserWindow: mockBrowserWindow,
       autoUpdater: mockUpdater,
+      env: { BABIN_UPDATE_TEST_FEED: "http://127.0.0.1:8123/updates" },
       platform: "win32",
       arch: "x64",
     });
@@ -72,9 +101,8 @@ describe("electron/updater", () => {
     await manager.init();
     expect(mockUpdater.setFeedURL).toHaveBeenCalledWith(
       expect.objectContaining({
-        provider: "github",
-        owner: "babindulal7",
-        repo: "babin-sticker-studio-releases",
+        provider: "generic",
+        url: "http://127.0.0.1:8123/updates",
       })
     );
     expect(mockUpdater.autoInstallOnAppQuit).toBe(false);
@@ -115,6 +143,7 @@ describe("electron/updater", () => {
       net: { isOnline: () => true },
       BrowserWindow: mockBrowserWindow,
       autoUpdater: mockUpdater,
+      env: { BABIN_UPDATE_TEST_FEED: "http://127.0.0.1:8123/updates" },
       platform: "darwin",
       arch: "arm64",
     });
@@ -141,6 +170,7 @@ describe("electron/updater", () => {
       net: { isOnline: () => true },
       BrowserWindow: mockBrowserWindow,
       autoUpdater: mockUpdater,
+      env: { BABIN_UPDATE_TEST_FEED: "http://127.0.0.1:8123/updates" },
       platform: "win32",
       arch: "x64",
     });
@@ -157,6 +187,7 @@ describe("electron/updater", () => {
       net: { isOnline: () => true },
       BrowserWindow: mockBrowserWindow,
       autoUpdater: mockUpdater,
+      env: { BABIN_UPDATE_TEST_FEED: "http://127.0.0.1:8123/updates" },
       platform: "win32",
       arch: "x64",
     });
