@@ -126,14 +126,9 @@ export function AppShell({
   children,
   extras,
 }) {
-  const [desktopCollapsed, setDesktopCollapsed] = useState(readNavCollapsed);
+  const [desktopCollapsed] = useState(readNavCollapsed);
   const desktop = navMode === "full";
-  const collapsed = desktop && desktopCollapsed;
-  const toggleCollapsed = () => {
-    const next = !desktopCollapsed;
-    setDesktopCollapsed(next);
-    writeNavCollapsed(next);
-  };
+  const collapsed = desktop && (onToggleNavCollapsed ? Boolean(navCollapsed) : desktopCollapsed);
   const displayNav = collapsed ? "rail" : navMode;
   const select = (item) => {
     onMoreOpenChange(false);

@@ -273,7 +273,6 @@ export function LibraryView({
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [catsOpen, setCatsOpen] = useState(() => !isPhone); // the category chips can fold away
-  const [panelOpen, setPanelOpen] = useState(true); // desktop: the left filter panel can hide for more table room
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [customManager, setCustomManager] = useState(false); // the reusable custom sizes list, kept in the settings
   const [presetEditor, setPresetEditor] = useState(null); // null, or { id } where id is null for a new reusable size
@@ -1235,33 +1234,8 @@ export function LibraryView({
     );
   }
 
-  // The sort select: on phones it sits in its own row; on desktop it sits in the filter column. Both sort the same way.
-  const sortSelect = (
-    <Select
-      label="Sort Library"
-      value={sort.key ? `${sort.key}:${sort.dir}` : ""}
-      onChange={(value) => {
-        const [key, direction = "asc"] = value.split(":");
-        setSort(key ? { key, dir: direction } : { key: null, dir: "asc" });
-      }}
-      options={[
-        { value: "", label: "Original order" },
-        { value: "sku:asc", label: "SKU A–Z" },
-        { value: "sku:desc", label: "SKU Z–A" },
-        { value: "name:asc", label: "Name A–Z" },
-        { value: "name:desc", label: "Name Z–A" },
-        { value: "category:asc", label: "Category A–Z" },
-        { value: "category:desc", label: "Category Z–A" },
-        { value: "qty:desc", label: "Most units first" },
-        { value: "qty:asc", label: "Fewest units first" },
-        { value: "status:asc", label: "Not printed first" },
-        { value: "status:desc", label: "Needs reprint first" },
-      ]}
-    />
-  );
-
   return (
-    <div className={panelOpen ? "lib" : "lib lib-panel-hidden"} data-filters={filtersOpen ? "open" : "collapsed"}>
+    <div className={filtersOpen ? "lib" : "lib lib-panel-hidden"} data-filters={filtersOpen ? "open" : "collapsed"}>
       <datalist id="library-category-options">
         {categories
           .filter((c) => c !== "All")
