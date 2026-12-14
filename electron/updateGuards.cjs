@@ -1,6 +1,8 @@
 // Pure validation, SemVer, release-note sanitization, and safety-gate helpers for in-app updates.
 // Must not require("electron") so unit tests can load it in plain Node.
 
+const { isNewerStableVersion } = require("./updatePolicy.cjs");
+
 const DEFAULT_GITHUB_RELEASES_OWNER = "babindulal7";
 const DEFAULT_GITHUB_RELEASES_REPO = "babin-sticker-studio-releases";
 const ALLOWED_UPDATE_CHANNELS = Object.freeze(["stable", "test"]);
@@ -79,6 +81,27 @@ function evaluateCandidateVersion(
       reason: "prerelease-blocked",
       message: `Pre-release version ${candidate.raw} is ignored on the stable channel.`,
     };
+  }
+  if (!allowPrerelease && !allowDowngrade) {
+    if (!isNewerStableVersion(current.raw, candidate.raw)) {
+      const cmp = compareSemver(candidate, current);
+      if (cmp === 0) {
+        return { ok: false, reason: "up-to-date", message: "You are already on the latest version." };
+      }
+      if (cmp !== null && cmp < 0) {
+        return {
+          ok: false,
+          reason: "downgrade-blocked",
+          message: `Downgrade from ${current.raw} to ${candidate.raw} is blocked.`,
+        };
+      }
+      return {
+        ok: false,
+        reason: "policy-rejected",
+        message: `Version ${candidate.raw} does not satisfy the stable update policy.`,
+      };
+    }
+    return { ok: true, reason: "newer", version: candidate.raw };
   }
   const cmp = compareSemver(candidate, current);
   if (cmp === 0) {
