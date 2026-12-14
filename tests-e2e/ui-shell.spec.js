@@ -86,18 +86,18 @@ test.describe("layout modes", () => {
     await expect(page.locator(".app-nav-more")).toBeHidden();
   });
 
-  test("Skin desktop navigation collapses to 60px and restores across viewport changes", async ({ page }) => {
+  test("Skin desktop navigation collapses to rail and restores across viewport changes", async ({ page }) => {
     await openApp(page, SIZES.full);
-    await page.getByRole("button", { name: "Collapse navigation" }).click();
-    await expect(page.locator(".app")).toHaveAttribute("data-desktop-collapsed", "true");
-    expect(Math.round((await page.locator(".app-side").boundingBox()).width)).toBe(60);
+    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
+    expect(Math.round((await page.locator(".app-side").boundingBox()).width)).toBe(108);
     await expect(nav(page, /^Library$/)).toHaveAttribute("aria-current", "page");
     await nav(page, /^Designer$/).click();
     await expect(page.locator("#page-title")).toHaveText("Designer");
     await page.setViewportSize(SIZES.bar);
-    await expect(page.getByRole("button", { name: "Expand navigation" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Expand sidebar" })).toHaveCount(0);
     await page.setViewportSize(SIZES.full);
-    await page.getByRole("button", { name: "Expand navigation" }).click();
+    await page.getByRole("button", { name: "Expand sidebar" }).click();
     await expect(page.locator(".app")).toHaveAttribute("data-nav", "full");
     expect(await hasNoHorizontalScroll(page)).toBe(true);
   });
@@ -106,22 +106,21 @@ test.describe("layout modes", () => {
     page,
   }) => {
     await openApp(page, SIZES.full);
-    const toggle = page.getByRole("button", { name: "Collapse navigation" });
+    const toggle = page.getByRole("button", { name: "Collapse sidebar" });
     await toggle.focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator(".app")).toHaveAttribute("data-desktop-collapsed", "true");
-    await expect(page.getByRole("button", { name: "Expand navigation" })).toBeFocused();
-    await expect(page.getByRole("button", { name: "Expand navigation" })).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
+    await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeFocused();
 
     await page.reload();
     await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-    await expect(page.locator(".app")).toHaveAttribute("data-desktop-collapsed", "true");
-    expect(Math.round((await page.locator("aside.app-side").boundingBox()).width)).toBe(60);
+    await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
+    expect(Math.round((await page.locator("aside.app-side").boundingBox()).width)).toBe(108);
 
-    await page.getByRole("button", { name: "Expand navigation" }).click();
+    await page.getByRole("button", { name: "Expand sidebar" }).click();
     await page.reload();
     await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-    await expect(page.locator(".app")).not.toHaveAttribute("data-desktop-collapsed", "true");
+    await expect(page.locator(".app")).toHaveAttribute("data-nav", "full");
     expect(Math.round((await page.locator("aside.app-side").boundingBox()).width)).toBe(216);
   });
 

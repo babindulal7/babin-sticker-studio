@@ -1254,6 +1254,7 @@ export function LibraryView({
             aria-label={filtersOpen ? "Hide filters" : "Show filters"}
             aria-expanded={filtersOpen}
             aria-controls="library-filter-body"
+            aria-describedby={activeFilters.length > 0 ? "library-filter-applied-desc" : undefined}
             title={filtersOpen ? "Hide filters" : "Show filters"}
             onClick={() => setFiltersOpen((open) => !open)}
           >
@@ -1264,7 +1265,9 @@ export function LibraryView({
                 <span className="lib-filter-count" aria-hidden="true">
                   {activeFilters.length}
                 </span>
-                <span className="sr-only">{plural(activeFilters.length, "filter", "filters")} applied</span>
+                <span id="library-filter-applied-desc" className="sr-only">
+                  {plural(activeFilters.length, "filter", "filters")} applied
+                </span>
               </>
             )}
             {filtersOpen ? (

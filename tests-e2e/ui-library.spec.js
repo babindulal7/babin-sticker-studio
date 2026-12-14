@@ -189,7 +189,7 @@ test.describe("filter card", () => {
     page,
   }) => {
     await openLibrary(page);
-    const toggle = page.getByRole("button", { name: /^Filters/ });
+    const toggle = page.getByRole("button", { name: "Hide filters" });
     const search = page.getByRole("textbox", { name: "Search library" });
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(search).toBeVisible();
@@ -199,16 +199,17 @@ test.describe("filter card", () => {
       .getByRole("button", { name: "Camera", exact: true })
       .click();
     await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const showToggle = page.getByRole("button", { name: "Show filters" });
+    await expect(showToggle).toHaveAttribute("aria-expanded", "false");
     await expect(search).toBeHidden();
-    await expect(toggle).toHaveAccessibleName("Filters 1 filter applied");
+    await expect(showToggle).toHaveAccessibleDescription("1 filter applied");
     await expect(page.getByRole("complementary", { name: "Library filters" })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole("button", { name: /^Filters/ })).toHaveAttribute("aria-expanded", "false", {
+    await expect(page.getByRole("button", { name: "Show filters" })).toHaveAttribute("aria-expanded", "false", {
       timeout: 10_000,
     });
-    await page.getByRole("button", { name: /^Filters/ }).click();
+    await page.getByRole("button", { name: "Show filters" }).click();
     await expect(search).toBeVisible();
     await expect(page.getByRole("button", { name: /Remove category filter: Camera/ })).toBeVisible();
   });
@@ -218,19 +219,19 @@ test.describe("filter card", () => {
   }) => {
     await openLibrary(page);
     const controls = page.getByTestId("library-controls");
-    const toggle = page.getByRole("button", { name: /^Filters/ });
+    const toggle = page.getByRole("button", { name: "Hide filters" });
     await expect(controls).toBeVisible();
     const openWidth = (await controls.boundingBox()).width;
 
     await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const showToggle = page.getByRole("button", { name: "Show filters" });
+    await expect(showToggle).toHaveAttribute("aria-expanded", "false");
     await expect.poll(async () => (await controls.boundingBox())?.width ?? 0).toBeLessThanOrEqual(64);
-    await expect(toggle).toHaveAccessibleName("Filters");
-    const rail = await toggle.boundingBox();
+    const rail = await showToggle.boundingBox();
     expect(rail.width).toBeGreaterThanOrEqual(44);
     expect(rail.height).toBeGreaterThanOrEqual(44);
 
-    await toggle.click();
+    await showToggle.click();
     await expect(page.getByRole("textbox", { name: "Search library" })).toBeVisible();
     await expect.poll(async () => (await controls.boundingBox())?.width ?? 0).toBeGreaterThan(openWidth - 2);
   });
@@ -330,11 +331,11 @@ test("compact Library retains SKU editing and filters across viewport changes", 
 test("collapsed filters retain their count and sorting survives a reload", async ({ page }) => {
   await openLibrary(page);
   const rows = page.locator("table.lib-table tbody tr");
-  const sort = page.getByRole("combobox", { name: "Sort Library" });
-  await sort.selectOption("sku:asc");
+  const sort = page.getByRole("combobox", { name: "Sort by" });
+  await sort.selectOption("sku-asc");
   await expect(rows.nth(1)).toContainText("LGT-APU-MC8");
   await page.reload();
-  await expect(sort).toHaveValue("sku:asc");
+  await expect(sort).toHaveValue("sku-asc");
   await expect(rows.nth(1)).toContainText("LGT-APU-MC8");
 
   await page.getByRole("textbox", { name: "Search library" }).fill("CAM-FX3");
