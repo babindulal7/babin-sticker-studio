@@ -28,6 +28,23 @@ export function togglePreferredSize(item, templateId) {
   if (!current.includes(templateId)) return [...current, templateId];
   return current.length > 1 ? current.filter((id) => id !== templateId) : current;
 }
+// Changes a row's custom preview geometry without losing its other sizes.
+export function editCustomPreferredSize(item, oldId, newId) {
+  if (isOsUnit(item)) throw Error("Rental OS unit sizes must be changed in the authoritative source.");
+  const current = preferredSizes(item);
+  if (oldId && (!isCustomTemplateId(oldId) || !current.includes(oldId)))
+    throw Error("This custom size is no longer on the row.");
+  if (newId && !parseCustomTemplate(newId)) throw Error("Choose valid custom dimensions.");
+  if (newId && newId !== oldId && current.includes(newId)) throw Error("That custom size is already on this row.");
+  const next = oldId
+    ? newId
+      ? current.map((id) => (id === oldId ? newId : id))
+      : current.filter((id) => id !== oldId)
+    : [...current, newId];
+  if (!newId && !oldId) throw Error("Choose a custom size.");
+  if (!next.length) throw Error("Keep at least one size. Choose another size first.");
+  return next;
+}
 // What a row's "+ Queue" sends: every saved size, one label per unit owned in each size.
 export function rowQueueRequest(item) {
   const sizes = preferredSizes(item);

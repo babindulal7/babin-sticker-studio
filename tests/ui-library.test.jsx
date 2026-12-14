@@ -361,3 +361,16 @@ describe("Library source guards", () => {
     }
   });
 });
+
+
+describe("custom row preview sizes", () => {
+  it("renders a custom-only row on desktop and phone without dereferencing a standard template", () => {
+    const items = [{ ...ITEMS[0], preferredStickerSizes: ["custom-rect-700-300-0"] }];
+    for (const isPhone of [false, true]) {
+      const out = html(<LibraryView {...libraryProps({ items, isPhone })} />);
+      expect(out).toContain("Custom 70×30");
+      expect(out).toContain("Add a custom size for TEST-CAM-01");
+      expect(out).toContain("Remove custom");
+    }
+  });
+});

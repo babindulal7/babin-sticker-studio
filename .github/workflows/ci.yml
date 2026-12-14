@@ -334,9 +334,11 @@ jobs:
         if: runner.os == 'Windows'
         run: npx playwright install chromium
 
+      - name: Allocate isolated browser test port
+        run: |
+          node -e "const net = require('node:net'); const fs = require('node:fs'); const server = net.createServer(); server.on('error', (error) => { console.error(error); process.exitCode = 1; }); server.listen(0, '127.0.0.1', () => { const port = server.address().port; server.close((error) => { if (error) throw error; fs.appendFileSync(process.env.GITHUB_ENV, 'STICKER_E2E_PORT=' + port + '\n'); console.log('Allocated isolated browser port: ' + port); }); });"
+
       - name: Run browser acceptance tests
-        env:
-          STICKER_E2E_PORT: "43173"
         run: npm run test:e2e
 
       - name: Native Electron smoke (isolated Linux profile)

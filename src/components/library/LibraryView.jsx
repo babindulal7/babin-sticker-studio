@@ -40,6 +40,7 @@ import {
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import { batchFromSelection } from "../../utils/designerBatch.js";
 import {
+  editCustomPreferredSize,
   libraryCategories,
   normalizeBatchPreference,
   preferredSizes,
@@ -77,6 +78,9 @@ const BATCH_MODE_HELP = {
 
 // Selection is keyed by id, or by SKU for items that have no id (as before).
 const keyOf = (item) => item.id || item.sku;
+const sizeOf = (id) => (isCustomTemplateId(id) ? parseCustomTemplate(id) : TEMPLATES[id]) || null;
+const sizesGroupId = (item) => `lib-sizes-${encodeURIComponent(String(keyOf(item)))}`;
+const CUSTOM_PREVIEW_MESSAGE = "Custom sizes are preview-only for now. Remove them from the row to queue it.";
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 const matchesCategory = (item, category) =>
@@ -174,16 +178,26 @@ export function LibraryView({
   const categoryCount = (category) => items.filter((item) => matchesCategory(item, category)).length;
   const inCategory = items.filter((item) => matchesCategory(item, catFilter));
   const filtered = inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query));
-  const valueOf = (item) => (sortKey === "quantity" ? labelCountFor(item) : String(item[sortKey] ?? ""));
+  const valueOf = (item) => {
+    if (sortKey === "quantity") return labelCountFor(item);
+    if (sortKey === "status") return item.needsReprint ? 2 : item.isPrinted ? 1 : 0;
+    return String(item[sortKey] ?? "");
+  };
   if (sortKey)
     filtered.sort((a, b) => {
       const x = valueOf(a);
       const y = valueOf(b);
       const order = typeof x === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+      if (!order && sortKey === "category") return String(a.name ?? "").localeCompare(String(b.name ?? ""), undefined, { numeric: true });
       return sortDir === "asc" ? order : -order;
     });
   const sortBy = (key) => {
-    setSortDir((previous) => (sortKey === key && previous === "asc" ? "desc" : "asc"));
+    if (sortKey === key && sortDir === "desc") {
+      setSortKey("");
+      setSortDir("asc");
+      return;
+    }
+    setSortDir(sortKey === key && sortDir === "asc" ? "desc" : "asc");
     setSortKey(key);
   };
   const tabCounts = {
@@ -237,7 +251,7 @@ export function LibraryView({
       if (typeof saved.category === "string") setCatFilter(saved.category);
       if (STATUS_IDS.includes(saved.status)) setStatusFilter(saved.status);
       if (typeof saved.scrollTop === "number") pendingScrollRef.current = saved.scrollTop;
-      if (["", "sku", "name", "category", "quantity"].includes(saved.sortKey)) setSortKey(saved.sortKey);
+      if (["", "sku", "name", "category", "quantity", "status"].includes(saved.sortKey)) setSortKey(saved.sortKey);
       if (["asc", "desc"].includes(saved.sortDir)) setSortDir(saved.sortDir);
       if (typeof saved.categoriesOpen === "boolean") setCategoriesOpen(saved.categoriesOpen);
       if (typeof saved.filtersOpen === "boolean") setFiltersOpen(saved.filtersOpen);
@@ -346,6 +360,7 @@ export function LibraryView({
     !batchItems.length ||
     batchItems.some(isOsUnit) ||
     !batchSizes.length ||
+    batchSizes.some(isCustomTemplateId) ||
     (batchMode === "inventory" && batchSizes.length !== 1) ||
     (batchMode === "copies" ? !batchSizes.every(validQty) : batchItems.some((item) => labelCountFor(item) > 500));
   const batchTotal =
@@ -422,6 +437,10 @@ export function LibraryView({
   // Returns how many labels were added, or null if the batch was refused (the app has said why).
   // The multi-size batch goes first: it replaces the queue, and the single-size adds build on it.
   const queueRows = (rows) => {
+    if (rows.some((item) => preferredSizes(item).some(isCustomTemplateId))) {
+      setRowError(CUSTOM_PREVIEW_MESSAGE);
+      return null;
+    }
     const multi = rows.filter((item) => preferredSizes(item).length > 1);
     let added = 0;
     if (multi.length) {
@@ -441,6 +460,10 @@ export function LibraryView({
   };
 
   const handleQueueOne = (item) => {
+    if (preferredSizes(item).some(isCustomTemplateId)) {
+      setRowError(CUSTOM_PREVIEW_MESSAGE);
+      return;
+    }
     const sizes = preferredSizes(item).length;
     if (sizes === 1) {
       queueItem(item);
@@ -565,6 +588,22 @@ export function LibraryView({
     return true;
   };
 
+  const changeCustomSize = (itemKey, oldId, newId) => {
+    const row = items.find((item) => keyOf(item) === itemKey);
+    if (!row) return "This equipment is no longer in the Library.";
+    try {
+      const sizes = editCustomPreferredSize(row, oldId, newId);
+      if (oldId) document.getElementById(sizesGroupId(row))?.focus();
+      setItems((prev) =>
+        prev.map((item) => (keyOf(item) === itemKey ? { ...item, preferredStickerSizes: sizes } : item))
+      );
+      setRowError("");
+      return null;
+    } catch (error) {
+      return error.message;
+    }
+  };
+
   const renderSerials = (item) => {
     const { filled, total, unassigned } = serialSummary(item);
     const label = `${filled}/${total} serials`;
@@ -625,17 +664,32 @@ export function LibraryView({
 
   // The row's sizes as chips: a pressed chip is a size the item queues in. Rental OS units keep their own sizes.
   const renderSizeChips = (item) => {
-    const sizeFor = (id) => (isCustomTemplateId(id) ? parseCustomTemplate(id) : TEMPLATES[id]) || null;
     const chosen = preferredSizes(item);
     const suggested = suggestTemplate(item.category, item.name);
     const groupIds = SIZE_GROUPS.map((g) => g.templateId);
     const ids = [...groupIds, ...chosen.filter((id) => !groupIds.includes(id))];
     const locked = isOsUnit(item);
     return (
-      <div role="group" aria-label={`Sticker sizes for ${item.sku}`} className="lib-chips">
+      <div role="group" id={sizesGroupId(item)} tabIndex={-1} aria-label={`Sticker sizes for ${item.sku}`} className="lib-chips">
         {ids.map((id) => {
-          const t = sizeFor(id);
+          const t = sizeOf(id);
           if (!t) return null;
+          if (isCustomTemplateId(id)) {
+            return (
+              <React.Fragment key={id}>
+                <span className="library-size-chip" title="Preview only">Custom {t.w}×{t.h}</span>
+                {!locked && (
+                  <>
+                    <Button variant="ghost" size="sm" ariaLabel={`Edit custom ${t.size} for ${item.sku}`} onClick={() => setCustomEditor({ id, itemKey: keyOf(item) })}>Edit</Button>
+                    <Button variant="ghost" size="sm" ariaLabel={`Remove custom ${t.size} for ${item.sku}`} onClick={() => {
+                      const error = changeCustomSize(keyOf(item), id, null);
+                      if (error) setRowError(error);
+                    }}>Remove</Button>
+                  </>
+                )}
+              </React.Fragment>
+            );
+          }
           return (
             <button
               key={id}
@@ -652,6 +706,11 @@ export function LibraryView({
             </button>
           );
         })}
+        {!locked && (
+          <Button variant="ghost" size="sm" ariaLabel={`Add a custom size for ${item.sku}`} onClick={() => setCustomEditor({ id: null, itemKey: keyOf(item) })}>
+            + Custom
+          </Button>
+        )}
       </div>
     );
   };
@@ -797,7 +856,7 @@ export function LibraryView({
           <div className="lib-card-meta">
             {chosen.length > 1
               ? `${chosen.length} sizes`
-              : `${TEMPLATES[chosen[0]].name} · ${TEMPLATES[chosen[0]].size}`}
+              : `${sizeOf(chosen[0])?.name || "Size"} · ${sizeOf(chosen[0])?.size || ""}`}
             {labelCountFor(item) > 1 ? ` · ${labelCountFor(item)} units` : ""}
           </div>
           {statusChips(item, queued)}
@@ -956,8 +1015,10 @@ export function LibraryView({
                   Item
                 </Button>
               </th>
-              <th scope="col" className="lib-col-cat">
-                Category
+              <th scope="col" className="lib-col-cat" aria-sort={sortKey === "category" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+                <Button variant="ghost" size="sm" onClick={() => sortBy("category")}>
+                  Category
+                </Button>
               </th>
               <th
                 scope="col"
@@ -971,7 +1032,11 @@ export function LibraryView({
               <th scope="col" className="lib-col-sizes">
                 Sizes
               </th>
-              <th scope="col">Status</th>
+              <th scope="col" aria-sort={sortKey === "status" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+                <Button variant="ghost" size="sm" onClick={() => sortBy("status")}>
+                  Status
+                </Button>
+              </th>
               <th scope="col" className="lib-col-actions">
                 Actions
               </th>
@@ -1067,6 +1132,8 @@ export function LibraryView({
                 { value: "category:desc", label: "Category Z–A" },
                 { value: "quantity:desc", label: "Most units first" },
                 { value: "quantity:asc", label: "Fewest units first" },
+                { value: "status:asc", label: "Not printed first" },
+                { value: "status:desc", label: "Needs reprint first" },
               ]}
             />
             {categoryToggle}
@@ -1199,7 +1266,14 @@ export function LibraryView({
           initialId={customEditor.id}
           onClose={() => setCustomEditor(null)}
           onSave={(id) => {
-            if (!parseCustomTemplate(id)) return;
+            if (!parseCustomTemplate(id)) return "Choose valid custom dimensions.";
+            if (customEditor.itemKey != null) {
+              const error = changeCustomSize(customEditor.itemKey, customEditor.id, id);
+              if (error) return error;
+              setCustomEditor(null);
+              showToast("Custom preview size saved.");
+              return null;
+            }
             onSaveSettings?.((previous) => ({
               ...previous,
               customSizePresets: [
@@ -1272,6 +1346,15 @@ export function LibraryView({
               ))}
             </div>
 
+            {batchSizes.filter(isCustomTemplateId).map((id) => (
+              <div key={id} className="lib-size-row">
+                <label className="lib-size-pick">
+                  <input type="checkbox" checked onChange={() => toggleSize(id)} />
+                  <span>Custom {sizeOf(id)?.size} · preview only</span>
+                </label>
+              </div>
+            ))}
+            {batchSizes.some(isCustomTemplateId) && <InlineAlert tone="warn">{CUSTOM_PREVIEW_MESSAGE}</InlineAlert>}
             {batchItems.some(isOsUnit) && (
               <InlineAlert tone="warn">
                 Rental OS imported units must use their authoritative label workflow.
