@@ -7,6 +7,8 @@ import {
   Download,
   Edit3,
   FileSpreadsheet,
+  PanelLeftClose,
+  PanelLeftOpen,
   Palette,
   Plus,
   Ruler,
@@ -39,6 +41,7 @@ import {
 } from "../common/index.js";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import { batchFromSelection } from "../../utils/designerBatch.js";
+import { LIBRARY_SORTS, LIBRARY_SORT_IDS, sortLibraryItems } from "../../utils/librarySort.js";
 import {
   libraryCategories,
   normalizeBatchPreference,
@@ -135,6 +138,8 @@ export function LibraryView({
   const [statusFilter, setStatusFilter] = useState("all");
   // The filter card's body is open by default; the header folds it away. Remembered with the other filters.
   const [filtersOpen, setFiltersOpen] = useState(true);
+  // The order of the rows on screen. "library" keeps the order the items were added in.
+  const [sort, setSort] = useState("library");
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [itemModal, setItemModal] = useState(null); // null when closed, otherwise { item: null | item }
   const [confirm, setConfirm] = useState(null); // null, or { kind: "delete", keys, count } | { kind: "queue" }
@@ -159,7 +164,10 @@ export function LibraryView({
   const categories = libraryCategories(items);
   const categoryCount = (category) => items.filter((item) => matchesCategory(item, category)).length;
   const inCategory = items.filter((item) => matchesCategory(item, catFilter));
-  const filtered = inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query));
+  const filtered = sortLibraryItems(
+    inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query)),
+    sort
+  );
   const tabCounts = {
     all: inCategory.length,
     unprinted: inCategory.filter((item) => !item.isPrinted).length,
@@ -211,6 +219,7 @@ export function LibraryView({
       if (typeof saved.category === "string") setCatFilter(saved.category);
       if (STATUS_IDS.includes(saved.status)) setStatusFilter(saved.status);
       if (typeof saved.filtersOpen === "boolean") setFiltersOpen(saved.filtersOpen);
+      if (LIBRARY_SORT_IDS.includes(saved.sort)) setSort(saved.sort);
       if (typeof saved.scrollTop === "number") pendingScrollRef.current = saved.scrollTop;
     }
     setHydrated(true);
@@ -218,8 +227,8 @@ export function LibraryView({
 
   useEffect(() => {
     if (!hydrated) return;
-    writeSavedView({ search, category: catFilter, status: statusFilter, filtersOpen });
-  }, [hydrated, search, catFilter, statusFilter, filtersOpen]);
+    writeSavedView({ search, category: catFilter, status: statusFilter, filtersOpen, sort });
+  }, [hydrated, search, catFilter, statusFilter, filtersOpen, sort]);
 
   // The saved sticker-size defaults for bulk selections. A corrupt value is reported, and never overwritten here.
   useEffect(() => {
@@ -884,8 +893,9 @@ export function LibraryView({
           ))}
       </datalist>
 
-      {/* Left column (the filters). On phones it stacks above the content. The card header folds the body away;
-          the header keeps the applied-filter count, so filters that are still on remain visible while folded. */}
+      {/* Left column (the filters). On desktop the card folds to a narrow rail on the left, like the navigation; on
+          phones it stacks above the content and the header folds it. The header keeps the applied-filter count, so
+          filters that are still on remain visible while folded. */}
       <aside className="lib-controls" data-testid="library-controls" aria-label="Library filters">
         <div className="lib-filter-head">
           <button
@@ -893,9 +903,10 @@ export function LibraryView({
             className="lib-filter-toggle"
             aria-expanded={filtersOpen}
             aria-controls="library-filter-body"
+            title={filtersOpen ? "Hide filters" : "Show filters"}
             onClick={() => setFiltersOpen((open) => !open)}
           >
-            <SlidersHorizontal size={18} aria-hidden="true" focusable="false" />
+            <SlidersHorizontal className="lib-filter-icon" size={18} aria-hidden="true" focusable="false" />
             <span className="lib-filter-title">Filters</span>
             {activeFilters.length > 0 && (
               <>
@@ -904,6 +915,11 @@ export function LibraryView({
                 </span>
                 <span className="sr-only">{plural(activeFilters.length, "filter", "filters")} applied</span>
               </>
+            )}
+            {filtersOpen ? (
+              <PanelLeftClose className="lib-filter-desk-icon" size={18} aria-hidden="true" focusable="false" />
+            ) : (
+              <PanelLeftOpen className="lib-filter-desk-icon" size={18} aria-hidden="true" focusable="false" />
             )}
             <ChevronDown className="lib-filter-chevron" size={16} aria-hidden="true" focusable="false" />
           </button>
@@ -955,6 +971,15 @@ export function LibraryView({
               </button>
             ))}
           </div>
+
+          {/* Sorting only reorders the rows on screen. It is not a filter, so it is not counted or cleared with them. */}
+          <Select
+            className="lib-sort"
+            label="Sort by"
+            value={sort}
+            onChange={setSort}
+            options={LIBRARY_SORTS.map((option) => ({ value: option.id, label: option.label }))}
+          />
 
           {activeFilters.length > 0 && (
             <div className="lib-active">

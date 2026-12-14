@@ -22,8 +22,9 @@ export const LIBRARY_CSS = `
 .lib-active{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:8px;color:var(--text-2);font-size:13px}
 .lib-active .ui-chip{min-height:var(--hit);padding:0 12px;font-size:13px}
 .lib-filter-head{display:flex;flex-shrink:0;align-items:center;min-width:0}
-.lib-filter-toggle{display:flex;align-items:center;gap:8px;flex:1 1 auto;box-sizing:border-box;min-width:0;min-height:var(--hit);padding:0 12px;border:1px solid var(--input-line);border-radius:var(--r-md);background:var(--surface);color:var(--text);font-family:inherit;font-size:15px;font-weight:600;text-align:left;white-space:nowrap;cursor:pointer}
+.lib-filter-toggle{position:relative;display:flex;align-items:center;gap:8px;flex:1 1 auto;box-sizing:border-box;min-width:0;min-height:var(--hit);padding:0 12px;border:1px solid var(--input-line);border-radius:var(--r-md);background:var(--surface);color:var(--text);font-family:inherit;font-size:15px;font-weight:600;text-align:left;white-space:nowrap;cursor:pointer}
 .lib-filter-toggle>svg{flex-shrink:0}
+.lib-filter-desk-icon{color:var(--text-2)}
 .lib-filter-toggle:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 @media (hover:hover) and (pointer:fine){.lib-filter-toggle:hover{background:var(--surface-2)}}
 .lib-filter-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -32,6 +33,14 @@ export const LIBRARY_CSS = `
 .lib-filter-toggle[aria-expanded="false"] .lib-filter-chevron{transform:rotate(-90deg)}
 .lib-filter-body{display:flex;flex-direction:column;gap:12px;min-width:0}
 .lib-filter-body[hidden]{display:none}
+.lib-sort{min-width:0}
+/* Phones fold the card from its header (chevron); tablet and desktop fold it to the left rail (panel icon). */
+@media(max-width:767px){
+.lib-filter-desk-icon{display:none}
+}
+@media(min-width:768px){
+.lib-filter-chevron{display:none}
+}
 .lib-scroll{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;padding:16px 24px 24px}
 .lib-scroll>.ui-table-wrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .lib-table{min-width:760px}
@@ -123,10 +132,15 @@ export const LIBRARY_CSS = `
 .lib-bulk-actions{width:100%}
 .lib-form-grid{grid-template-columns:minmax(0,1fr)}
 }
-/* A folded filter card keeps only its header: the column shrinks to fit it (phones stack it, so nothing to change). */
+/* A folded filter card becomes a narrow rail on the left, like the navigation rail: the header keeps the expand
+   button and the applied-filter count, and the title stays for screen readers only. Phones stack it, so they keep
+   the header-only fold. */
 @media(min-width:768px){
-.lib[data-filters="collapsed"]{grid-template-columns:auto minmax(0,1fr)}
-.lib[data-filters="collapsed"] .lib-controls{padding:12px}
+.lib[data-filters="collapsed"]{grid-template-columns:60px minmax(0,1fr)}
+.lib[data-filters="collapsed"] .lib-controls{padding:8px 6px}
+.lib[data-filters="collapsed"] .lib-filter-toggle{flex-direction:column;justify-content:center;gap:6px;width:100%;min-height:64px;padding:8px 0}
+.lib[data-filters="collapsed"] .lib-filter-icon{display:none}
+.lib[data-filters="collapsed"] .lib-filter-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 }
 .library-inline-field:hover{border-color:var(--border)!important}
 .library-inline-field:focus{border-color:var(--blue)!important;background:var(--control)!important;outline:none}

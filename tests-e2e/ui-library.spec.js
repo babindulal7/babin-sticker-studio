@@ -198,6 +198,41 @@ test.describe("filter card", () => {
     await expect(search).toBeVisible();
     await expect(page.getByRole("button", { name: /Remove category filter: Camera/ })).toBeVisible();
   });
+
+  test("on desktop the folded card is a narrow rail on the left, and the rail opens the card again", async ({
+    page,
+  }) => {
+    await openLibrary(page);
+    const controls = page.getByTestId("library-controls");
+    const toggle = page.getByRole("button", { name: /^Filters/ });
+    await expect(controls).toBeVisible();
+    const openWidth = (await controls.boundingBox()).width;
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect.poll(async () => (await controls.boundingBox())?.width ?? 0).toBeLessThanOrEqual(64);
+    await expect(toggle).toHaveAccessibleName("Filters");
+    const rail = await toggle.boundingBox();
+    expect(rail.width).toBeGreaterThanOrEqual(44);
+    expect(rail.height).toBeGreaterThanOrEqual(44);
+
+    await toggle.click();
+    await expect(page.getByRole("textbox", { name: "Search library" })).toBeVisible();
+    await expect.poll(async () => (await controls.boundingBox())?.width ?? 0).toBeGreaterThan(openWidth - 2);
+  });
+
+  test("Sort by orders the rows on screen, and the choice survives a reload", async ({ page }) => {
+    await openLibrary(page);
+    const rows = page.locator("table.lib-table tbody tr");
+    await expect(rows.nth(1)).toContainText("LNS-SIG-2470");
+
+    await page.getByRole("combobox", { name: "Sort by" }).selectOption("sku-asc");
+    await expect(rows.nth(1)).toContainText("LGT-APU-MC8");
+
+    await page.reload();
+    await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("sku-asc", { timeout: 10_000 });
+    await expect(page.locator("table.lib-table tbody tr").nth(1)).toContainText("LGT-APU-MC8");
+  });
 });
 
 test.describe("phone layout", () => {

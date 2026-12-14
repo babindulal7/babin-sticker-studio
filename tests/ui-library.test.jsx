@@ -109,7 +109,9 @@ describe("LibraryView: table", () => {
     expect(out).toContain('role="group"');
     expect(out).toContain('aria-label="Filter by category"');
     expect(out).not.toContain('aria-label="Category"');
-    expect(out).not.toContain("<select");
+    // The only select in the filter card sorts the rows; it is not a category filter.
+    expect(out.match(/<select\b/g)).toHaveLength(1);
+    expect(out).toContain(">Sort by</label>");
     expect(out).toContain('>All<span class="ui-n" aria-hidden="true">3</span>');
     expect(out).toContain('>Lens<span class="ui-n" aria-hidden="true">1</span>');
   });
@@ -149,10 +151,34 @@ describe("LibraryView: collapsible filter card", () => {
     expect(out).toMatch(/<span class="lib-filter-title">Filters<\/span>/);
     const css = source("../src/config/css/library.js");
     expect(css).toMatch(/\.lib-filter-body\[hidden\]\{display:none\}/);
-    expect(css).toMatch(/@media\(min-width:768px\)\{\s*\.lib\[data-filters="collapsed"\]\{grid-template-columns:auto/);
     expect(css).toMatch(
       /\.lib-filter-toggle\[aria-expanded="false"\] \.lib-filter-chevron\{transform:rotate\(-90deg\)/
     );
+  });
+
+  it("folds to a narrow rail on the left on tablet and desktop, and keeps the header-only fold on phones", () => {
+    const css = source("../src/config/css/library.js");
+    expect(css).toMatch(/@media\(min-width:768px\)\{\s*\.lib\[data-filters="collapsed"\]\{grid-template-columns:60px/);
+    // The title stays for screen readers only, so the toggle keeps its name as a narrow rail.
+    expect(css).toMatch(/\.lib\[data-filters="collapsed"\] \.lib-filter-title\{position:absolute;width:1px/);
+    expect(css).toMatch(/@media\(max-width:767px\)\{\s*\.lib-filter-desk-icon\{display:none\}/);
+  });
+
+  it("uses the side-panel icon on desktop and the chevron on phones, and keeps both in the header", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toContain("lib-filter-desk-icon");
+    expect(out).toContain("lib-filter-chevron");
+    expect(out).toContain('title="Hide filters"');
+  });
+});
+
+describe("LibraryView: sort by", () => {
+  it("offers the sort choices in the filter card, with Library order selected by default", () => {
+    const out = html(<LibraryView {...libraryProps()} />);
+    expect(out).toContain('<option value="library" selected="">Library order</option>');
+    expect(out).toContain('<option value="name-asc">Name A–Z</option>');
+    expect(out).toContain('<option value="units-desc">Units, most first</option>');
+    expect(out.indexOf("Sort by")).toBeGreaterThan(out.indexOf('aria-label="Filter by category"'));
   });
 });
 
