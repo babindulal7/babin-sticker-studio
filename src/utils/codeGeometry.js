@@ -31,11 +31,12 @@ const ARTWORK_PX_PER_MM = 96 / 25.4;
 const MICRO_EDGE_MM = 0.9;
 
 /** Squares across the QR for this text, as QrCodeSvg draws it. null when the text cannot be encoded. */
-export function qrModuleCount(text) {
+export function qrModuleCount(text, errorCorrectionLevel = QR_ERROR_LEVEL) {
   const value = String(text ?? "");
   if (!value) return null;
+  const ec = ["L", "M", "Q", "H"].includes(errorCorrectionLevel) ? errorCorrectionLevel : QR_ERROR_LEVEL;
   try {
-    return QRCode.create(value, { errorCorrectionLevel: QR_ERROR_LEVEL }).modules.size;
+    return QRCode.create(value, { errorCorrectionLevel: ec }).modules.size;
   } catch {
     return null;
   }
@@ -72,11 +73,15 @@ function qrGapMm(t, theme) {
  * The QR on a label: squares across, margin drawn inside the box, the size of one square and the quiet zone
  * around the squares (both in mm and in modules). null when the label has no QR or the text cannot be encoded.
  */
-export function labelQrGeometry(templateId, text, { theme = "light", hasContents = false } = {}) {
+export function labelQrGeometry(
+  templateId,
+  text,
+  { theme = "light", hasContents = false, errorCorrectionLevel = QR_ERROR_LEVEL } = {}
+) {
   const t = layoutTemplate(templateId);
   if (!t) return null;
   const drawMm = qrSizeMm(templateId, { theme, hasContents });
-  const modules = qrModuleCount(text);
+  const modules = qrModuleCount(text, errorCorrectionLevel);
   if (!drawMm || !modules) return null;
   const gapMm = qrGapMm(t, theme);
   const target = qrQuietTarget(t.h);

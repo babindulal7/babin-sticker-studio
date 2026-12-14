@@ -97,6 +97,7 @@ export const PRINT_CSS = `
 .prt-reuse{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--border);padding-top:12px;--prt-cell:18px}
 .prt-lattice-wrap{overflow:auto;max-width:100%}
 .prt-lattice{display:inline-flex;flex-direction:column;gap:1px;padding:1px;border:1px solid var(--border);background:var(--border);user-select:none;touch-action:none}
+/* Touch-action none keeps mouse, pen and (where the pointer is not coarse) touch drag-painting. On a coarse screen a touch pans the page or grid instead; a tap still toggles a square. */
 @media(pointer:coarse){.prt-lattice{touch-action:manipulation}}
 .prt-lattice-row{display:grid;grid-template-columns:repeat(var(--prt-cols,14),var(--prt-cell,18px));gap:1px}
 .prt-cell{box-sizing:border-box;width:var(--prt-cell,18px);height:var(--prt-cell,18px);margin:0;padding:0;border:0;border-radius:0;background:var(--surface);cursor:pointer}
