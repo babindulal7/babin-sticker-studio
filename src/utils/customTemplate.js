@@ -23,7 +23,7 @@ export function customTemplateId(size) {
   }
   if (w < CUSTOM_WIDTH_MM[0] || w > CUSTOM_WIDTH_MM[1] || h < CUSTOM_HEIGHT_MM[0] || h > CUSTOM_HEIGHT_MM[1]) {
     bad(
-      `Custom sizes are ${CUSTOM_WIDTH_MM[0]}–${CUSTOM_WIDTH_MM[1]} mm wide and ${CUSTOM_HEIGHT_MM[0]}–${CUSTOM_HEIGHT_MM[1]} mm high, the range the geometry proof covers.`
+      `Custom sizes must be ${CUSTOM_WIDTH_MM[0]}–${CUSTOM_WIDTH_MM[1]} mm wide and ${CUSTOM_HEIGHT_MM[0]}–${CUSTOM_HEIGHT_MM[1]} mm high. Other sizes cannot be checked yet.`
     );
   }
   if (shape === "circle" && w !== h) bad("A circle has one size: its width and height must match.");
@@ -58,7 +58,7 @@ export function parseCustomTemplate(id) {
     size: shape === "circle" ? `${w} mm circle` : `${w} x ${h} mm`,
     bleed: 1,
     safe: h <= 30 ? 2.5 : 4,
-    desc: "Experimental custom label — output not enabled",
+    desc: "Preview only for now. Custom sizes cannot be printed yet.",
   };
 }
 
@@ -77,6 +77,7 @@ export function customGeometryFor({ shape = "rect", w, h, radius = 0 } = {}) {
   if (!Number.isFinite(width))
     errors.push(shape === "circle" ? "Diameter must be a number of mm." : "Width must be a number of mm.");
   if (!Number.isFinite(height)) errors.push("Height must be a number of mm.");
+  if (shape === "rounded" && !Number.isFinite(corner)) errors.push("Corner radius must be a number of mm.");
   if (errors.length) return { ok: false, errors, id: null, geometry: null };
   try {
     const id = customTemplateId({ shape, w: width, h: height, radius: shape === "rounded" ? corner : 0 });

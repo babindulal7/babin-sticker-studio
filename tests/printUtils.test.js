@@ -223,6 +223,20 @@ describe("printUtils - Label Sequence Expansion & Document Generation", () => {
 
       global.window = originalWindow;
     });
+
+    it("executePrintHtml reports no window instead of throwing when the window global is absent", async () => {
+      const hadWindow = "window" in global;
+      const savedWindow = global.window;
+      delete global.window;
+      try {
+        await expect(executePrintHtml("<html>Content</html>", "Test Title")).resolves.toEqual({
+          ok: false,
+          error: "Window environment not available",
+        });
+      } finally {
+        if (hadWindow) global.window = savedWindow;
+      }
+    });
   });
 });
 

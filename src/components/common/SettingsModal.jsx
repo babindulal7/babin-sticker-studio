@@ -1,17 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy, CheckCircle2 } from "lucide-react";
+import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy } from "lucide-react";
 import { DEFAULT_SETTINGS, STICKER_COLOURS } from "../../config/tokens.js";
 import { DEFAULT_QR_BASE_URL, QR_RESOLVER_STATUS, validateQrBaseUrl } from "../../utils/qrIdentity.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { exportBackupJson } from "../../utils/exportUtils.js";
-import {
-  validateBackupPayload,
-  createPreRestoreSnapshot,
-  getPreRestoreSnapshot,
-  canSafelyRestore,
-} from "../../utils/backupUtils.js";
+import { validateBackupPayload, createPreRestoreSnapshot, getPreRestoreSnapshot } from "../../utils/backupUtils.js";
 import { MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM } from "../../utils/cutterUtils.js";
-import { collectJobHistoryBackup, collectProfileBackup, collectPlacementBackup } from "../../utils/profileBackup.js";
+import {
+  collectJobHistoryBackup,
+  collectProfileBackupWithNotes,
+  collectPlacementBackup,
+  leftOutNote,
+} from "../../utils/profileBackup.js";
 import { CalibrationPanel } from "../calibration/CalibrationPanel.jsx";
 import { CutterCalibration } from "../calibration/CutterCalibration.jsx";
 import { ConfirmDialog, Modal } from "./Modal.jsx";
@@ -104,14 +104,23 @@ export function SettingsModal({
   const colourRefs = useRef([]);
 
   const [restoreCandidate, setRestoreCandidate] = useState(null);
-  const [snapshotError, setSnapshotError] = useState(null);
+  // Set when a Replace went ahead without a safety snapshot, so the note says the restore cannot be rolled back.
+  const [snapshotMissing, setSnapshotMissing] = useState(null);
+  // Notes saying what a backup or the safety snapshot left out because it is not valid.
+  const [snapshotNote, setSnapshotNote] = useState(null);
+  const [backupNote, setBackupNote] = useState(null);
   const [snapshotWarning, setSnapshotWarning] = useState(null);
   const [backupError, setBackupError] = useState(null);
   const [settingsTab, setSettingsTab] = useState("brand");
   const [snapshotTimestamp, setSnapshotTimestamp] = useState(null);
-  const [hasSafetyBackupDownloaded, setHasSafetyBackupDownloaded] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
+  // Replace needs the user to acknowledge that the safety snapshot is not a backup file.
+  const [replaceAcknowledged, setReplaceAcknowledged] = useState(false);
+  const closeReplaceConfirm = () => {
+    setReplaceOpen(false);
+    setReplaceAcknowledged(false);
+  };
   const [rollbackSnapshot, setRollbackSnapshot] = useState(null);
 
   useEffect(() => {
@@ -145,28 +154,31 @@ export function SettingsModal({
     reader.readAsDataURL(file);
   };
 
+  // Resolves to true when the export ran. A browser download cannot confirm that the file was saved.
   const handleBackupExport = async () => {
     setBackupError(null);
+    setBackupNote(null);
     let profiles;
+    let dropped;
     try {
-      profiles = await collectProfileBackup();
+      ({ backup: profiles, dropped } = await collectProfileBackupWithNotes());
     } catch (_) {
       setBackupError("The backup was not made: the saved stock profiles and calibration could not be read.");
-      return;
+      return false;
     }
     let jobHistory;
     try {
       jobHistory = await collectJobHistoryBackup();
     } catch (_) {
       setBackupError("The backup was not made: the job history could not be read.");
-      return;
+      return false;
     }
     let placement;
     try {
       placement = await collectPlacementBackup();
     } catch (_) {
       setBackupError("The backup was not made: saved placement guides could not be read.");
-      return;
+      return false;
     }
     const backupPayload = {
       version: "1.0",
@@ -178,17 +190,31 @@ export function SettingsModal({
       ...jobHistory,
       ...placement,
     };
-    exportBackupJson(backupPayload, `babin-rentals-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    let downloaded;
+    try {
+      downloaded =
+        exportBackupJson(backupPayload, `babin-rentals-backup-${new Date().toISOString().slice(0, 10)}.json`) === true;
+    } catch (_) {
+      downloaded = false;
+    }
+    if (!downloaded) {
+      setBackupError("The backup was not downloaded. Try again before replacing any data.");
+      return false;
+    }
+    const left = leftOutNote(dropped);
+    setBackupNote(left ? `The backup was made, but ${left}` : null);
+    return true;
   };
 
   const handleBackupFileSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setBackupError(null);
+    setBackupNote(null);
 
     const reader = new FileReader();
     reader.onload = (event) => {
-      setSnapshotError(null);
+      setSnapshotMissing(null);
       try {
         const parsed = JSON.parse(event.target?.result);
         const validation = validateBackupPayload(parsed, file.size);
@@ -220,46 +246,55 @@ export function SettingsModal({
   const handleConfirmRestore = async (mode) => {
     if (!restoreCandidate?.data) return;
 
-    // 1. Save a safety snapshot before live data is changed. It holds the stock profiles and calibration too.
-    // If they cannot be read, the snapshot counts as failed, so a Replace stays blocked.
+    // 1. Save a safety snapshot before live data is changed. The items, queue and settings are always kept. The stock
+    // profiles and calibration are kept too, unless they could not be read: then the snapshot leaves them out, and says so.
     let profiles;
+    let dropped = null;
+    let profilesUnreadable = false;
     try {
-      profiles = await collectProfileBackup();
+      ({ backup: profiles, dropped } = await collectProfileBackupWithNotes());
     } catch (_) {
       profiles = null;
+      profilesUnreadable = true;
     }
-    const snapshotResult = profiles
-      ? await createPreRestoreSnapshot({
-          settings: currentSettings,
-          items: allItems,
-          queue: allQueue,
-          profiles,
-        })
-      : {
-          ok: false,
-          error: "The saved stock profiles and calibration could not be read, so no safety copy was saved.",
-        };
+    const snapshotResult = await createPreRestoreSnapshot({
+      settings: currentSettings,
+      items: allItems,
+      queue: allQueue,
+      profiles,
+    });
 
+    const left = dropped ? leftOutNote(dropped) : null;
+    let snapshotNoteText = null;
+    if (snapshotResult.ok && profilesUnreadable) {
+      snapshotNoteText =
+        "The safety snapshot was saved without the stock profiles and calibration, because they could not be read. Roll Back cannot restore them.";
+    } else if (snapshotResult.ok && left) {
+      snapshotNoteText = `The safety snapshot was saved, but ${left} Roll Back cannot restore it.`;
+    }
+    setSnapshotNote(snapshotNoteText);
     if (snapshotResult.ok) {
       setSnapshotTimestamp(snapshotResult.timestamp);
-      setSnapshotError(null);
+      setSnapshotMissing(null);
       setSnapshotWarning(snapshotResult.warning || null);
     } else {
-      // A Replace is blocked unless the snapshot was saved or the user has downloaded a safety backup.
-      const safetyCheck = canSafelyRestore({ mode, snapshotResult });
-      if (!safetyCheck.allowed && !hasSafetyBackupDownloaded) {
-        setSnapshotError(safetyCheck.reason);
-        setSnapshotWarning(null);
-        return;
-      }
+      // The last snapshot on record is not the one for this restore, so its timestamp, and Roll Back with it, go.
+      setSnapshotTimestamp(null);
+      setSnapshotWarning(null);
+      setSnapshotMissing(null);
     }
 
-    // 2. Restore.
+    // Acknowledgement is not a substitute for a recoverable safety copy.
+    if (mode === "replace" && (!snapshotResult.ok || profilesUnreadable || Boolean(left))) {
+      setBackupError(
+        "Replace all data was blocked: a complete safety snapshot could not be saved. No inventory was replaced."
+      );
+      return;
+    }
+
+    // 2. Restore. The snapshot warning is not cleared here: it stays until the user dismisses it or a new snapshot replaces it.
     onRestoreBackup(restoreCandidate.data, mode);
     setRestoreCandidate(null);
-    setSnapshotError(null);
-    setSnapshotWarning(null);
-    setHasSafetyBackupDownloaded(false);
   };
 
   const requestRollback = async () => {
@@ -550,8 +585,9 @@ export function SettingsModal({
     <div className="dsg-stack">
       <SettingsSection title="Export backup">
         <p className="ui-help">
-          Creates a complete backup including settings, items, print queue, stock profiles, printer/cutter calibration,
-          job history, and placement guides.
+          Creates a backup including settings, items, print queue, stock profiles, printer/cutter calibration, job
+          history, and placement guides. A saved calibration profile that is not valid is left out, and the backup says
+          so.
         </p>
         <div className="dsg-row">
           <Button onClick={handleBackupExport} leftIcon={<Download size={16} />}>
@@ -563,12 +599,18 @@ export function SettingsModal({
             {backupError}
           </InlineAlert>
         )}
+
+        {backupNote && (
+          <InlineAlert tone="warn" title="Some saved calibration was left out" onDismiss={() => setBackupNote(null)}>
+            {backupNote}
+          </InlineAlert>
+        )}
       </SettingsSection>
 
       <SettingsSection title="Import backup">
         <p className="ui-help">
-          Restore from a previously exported backup file. Replace mode overwrites all local data. Merge mode adds
-          missing items.
+          Restore from a previously exported backup file. Replace mode overwrites local data, except job history, which
+          is merged. Merge mode adds missing items, and takes the backup's values for items and settings it already has.
         </p>
         <div className="dsg-row">
           <input
@@ -586,7 +628,7 @@ export function SettingsModal({
         </div>
 
         {restoreCandidate?.errors?.length > 0 && (
-          <InlineAlert tone="error" title="Invalid backup file">
+          <InlineAlert tone="error" title="Invalid backup file" onDismiss={() => setRestoreCandidate(null)}>
             <ul className="dsg-plain-list">
               {restoreCandidate.errors.map((err, i) => (
                 <li key={i}>{err}</li>
@@ -606,6 +648,9 @@ export function SettingsModal({
                 </Button>
                 <Button variant="danger" onClick={() => setReplaceOpen(true)} leftIcon={<RotateCcw size={16} />}>
                   Replace All Current Data
+                </Button>
+                <Button variant="secondary" onClick={() => setRestoreCandidate(null)}>
+                  Cancel
                 </Button>
               </>
             }
@@ -634,8 +679,8 @@ export function SettingsModal({
               )}
             </ul>
             <p className="ui-help">
-              Before applying, a safety snapshot of your current data is saved. Replace stays blocked if that snapshot
-              cannot be saved.
+              Before applying, a safety snapshot of your current data is saved. If that snapshot cannot be saved,
+              Replace still goes ahead after you confirm, and a note says it cannot be rolled back.
             </p>
           </InlineAlert>
         )}
@@ -649,36 +694,28 @@ export function SettingsModal({
                 Roll Back
               </Button>
             }
+          />
+        )}
+
+        {snapshotWarning && (
+          <InlineAlert
+            tone="warn"
+            title="Safety copy is in browser storage only"
+            onDismiss={() => setSnapshotWarning(null)}
           >
-            {snapshotWarning && <span>{snapshotWarning}</span>}
+            <span>{snapshotWarning}</span>
           </InlineAlert>
         )}
 
-        {snapshotError && (
-          <InlineAlert
-            tone="error"
-            title="Replace All Blocked: Safety Snapshot Failed"
-            actions={
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  handleBackupExport();
-                  setHasSafetyBackupDownloaded(true);
-                }}
-                leftIcon={<Download size={16} />}
-              >
-                Download Safety Backup First
-              </Button>
-            }
-          >
-            <span>{snapshotError}</span>{" "}
-            <span>To protect against permanent data loss, please download a safety backup before replacing.</span>
-            {hasSafetyBackupDownloaded && (
-              <span className="dsg-inline-status" role="status">
-                <CheckCircle2 size={14} aria-hidden="true" focusable="false" />
-                Safety backup downloaded. You can now proceed with Replace All.
-              </span>
-            )}
+        {snapshotMissing && (
+          <InlineAlert tone="warn" title="No safety snapshot was saved" onDismiss={() => setSnapshotMissing(null)}>
+            <span>{snapshotMissing} The restore that followed cannot be rolled back.</span>
+          </InlineAlert>
+        )}
+
+        {snapshotNote && (
+          <InlineAlert tone="warn" title="Some saved calibration was left out" onDismiss={() => setSnapshotNote(null)}>
+            <span>{snapshotNote}</span>
           </InlineAlert>
         )}
       </SettingsSection>
@@ -764,16 +801,29 @@ export function SettingsModal({
 
       <ConfirmDialog
         isOpen={replaceOpen}
-        onClose={() => setReplaceOpen(false)}
+        onClose={closeReplaceConfirm}
         title="Replace all local data?"
-        message="This overwrites every item, setting, queued label and job history on this computer with the backup file. A safety snapshot is saved first."
+        message="This overwrites every item, setting, queued label, stock profile and calibration on this computer with the backup file. Job history is merged, not replaced. A complete safety snapshot is required before replacing data."
         confirmText="Replace all data"
         cancelText="Keep local data"
+        confirmDisabled={!replaceAcknowledged}
         onConfirm={() => {
-          setReplaceOpen(false);
+          closeReplaceConfirm();
           handleConfirmRestore("replace");
         }}
-      />
+      >
+        <label className="ui-check">
+          <input
+            type="checkbox"
+            checked={replaceAcknowledged}
+            onChange={(e) => setReplaceAcknowledged(e.target.checked)}
+          />
+          <span>
+            I understand the safety snapshot stays on this computer and is not a backup file. I have a backup of
+            anything I need to keep.
+          </span>
+        </label>
+      </ConfirmDialog>
 
       <ConfirmDialog
         isOpen={Boolean(rollbackSnapshot)}

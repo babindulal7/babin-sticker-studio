@@ -13,6 +13,15 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Verify dedicated Windows runner
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to build the installer.'
+          }
+          Write-Output "Runner: $env:RUNNER_NAME; commit: $env:GITHUB_SHA"
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -47,7 +56,7 @@ jobs:
           $evidence = @(
             'TEST ARTIFACT ONLY - not approved for installation or distribution',
             "Commit: $env:GITHUB_SHA",
-            "Runner: $env:RUNNER_OS $env:RUNNER_ARCH",
+            "Runner: $env:RUNNER_NAME $env:RUNNER_OS $env:RUNNER_ARCH",
             "Node: $(node --version)"
           )
           foreach ($file in $installers) {
