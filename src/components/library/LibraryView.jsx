@@ -273,7 +273,8 @@ export function LibraryView({
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [catsOpen, setCatsOpen] = useState(() => !isPhone); // the category chips can fold away
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  // Phones start with the filter card folded, as the categories do, so the first card and its queue action are on the first screen. A saved choice still wins.
+  const [filtersOpen, setFiltersOpen] = useState(() => !isPhone);
   const [customManager, setCustomManager] = useState(false); // the reusable custom sizes list, kept in the settings
   const [presetEditor, setPresetEditor] = useState(null); // null, or { id } where id is null for a new reusable size
   const [customEdit, setCustomEdit] = useState(null); // null, or { item, id } where id is null for a new custom size

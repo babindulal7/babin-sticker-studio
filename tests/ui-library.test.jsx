@@ -465,9 +465,10 @@ describe("LibraryView: filter panel and category disclosure", () => {
     expect(out).not.toContain("Hide panel");
   });
 
-  it("keeps the same filter card on phones, where it stacks above the content", () => {
+  it("keeps the same filter card on phones, folded at first so the first card is on the first screen", () => {
     const out = html(<LibraryView {...libraryProps({ isPhone: true })} />);
-    expect(out).toContain('aria-label="Hide filters"');
+    expect(out).toContain('aria-label="Show filters"');
+    expect(out).toMatch(/id="library-filter-body"[^>]*hidden=""/);
     expect(out).not.toContain("Hide panel");
   });
 
