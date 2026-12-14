@@ -10,7 +10,9 @@ jobs:
   build-mac:
     # The repository's dedicated self-hosted Mac (GitHub-hosted macOS is not available to this account).
     runs-on: [self-hosted, macOS, ARM64, sticker-full-ci]
-    timeout-minutes: 30
+    # 75: up to three Electron download attempts (about 12 minutes each when cut off), npm ci, the package
+    # build (which has no retry and has hung for 10 minutes before), the smoke test, evidence and upload.
+    timeout-minutes: 75
     steps:
       - name: Verify dedicated Mac runner
         shell: bash
@@ -61,7 +63,30 @@ jobs:
           HUSKY: "0"
 
       - name: Install the Electron binary (its install script is skipped above)
-        run: node node_modules/electron/install.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The Electron zip downloads from GitHub on first use on this runner. A download was cut off
+          # after about 11 minutes, so retry up to three times. There is no wall-clock cap: a slow but
+          # live download would be killed by it. Each retry starts the download from the beginning.
+          for attempt in 1 2 3; do
+            start=$SECONDS
+            if node node_modules/electron/install.js; then
+              platform_path="$(cat node_modules/electron/path.txt 2>/dev/null || true)"
+              if [[ -n "$platform_path" && -x "node_modules/electron/dist/$platform_path" ]]; then
+                echo "Electron binary ready on attempt ${attempt} after $((SECONDS - start)) s."
+                exit 0
+              fi
+              echo "::error::Electron install exited 0 but the binary is missing."
+              exit 1
+            fi
+            echo "::warning::Electron install attempt ${attempt} failed after $((SECONDS - start)) s."
+            if (( attempt < 3 )); then
+              sleep 10
+            fi
+          done
+          echo "::error::Electron binary could not be installed after 3 attempts."
+          exit 1
 
       - name: Build Mac Package
         run: npm run desktop:mac:dmg -- --arm64
