@@ -16,6 +16,12 @@ export const LIBRARY_CSS = `
 .lib-bulk-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .lib-bulk-sep{display:inline-block;width:1px;height:28px;margin:0 4px;background:var(--border)}
 .lib-dock{flex-shrink:0;padding:8px 24px;border-top:1px solid var(--border);background:var(--surface)}
+.lib-filter-body{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lib-filter-body[hidden]{display:none}
+.lib-filter-toggle{display:flex;align-items:center;gap:8px;width:100%;min-width:44px;min-height:44px;padding:8px 10px;border:1px solid var(--input-line);border-radius:var(--r-md);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.lib-filter-title{flex:1;min-width:0;text-align:left}
+.lib-filter-count{font-size:12px;font-variant-numeric:tabular-nums}
+.lib-filter-toggle:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .lib-search{min-width:0}
 .lib-tabs{flex-direction:column;align-items:stretch;gap:2px;overflow:visible;border-bottom:0}
 .lib-tabs>.ui-tab{width:100%;justify-content:space-between;min-height:var(--hit);padding:0 12px;border-bottom:0;border-left:3px solid transparent;border-radius:var(--r-md)}
@@ -97,8 +103,10 @@ export const LIBRARY_CSS = `
 /* Breakpoints: 768 px is the phone line (below it the filters stack above the content and phones get cards);
    1280 px is the desktop line (the table drops its Category column below it; the name cell shows it). */
 @media(min-width:768px){
-.lib[data-filters-collapsed=true]{grid-template-columns:minmax(0,1fr)}
-.lib[data-filters-collapsed=true]>.lib-controls{display:none}
+.lib[data-filters-collapsed=true]{grid-template-columns:60px minmax(0,1fr)}
+.lib[data-filters-collapsed=true]>.lib-controls{padding:8px 6px}
+.lib[data-filters-collapsed=true] .lib-filter-toggle{flex-direction:column;justify-content:center;gap:4px;padding:8px 0}
+.lib[data-filters-collapsed=true] .lib-filter-title{display:none}
 }
 @media(min-width:1280px){
 .lib{grid-template-columns:${SKIN_LAYOUT.filterDock} minmax(0,1fr)}

@@ -48,6 +48,22 @@ describe("collecting profiles for a backup", () => {
     expect(backup.cutterCalibration.profile).toBe(null);
   });
 
+  it("rejects an unreadable saved calibration instead of backing up empty defaults", async () => {
+    const load = async () => null;
+    const checked = async (key) =>
+      key === STORE_KEYS.printerCalibration
+        ? { ok: false, error: "Storage read failed" }
+        : { ok: true, value: null };
+    await expect(collectProfileBackup(load, checked)).rejects.toThrow("Storage read failed");
+  });
+
+  it("rejects an invalid calibration instead of silently dropping it from a safety backup", async () => {
+    const store = memoryStore({
+      [STORE_KEYS.printerCalibration]: { profiles: [{ id: "bad", kind: "nope" }] },
+    });
+    await expect(collectProfileBackup(store.load, store.loadChecked)).rejects.toThrow("complete safety backup");
+  });
+
   it("keeps only the profile keys when it builds a snapshot", () => {
     expect(
       pickProfileBackup({

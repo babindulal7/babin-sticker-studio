@@ -191,16 +191,13 @@ export async function createPreRestoreSnapshot({ items = [], queue = [], setting
 
 /**
  * Validates whether a restore operation can safely proceed.
- * If mode is 'replace' and snapshot failed, blocks restore unless user downloaded a safety backup.
+ * Replace requires a saved safety snapshot; requesting a download is not proof of recovery.
  */
-export function canSafelyRestore({ mode, snapshotResult, hasDownloadedSafetyBackup = false }) {
+export function canSafelyRestore({ mode, snapshotResult }) {
   if (mode === "merge") {
     return { allowed: true };
   }
   if (snapshotResult?.ok) {
-    return { allowed: true };
-  }
-  if (hasDownloadedSafetyBackup) {
     return { allowed: true };
   }
   return {

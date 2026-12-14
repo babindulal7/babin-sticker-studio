@@ -33,22 +33,44 @@ export async function collectProfileBackup(
   load = storeLoad,
   loadChecked = load === storeLoad ? storeLoadChecked : async (key) => ({ ok: true, value: await load(key) })
 ) {
+  const read = async (key) => {
+    const result = await loadChecked(key);
+    if (!result.ok) throw Error(result.error || "Saved profiles could not be read.");
+    return result.value;
+  };
   const [media, printer, cutter] = await Promise.all([
-    load(STORE_KEYS.mediaProfiles),
-    load(STORE_KEYS.printerCalibration),
-    load(STORE_KEYS.cutterCalibration),
+    read(STORE_KEYS.mediaProfiles),
+    read(STORE_KEYS.printerCalibration),
+    read(STORE_KEYS.cutterCalibration),
   ]);
   const manual = await loadChecked(STORE_KEYS.manualLabels);
   if (!manual.ok) throw Error(manual.error || "Saved manual labels could not be read.");
   if (manual.value != null && manual.value.version !== SAVED_MANUAL_VERSION) {
     throw Error("Unsupported saved manual label version.");
   }
+  const printerCalibration = normalizePrinterStore(printer);
+  const cutterCalibration = normalizeCutterStore(cutter);
+  if (printerProfilesLeftOut(printer, printerCalibration) || cutterProfileLeftOut(cutter, cutterCalibration.profile)) {
+    throw Error("A saved calibration profile is invalid. A complete safety backup cannot be made.");
+  }
   return {
     manualLabels: readSavedManualLabels(manual.value),
     mediaProfiles: normalizeMediaStore(media),
-    printerCalibration: normalizePrinterStore(printer),
-    cutterCalibration: normalizeCutterStore(cutter),
+    printerCalibration,
+    cutterCalibration,
   };
+}
+
+/** Saved printer profiles that the cleaned store left out, because they are not valid. */
+export function printerProfilesLeftOut(rawPrinter, printer) {
+  const saved = Array.isArray(rawPrinter?.profiles) ? rawPrinter.profiles.length : 0;
+  const kept = Array.isArray(printer?.profiles) ? printer.profiles.length : 0;
+  return Math.max(0, saved - kept);
+}
+
+/** 1 when a saved cutter profile is present but the cleaned value has none, because it is not valid; otherwise 0. */
+export function cutterProfileLeftOut(rawCutter, cutterProfile) {
+  return rawCutter?.profile && !cutterProfile ? 1 : 0;
 }
 
 /**

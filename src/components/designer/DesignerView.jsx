@@ -182,6 +182,7 @@ export function DesignerView({
   const navRef = useRef(null);
   const colourRefs = useRef([]);
   const sizeGroupRef = useRef(null);
+  const equipmentTriggerRef = useRef(null);
 
   // Opt-in smart sizes: a reviewed, exact breakdown is required before anything is queued.
   const smartRequest = {
@@ -466,6 +467,7 @@ export function DesignerView({
   const pickItem = (item) => {
     chooseEquipment(item);
     setPickerOpen(false);
+    equipmentTriggerRef.current?.focus();
   };
 
   const renderSizeCard = (id, label, suggested) => {
@@ -630,7 +632,7 @@ export function DesignerView({
                   open={pickerOpen}
                   onToggle={(e) => setPickerOpen(e.currentTarget.open)}
                 >
-                  <summary>Change equipment</summary>
+                  <summary ref={equipmentTriggerRef}>Change equipment</summary>
                   <div className="dsg-stack">
                     <div className="ui-search">
                       <Search size={16} aria-hidden="true" focusable="false" />

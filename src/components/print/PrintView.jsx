@@ -92,7 +92,7 @@ import {
   pageIdFor,
 } from "../../utils/cutterUtils.js";
 // ST-04 / ST-05: saved printer and cutter calibration
-import { usePrinterProfile, useCutterProfile } from "../calibration/useCalibrationProfiles.js";
+import { usePrintCalibration } from "../calibration/useCalibrationProfiles.js";
 // ST-09: saved stock profiles (the stock loaded for this paper, and its editor)
 import { useMediaStore } from "./useMediaProfiles.js";
 import { StockProfileEditor } from "./StockProfileEditor.jsx";
@@ -299,8 +299,7 @@ export function PrintView({
   // Removing a queue line can be undone for a few seconds. Undo only restores the queue if it has not changed since.
   const [undoRemoval, setUndoRemoval] = useState(null); // { before, after, label } | null
   // ST-04 / ST-05: saved calibration (null = none saved, prints and cuts exactly as before)
-  const printerProfile = usePrinterProfile(paperSize);
-  const cutterProfile = useCutterProfile();
+  const { printerProfile, cutterProfile, calibrationError, failed: calibrationFailed } = usePrintCalibration(paperSize);
   // ST-11: the job history. A print is recorded before the dialog opens, and counts only once the operator confirms
   // the labels came out (see src/utils/jobHistory.js).
   const history = useJobHistory();
@@ -336,6 +335,15 @@ export function PrintView({
   // A partly used first sheet (ST-08): null for fresh sheets.
   const [reuse, setReuse] = useState(null);
   const cutterOn = cutterMode && paperSize !== "Roll";
+  const printerUncorrected = calibrationFailed.includes("printer");
+  const cutterUncorrected = calibrationFailed.includes("cutter") && cutterOn;
+  const calibrationNote = printerUncorrected
+    ? cutterUncorrected
+      ? "This job prints without a correction."
+      : "This job prints without a printer correction."
+    : cutterUncorrected
+      ? "Cutting uses no cutter correction."
+      : null;
   // ST-09: the stock loaded for this paper (inkjet sheet, vinyl print-and-cut, or thermal roll).
   // Until the saved stock has loaded, the job plans exactly as it did before stock profiles existed.
   const { store: mediaStore, commit: commitMedia } = useMediaStore();
@@ -1001,6 +1009,11 @@ export function PrintView({
                 {history.status === "error" && (
                   <InlineAlert tone="error">
                     {history.error} Printing is paused until the job history can be read.
+                  </InlineAlert>
+                )}
+                {calibrationError && calibrationNote && (
+                  <InlineAlert tone="warn" title="Calibration not applied.">
+                    {calibrationError} {calibrationNote} Check the saved profiles in Settings before a batch.
                   </InlineAlert>
                 )}
                 {blackOnThermal(

@@ -12,7 +12,8 @@ import {
   downloadTextFile,
 } from "../../utils/cutterUtils.js";
 import { loadCutterProfile, saveCutterProfile } from "../../utils/calibration.js";
-import { announceCalibrationChange } from "./useCalibrationProfiles.js";
+import { STORE_KEYS } from "../../config/tokens.js";
+import { announceCalibrationChange, readSavedCalibration } from "./useCalibrationProfiles.js";
 import { Button, ConfirmDialog, Field, IconButton, InlineAlert, Skeleton, StatusChip } from "../common/index.js";
 
 // Vinyl cutter calibration wizard (ST-05). The app only makes files: the operator sends them to the
@@ -107,12 +108,21 @@ export function CutterCalibration({
   const [alert, setAlert] = useState(null); // { tone: "error" | "info", text }
   const [confirmReset, setConfirmReset] = useState(false);
   const [attempted, setAttempted] = useState(false);
+  const [loadError, setLoadError] = useState(null); // set when the saved profile could not be read
+  const [dropNote, setDropNote] = useState(null); // set when the saved profile is not valid and was not loaded
   const saveReasonId = useId();
 
+  // A saved value that cannot be read is an error, not "no profile saved": Save would overwrite it with defaults.
   useEffect(() => {
     let live = true;
-    loadCutterProfile().then((p) => {
+    readSavedCalibration(STORE_KEYS.cutterCalibration, loadCutterProfile).then((r) => {
       if (!live) return;
+      if (!r.ok) {
+        setLoadError(r.error);
+        return;
+      }
+      if (r.dropped) setDropNote("The saved cutter profile is not valid, so it was not loaded. Saving replaces it.");
+      const p = r.value;
       setSaved(p);
       const base = p || { ...DEFAULT_CUTTER_PROFILE };
       setDraft(base);
@@ -152,6 +162,7 @@ export function CutterCalibration({
   };
 
   const store = async (profile, message) => {
+    if (!loaded) return; // nothing is written until the saved profile has loaded
     try {
       const clean = await saveCutterProfile(profile);
       setSaved(clean);
@@ -181,7 +192,9 @@ export function CutterCalibration({
 
   const saveBlocked = !loaded || !result.ok;
   const saveReason = !loaded
-    ? "Saved profile is still loading."
+    ? loadError
+      ? "Saved profile could not be read."
+      : "Saved profile is still loading."
     : !result.ok
       ? "Fix the profile or measurements first."
       : "";
@@ -194,7 +207,7 @@ export function CutterCalibration({
   return (
     <section aria-label="Vinyl cutter calibration" className="prod-cal" data-touch={touch}>
       <div className="prod-row prod-chip-wrap">
-        {!loaded ? (
+        {loadError ? null : !loaded ? (
           <Skeleton height={32} />
         ) : saved ? (
           <StatusChip tone="green" icon={CheckCircle2}>
@@ -204,6 +217,18 @@ export function CutterCalibration({
           <StatusChip tone="gray">Not calibrated: the default is in use (40 units per mm, no correction)</StatusChip>
         )}
       </div>
+
+      {loadError && (
+        <InlineAlert tone="error" role="alert">
+          {`${loadError} Calibration is paused so the saved cutter profile is not overwritten. Reopen this screen to try again.`}
+        </InlineAlert>
+      )}
+
+      {dropNote && (
+        <InlineAlert tone="warn" title="A saved profile is not valid" onDismiss={() => setDropNote(null)}>
+          {dropNote}
+        </InlineAlert>
+      )}
 
       <ol className="ui-steps prod-cal-steps" aria-label="Cutter calibration steps">
         {STEPS.map((s, i) => (
@@ -271,13 +296,15 @@ export function CutterCalibration({
             in the notes. Leave the cutter's own X/Y Scale in its Setup menu at 10000 (that means 100%) and correct
             here, so there is one place to look. The origin mark chosen in Print for each job is what the cut file uses.
           </p>
-          <p className="prod-note">
-            Now in use:{" "}
-            {saved
-              ? `${saved.name}, version ${saved.version}: X ×${saved.scaleX}, Y ×${saved.scaleY}, origin shift ${saved.offsetX} / ${saved.offsetY} mm`
-              : "the default (40 units per mm, no correction)"}
-            .
-          </p>
+          {!loadError && (
+            <p className="prod-note">
+              Now in use:{" "}
+              {saved
+                ? `${saved.name}, version ${saved.version}: X ×${saved.scaleX}, Y ×${saved.scaleY}, origin shift ${saved.offsetX} / ${saved.offsetY} mm`
+                : "the default (40 units per mm, no correction)"}
+              .
+            </p>
+          )}
           <Problems errors={profileErrors} />
         </div>
       )}
@@ -423,7 +450,12 @@ export function CutterCalibration({
             >
               Save cutter profile
             </Button>
-            <Button variant="danger" leftIcon={<RotateCcw size={16} />} onClick={() => setConfirmReset(true)}>
+            <Button
+              variant="danger"
+              leftIcon={<RotateCcw size={16} />}
+              disabled={!loaded}
+              onClick={() => setConfirmReset(true)}
+            >
               Reset to no correction
             </Button>
           </div>
