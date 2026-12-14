@@ -10,15 +10,21 @@ import { _electron as electron } from "@playwright/test";
 import { pdfPageBoxes, checkArtworkPages } from "../src/utils/jobBundle.js";
 
 const windows = process.platform === "win32";
-if (
-  process.platform !== "linux" &&
-  (!windows ||
-    process.env.STICKER_WINDOWS_SMOKE !== "1" ||
-    process.env.GITHUB_ACTIONS !== "true" ||
-    process.env.RUNNER_ENVIRONMENT !== "self-hosted" ||
-    process.env.RUNNER_NAME !== "BABIN-WIN-STICKER")
-) {
-  throw Error("Use the isolated Linux CI smoke or the dedicated Windows CI runner.");
+const mac = process.platform === "darwin";
+const allowedWindows =
+  windows &&
+  process.env.STICKER_WINDOWS_SMOKE === "1" &&
+  process.env.GITHUB_ACTIONS === "true" &&
+  process.env.RUNNER_ENVIRONMENT === "self-hosted" &&
+  process.env.RUNNER_NAME === "BABIN-WIN-STICKER";
+const allowedMac =
+  mac &&
+  process.env.STICKER_MAC_SMOKE === "1" &&
+  process.env.GITHUB_ACTIONS === "true" &&
+  process.env.RUNNER_ENVIRONMENT === "self-hosted" &&
+  process.env.RUNNER_NAME === "BABIN-MAC-FULL-CI";
+if (process.platform !== "linux" && !allowedWindows && !allowedMac) {
+  throw Error("Use the isolated Linux CI smoke or the dedicated Windows/Mac CI runner.");
 }
 const require = createRequire(import.meta.url);
 const root = await mkdtemp(path.join(os.tmpdir(), "babin-electron-acceptance-"));

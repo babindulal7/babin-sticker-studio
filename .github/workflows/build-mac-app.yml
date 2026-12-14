@@ -27,19 +27,50 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
+      # Do not reference setup-node in this job: reuse verified local Node 22 arm64 tool-cache.
+      - name: Select cached Node.js (macOS/Linux)
+        shell: bash
+        env:
+          REQUESTED_NODE_MAJOR: "22"
+        run: |
+          set -euo pipefail
+          major="$REQUESTED_NODE_MAJOR"
+          case "$major" in 22|24) ;; *) exit 1 ;; esac
+          case "$RUNNER_ARCH" in ARM64) arch=arm64 ;; X64) arch=x64 ;; *) exit 1 ;; esac
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/"$major".*/"$arch"; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!==process.argv[2]) process.exit(1)' "$major" "$arch"; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No complete local Node $major ($arch) tool-cache entry; provision it on this runner before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Using verified local Node $major ($arch); no setup-node download." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install Dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts --prefer-offline
         env:
           HUSKY: "0"
 
+      - name: Install the Electron binary (its install script is skipped above)
+        run: node node_modules/electron/install.js
+
       - name: Build Mac Package
         run: npm run desktop:mac:dmg -- --arm64
+
+      - name: Isolated Mac Electron smoke test
+        env:
+          STICKER_MAC_SMOKE: "1"
+          ELECTRON_ENABLE_LOGGING: "1"
+        run: node scripts/smoke-electron.mjs
 
       - name: Record test package checksums and signature evidence
         shell: bash

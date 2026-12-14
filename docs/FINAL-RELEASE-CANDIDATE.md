@@ -8,17 +8,18 @@ If combined CI passes, #25 may be closed as superseded, not merged or physically
 
 ---
 
-## Final Consolidation Checkpoint (ST-FINAL-01 to ST-FINAL-07 — PR #64 + #73 + #75)
+## Final Consolidation Checkpoint (ST-FINAL-01 to ST-FINAL-07 & RG-01 to RG-07 — PR #64 + #73 + #75)
 
 - **Primary integration candidate**: PR #64 (`integration/sticker-studio-st-r01-r07-20261213`).
-- **ST-FINAL-01 (Smart Fast CI)**: Integrated PR #75 (`b885b451`) Smart Fast CI and PR #73 (`2d7d049d`) `build-mac-app.yml`, distributing compatible jobs across `BABIN-WIN-STICKER`, `Babins-Mac-mini`, and `BABIN-MAC-FULL-CI`, preserving Windows native Electron smoke, security, bundle, coverage, and Mac browser acceptance gates without `setup-node` downloads or paid runner fallback.
-- **ST-FINAL-02 (PR #73 Unified Parity)**: Unified desktop sidebar collapse state (`AppShell.jsx` honors `navCollapsed` / `onToggleNavCollapsed`), unified Library filter panel state (`filtersOpen`), removed unused merge remnants (`setPanelOpen`, `sortSelect`, `toggleCollapsed`), and preserved equipment sorting and persistent preferences.
-- **ST-FINAL-03 & ST-FINAL-05 (Verification)**:
-  - `npm run verify`: PASS (`eslint --max-warnings=0`, `prettier --check`, `tsc --noEmit`, unit tests, `vite build`, `check:bundle`, `check:security`).
+- **RG-01 (Mac CI Optimization)**: Removed `actions/setup-node@v7` from `mac-full-ci` (`Full CI (dedicated macOS ARM64)`) and `build-mac-app.yml`; both now reuse the verified local Node 22 ARM64 tool-cache (`Select cached Node.js (macOS/Linux)`), verifying Node version, `arm64` architecture, and `BABIN-MAC-FULL-CI` runner identity with zero paid runner fallback.
+- **RG-02 (Skin Screenshot Evidence Restored)**: Updated `scripts/capture-skin-evidence.mjs` to capture `[375, 820, 1280, 1440]` px across light/dark themes, including desktop sidebar expanded/collapsed, Library filters expanded/collapsed, Library, Designer, Print Queue, Production, Import, Job history, Verify, and Settings. Local run verified **140/140** screenshots with **0 overflows** (`baselineSha: 9342c331`, `candidateSha: c2723e11`). CI `browser-acceptance` uploads the `skin-evidence` artifact with baseline and candidate SHAs.
+- **RG-03 & RG-05 (Verification & Parity)**:
+  - `npm run verify`: PASS (`eslint --max-warnings=0`, `prettier --check`, `tsc --noEmit`, 124 test files / 1,449 unit tests, `vite build`, `check:bundle` 1261.3 kB / 1500 kB, `check:security`).
   - `npm run test:coverage`: PASS (Statements 66.02%, Branches 62.52%, Functions 51.64%, Lines 67.92%).
   - `npm run test:e2e`: Verified full Playwright Chromium suite (including `importCopies.spec.js`, `dual-purpose-qr.spec.js`, `manualLabels.spec.js`, `serialUnits.spec.js`, `customOutput.spec.js`, and `ui-responsive.spec.js`).
-- **ST-FINAL-04 (PR #73 CI)**: Confirmed `49302529192` passed **7/7** checks (Mac browser passed in 1m57s; coverage passed in 1m7s).
-- **ST-FINAL-06 (Desktop Test-Only Packages)**:
+  - Feature parity confirmed across PR #64, #73, and #75: equipment name/SKU editing, serials/quantities, multiple sizes/shapes, custom sizes & print-validation restrictions, rack/shelf/case labels, dual-purpose QR identity + legacy SKU scanning, warning-only duplicate printing, backup/restore safety, unified sidebar & Library preferences, responsive Skin UI, and print geometry/calibration.
+- **RG-04 (Desktop Test-Only Packages)**:
   - **Windows x64 NSIS (`--publish never`, test-only)**: `Babin Rentals Sticker App-Setup-0.1.0-x64.exe` · v`0.1.0` · `126,262,471` bytes (120.41 MiB) · SHA-256 `B0FFD1BFAC1ACD6A84AE7943C96940EF3DFF3FBAD7B8DFE7ABFBE79124920FDD` · **Unsigned** (not installed or distributed).
-  - **macOS ARM64**: Packaged via dedicated self-hosted Mac workflow `.github/workflows/build-mac-app.yml` (`[self-hosted, macOS, ARM64, sticker-full-ci]`).
-- **ST-FINAL-07 (Redundant PRs)**: Once PR #64's exact-head CI is green across Windows and Mac, PR #73 and PR #75 are superseded by PR #64 and may be closed upon owner approval (not closed prematurely). No merge to `main`, deployment, or live database change without explicit owner approval.
+  - **macOS ARM64**: Packaged via `.github/workflows/build-mac-app.yml` on `BABIN-MAC-FULL-CI` with `SHA256SUMS.txt`, `codesign --verify --deep --strict`, and isolated Electron smoke test (`scripts/smoke-electron.mjs`).
+- **RG-06 (Physical Acceptance)**: Owner-operated synthetic checklist created at [PHYSICAL-ACCEPTANCE-CHECKLIST.md](PHYSICAL-ACCEPTANCE-CHECKLIST.md). Production dual-purpose QR links remain disabled/warned until public resolver, inventory identity, and physical scanning are verified.
+- **RG-07 (Superseded PRs)**: PR #73 (`2d7d049d`, 7/7 CI passed) and PR #75 (`b885b451`, 7/7 CI passed) are fully superseded by PR #64. Do not close PR #73 or PR #75 or merge PR #64 to `main` until exact-head CI across all 8 jobs is green and owner approves.

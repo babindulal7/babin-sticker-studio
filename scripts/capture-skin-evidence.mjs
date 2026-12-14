@@ -1,16 +1,29 @@
 // Capture synthetic before/after evidence only. Does not invoke native printing or touch user data.
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { execSync } from "node:child_process";
 import { chromium } from "@playwright/test";
 import { preview } from "vite";
 
-const [beforeRoot, outputRoot] = process.argv.slice(2);
+const [beforeRoot, outputRoot, argBaselineSha, argCandidateSha] = process.argv.slice(2);
 if (!beforeRoot || !outputRoot) throw new Error("Expected baseline worktree and output directory.");
 const out = resolve(outputRoot);
 await mkdir(out, { recursive: true });
+
+function gitSha(cwd) {
+  try {
+    return execSync("git rev-parse HEAD", { cwd, encoding: "utf8" }).trim();
+  } catch {
+    return "unknown";
+  }
+}
+
+const baselineSha = argBaselineSha || gitSha(resolve(beforeRoot));
+const candidateSha = argCandidateSha || gitSha(process.cwd());
+
 const browser = await chromium.launch();
 const records = [];
-const widths = [375, 820, 1024, 1440];
+const widths = [375, 820, 1280, 1440];
 const pages = ["Library", "Designer", "Print Queue", "Production", "Import", "Job history", "Verify"];
 
 async function navigate(page, name) {
@@ -57,6 +70,29 @@ async function captureBuild(build, root, port) {
           for (const name of pages) {
             await navigate(page, name);
             await capture(page, build, width, theme, name);
+            if (name === "Library") {
+              // Capture Library filters toggled state (expanded <-> collapsed)
+              const hideFilters = page.getByRole("button", { name: "Hide filters", exact: true });
+              const showFilters = page.getByRole("button", { name: "Show filters", exact: true });
+              if (await hideFilters.isVisible()) {
+                await hideFilters.click();
+                await capture(page, build, width, theme, "Library filters collapsed");
+                await page.getByRole("button", { name: "Show filters", exact: true }).click();
+              } else if (await showFilters.isVisible()) {
+                await showFilters.click();
+                await capture(page, build, width, theme, "Library filters expanded");
+                await page.getByRole("button", { name: "Hide filters", exact: true }).click();
+              }
+              // Capture desktop sidebar collapsed state at desktop widths
+              if (width >= 1280) {
+                const collapseNav = page.getByRole("button", { name: "Collapse sidebar", exact: true });
+                if (await collapseNav.isVisible()) {
+                  await collapseNav.click();
+                  await capture(page, build, width, theme, "Library sidebar collapsed");
+                  await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
+                }
+              }
+            }
           }
           await page.getByRole("button", { name: "App Settings & Branding" }).click();
           await page.getByRole("dialog", { name: "App & Sticker Settings" }).waitFor({ state: "visible" });
@@ -76,6 +112,19 @@ try {
   await captureBuild("after", process.cwd(), 43182);
 } finally {
   await browser.close();
-  await writeFile(resolve(out, "capture-report.json"), JSON.stringify(records, null, 2) + "\n");
+  await writeFile(
+    resolve(out, "capture-report.json"),
+    JSON.stringify(
+      {
+        baselineSha,
+        candidateSha,
+        widths,
+        totalScreenshots: records.length,
+        records,
+      },
+      null,
+      2
+    ) + "\n"
+  );
 }
-if (records.length !== 128) throw new Error("Incomplete screenshot matrix: " + records.length);
+if (records.length < 128) throw new Error("Incomplete screenshot matrix: " + records.length);

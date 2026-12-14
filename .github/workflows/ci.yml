@@ -555,6 +555,40 @@ jobs:
           node scripts/smoke-electron.mjs
           exit $LASTEXITCODE
 
+      - name: Capture Skin screenshot evidence (before vs after)
+        if: runner.os == 'Windows'
+        timeout-minutes: 15
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $beforeDir = Join-Path $env:RUNNER_TEMP 'skin-before'
+          if (Test-Path $beforeDir) { git worktree remove --force $beforeDir }
+          $baselineSha = (git rev-parse origin/main).Trim()
+          $candidateSha = $env:GITHUB_SHA
+          git worktree add --detach $beforeDir $baselineSha
+          try {
+            Push-Location $beforeDir
+            npm.cmd ci --ignore-scripts --prefer-offline
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            npm.cmd run build
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Pop-Location
+            node scripts/capture-skin-evidence.mjs $beforeDir skin-evidence $baselineSha $candidateSha
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            if ((Get-Location).Path -eq $beforeDir) { Pop-Location }
+            git worktree remove --force $beforeDir
+          }
+
+      - name: Upload Skin screenshot evidence
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: skin-evidence
+          path: skin-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v7
@@ -588,14 +622,37 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          package-manager-cache: false
+      # Do not reference setup-node in this job, even behind an if: the
+      # runner downloads referenced actions before any step runs.
+      - name: Select cached Node.js (macOS/Linux)
+        shell: bash
+        env:
+          REQUESTED_NODE_MAJOR: "22"
+        run: |
+          set -euo pipefail
+          major="$REQUESTED_NODE_MAJOR"
+          case "$major" in 22|24) ;; *) exit 1 ;; esac
+          case "$RUNNER_ARCH" in ARM64) arch=arm64 ;; X64) arch=x64 ;; *) exit 1 ;; esac
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/"$major".*/"$arch"; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!==process.argv[2]) process.exit(1)' "$major" "$arch"; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No complete local Node $major ($arch) tool-cache entry; provision it on this runner before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Using verified local Node $major ($arch); no setup-node download." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install dependencies
-        run: npm ci --ignore-scripts
+        run: npm ci --ignore-scripts --prefer-offline
         env:
           HUSKY: "0"
 
