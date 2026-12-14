@@ -69,6 +69,8 @@ export function QuantityStepper({
   const step = useCallback((delta) => {
     const { min: lo, max: hi } = limitsRef.current;
     const current = valueRef.current;
+    // A press at or beyond its directional limit must not move the value in the opposite direction.
+    if ((delta > 0 && current >= hi) || (delta < 0 && current <= lo)) return false;
     const next = clamp(current + delta, lo, hi);
     if (next === current) return false;
     valueRef.current = next;
