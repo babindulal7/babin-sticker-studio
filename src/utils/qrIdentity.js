@@ -228,7 +228,8 @@ export function ensureBulkQrIdentities(items = [], retiredTokens = []) {
   for (const item of items || []) {
     const tokens = [item?.qrToken, ...Object.values(item?.unitQrTokens || {})].filter(isValidQrToken);
     for (const token of tokens) {
-      if (used.has(token)) throw new Error("Existing QR tokens conflict. Review their identities before assigning links.");
+      if (used.has(token))
+        throw new Error("Existing QR tokens conflict. Review their identities before assigning links.");
       used.add(token);
     }
   }
