@@ -12,6 +12,7 @@ import { APP_CSS, DARK, LIGHT, initialAppTheme } from "./src/config/theme.js";
 import { useViewport } from "./src/config/useViewport.js";
 import { AppShell } from "./src/components/shell/AppShell.jsx";
 import { ErrorBoundary } from "./src/components/common/ErrorBoundary.jsx";
+import { readNavCollapsed, writeNavCollapsed } from "./src/components/shell/navCollapse.js";
 import { pageHeading } from "./src/components/shell/navItems.js";
 import { Button } from "./src/components/common/Button.jsx";
 import { InlineAlert } from "./src/components/common/InlineAlert.jsx";
@@ -56,7 +57,13 @@ function AppStyles() {
 }
 
 export default function App() {
-  const { isPhone, isCompact, navMode } = useViewport();
+  // The desktop sidebar can collapse to the icon rail. The choice is remembered, and only the desktop band shows it.
+  const [navCollapsed, setNavCollapsed] = useState(readNavCollapsed);
+  const { isPhone, isCompact, navMode } = useViewport(navCollapsed);
+  const toggleNavCollapsed = useCallback(() => setNavCollapsed((collapsed) => !collapsed), []);
+  useEffect(() => {
+    writeNavCollapsed(navCollapsed);
+  }, [navCollapsed]);
   // Deprecated: `isMobile` is "narrower than the desktop band" (< 1280). New code uses the CSS bands instead.
   const isMobile = isCompact;
 
@@ -710,6 +717,8 @@ export default function App() {
         onOpenSection={openPrintSection}
         moreOpen={moreOpen}
         onMoreOpenChange={setMoreOpen}
+        navCollapsed={navCollapsed}
+        onToggleNavCollapsed={isCompact ? undefined : toggleNavCollapsed}
         saveState={loaded ? saveState : { status: "idle" }}
         banner={saveBanner}
         mainRef={mainRef}

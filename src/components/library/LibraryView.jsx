@@ -11,6 +11,8 @@ import {
   Download,
   Edit3,
   FileSpreadsheet,
+  PanelLeftClose,
+  PanelLeftOpen,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
@@ -18,6 +20,7 @@ import {
   QrCode,
   Ruler,
   Search,
+  SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
@@ -45,6 +48,7 @@ import {
 } from "../common/index.js";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import { batchFromSelection } from "../../utils/designerBatch.js";
+import { LIBRARY_SORTS } from "../../utils/librarySort.js";
 import {
   editCustomPreferredSize,
   isSizeId,
@@ -172,6 +176,19 @@ function ShapeGlyph({ shape }) {
 
 // Column headings that sort the list, and the value each one sorts by.
 const SORT_KEYS = { SKU: "sku", Item: "name", Category: "category", Units: "qty", Status: "status" };
+const SORT_OPTIONS = [
+  ...LIBRARY_SORTS,
+  { id: "sku-desc", label: "SKU Z–A" },
+  { id: "category-desc", label: "Category Z–A" },
+  { id: "status-asc", label: "Not printed first" },
+  { id: "status-desc", label: "Needs reprint first" },
+];
+const sortChoice = ({ key, dir }) => (key ? `${key === "qty" ? "units" : key}-${dir}` : "library");
+const sortFromChoice = (choice) => {
+  if (choice === "library" || !SORT_OPTIONS.some((option) => option.id === choice)) return { key: null, dir: "asc" };
+  const [key, dir] = choice.split("-");
+  return { key: key === "units" ? "qty" : key, dir };
+};
 
 const sortValue = (item, key) => {
   if (key === "qty") return labelCountFor(item);
@@ -257,9 +274,10 @@ export function LibraryView({
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
-  // Phones start with the category chips folded away, so the cards are on the first screen (a saved choice still wins).
-  const [catsOpen, setCatsOpen] = useState(() => !isPhone); // the category chips can fold away
-  const [filtersOpen, setFiltersOpen] = useState(true); // the filter card folds: a rail on desktop, a bar on phones
+  const [catsOpen, setCatsOpen] = useState(true); // the category chips can fold away
+  const [panelOpen, setPanelOpen] = useState(true); // desktop: the left filter panel can hide for more table room
+  const [sort, setSort] = useState({ key: null, dir: "asc" });
+  const [filtersOpen, setFiltersOpen] = useState(true);
   const [customManager, setCustomManager] = useState(false); // the reusable custom sizes list, kept in the settings
   const [presetEditor, setPresetEditor] = useState(null); // null, or { id } where id is null for a new reusable size
   const [customEdit, setCustomEdit] = useState(null); // null, or { item, id } where id is null for a new custom size
@@ -344,6 +362,8 @@ export function LibraryView({
       if (typeof saved.search === "string") setSearch(saved.search);
       if (typeof saved.category === "string") setCatFilter(saved.category);
       if (STATUS_IDS.includes(saved.status)) setStatusFilter(saved.status);
+      if (typeof saved.filtersOpen === "boolean") setFiltersOpen(saved.filtersOpen);
+      if (typeof saved.sort === "string") setSort(sortFromChoice(saved.sort));
       if (typeof saved.scrollTop === "number") pendingScrollRef.current = saved.scrollTop;
       // The stored sort keeps the names it has always had: "quantity" is the "qty" key here.
       const savedSortKey = saved.sortKey === "quantity" ? "qty" : saved.sortKey;
@@ -357,17 +377,8 @@ export function LibraryView({
 
   useEffect(() => {
     if (!hydrated) return;
-    // filtersOpen is the key the desktop filter panel has always been stored under.
-    writeSavedView({
-      search,
-      category: catFilter,
-      status: statusFilter,
-      sortKey: sort.key ?? "",
-      sortDir: sort.dir,
-      categoriesOpen: catsOpen,
-      filtersOpen,
-    });
-  }, [hydrated, search, catFilter, statusFilter, sort, catsOpen, filtersOpen]);
+    writeSavedView({ search, category: catFilter, status: statusFilter, filtersOpen, sort: sortChoice(sort) });
+  }, [hydrated, search, catFilter, statusFilter, filtersOpen, sort]);
 
   // The saved sticker-size defaults for bulk selections. A corrupt value is reported, and never overwritten here.
   useEffect(() => {
@@ -1253,7 +1264,7 @@ export function LibraryView({
   );
 
   return (
-    <div className="lib" data-filters-collapsed={!filtersOpen ? "true" : undefined}>
+    <div className={panelOpen ? "lib" : "lib lib-panel-hidden"} data-filters={filtersOpen ? "open" : "collapsed"}>
       <datalist id="library-category-options">
         {categories
           .filter((c) => c !== "All")
@@ -1263,29 +1274,36 @@ export function LibraryView({
       </datalist>
 
       {/* Left column (the filters). On phones it stacks above the content. */}
-      <aside id="library-filters" className="lib-controls" data-testid="library-controls" aria-label="Library filters">
-        <span id="library-filter-summary" hidden>
-          {`${activeFilters.length} filter${activeFilters.length === 1 ? "" : "s"} applied`}
-        </span>
-        <button
-          type="button"
-          className="lib-filter-toggle"
-          aria-label={filtersOpen ? "Hide filters" : "Show filters"}
-          aria-expanded={filtersOpen}
-          aria-controls="library-filter-body"
-          aria-describedby="library-filter-summary"
-          onClick={() => setFiltersOpen((open) => !open)}
-        >
-          {filtersOpen ? (
-            <PanelLeftClose size={18} aria-hidden="true" focusable="false" />
-          ) : (
-            <PanelLeftOpen size={18} aria-hidden="true" focusable="false" />
-          )}
-          <span className="lib-filter-title">Filters</span>
-          <span className="lib-filter-count" aria-hidden="true">
-            {activeFilters.length}
-          </span>
-        </button>
+      <aside id="library-sidebar" className="lib-controls" data-testid="library-controls" aria-label="Library filters">
+        <div className="lib-filter-head">
+          <button
+            type="button"
+            className="lib-filter-toggle"
+            aria-expanded={filtersOpen}
+            aria-controls="library-filter-body"
+            title={filtersOpen ? "Hide filters" : "Show filters"}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <SlidersHorizontal className="lib-filter-icon" size={18} aria-hidden="true" focusable="false" />
+            <span className="lib-filter-title">Filters</span>
+            {activeFilters.length > 0 && (
+              <>
+                <span className="lib-filter-count" aria-hidden="true">
+                  {activeFilters.length}
+                </span>
+                <span className="sr-only">{plural(activeFilters.length, "filter", "filters")} applied</span>
+              </>
+            )}
+            {filtersOpen ? (
+              <PanelLeftClose className="lib-filter-desk-icon" size={18} aria-hidden="true" focusable="false" />
+            ) : (
+              <PanelLeftOpen className="lib-filter-desk-icon" size={18} aria-hidden="true" focusable="false" />
+            )}
+            <ChevronDown className="lib-filter-chevron" size={16} aria-hidden="true" focusable="false" />
+          </button>
+        </div>
+
+>>>>>>> origin/feat/collapsible-nav-and-filter-card
         <div id="library-filter-body" className="lib-filter-body" hidden={!filtersOpen}>
           <div className="ui-search lib-search">
             <Search size={18} aria-hidden="true" focusable="false" />
@@ -1314,13 +1332,9 @@ export function LibraryView({
             onChange={setStatusFilter}
           />
 
-          {/* Phones put the sort in a row of its own, above the categories. The desktop filter column has the same select. */}
-          {isPhone && <div className="lib-phone-row">{sortSelect}</div>}
-
           {/* The only category filter: one chip per category (custom ones included). The chips wrap onto more rows.
-            The count is for sighted users only. */}
+              The count is for sighted users only. */}
           {/* The disclosure folds the chips away; when folded, its text still names the active category. */}
-          {!isPhone && <div className="lib-sort-desktop">{sortSelect}</div>}
           <div className="lib-cat-group">
             <button
               type="button"
@@ -1361,6 +1375,12 @@ export function LibraryView({
             </div>
           </div>
 
+          <Select
+            label="Sort by"
+            value={sortChoice(sort)}
+            onChange={(choice) => setSort(sortFromChoice(choice))}
+            options={SORT_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
+          />
           {activeFilters.length > 0 && (
             <div className="lib-active">
               <span>{plural(activeFilters.length, "filter", "filters")} applied</span>

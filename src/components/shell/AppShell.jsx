@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   CheckCircle2,
   MoreHorizontal,
@@ -92,6 +92,9 @@ function SaveStatus({ saveState }) {
  * @param {(sectionId: string) => void} props.onOpenSection Job history and Verify
  * @param {boolean} props.moreOpen
  * @param {(open: boolean) => void} props.onMoreOpenChange
+ * @param {boolean} [props.navCollapsed] the desktop sidebar is collapsed to the icon rail
+ * @param {() => void} [props.onToggleNavCollapsed] shows the collapse toggle in the sidebar footer; omit it where the
+ *   sidebar cannot collapse (tablet and phone widths)
  * @param {{ status: "idle"|"saved"|"error", at?: number }} [props.saveState]
  * @param {React.ReactNode} [props.banner] shown between the header and the page (storage-save failure only)
  * @param {React.Ref<HTMLElement>} [props.mainRef]
@@ -115,6 +118,8 @@ export function AppShell({
   onOpenSection,
   moreOpen,
   onMoreOpenChange,
+  navCollapsed = false,
+  onToggleNavCollapsed,
   saveState,
   banner,
   mainRef,
@@ -204,22 +209,23 @@ export function AppShell({
             <span className="app-nav-label">More</span>
           </button>
         </nav>
-        {desktop && (
-          <button
-            type="button"
-            className="ui-btn ui-btn--icon ui-btn-ghost app-nav-toggle"
-            aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
-            aria-expanded={!collapsed}
-            aria-controls="sticker-main-navigation"
-            title={collapsed ? "Expand navigation" : "Collapse navigation"}
-            onClick={toggleCollapsed}
-          >
-            {collapsed ? (
-              <PanelLeftOpen size={18} aria-hidden="true" />
-            ) : (
-              <PanelLeftClose size={18} aria-hidden="true" />
-            )}
-          </button>
+        {onToggleNavCollapsed && (
+          <div className="app-side-foot">
+            <button
+              type="button"
+              className="app-side-toggle"
+              aria-label={navCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={navCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={onToggleNavCollapsed}
+            >
+              {navCollapsed ? (
+                <PanelLeftOpen size={ICON_SIZE.nav} strokeWidth={1.5} aria-hidden="true" focusable="false" />
+              ) : (
+                <PanelLeftClose size={ICON_SIZE.nav} strokeWidth={1.5} aria-hidden="true" focusable="false" />
+              )}
+              <span className="app-side-foot-text">{navCollapsed ? "Expand" : "Collapse"}</span>
+            </button>
+          </div>
         )}
       </aside>
 

@@ -130,6 +130,32 @@ describe("AppShell landmarks", () => {
   });
 });
 
+describe("the collapsible sidebar", () => {
+  it("has no collapse toggle unless the shell is given one (tablet and phone cannot collapse)", () => {
+    expect(shell()).not.toContain("app-side-toggle");
+  });
+
+  it("puts the Collapse toggle in the sidebar footer, outside the navigation", () => {
+    const html = shell({ onToggleNavCollapsed: noop });
+    expect(html).toContain('<div class="app-side-foot">');
+    expect(html).toMatch(/<button type="button" class="app-side-toggle" aria-label="Collapse sidebar"/);
+    expect(html).toContain('<span class="app-side-foot-text">Collapse</span>');
+    expect(navMarkup(html)).not.toContain("app-side-toggle");
+  });
+
+  it("offers Expand while the sidebar is collapsed to the rail", () => {
+    const html = shell({ navMode: "rail", navCollapsed: true, onToggleNavCollapsed: noop });
+    expect(html).toContain('aria-label="Expand sidebar"');
+    expect(html).toContain('<span class="app-side-foot-text">Expand</span>');
+    expect(html).not.toContain('aria-label="Collapse sidebar"');
+  });
+
+  it("styles the footer toggle for the rail as well as the full sidebar", () => {
+    expect(APP_CSS).toMatch(/\.app\[data-nav="rail"\] \.app-side-toggle\{/);
+    expect(APP_CSS).toMatch(/\.app-side-foot\{[^}]*padding:8px;/);
+  });
+});
+
 describe("the More sheet", () => {
   it("renders nothing while closed and a dialog (not a nav) while open", () => {
     const closed = renderToStaticMarkup(<MoreSheet isOpen={false} onClose={noop} page="library" onSelect={noop} />);
