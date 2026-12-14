@@ -3,6 +3,9 @@
 
 const { isNewerStableVersion } = require("./updatePolicy.cjs");
 
+// Release activation requires an independently reviewed source change and signed release approval.
+// Never derive this gate from environment variables, renderer preferences or downloaded metadata.
+const PACKAGED_RELEASE_UPDATES_APPROVED = false;
 const DEFAULT_GITHUB_RELEASES_OWNER = "babindulal7";
 const DEFAULT_GITHUB_RELEASES_REPO = "babin-sticker-studio-releases";
 const ALLOWED_UPDATE_CHANNELS = Object.freeze(["stable", "test"]);
@@ -236,7 +239,11 @@ function isAllowedTestFeedUrl(rawUrl) {
 }
 
 function resolveUpdateFeedConfig({ isPackaged = false, env = process.env, channel = "stable" } = {}) {
-  const testFeedUrl = env?.BABIN_UPDATE_TEST_FEED;
+  if (isPackaged && !PACKAGED_RELEASE_UPDATES_APPROVED) {
+    return { mode: "disabled", reason: "Desktop update distribution has not been approved for this build." };
+  }
+  // Packaged builds must never accept an environment-selected update server.
+  const testFeedUrl = isPackaged ? undefined : env?.BABIN_UPDATE_TEST_FEED;
   if (typeof testFeedUrl === "string" && testFeedUrl.trim()) {
     if (!isAllowedTestFeedUrl(testFeedUrl)) {
       return {
