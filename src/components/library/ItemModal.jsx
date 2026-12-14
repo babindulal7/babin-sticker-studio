@@ -6,6 +6,17 @@ import { Field } from "../common/Field.jsx";
 import { InlineAlert } from "../common/InlineAlert.jsx";
 import { ConfirmDialog, Modal } from "../common/Modal.jsx";
 import { makeSku, takenSkus } from "../../utils/skuGenerator.js";
+import { buildDualPurposeQrUrl, collectKnownQrTokens, ensureItemQrIdentity } from "../../utils/qrIdentity.js";
+import { Select } from "../common/Input.jsx";
+
+const ENTITY_TYPE_OPTIONS = [
+  { value: "equipment_unit", label: "Equipment unit (tracked unit)" },
+  { value: "equipment_product", label: "Equipment product (model-level)" },
+  { value: "case", label: "Flight case / kit box" },
+  { value: "rack", label: "Rack (internal location)" },
+  { value: "shelf", label: "Shelf (internal location)" },
+  { value: "location", label: "Storage location (internal)" },
+];
 
 const FORM_ID = "lib-item-form";
 const FIELD_ORDER = ["name", "sku", "category", "quantity"];
@@ -155,7 +166,14 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
       fieldRefs[firstInvalid].current?.focus();
       return;
     }
-    onSave({ ...formData, name, sku, category, quantity });
+    try {
+      const usedTokens = collectKnownQrTokens(existingItems);
+      const withIdentity = ensureItemQrIdentity({ ...formData, name, sku, category, quantity }, { usedTokens });
+      onSave(withIdentity);
+    } catch (error) {
+      setErrors({ ...next, sku: error.message });
+      fieldRefs.sku.current?.focus();
+    }
   }
 
   return (
@@ -274,6 +292,26 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
           <details className="ui-card lib-details" open={labelContentOpen}>
             <summary>Label content</summary>
             <div className="lib-details-body">
+              <Select
+                label="Label identity type"
+                name="item-entity-type"
+                value={formData.entityType || "equipment_unit"}
+                onChange={(val) => setField("entityType", val)}
+                options={ENTITY_TYPE_OPTIONS}
+              />
+              {formData.qrToken && (
+                <Field
+                  label="Permanent QR link (immutable)"
+                  help="Stays identical when name or SKU changes so printed stickers remain valid."
+                >
+                  <input
+                    className="ui-input"
+                    readOnly
+                    value={buildDualPurposeQrUrl(formData.qrToken)}
+                    data-testid="item-qr-url-readonly"
+                  />
+                </Field>
+              )}
               <Field
                 label="Short name (optional)"
                 help="Printed instead of the name only when the full name would be cut off on the label."

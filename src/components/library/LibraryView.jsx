@@ -16,6 +16,7 @@ import {
   PanelLeftOpen,
   Palette,
   Plus,
+  QrCode,
   Ruler,
   Search,
   SlidersHorizontal,
@@ -63,6 +64,14 @@ import { CustomSizeEditor } from "./CustomSizeEditor.jsx";
 import { InlineField } from "./InlineField.jsx";
 import { ItemModal } from "./ItemModal.jsx";
 import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
+import { QrScanModal } from "./QrScanModal.jsx";
+import {
+  DEFAULT_QR_BASE_URL,
+  DEFAULT_QR_ROUTE_PREFIX,
+  QR_RESOLVER_STATUS,
+  ensureBulkQrIdentities,
+  parseQrPayload,
+} from "../../utils/qrIdentity.js";
 
 const STORAGE_KEY = "bsa.ui.library";
 const STATUS_TABS = [
@@ -97,11 +106,37 @@ const matchesStatus = (item, status) =>
   (status === "unprinted" && !item.isPrinted) ||
   (status === "reprint" && item.needsReprint);
 
-const matchesSearch = (item, query) =>
-  !query ||
-  (item.name && item.name.toLowerCase().includes(query)) ||
-  (item.sku && item.sku.toLowerCase().includes(query)) ||
-  (item.category && item.category.toLowerCase().includes(query));
+const matchesSearch = (item, query, rawSearch = "", settings = null) => {
+  if (!query) return true;
+  if (
+    (item.name && item.name.toLowerCase().includes(query)) ||
+    (item.sku && item.sku.toLowerCase().includes(query)) ||
+    (item.category && item.category.toLowerCase().includes(query)) ||
+    (item.serial_number && String(item.serial_number).toLowerCase().includes(query)) ||
+    (item.qrToken && item.qrToken.toLowerCase().includes(query))
+  ) {
+    return true;
+  }
+  if (/^https?:\/\//i.test(rawSearch.trim())) {
+    const parsed = parseQrPayload(rawSearch.trim(), {
+      approvedBaseUrl: settings?.qrBaseUrl || DEFAULT_QR_BASE_URL,
+      routePrefix: settings?.qrRoutePrefix || DEFAULT_QR_ROUTE_PREFIX,
+      allowLocalhost: settings?.qrResolverStatus === QR_RESOLVER_STATUS.staging,
+    });
+    if (parsed.valid && parsed.kind === "dual_purpose_token") {
+      if (item.qrToken === parsed.token) return true;
+      if (item.unitQrTokens && Object.values(item.unitQrTokens).includes(parsed.token)) return true;
+    }
+    if (parsed.valid && parsed.sku) {
+      return (
+        String(item.sku ?? "")
+          .trim()
+          .toLowerCase() === parsed.sku.toLowerCase()
+      );
+    }
+  }
+  return false;
+};
 
 // The outline of a label's shape, for its size chip: rectangle, square, circle or oval.
 const shapeOf = (t) =>
@@ -221,6 +256,7 @@ export function LibraryView({
   loaded = true,
   queuedKeys = NO_QUEUED_KEYS,
   onOpenImport,
+  settings = null,
 }) {
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
@@ -232,6 +268,7 @@ export function LibraryView({
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [itemModal, setItemModal] = useState(null); // null when closed, otherwise { item: null | item }
+  const [scanOpen, setScanOpen] = useState(false);
   const [confirm, setConfirm] = useState(null); // null, or { kind: "delete", keys, count } | { kind: "queue" }
   const [hydrated, setHydrated] = useState(false);
   // The sticker-size chooser: null when closed, otherwise the keys of the rows it applies to.
@@ -255,7 +292,7 @@ export function LibraryView({
   const categoryCount = (category) => items.filter((item) => matchesCategory(item, category)).length;
   const inCategory = items.filter((item) => matchesCategory(item, catFilter));
   const filtered = sortItems(
-    inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query)),
+    inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query, search, settings)),
     sort
   );
   const tabCounts = {
@@ -607,6 +644,22 @@ export function LibraryView({
       if (active && active !== document.body && active.isConnected) return;
       document.getElementById(sizesGroupId(item))?.focus();
     }, 0);
+  };
+
+  const handleAssignBulkQrTokens = () => {
+    try {
+      const { items: nextItems, changed } = ensureBulkQrIdentities(items);
+      if (!changed) {
+        showToast("All items already have permanent QR links.");
+        return;
+      }
+      const assigned = nextItems.filter((it, idx) => it.qrToken !== items[idx]?.qrToken).length;
+      setItems(nextItems);
+      setRowError("");
+      showToast(`Assigned permanent QR links to ${plural(assigned, "item", "items")}.`);
+    } catch (error) {
+      setRowError(error.message);
+    }
   };
 
   // A size chip on a row turns that size on or off for the item, and is remembered with it.
@@ -1283,6 +1336,14 @@ export function LibraryView({
                     Showing {filtered.length} of {plural(items.length, "item", "items")}
                   </p>
                   <div className="lib-actions">
+                    <Button
+                      data-testid="library-scan-qr"
+                      variant="secondary"
+                      leftIcon={<QrCode size={16} />}
+                      onClick={() => setScanOpen(true)}
+                    >
+                      Scan QR
+                    </Button>
                     <Menu label="Export" icon={Download} items={exportItems} />
                     <Menu
                       label="More"
@@ -1293,6 +1354,13 @@ export function LibraryView({
                           icon: Plus,
                           disabled: toPrintItems.length === 0,
                           onSelect: () => setConfirm({ kind: "queue" }),
+                        },
+                        {
+                          id: "assign-qr-tokens",
+                          label: "Assign permanent QR links",
+                          icon: QrCode,
+                          disabled: items.length === 0,
+                          onSelect: handleAssignBulkQrTokens,
                         },
                       ]}
                     />
@@ -1415,6 +1483,17 @@ export function LibraryView({
             </div>
           </div>
         </Modal>
+      )}
+
+      {scanOpen && (
+        <QrScanModal
+          isOpen
+          onClose={() => setScanOpen(false)}
+          items={items}
+          settings={settings}
+          onViewEquipment={(item) => onOpenDesigner?.(item)}
+          showToast={showToast}
+        />
       )}
 
       {customEdit && (
