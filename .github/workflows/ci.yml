@@ -13,6 +13,7 @@ concurrency:
 permissions:
   contents: read
 
+# Override the runner's system Git settings for this workflow only.
 env:
   GIT_CONFIG_COUNT: "2"
   GIT_CONFIG_KEY_0: core.autocrlf
@@ -20,6 +21,10 @@ env:
   GIT_CONFIG_KEY_1: core.eol
   GIT_CONFIG_VALUE_1: lf
 
+# Runner routing: pushes to main and pull requests from branches in this repository
+# run on Babin's self-hosted Windows runner (BABIN-WIN-STICKER). Pull requests from
+# forks never reach it; they stay on GitHub-hosted Ubuntu. PR #64's integration branch
+# also uses the dedicated Mac runners below (pilot).
 jobs:
   quality:
     name: Lint, format and typecheck
@@ -279,7 +284,7 @@ jobs:
 
   browser-acceptance:
     name: Browser acceptance (Chromium)
-    # Playwright 1.60 does not support the newer ubuntu-latest image, so pin the release it supports.
+    # Dedicated Windows for trusted branches; disposable Linux for other PRs.
     runs-on: >-
       ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-24.04"]') }}
     timeout-minutes: 90

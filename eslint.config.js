@@ -103,9 +103,9 @@ export default [
     },
   },
 
-  // Electron main process (CommonJS)
+  // Electron main process and CommonJS scripts
   {
-    files: ["electron/**/*.cjs"],
+    files: ["electron/**/*.cjs", "scripts/**/*.cjs"],
     languageOptions: {
       sourceType: "commonjs",
       globals: { ...globals.node },
