@@ -354,29 +354,38 @@ function auditPage({ root }) {
       const lines = Array.from(range.getClientRects()).filter((q) => q.width > 0.5 && q.height > 0.5);
       if (lines.length === 0) continue;
       const hardClips = [];
+      const scrollers = [];
       let truncates = getComputedStyle(parent).textOverflow === "ellipsis";
       for (let n = parent; n && n !== document.documentElement; n = n.parentElement) {
         const s = getComputedStyle(n);
         if (s.overflowX === "hidden" || s.overflowY === "hidden" || s.overflowX === "clip" || s.overflowY === "clip") {
           hardClips.push(n.getBoundingClientRect());
           if (s.textOverflow === "ellipsis") truncates = true;
+        } else if (["auto", "scroll"].includes(s.overflowX) || ["auto", "scroll"].includes(s.overflowY)) {
+          scrollers.push(n.getBoundingClientRect());
         }
       }
       let reportedClip = false;
       let reportedCover = false;
       for (const line of lines) {
         const lineBox = { left: line.left, top: line.top, right: line.right, bottom: line.bottom };
-        const cut = hardClips.reduce((b, rect) => intersect(b, rect), lineBox);
+        // Rule 4: text scrolled out of a scroll container is not visible and is not counted. The part a scroll
+        // container shows is the reference; a hiding box must cut into that part to be reported.
+        const shown = scrollers.reduce((b, rect) => intersect(b, rect), lineBox);
+        if (shown.right <= shown.left || shown.bottom <= shown.top) continue; // scrolled out of view
+        const cut = hardClips.reduce((b, rect) => intersect(b, rect), shown);
         if (cut.right <= cut.left || cut.bottom <= cut.top) continue; // hidden away by a clipping box
         const cutW = cut.right - cut.left;
         const cutH = cut.bottom - cut.top;
-        if (!reportedClip && !truncates && (cutW < line.width - 1.5 || cutH < line.height - 1.5)) {
+        const shownW = shown.right - shown.left;
+        const shownH = shown.bottom - shown.top;
+        if (!reportedClip && !truncates && (cutW < shownW - 1.5 || cutH < shownH - 1.5)) {
           reportedClip = true;
           clipped.push({
             check: "clipped-text",
             label: short(node.nodeValue),
             selector: selectorOf(parent),
-            measured: `visible ${round(cutW)}x${round(cutH)} of ${round(line.width)}x${round(line.height)}`,
+            measured: `visible ${round(cutW)}x${round(cutH)} of ${round(shownW)}x${round(shownH)}`,
           });
         }
         if (reportedCover) continue;
