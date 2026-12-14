@@ -24,7 +24,9 @@ test("a Copies column adds each imported row's copies to the print queue", async
   );
   await page.getByRole("button", { name: /Confirm Safe Merge \(2 items\)/ }).click();
   await expect(
-    page.getByText("Successfully processed 2 equipment item(s). Added 4 label(s) to the print queue.")
+    page.getByText(
+      "Successfully processed 2 equipment item(s). Permanent dual-purpose QR links assigned. Added 4 label(s) to the print queue."
+    )
   ).toBeVisible();
 
   await nav(page, /Print Queue/).click();
@@ -74,7 +76,9 @@ test("an item the Library already queued at the same copies is not refused by a 
   await page.getByRole("button", { name: /Analyze & Preview/ }).click();
   await page.getByRole("button", { name: /Confirm Safe Merge \(1 items\)/ }).click();
   await expect(
-    page.getByText("Successfully processed 1 equipment item(s). The print queue already has these copies.")
+    page.getByText(
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned. The print queue already has these copies."
+    )
   ).toBeVisible();
 
   await nav(page, /Print Queue/).click();
