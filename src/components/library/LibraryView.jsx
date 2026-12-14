@@ -999,7 +999,7 @@ export function LibraryView({
           aria-label={filtersOpen ? "Hide filters" : "Show filters"}
           aria-expanded={filtersOpen}
           aria-controls="library-filter-body"
-          aria-describedby="library-filter-count"
+          aria-description={`${activeFilters.length} filter${activeFilters.length === 1 ? "" : "s"} applied`}
           onClick={() => setFiltersOpen((open) => !open)}
         >
           {filtersOpen ? (
@@ -1008,7 +1008,7 @@ export function LibraryView({
             <PanelLeftOpen size={18} aria-hidden="true" />
           )}
           <span className="lib-filter-title">Filters</span>
-          <span id="library-filter-count" className="lib-filter-count">
+          <span className="lib-filter-count" aria-hidden="true">
             {activeFilters.length}
           </span>
         </button>
