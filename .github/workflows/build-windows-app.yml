@@ -39,7 +39,7 @@ jobs:
           HUSKY: "0"
 
       - name: Build Windows installer
-        # desktop:win passes --publish never and package.json sets publish: null so CI never tries to publish without GH_TOKEN.
+        # desktop:win passes --publish=never and package.json sets publish: null so CI never tries to publish without GH_TOKEN.
         run: npm run desktop:win
 
       - name: Write SHA-256 checksums
