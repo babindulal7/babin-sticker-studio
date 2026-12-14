@@ -142,7 +142,8 @@ export const CAT_TEMPLATE: Record<Category, string> = {
   Adapter: "t1",
   Case: "t4",
   Gimbal: "t3",
-  Other: "t1",
+  // Default size as before the TypeScript migration (no key meant the 70 x 30 mm fallback).
+  Other: "t3",
 };
 
 export const CATEGORIES: readonly string[] = [
@@ -714,7 +715,9 @@ export function suggestTemplate(category: string, name = ""): string {
   if (/cable|cables|cord|wire|lead|extension|patch|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|power cable|powercon/.test(raw))
     return "tc";
   const type = getEquipmentType(category, name);
-  return CAT_TEMPLATE[type] || CAT_TEMPLATE[category as Category] || "t3";
+  // Case and Gimbal have their own icons now, but their default size stays what it was (Accessories, 32 x 10 mm).
+  const sizeType = type === "Case" || type === "Gimbal" ? "Accessories" : type;
+  return CAT_TEMPLATE[sizeType] || CAT_TEMPLATE[category as Category] || "t3";
 }
 
 export function fitTextPx(

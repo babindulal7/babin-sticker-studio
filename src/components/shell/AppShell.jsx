@@ -193,6 +193,8 @@ export function AppShell({
           <button
             type="button"
             className="app-nav-more"
+            aria-label="More"
+            title="More"
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
             data-current={moreIsCurrent ? "true" : undefined}

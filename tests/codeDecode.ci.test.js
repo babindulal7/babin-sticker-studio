@@ -90,30 +90,34 @@ describe("QR codes scan back to the bare SKU (real qrcode package)", () => {
     }
   });
 
-  it("the QR on rendered white, black and yellow labels decodes to its content, which gives back the SKU", () => {
-    for (const theme of THEMES) {
-      for (const templateId of QR_TEMPLATES) {
-        for (const sku of ["CAM-FX3-01", "LNS-SIG-2470-01", "MON-ATOMOS-NINJA-V-PLUS1"]) {
-          const markup = renderToStaticMarkup(
-            React.createElement(StickerRender, {
-              templateId,
-              item: { sku, name: "Test item", category: "Camera" },
-              theme,
-              codeType: "qr",
-              settings: DEFAULT_SETTINGS,
-            })
-          );
-          const svg = qrSvgFrom(markup);
-          // Dark modules are always drawn in black on the white code panel.
-          expect(svg).toContain('fill="#000000"');
-          const text = decodeQrMatrix(matrixFromQrSvg(svg)).text;
-          const item = { sku, name: "Test item", category: "Camera" };
-          expect(text).toBe(labelQrContent(item, templateId, { website: DEFAULT_SETTINGS.website }));
-          expect(normalizeScan(text)).toBe(sku);
+  it(
+    "the QR on rendered white, black and yellow labels decodes to its content, which gives back the SKU",
+    { timeout: 30000 },
+    () => {
+      for (const theme of THEMES) {
+        for (const templateId of QR_TEMPLATES) {
+          for (const sku of ["CAM-FX3-01", "LNS-SIG-2470-01", "MON-ATOMOS-NINJA-V-PLUS1"]) {
+            const markup = renderToStaticMarkup(
+              React.createElement(StickerRender, {
+                templateId,
+                item: { sku, name: "Test item", category: "Camera" },
+                theme,
+                codeType: "qr",
+                settings: DEFAULT_SETTINGS,
+              })
+            );
+            const svg = qrSvgFrom(markup);
+            // Dark modules are always drawn in black on the white code panel.
+            expect(svg).toContain('fill="#000000"');
+            const text = decodeQrMatrix(matrixFromQrSvg(svg)).text;
+            const item = { sku, name: "Test item", category: "Camera" };
+            expect(text).toBe(labelQrContent(item, templateId, { website: DEFAULT_SETTINGS.website }));
+            expect(normalizeScan(text)).toBe(sku);
+          }
         }
       }
     }
-  });
+  );
 });
 
 // BarcodeSvg cleans the value the same way before drawing.

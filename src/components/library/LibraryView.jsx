@@ -54,7 +54,7 @@ import { SkuField } from "./SkuField.jsx";
 import { ItemModal } from "./ItemModal.jsx";
 import { UnitEditor } from "./UnitEditor.jsx";
 import { CustomSizeEditor } from "./CustomSizeEditor.jsx";
-import { parseCustomTemplate } from "../../utils/customTemplate.js";
+import { isCustomTemplateId, parseCustomTemplate } from "../../utils/customTemplate.js";
 import { serialSummary, skuChangeError, unitFieldsFor, unitFieldsForCount, unitsOf } from "../../utils/itemUnits.js";
 import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
 
@@ -625,6 +625,7 @@ export function LibraryView({
 
   // The row's sizes as chips: a pressed chip is a size the item queues in. Rental OS units keep their own sizes.
   const renderSizeChips = (item) => {
+    const sizeFor = (id) => (isCustomTemplateId(id) ? parseCustomTemplate(id) : TEMPLATES[id]) || null;
     const chosen = preferredSizes(item);
     const suggested = suggestTemplate(item.category, item.name);
     const groupIds = SIZE_GROUPS.map((g) => g.templateId);
@@ -633,7 +634,8 @@ export function LibraryView({
     return (
       <div role="group" aria-label={`Sticker sizes for ${item.sku}`} className="lib-chips">
         {ids.map((id) => {
-          const t = TEMPLATES[id];
+          const t = sizeFor(id);
+          if (!t) return null;
           return (
             <button
               key={id}
