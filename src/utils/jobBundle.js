@@ -555,9 +555,11 @@ export function buildJobBundle({
   profile = null,
   printer = null,
   createdAt = plan?.createdAt,
+  allowPreviewProof = false,
 } = {}) {
   const fail = (errors) => ({ ok: false, errors, zip: null, zipName: null, manifest: null });
-  if (plan?.previewOnly) return fail(["Preview-only plans cannot be exported as a production job bundle."]);
+  if (plan?.previewOnly && !allowPreviewProof)
+    return fail(["Preview-only plans cannot be exported as a production job bundle."]);
   if (!plan?.ok) return fail(["The job has problems to fix before it can be exported."]);
   if (!/^[A-Za-z0-9-]{1,64}$/.test(String(plan.jobId || "")))
     return fail(["The job has no valid ID, so its files cannot be named."]);

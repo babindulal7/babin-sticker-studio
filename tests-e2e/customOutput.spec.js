@@ -116,6 +116,7 @@ for (const paper of ["A4", "Roll"]) {
         pdfBytes: pdf,
         artworkPages: read.artwork,
         cutterOn: paper === "A4",
+        allowPreviewProof: true,
       });
       expect(built.errors).toEqual([]);
       expect(built.ok).toBe(true);

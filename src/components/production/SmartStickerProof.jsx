@@ -323,14 +323,14 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
         Design preview only. Save reusable local proof presets; custom printing is not enabled here.
       </p>
       <label>
-        Design
+        Smart design mode
         <select value={mode} onChange={(e) => setMode(e.target.value)}>
           <option value="equipment">Equipment</option>
           <option value="branding">Branding / Logo only</option>
         </select>
       </label>
       <label>
-        Shape
+        Smart shape
         <select value={shape} onChange={(e) => setShape(e.target.value)}>
           <option value="rect">Rectangle / square</option>
           <option value="rounded">Rounded rectangle</option>
@@ -376,12 +376,12 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
         ))}
       </div>
       <label>
-        {shape === "circle" ? "Diameter (mm)" : "Width (mm)"}
+        {shape === "circle" ? "Smart diameter (mm)" : "Smart width (mm)"}
         <input type="number" min="10" max="120" step="0.1" value={width} onChange={(e) => setWidth(e.target.value)} />
       </label>
       {shape !== "circle" && (
         <label>
-          Height (mm)
+          Smart height (mm)
           <input
             type="number"
             min="8"
