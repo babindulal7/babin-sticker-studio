@@ -33,6 +33,7 @@ import { isSerialized, serializedCopiesError } from "../../utils/serialUnits.js"
 import { PREVIEW_SAMPLES, previewSampleItem } from "../../utils/previewSamples.js";
 import { manualLabelItem, manualLabelProblems, MANUAL_LIMITS } from "../../utils/manualLabels.js";
 import { SavedManualLabels } from "./SavedManualLabels.jsx";
+import { ManualBatchPaste } from "./ManualBatchPaste.jsx";
 import { MANUAL_STICKER_GROUPS, manualStickerPreset } from "../../utils/manualStickerPresets.js";
 import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
 import { clampZoom, previewShortcut } from "../../utils/previewNavigation.js";
@@ -148,6 +149,7 @@ export function DesignerView({
   onAddToQueue,
   onAddSizesToQueue,
   onAddSmartToQueue,
+  onAddManualBatch,
   onDirectPrintItem,
   onOpenImport,
   isPhone,
@@ -831,6 +833,13 @@ export function DesignerView({
                     }
                   }}
                 />
+                {onAddManualBatch && (
+                  <ManualBatchPaste
+                    items={items}
+                    templateId={templateId}
+                    onQueue={(batch) => onAddManualBatch(batch, templateId, appearance)}
+                  />
+                )}
               </div>
             )}
             {!manualMode && !currentItem && (

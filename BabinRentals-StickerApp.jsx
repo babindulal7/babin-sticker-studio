@@ -14,6 +14,7 @@ import {
 } from "./src/utils/productDesignStore.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
+import { queueManualBatch } from "./src/utils/manualLabelBatch.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
 import { APP_CSS, DARK, LIGHT, initialAppTheme } from "./src/config/theme.js";
 import { useViewport } from "./src/config/useViewport.js";
@@ -421,6 +422,30 @@ export default function App() {
           : `"${item.name}" is already in the print queue`
       );
       return added;
+    },
+    [queue, settings, showToast]
+  );
+
+  // Several manual labels pasted from a spreadsheet (ST-C03). The batch joins the queue whole or not at all, and the
+  // Library is not touched. Returns true when queued; a refusal is shown as an error toast and returns false.
+  const handleAddManualBatch = useCallback(
+    (batch, templateId, options = null) => {
+      try {
+        const result = queueManualBatch(queue, batch, {
+          templateId: resolveTemplateId(templateId),
+          options: options || defaultQueueOptions(settings),
+        });
+        setQueue(result.queue);
+        showToast(
+          result.added
+            ? `Added ${result.added} manual label(s) from ${batch.lines.length} pasted row(s) to print queue`
+            : "These pasted labels are already in the print queue."
+        );
+        return true;
+      } catch (error) {
+        showToast(error.message, "error");
+        return false;
+      }
     },
     [queue, settings, showToast]
   );
@@ -1081,6 +1106,7 @@ export default function App() {
               onAddToQueue={handleAddToQueue}
               onAddSizesToQueue={handleAddSizesToQueue}
               onAddSmartToQueue={handleSmartQueue}
+              onAddManualBatch={handleAddManualBatch}
               onDirectPrintItem={handleDirectPrintItem}
               showToast={showToast}
               isMobile={isMobile}
