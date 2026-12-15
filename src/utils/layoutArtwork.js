@@ -3,14 +3,38 @@ import { qrModuleCount } from "./codeGeometry.js";
 import { DEFAULT_QR_DESIGN_CONFIG, resolveQrPayload } from "./qrIdentity.js";
 import { isOsUnit } from "./osUnitImport.js";
 import { emWidth } from "../config/fonts.js";
+import { TEMPLATES } from "../config/tokens.js";
 
 export const ARTWORK_TEMPLATE = "t3";
+export const ARTWORK_TEMPLATES = Object.freeze(["t3", "t2m", "t2x"]);
+export const artworkTemplateSupported = (id) => ARTWORK_TEMPLATES.includes(id);
+
+/** Map the reusable 70 x 30 mm master into the target safe area, keeping QR square. */
+export function artworkGeometry(elements, templateId = ARTWORK_TEMPLATE) {
+  if (!artworkTemplateSupported(templateId)) throw Error("Unsupported editable artwork size.");
+  const master = snapshotArtwork(elements);
+  const target = TEMPLATES[templateId];
+  if (templateId === ARTWORK_TEMPLATE) return { layers: master, w: target.w, h: target.h };
+  const sx = (target.w - 2 * target.safe) / 65;
+  const sy = (target.h - 2 * target.safe) / 25;
+  const layers = master.map((layer) => {
+    const x = target.safe + (layer.x - 2.5) * sx;
+    const y = target.safe + (layer.y - 2.5) * sy;
+    const w = layer.w * sx;
+    const h = layer.h * sy;
+    if (layer.id !== "code") return { ...layer, x, y, w, h };
+    const side = Math.min(w, h);
+    return { ...layer, x: x + (w - side) / 2, y: y + (h - side) / 2, w: side, h: side };
+  });
+  return { layers, w: target.w, h: target.h };
+}
 
 /** Copy geometry only; sample identity text is never part of a printable layout. */
 export function snapshotArtwork(elements) {
   if (!validateLayoutDraft(elements)) throw Error("Invalid editable label geometry.");
-  if (elements.some((e) => e.x < 2.5 || e.y < 2.5 || e.x + e.w > 67.5 || e.y + e.h > 27.5))
+  if (elements.some((e) => e.x < 2.5 || e.y < 2.5 || e.x + e.w > 67.5 || e.y + e.h > 27.5)) {
     throw Error("Keep editable layers within the 2.5 mm safe area.");
+  }
   return elements.map(({ id, x, y, w, h, locked, text, fontMm, align }) => ({
     id,
     x,
@@ -65,11 +89,12 @@ export function artworkTextFit(element, item) {
   return { text: wrap(1.8).join("\n"), size: 1.8, fits: false };
 }
 
-export function artworkPlan(elements, item, settings = null) {
-  const layers = snapshotArtwork(elements);
+export function artworkPlan(elements, item, settings = null, templateId = ARTWORK_TEMPLATE) {
+  const master = snapshotArtwork(elements);
+  const { layers, w, h } = artworkGeometry(master, templateId);
   const payload = resolveQrPayload({
     item,
-    templateId: ARTWORK_TEMPLATE,
+    templateId,
     settings,
     qrConfig: DEFAULT_QR_DESIGN_CONFIG,
   });
@@ -81,5 +106,5 @@ export function artworkPlan(elements, item, settings = null) {
       .filter((layer) => ["name", "sku", "caption"].includes(layer.id))
       .map((layer) => [layer.id, artworkTextFit(layer, item)])
   );
-  return { layers, payload, side, moduleMm: modules ? side / (modules + 8) : 0, text };
+  return { master, layers, w, h, payload, side, moduleMm: modules ? side / (modules + 8) : 0, text };
 }
