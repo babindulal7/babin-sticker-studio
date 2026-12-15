@@ -28,6 +28,7 @@ import {
 import { normalizeQrDesignConfig, resolveQrPayload } from "../../utils/qrIdentity.js";
 import { TypeBadge } from "./TypeBadge.jsx";
 import { LayoutArtwork } from "../production/LayoutArtwork.jsx";
+import { artworkTemplateSupported } from "../../utils/layoutArtwork.js";
 
 export const STICKER_THEMES = {
   light: { bg: "#FFFFFF", fg: "#000000", border: "#BBBBBB", logoFilter: "none" },
@@ -56,10 +57,11 @@ export function StickerRender({
   const id = resolveLayoutTemplateId(templateId);
   const t = layoutTemplate(id);
   if (!t) return null;
-  if (editableArtwork && id === "t3") {
+  if (editableArtwork && artworkTemplateSupported(id)) {
     return (
       <LayoutArtwork
         elements={editableArtwork}
+        templateId={id}
         item={item}
         scale={scale}
         settings={settings}
