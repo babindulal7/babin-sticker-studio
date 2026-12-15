@@ -50,9 +50,13 @@ async function identity() {
 }
 
 async function digest(file) {
-  const hash = createHash("sha256");
-  for await (const chunk of createReadStream(file)) hash.update(chunk);
-  return hash.digest("hex");
+  const sha256 = createHash("sha256");
+  const sha512 = createHash("sha512");
+  for await (const chunk of createReadStream(file)) {
+    sha256.update(chunk);
+    sha512.update(chunk);
+  }
+  return { sha256: sha256.digest("hex"), sha512: sha512.digest("base64") };
 }
 
 async function writeEvidence(release, source) {
@@ -81,7 +85,7 @@ async function writeEvidence(release, source) {
     const stat = await lstat(file);
     if (!stat.isFile() || stat.size <= 0) throw new Error(`Invalid candidate asset: ${name}`);
     if (name === target.metadata) validateMetadataVersion(await readFile(file, "utf8"), source.version);
-    artifacts.push({ name, size: stat.size, sha256: await digest(file) });
+    artifacts.push({ name, size: stat.size, ...(await digest(file)) });
   }
   await writeFile(
     path.join(release, "candidate-evidence.json"),
