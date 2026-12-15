@@ -2,7 +2,7 @@ import { packSheets } from "./sheetPacking.js";
 import { qrModuleCount } from "./codeGeometry.js";
 import { artworkTextFit } from "./layoutArtwork.js";
 import { minQrModuleMm } from "./jobPlanner.js";
-import { smartStickerLayout } from "./smartStickerLayout.js";
+import { brandingNumberAt, smartStickerLayout } from "./smartStickerLayout.js";
 import { applySmartOverrides } from "./smartStickerEdits.js";
 
 export const smartProofInset = (h) => (h <= 15 ? 1 : h <= 30 ? 2.5 : 4);
@@ -62,9 +62,13 @@ export function planSmartProofBatch(
     if (!Number.isInteger(draft.qty) || draft.qty < 1 || draft.qty > 50 || labels.length + draft.qty > 200) {
       throw Error("Proof batch supports at most 200 labels, 50 copies per design.");
     }
-    const art = smartProofArtwork(draft.settings, draft.overrides, { paper, rollDpi });
-    errors.push(...art.errors.map((error) => "Design " + (index + 1) + ": " + error));
     for (let copy = 0; copy < draft.qty; copy++) {
+      const settings = draft.settings;
+      const numbered = settings.mode === "branding" && settings.sequence
+        ? { ...settings, number: brandingNumberAt(settings.number, copy) }
+        : settings;
+      const art = smartProofArtwork(numbered, draft.overrides, { paper, rollDpi });
+      errors.push(...art.errors.map((error) => "Design " + (index + 1) + ", copy " + (copy + 1) + ": " + error));
       labels.push({ id: (index + 1) + "-" + (copy + 1), w: art.w, h: art.h, shape: art.shape, art });
     }
   });
