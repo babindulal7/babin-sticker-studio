@@ -26,7 +26,7 @@ test("Verify puts the cursor in the scan box, so a scanner's Enter records a rea
   await expect(page.locator("details#scan-check")).toContainText("1/1 passed");
 });
 
-test("Verify says the job is blocked when labels are queued but cannot be printed", async ({ page }) => {
+test("Verify remains available for warning-only mixed-size queues", async ({ page }) => {
   await page.addInitScript(() => {
     const item = { id: "demo-1", sku: "CAM-FX3-01", name: "Sony FX3 Cinema Line Camera Kit", category: "Camera" };
     localStorage.setItem(
@@ -39,7 +39,8 @@ test("Verify says the job is blocked when labels are queued but cannot be printe
   });
   await openApp(page);
   await nav(page, /Verify/).click();
-  await expect(page.getByText(/scan check is not available while the print job is blocked/)).toBeVisible();
+  await expect(page.locator("#scan-input")).toBeVisible();
+  await expect(page.getByText(/scan check is not available while the print job is blocked/)).toHaveCount(0);
 });
 
 test("Alt+digit still switches pages while a checkbox has focus", async ({ page }) => {
