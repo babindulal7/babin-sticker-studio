@@ -1030,6 +1030,7 @@ export default function App() {
                             showCutMarks={settings?.showCutMarks || false}
                             settings={settings}
                             qrConfig={entry.options?.qrConfig || null}
+                            editableArtwork={entry.options?.editableArtwork || null}
                           />
                         </div>
                       ))}
