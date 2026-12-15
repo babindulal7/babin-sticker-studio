@@ -39,7 +39,9 @@ function assertExactCheckout(cwd, sha) {
 
 async function prepare({ sha, branch }) {
   const approved = validateInternalCandidate({ sha, branch, platform: process.platform, arch: process.arch });
-  if (process.env.CI || process.env.GITHUB_ACTIONS) throw new Error("Use an owner-controlled local Mac for this command.");
+  if (process.env.CI || process.env.GITHUB_ACTIONS) {
+    throw new Error("Use an owner-controlled local Mac for this command.");
+  }
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "babin-internal-mac-")));
   const checkout = path.join(root, "source");
   console.log(`Isolated candidate workspace: ${root}`);
