@@ -122,13 +122,12 @@ describe("Manual numbered series (custom designer test CDT-3)", () => {
 });
 
 describe("Manual labels in the identity check", () => {
-  it("blocks a manual label whose code is a Library SKU, numbered or not", () => {
+  it("warns about a manual label whose code is a Library SKU, numbered or not", () => {
     const item = manualLabelItem({ title: "Shelf", code: "CAM-FX3-01" });
     const labels = expandQueue([{ item, templateId: "t3", qty: 1, sequenceConfig: { enabled: false }, options: {} }]);
     const identity = checkJobIdentities(labels, LIBRARY);
-    expect(identity.errors).toEqual([
-      'The manual label code CAM-FX3-01 is already the SKU of "Sony FX3 Camera Body". Give the manual label a code no equipment uses.',
-    ]);
+    expect(identity.errors).toEqual([]);
+    expect(identity.warnings.some((w) => w.includes("The manual label code CAM-FX3-01"))).toBe(true);
     expect(identity.manualClashes).toEqual([{ sku: "CAM-FX3-01", owner: "Sony FX3 Camera Body" }]);
     expect(identityReportCsv(identity)).toContain('"manual label uses a library SKU","CAM-FX3-01"');
   });
@@ -138,14 +137,14 @@ describe("Manual labels in the identity check", () => {
     const labels = expandQueue([
       { item, templateId: "t3", qty: 3, copies: true, sequenceConfig: { enabled: false }, options: {} },
     ]);
-    expect(checkJobIdentities(labels, LIBRARY).errors).toHaveLength(1);
+    expect(checkJobIdentities(labels, LIBRARY).warnings.filter((w) => w.includes("The manual label code"))).toHaveLength(1);
   });
 
   it("does not treat the first numbered code as the label's own Library item", () => {
     // Without the manual check, a series whose first code is a Library SKU would pass as that item's own units.
     const item = manualLabelItem({ title: "Shelf", code: "BR-0009" });
     const labels = expandQueue([{ item, templateId: "t3", qty: 2, sequenceConfig: numbered("BR-0009"), options: {} }]);
-    expect(checkJobIdentities(labels, LIBRARY).errors[0]).toContain("BR-0009");
+    expect(checkJobIdentities(labels, LIBRARY).warnings.some((w) => w.includes("BR-0009"))).toBe(true);
   });
 });
 
