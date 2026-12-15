@@ -125,6 +125,23 @@ jobs:
           ELECTRON_ENABLE_LOGGING: "1"
         run: node scripts/smoke-electron.mjs
 
+      - name: Rehearse packaged Mac upgrade and rollback with synthetic versions
+        if: ${{ inputs.internal_adhoc_test }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          old_version="$(node -p 'require("./package.json").version')"
+          new_version="$(node -e 'const v=require("./package.json").version; if(!/^\\d+\\.\\d+\\.\\d+$/.test(v)) process.exit(1); const [a,b,c]=v.split(".").map(Number); console.log([a,b,c+1].join("."))')"
+          shopt -s nullglob
+          old_apps=(release/mac*/*.app)
+          test "${#old_apps[@]}" -eq 1
+          npm run desktop:mac -- --arm64 --config.mac.identity=- --config.extraMetadata.version="$new_version" --config.directories.output=release-internal-rehearsal
+          new_apps=(release-internal-rehearsal/mac*/*.app)
+          test "${#new_apps[@]}" -eq 1
+          node scripts/internal-mac-native-rehearsal.mjs "${old_apps[0]}" "${new_apps[0]}" "$old_version" "$new_version"
+          git diff --exit-code HEAD --
+          echo "Packaged synthetic version upgrade and rollback passed; no live data used." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Record test package checksums and signature evidence
         shell: bash
         run: |
