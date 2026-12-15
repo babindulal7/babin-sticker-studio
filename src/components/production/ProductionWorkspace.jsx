@@ -34,6 +34,7 @@ import { LayoutLibrary } from "./LayoutLibrary.jsx";
 import {
   DEFAULT_LAYOUT_DRAFT,
   DRAFT_SIZE,
+  boundDraftText,
   draftText,
   editDraftText,
   moveDraftElement,
@@ -415,7 +416,10 @@ function Costs() {
 
 const ELEMENT_NAMES = { logo: "Logo", name: "Name", sku: "SKU", caption: "Caption", code: "Code" };
 
-function LayoutEditor() {
+function LayoutEditor({ items = [] }) {
+  const [previewKey, setPreviewKey] = useState("");
+  const itemKey = (item) => JSON.stringify([item.id ?? null, item.sku]);
+  const previewItem = items.find((item) => itemKey(item) === previewKey) ?? null;
   const [state, Set] = useState({ past: [], present: DEFAULT_LAYOUT_DRAFT, future: [] });
   const [selected, Select] = useState("logo"),
     [notice, Notice] = useState({ tone: "ok", text: "" });
@@ -424,6 +428,7 @@ function LayoutEditor() {
     drag = useRef(null);
   const current = state.present.find((e) => e.id === selected);
   const editableText = ["name", "sku", "caption"].includes(selected);
+  const identityBound = Boolean(previewItem && ["name", "sku"].includes(selected));
   const [textValue, setTextValue] = useState("");
   useEffect(() => {
     setTextValue(draftText(current));
@@ -464,6 +469,16 @@ function LayoutEditor() {
           versions. Code footprint is locked and non-scannable; these drafts are not production templates.
         </p>
       </div>
+      <Field label="Preview equipment (read only)">
+        <select className="ui-select" value={previewKey} onChange={(e) => setPreviewKey(e.target.value)}>
+          <option value="">Sample equipment</option>
+          {items.map((item, i) => (
+            <option key={i} value={itemKey(item)}>
+              {item.name} · {item.sku}
+            </option>
+          ))}
+        </select>
+      </Field>
       <div className="studio-draft-split">
         <div className="prod-stage">
           <div ref={canvas} data-testid="draft-layout" className="prod-canvas" style={{ containerType: "inline-size" }}>
@@ -545,7 +560,7 @@ function LayoutEditor() {
                       overflowWrap: "anywhere",
                     }}
                   >
-                    {draftText(e)}
+                    {boundDraftText(e, previewItem)}
                   </span>
                 )}
               </button>
@@ -601,15 +616,15 @@ function LayoutEditor() {
               <Field label={selected === "sku" ? "Sample SKU text (draft only)" : "Layer text"}>
                 <input
                   className="ui-input"
-                  value={textValue}
+                  value={identityBound ? boundDraftText(current, previewItem) : textValue}
                   maxLength={80}
-                  disabled={current.locked}
+                  disabled={current.locked || identityBound}
                   onChange={(e) => setTextValue(e.target.value)}
                 />
               </Field>
               <Button
                 variant="secondary"
-                disabled={current.locked || textValue === draftText(current)}
+                disabled={current.locked || identityBound || textValue === draftText(current)}
                 onClick={() => change(editDraftText(state.present, selected, { text: textValue }))}
               >
                 Apply text
@@ -971,7 +986,7 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null })
           {tab === "size" && <Dimensions rollDpi={rollDpi} />}
           {tab === "cost" && <Costs />}
           {tab === "placement" && <PlacementEditor items={items} history={history} />}
-          {tab === "layout" && <LayoutEditor />}
+          {tab === "layout" && <LayoutEditor items={items} />}
         </div>
       </div>
     </div>
