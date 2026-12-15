@@ -468,7 +468,8 @@ function LayoutEditor({ items = [] }) {
         <h3 className="ui-card-title">Constrained layout draft</h3>
         <p className="prod-note">
           70 × 30 mm prototype. Select and drag text, SKU or logo, or use arrow keys. Edit sample text and save draft
-          versions. The protected code area can be adjusted with the fields below. These drafts are not production templates.
+          versions. The protected code area can be adjusted with the fields below. These drafts are not production
+          templates.
         </p>
       </div>
       <Field label="Preview equipment (read only)">
@@ -614,7 +615,8 @@ function LayoutEditor({ items = [] }) {
           </div>
           {selected === "code" && (
             <p className="prod-reason">
-              Adjust the protected QR area using the position and size fields. It stays square and keeps its safe margin.
+              Adjust the protected QR area using the position and size fields. It stays square and keeps its safe
+              margin.
             </p>
           )}
           {editableText && (
