@@ -54,10 +54,15 @@ describe("multiple sticker sizes", () => {
     expect(picked.ok).toBe(true);
     expect(labelKeysOfPlan(planJob(picked.entries)).keys.sort()).toEqual(keys.keys.sort());
   });
-  it("does not duplicate existing selections and refuses incompatible settings", () => {
+  it("keeps identical retries idempotent and adds different requested settings", () => {
     const queue = multi();
     expect(appendMultiSizeQueue(queue, { item, templateIds: ["t3", "t2x"] }).added).toBe(0);
-    expect(() => appendMultiSizeQueue(queue, { item, templateIds: ["t3", "t2x"], qty: 2 })).toThrow();
+    const added = appendMultiSizeQueue(queue, { item, templateIds: ["t3", "t2x"], qty: 2 });
+    expect(added.added).toBe(4);
+    const plan = planJob(added.queue);
+    expect(plan.ok).toBe(true);
+    expect(plan.labels).toHaveLength(6);
+    expect(new Set(labelKeysOfPlan(plan).keys).size).toBe(6);
   });
   it("does not let size slots bypass a previously printed legacy sticker", () => {
     const queue = [{ item, qty: 1, templateId: "t3" }],
