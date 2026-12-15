@@ -201,7 +201,10 @@ test.describe("tool content", () => {
     const proof = page.getByTestId("layout-artwork-proof");
     await expect(proof).toContainText("CAM-FX3-01");
     await page.getByRole("button", { name: "Queue editable artwork", exact: true }).click();
-    await page.locator("nav").getByRole("button", { name: /Print Queue/ }).click();
+    await page
+      .locator("nav")
+      .getByRole("button", { name: /Print Queue/ })
+      .click();
     const print = page.getByTestId("primary-print-button");
     await expect(print).toBeEnabled();
     await expect(print).toContainText("Print 1 Sticker");
