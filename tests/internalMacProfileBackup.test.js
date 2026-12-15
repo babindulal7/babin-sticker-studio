@@ -37,9 +37,7 @@ describe("offline internal profile backup (synthetic only)", () => {
   });
 
   it("fails closed without an offline confirmation or with a nested destination", async () => {
-    await expect(
-      createOfflineProfileBackup({ sourceDir: source, destinationParent: destination })
-    ).rejects.toThrow();
+    await expect(createOfflineProfileBackup({ sourceDir: source, destinationParent: destination })).rejects.toThrow();
     await expect(
       createOfflineProfileBackup({ sourceDir: source, destinationParent: source, offlineConfirmed: true })
     ).rejects.toThrow();
