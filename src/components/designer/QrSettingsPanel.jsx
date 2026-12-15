@@ -74,6 +74,10 @@ export function QrSettingsPanel({ qrConfig, onChange, item, templateId, theme = 
   );
 
   const usesPublicLink = cfg.mode === "dual-purpose" || cfg.mode === "website-only";
+  const productLink =
+    usesPublicLink && !item?.manual && payload !== String(item?.sku ?? "").trim()
+      ? validateCustomQrUrl(payload)
+      : null;
 
   const handleVerifyDecode = () => {
     if (!payload) {
@@ -266,6 +270,24 @@ export function QrSettingsPanel({ qrConfig, onChange, item, templateId, theme = 
             Verify QR decode
           </Button>
         </div>
+
+        {productLink?.ok && (
+          <div className="dsg-stack">
+            <a
+              className="ui-link"
+              data-testid="qr-open-product-link"
+              href={productLink.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open product link in browser
+            </a>
+            <small style={{ color: "var(--text-2)" }}>
+              Check that the product page loads in your browser. QR decode only verifies the encoded text, not website
+              availability.
+            </small>
+          </div>
+        )}
 
         {verifyResult && (
           <InlineAlert tone={verifyResult.ok ? "ok" : "error"} data-testid="qr-verify-result">
