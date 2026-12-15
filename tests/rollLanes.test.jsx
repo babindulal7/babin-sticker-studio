@@ -121,6 +121,33 @@ describe("planning a roll with labels side by side", () => {
     expect(bundleGeometryHash(one)).toBe(bundleGeometryHash(legacy));
   });
 
+  it("prints the same queue on one, two or three across, with each roll saved as its own stock", () => {
+    const compact = { ...cable, sku: "CBL-XLR-01" };
+    const queue = [{ ...line(7), item: compact, templateId: "t2" }];
+    const stock = (lanes) => ({
+      ...dieCut,
+      id: `media-38x19-${lanes}`,
+      name: `38 x 19, ${lanes} across`,
+      rollWidthMm: 38,
+      labelLengthMm: 19,
+      lanes,
+      laneGapMm: lanes > 1 ? 2 : null,
+    });
+    for (const lanes of [1, 2, 3]) expect(validateMediaProfile(stock(lanes))).toEqual([]);
+    const plans = [1, 2, 3].map((lanes) =>
+      planJob(queue, { paperSize: "Roll", media: normalizeMediaProfile(stock(lanes)), now, items: [compact] })
+    );
+    expect(plans.map((p) => p.ok)).toEqual([true, true, true]);
+    expect(plans.map((p) => p.pages.length)).toEqual([7, 4, 3]);
+    expect(plans.map((p) => p.lanes?.rowWidthMm ?? null)).toEqual([null, 78, 118]);
+    expect(plans[2].pages.map((p) => p.items.map((a) => a.x))).toEqual([[0, 40, 80], [0, 40, 80], [0]]);
+    // Every plan holds the same seven labels in the same order.
+    for (const plan of plans)
+      expect(plan.pages.flatMap((p) => p.items.map((a) => a.entry.sku))).toEqual(
+        Array.from({ length: 7 }, (_, i) => `CBL-XLR-0${i + 1}`)
+      );
+  });
+
   it("still holds a label of another size on a two-across stock", () => {
     const plan = planJob([{ ...line(1), templateId: "t3" }], {
       paperSize: "Roll",

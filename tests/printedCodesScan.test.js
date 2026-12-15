@@ -306,6 +306,33 @@ describe("FX-5: every code in a print job scans back to what its manifest says",
     expect(new Set(rows.map((r) => r.scanned.text)).size).toBe(9);
   });
 
+  it("three labels across a 38 x 19 mm roll each scan to their own number (ST-R03)", { timeout: 60000 }, () => {
+    const media = {
+      ...presetMediaProfiles().find((p) => p.id === "media-thermal-62x29-die-cut"),
+      id: "media-three-across",
+      rollWidthMm: 38,
+      labelLengthMm: 19,
+      lanes: 3,
+      laneGapMm: 2,
+    };
+    const queue = ["light", "dark", "warning"].map((theme) =>
+      line(item(`ADP-VMNT-${theme[0].toUpperCase()}01`, "V-mount plate", "Power"), "t2", 4, { theme })
+    );
+    const plan = planJob(queue, {
+      paperSize: "Roll",
+      media,
+      now: fixedNow,
+      settings: SETTINGS,
+      items: queue.map((l) => l.item),
+    });
+    expect(plan.errors).toEqual([]);
+    expect(plan.pages).toHaveLength(4);
+    const rows = scanJob(plan, SETTINGS, ROLL_DPI);
+    expect(rows).toHaveLength(12);
+    expect(compareWithManifest(plan, rows)).toEqual([]);
+    expect(new Set(rows.map((r) => r.scanned?.text)).size).toBe(12);
+  });
+
   it("120 numbered labels in every QR size and colour all scan on a 203 dpi roll", { timeout: 60000 }, () => {
     const queue = [];
     for (const templateId of ["t2x", "t2m", "t3", "t4"])
