@@ -1,29 +1,36 @@
 import React from "react";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { STICKER_FONT_FAMILY, SKU_FEATURES } from "../../config/fonts.js";
-import { DRAFT_SIZE } from "../../utils/layoutDraft.js";
-import { artworkPlan } from "../../utils/layoutArtwork.js";
+import { ARTWORK_TEMPLATE, artworkPlan } from "../../utils/layoutArtwork.js";
 import { QrCodeSvg } from "../sticker/QrCodeSvg.jsx";
 
 /** Shared physical-scale artwork. The proof wrapper adds notes outside the label. */
-export function LayoutArtwork({ elements, item, scale = 3.78, settings = null, artworkOnly = false, theme = "light" }) {
+export function LayoutArtwork({
+  elements,
+  item,
+  scale = 3.78,
+  settings = null,
+  artworkOnly = false,
+  theme = "light",
+  templateId = ARTWORK_TEMPLATE,
+}) {
   if (!item?.sku || !Number.isFinite(scale) || scale <= 0) return null;
   let plan;
   try {
-    plan = artworkPlan(elements, item, settings);
+    plan = artworkPlan(elements, item, settings, templateId);
   } catch {
     return null;
   }
-  const { layers, payload, side, moduleMm, text } = plan;
+  const { layers, w, h, payload, side, moduleMm, text } = plan;
   const background = theme === "dark" ? "#000" : theme === "warning" ? "#F5C542" : "#fff";
   const artwork = (
     <div
       data-testid="layout-artwork-proof"
-      aria-label="70 by 30 millimeter editable label"
+      aria-label={`${w} by ${h} millimeter editable label`}
       style={{
         position: "relative",
-        width: DRAFT_SIZE.w * scale,
-        height: DRAFT_SIZE.h * scale,
+        width: w * scale,
+        height: h * scale,
         flexShrink: 0,
         background,
         color: theme === "dark" ? "#fff" : "#000",
