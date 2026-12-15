@@ -32,6 +32,7 @@ import { estimateCost, formatNpr, lowStockWarnings } from "../../utils/costCalcu
 import { PlacementEditor } from "./PlacementEditor.jsx";
 import { LayoutLibrary } from "./LayoutLibrary.jsx";
 import { LayoutArtwork } from "./LayoutArtwork.jsx";
+import { ARTWORK_TEMPLATE, artworkItemSupported, artworkPlan } from "../../utils/layoutArtwork.js";
 import {
   DEFAULT_LAYOUT_DRAFT,
   DRAFT_SIZE,
@@ -418,7 +419,7 @@ function Costs() {
 
 const ELEMENT_NAMES = { logo: "Logo", name: "Name", sku: "SKU", caption: "Caption", code: "Code" };
 
-function LayoutEditor({ items = [] }) {
+function LayoutEditor({ items = [], onQueueArtwork, settings }) {
   const [previewKey, setPreviewKey] = useState("");
   const itemKey = (item) => JSON.stringify([item.id ?? null, item.sku]);
   const previewItem = items.find((item) => itemKey(item) === previewKey) ?? null;
@@ -468,8 +469,7 @@ function LayoutEditor({ items = [] }) {
         <h3 className="ui-card-title">Constrained layout draft</h3>
         <p className="prod-note">
           70 × 30 mm prototype. Select and drag text, SKU or logo, or use arrow keys. Edit sample text and save draft
-          versions. The protected code area can be adjusted with the fields below. These drafts are not production
-          templates.
+          versions. Adjust the protected code area below. Queue eligible 70 × 30 mm equipment designs for print testing.
         </p>
       </div>
       <Field label="Preview equipment (read only)">
@@ -720,7 +720,38 @@ function LayoutEditor({ items = [] }) {
                 {notice.text}
               </p>
             ))}
-          {previewItem && <LayoutArtwork elements={state.present} item={previewItem} />}
+          {previewItem && (
+            <div className="prod-stack">
+              <LayoutArtwork elements={state.present} item={previewItem} settings={settings} />
+              {onQueueArtwork && artworkItemSupported(previewItem) && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    try {
+                      const plan = artworkPlan(state.present, previewItem, settings);
+                      if (!plan.payload || !plan.moduleMm || Object.values(plan.text).some((layer) => !layer.fits)) {
+                        M("Review the text size and QR before queuing this artwork.", "error");
+                        return;
+                      }
+                      const result = onQueueArtwork(previewItem, ARTWORK_TEMPLATE, 1, { enabled: false }, {
+                        theme: "light",
+                        codeType: "qr",
+                        editableArtwork: plan.layers,
+                      });
+                      if (result !== false) M("Editable artwork added to the print queue.");
+                    } catch (error) {
+                      M(error.message || "Artwork could not be queued.", "error");
+                    }
+                  }}
+                >
+                  Queue editable artwork
+                </Button>
+              )}
+              {!artworkItemSupported(previewItem) && (
+                <p className="prod-note">Use standard layouts for serialized, numbered or special-purpose equipment.</p>
+              )}
+            </div>
+          )}
           <LayoutLibrary
             elements={state.present}
             onLoad={(elements) => {
@@ -827,7 +858,7 @@ function ScanObservation({ label, history }) {
   );
 }
 
-export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null }) {
+export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, onQueueArtwork, settings }) {
   const [productionDensity, setProductionDensity] = useRowDensity("production");
   const history = useJobHistory();
   const [tab, Tab] = useState(readStoredTool),
@@ -1011,7 +1042,7 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null })
           {tab === "size" && <Dimensions rollDpi={rollDpi} />}
           {tab === "cost" && <Costs />}
           {tab === "placement" && <PlacementEditor items={items} history={history} />}
-          {tab === "layout" && <LayoutEditor items={items} />}
+          {tab === "layout" && <LayoutEditor items={items} onQueueArtwork={onQueueArtwork} settings={settings} />}
         </div>
       </div>
     </div>
