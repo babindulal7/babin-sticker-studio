@@ -127,7 +127,8 @@ export function AppShell({
   extras,
 }) {
   const [desktopCollapsed] = useState(readNavCollapsed);
-  const desktop = navMode === "full";
+  // The viewport already returns rail when a desktop collapse is requested.
+  const desktop = navMode === "full" || (navMode === "rail" && Boolean(onToggleNavCollapsed));
   const collapsed = desktop && (onToggleNavCollapsed ? Boolean(navCollapsed) : desktopCollapsed);
   const displayNav = collapsed ? "rail" : navMode;
   const select = (item) => {
