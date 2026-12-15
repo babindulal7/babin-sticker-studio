@@ -135,11 +135,12 @@ describe("job history: label keys", () => {
     expect(conflict.ok).toBe(true);
     expect(conflict.warnings.join(" ")).toContain("Conflicting label identity");
     expect(labelKeysOfPlan(conflict).keys).toEqual([labelKeyOf(fx3.sku, 1), labelKeyOf(fx3.sku, 1) + ".2"]);
-    // One asset at two sizes as plain lines is a legacy queue, refused until it is repaired into multi-size lines.
+    // One asset at two sizes as plain lines remains printable with distinct occurrence keys.
     const mixed = [queue[0], { ...queue[1], templateId: "t3" }];
     const mixedPlan = planA4(mixed, { cutter: null });
-    expect(mixedPlan.ok).toBe(false);
-    expect(mixedPlan.errors.join(" ")).toMatch(/more than one size/);
+    expect(mixedPlan.ok).toBe(true);
+    expect(mixedPlan.warnings.join(" ")).toMatch(/more than one size/);
+    expect(new Set(labelKeysOfPlan(mixedPlan).keys).size).toBe(2);
     // A reprint of the legacy copy keeps its size and its occurrence key: reprinting plans one copy, not the queue.
     const legacyPicked = reprintEntriesFor(mixed, [labelKeyOf(fx3.sku, 1) + ".2"]);
     expect(legacyPicked.ok).toBe(true);
