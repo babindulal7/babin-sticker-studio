@@ -16,7 +16,7 @@ describe("QrSettingsPanel static markup (QR-03)", () => {
     qrToken: "7Kp4mN9xQ2aB",
   };
 
-  it("renders encoded dual-purpose URL, unverified resolver alert, display toggles, and decode verify button", () => {
+  it("renders safe SKU fallback, unverified resolver alert, display toggles, and decode verify button", () => {
     const html = renderToStaticMarkup(
       <QrSettingsPanel
         qrConfig={DEFAULT_QR_DESIGN_CONFIG}
@@ -27,7 +27,8 @@ describe("QrSettingsPanel static markup (QR-03)", () => {
       />
     );
 
-    expect(html).toContain("https://babinrentals.com/e/7Kp4mN9xQ2aB");
+    expect(html).toContain("CAM-FX3-01");
+    expect(html).not.toContain("https://babinrentals.com/e/7Kp4mN9xQ2aB");
     expect(html).toContain('data-testid="qr-unverified-resolver-alert"');
     expect(html).toContain('data-testid="qr-verify-decode"');
     expect(html).toContain("Dual-purpose (Link + SKU)");
@@ -53,6 +54,7 @@ describe("QrSettingsPanel static markup (QR-03)", () => {
       />
     );
     expect(html).not.toContain('data-testid="qr-unverified-resolver-alert"');
+    expect(html).toContain("https://babinrentals.com/e/7Kp4mN9xQ2aB");
   });
 
   it("shows error for unsafe Custom URL scheme", () => {

@@ -7,6 +7,7 @@ import {
   contentsCount,
   labelQrContent,
   labelName,
+  fitLabelName,
   codeQuietZoneMm,
   qrOuterMm,
   labelPadMm,
@@ -576,7 +577,7 @@ export function StickerRender({
   const columnBarcode = code === "barcode" && !topBarcode;
   const barcodeMm = columnBarcode ? t.h * (t.h >= 45 ? 0.11 : 0.16) : 0;
   let fitH = 1;
-  if (t.h >= 29 || (columnBarcode && t.h >= 25)) {
+  if (t.h >= 25) {
     const footLines =
       (hasContents ? contentLines.length * 0.9 : t.h >= 45 ? 1 : 0) +
       (showSerial ? 0.9 : 0) +
@@ -598,6 +599,7 @@ export function StickerRender({
   }
   const footMm = baseFootMm * fitH;
   const nameMm = baseNameMm * fitH;
+  const fittedName = fitLabelName(item, nameMm, textW, nameLines);
   // Phone and website share the footer line, shrinking to fit the text column. Below 1.1 mm the
   // website would be too small to read, so the footer keeps the phone alone.
   const footerFull = [phone, website].filter(Boolean).join(" · ");
@@ -612,14 +614,14 @@ export function StickerRender({
       {showName && (
         <div
           style={{
-            ...text(nameMm, { fontWeight: 700, whiteSpace: "normal" }),
+            ...text(fittedName.sizeMm, { fontWeight: 700, whiteSpace: "normal" }),
             display: "-webkit-box",
             flexShrink: 0,
             WebkitBoxOrient: "vertical",
-            WebkitLineClamp: nameLines,
+            WebkitLineClamp: fittedName.lines,
           }}
         >
-          {labelName(item, nameMm, textW, nameLines)}
+          {fittedName.text}
         </div>
       )}
       {showSkuToggle && skuLine(textW, Math.max(3.4, t.h * 0.17) * fitH)}

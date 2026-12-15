@@ -323,6 +323,34 @@ export function normalizeQrDesignConfig(config) {
   };
 }
 
+// Until the public resolver is verified, use only an explicitly saved same-shop product
+// link. Never guess a renamed product's slug, and never encode an unverified /e/ token.
+// The SKU query is understood by the existing legacy scanner; no private data is included.
+export function savedProductQrPayload(item, templateId, { baseUrl = DEFAULT_QR_BASE_URL } = {}) {
+  const sku = labelQrValue(item?.sku);
+  if (!sku || item?.manual || INTERNAL_ONLY_ENTITY_TYPES.has(item?.entityType)) return sku;
+  const t = layoutTemplate(templateId);
+  if (!t || t.h < 25) return sku;
+  const approved = validateQrBaseUrl(baseUrl);
+  if (!approved.ok) return sku;
+  try {
+    const url = new URL(String(item?.qr_url ?? "").trim());
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.origin.toLowerCase() !== approved.origin ||
+      !/^\/products\/[^/]+\/?$/.test(url.pathname)
+    )
+      return sku;
+    url.hash = "";
+    url.searchParams.set("sku", sku);
+    return url.toString();
+  } catch {
+    return sku;
+  }
+}
+
 /**
  * Resolves the exact string payload to encode into a sticker's QR code.
  * - Preserves legacy behavior (RULING 2026-12-13) when `qrConfig` is omitted and item has no `qrToken` or
@@ -358,11 +386,11 @@ export function resolveQrPayload({ item, templateId, settings = null, qrConfig =
   }
 
   if (mode === "dual-purpose") {
-    if (token) {
+    if (token && settings?.qrResolverStatus === QR_RESOLVER_STATUS.verified) {
       const url = buildDualPurposeQrUrl(token, { baseUrl, routePrefix, allowLocalhost });
       if (url) return url;
     }
-    return item?.sku ? labelQrContent(item, templateId, { website: settings?.website }) : sku;
+    return savedProductQrPayload(item, templateId, { baseUrl });
   }
 
   // Legacy template / unmigrated call path: if item has a permanent token AND settings did not force legacy,

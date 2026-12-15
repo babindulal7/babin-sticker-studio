@@ -155,8 +155,8 @@ export function QrSettingsPanel({ qrConfig, onChange, item, templateId, theme = 
         {usesPublicLink && resolverStatus !== QR_RESOLVER_STATUS.verified && (
           <InlineAlert tone="warn" data-testid="qr-unverified-resolver-alert">
             {resolverStatus === QR_RESOLVER_STATUS.staging
-              ? "Staging QR link mode active. Verify the live domain resolver before production printing."
-              : "Public QR link resolver is unverified. Use SKU only for immediate production labels until the public domain is approved."}
+              ? "Staging resolver is not approved for production. Dual-purpose labels use a saved equipment link with SKU, or SKU only."
+              : "Public QR resolver is unverified. Dual-purpose labels use a saved equipment link with SKU, or SKU only. Test the saved link before printing."}
           </InlineAlert>
         )}
 
