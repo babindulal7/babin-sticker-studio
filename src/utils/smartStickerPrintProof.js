@@ -64,26 +64,29 @@ export function planSmartProofBatch(
     }
     for (let copy = 0; copy < draft.qty; copy++) {
       const settings = draft.settings;
-      const numbered = settings.mode === "branding" && settings.sequence
-        ? { ...settings, number: brandingNumberAt(settings.number, copy) }
-        : settings;
+      const numbered =
+        settings.mode === "branding" && settings.sequence
+          ? { ...settings, number: brandingNumberAt(settings.number, copy) }
+          : settings;
       const art = smartProofArtwork(numbered, draft.overrides, { paper, rollDpi });
       errors.push(...art.errors.map((error) => "Design " + (index + 1) + ", copy " + (copy + 1) + ": " + error));
-      labels.push({ id: (index + 1) + "-" + (copy + 1), w: art.w, h: art.h, shape: art.shape, art });
+      labels.push({ id: index + 1 + "-" + (copy + 1), w: art.w, h: art.h, shape: art.shape, art });
     }
   });
   let pages;
   if (paper === "Roll") {
     // Conservative single-lane continuous roll estimate. No die-cut or cutter approval.
-    pages = labels.filter((label) => {
-      if (label.w <= rollWidth) return true;
-      errors.push("Label " + label.id + " is wider than the selected roll.");
-      return false;
-    }).map((label) => ({
-      widthMm: rollWidth,
-      heightMm: label.h,
-      items: [{ item: label, x: (rollWidth - label.w) / 2, y: 0, w: label.w, h: label.h, rotated: false }],
-    }));
+    pages = labels
+      .filter((label) => {
+        if (label.w <= rollWidth) return true;
+        errors.push("Label " + label.id + " is wider than the selected roll.");
+        return false;
+      })
+      .map((label) => ({
+        widthMm: rollWidth,
+        heightMm: label.h,
+        items: [{ item: label, x: (rollWidth - label.w) / 2, y: 0, w: label.w, h: label.h, rotated: false }],
+      }));
   } else {
     const [w, h] = sizes[paper];
     const [pageW, pageH] = orientation === "landscape" ? [h, w] : [w, h];
@@ -100,6 +103,9 @@ export function planSmartProofBatch(
     placed,
     pages,
     errors,
-    rollLengthMm: paper === "Roll" ? pages.reduce((sum, page) => sum + page.heightMm, 0) + Math.max(0, pages.length - 1) * gap : null,
+    rollLengthMm:
+      paper === "Roll"
+        ? pages.reduce((sum, page) => sum + page.heightMm, 0) + Math.max(0, pages.length - 1) * gap
+        : null,
   };
 }

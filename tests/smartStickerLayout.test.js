@@ -7,9 +7,15 @@ describe("adaptive sticker geometry preflight", () => {
     const h = shape === "circle" ? 40 : 25;
     for (let mask = 1; mask < 16; mask++) {
       const { layers } = smartStickerLayout({
-        w, h, shape, radius: shape === "rounded" ? 2 : 0, inset: 2,
-        logo: Boolean(mask & 1), name: mask & 2 ? "Camera" : "",
-        sku: mask & 4 ? "CAM-001" : "", qr: mask & 8 ? "CAM-001" : "",
+        w,
+        h,
+        shape,
+        radius: shape === "rounded" ? 2 : 0,
+        inset: 2,
+        logo: Boolean(mask & 1),
+        name: mask & 2 ? "Camera" : "",
+        sku: mask & 4 ? "CAM-001" : "",
+        qr: mask & 8 ? "CAM-001" : "",
       });
       expect(layers.length).toBe(mask.toString(2).replace(/0/g, "").length);
       for (const a of layers) {
@@ -29,8 +35,10 @@ describe("adaptive sticker geometry preflight", () => {
       }
       for (const [i, a] of layers.entries()) {
         for (const b of layers.slice(i + 1)) {
-          expect(Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) <= 1e-7 ||
-            Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) <= 1e-7).toBe(true);
+          expect(
+            Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) <= 1e-7 ||
+              Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) <= 1e-7
+          ).toBe(true);
         }
       }
     }

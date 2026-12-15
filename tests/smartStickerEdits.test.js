@@ -33,8 +33,17 @@ describe("manual smart sticker edits", () => {
 
 describe("saved proof designs", () => {
   const settings = {
-    mode: "branding", shape: "rect", width: "50", height: "20", logo: true,
-    name: "", sku: "", qr: "", text: "CAMERA", number: "001", sequence: true,
+    mode: "branding",
+    shape: "rect",
+    width: "50",
+    height: "20",
+    logo: true,
+    name: "",
+    sku: "",
+    qr: "",
+    text: "CAMERA",
+    number: "001",
+    sequence: true,
   };
   const preset = { title: "Case label", settings, overrides: {} };
   const library = (presets) => ({ schema: "babin.smart-proof.v1", presets });
@@ -47,6 +56,8 @@ describe("saved proof designs", () => {
   it("rejects duplicate names, invalid dimensions and unsafe stored geometry", () => {
     expect(() => proofPresetList(library([preset, { ...preset, title: "CASE LABEL" }]))).toThrow();
     expect(() => proofPresetList(library([{ ...preset, settings: { ...settings, width: "0" } }]))).toThrow();
-    expect(() => proofPresetList(library([{ ...preset, overrides: { logo: { x: -1, y: 0, w: 10, h: 10 } } }]))).toThrow();
+    expect(() =>
+      proofPresetList(library([{ ...preset, overrides: { logo: { x: -1, y: 0, w: 10, h: 10 } } }]))
+    ).toThrow();
   });
 });

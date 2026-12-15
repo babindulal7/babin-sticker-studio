@@ -5,12 +5,29 @@ import { artworkTextFit } from "../../utils/layoutArtwork.js";
 import { qrModuleCount } from "../../utils/codeGeometry.js";
 import { brandingNumberAt, smartStickerLayout } from "../../utils/smartStickerLayout.js";
 import { QrCodeSvg } from "../sticker/QrCodeSvg.jsx";
-import { applySmartOverrides, layerAdjustment, proofPresetList, SMART_PROOF_STORE } from "../../utils/smartStickerEdits.js";
+import {
+  applySmartOverrides,
+  layerAdjustment,
+  proofPresetList,
+  SMART_PROOF_STORE,
+} from "../../utils/smartStickerEdits.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { SmartBatchProof } from "./SmartBatchProof.jsx";
 import { smartProofArtwork, smartProofInset } from "../../utils/smartStickerPrintProof.js";
 
-const designKey = (s) => JSON.stringify([s.mode, s.shape, s.width, s.height, s.logo, Boolean(s.name.trim()), Boolean(s.sku.trim()), Boolean(s.qr.trim()), Boolean(s.text.trim()), Boolean(s.number.trim())]);
+const designKey = (s) =>
+  JSON.stringify([
+    s.mode,
+    s.shape,
+    s.width,
+    s.height,
+    s.logo,
+    Boolean(s.name.trim()),
+    Boolean(s.sku.trim()),
+    Boolean(s.qr.trim()),
+    Boolean(s.text.trim()),
+    Boolean(s.number.trim()),
+  ]);
 
 /** Isolated design proof: no queue writes, export, or print authorization. */
 export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
@@ -54,7 +71,9 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
       }
     }
     void load();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
   let plan = null;
   let automatic = null;
@@ -77,7 +96,14 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
       number: mode === "branding" && sequence ? brandingNumberAt(number, Number(sequenceIndex)) : number,
       mode,
     });
-    plan = smartProofArtwork({ ...settings, number: mode === "branding" && sequence ? brandingNumberAt(number, Number(sequenceIndex)) : number }, overrides, { paper, rollDpi });
+    plan = smartProofArtwork(
+      {
+        ...settings,
+        number: mode === "branding" && sequence ? brandingNumberAt(number, Number(sequenceIndex)) : number,
+      },
+      overrides,
+      { paper, rollDpi }
+    );
   } catch (e) {
     error = e.message;
   }
@@ -101,8 +127,12 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
       if (!read.ok) throw Error(read.error);
       const list = proofPresetList(read.value);
       const title = presetName.trim();
-      if (!title || list.some((p) => p.title.toLowerCase() === title.toLowerCase())) throw Error("Enter a new, unique design name.");
-      const next = proofPresetList({ schema: "babin.smart-proof.v1", presets: [...list, { title, settings, overrides }] });
+      if (!title || list.some((p) => p.title.toLowerCase() === title.toLowerCase()))
+        throw Error("Enter a new, unique design name.");
+      const next = proofPresetList({
+        schema: "babin.smart-proof.v1",
+        presets: [...list, { title, settings, overrides }],
+      });
       const result = await storeSave(SMART_PROOF_STORE, { schema: "babin.smart-proof.v1", presets: next });
       if (!result.ok) throw Error(result.error);
       setPresets(next);
@@ -140,20 +170,32 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
   const artwork = plan?.layers.map((layer) => {
     let child;
     if (layer.id === "logo") {
-      child = <img src={STICKER_LOGO} alt="Babin Rentals" style={{ width: "100%", height: "100%", objectFit: "contain" }} />;
+      child = (
+        <img src={STICKER_LOGO} alt="Babin Rentals" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+      );
     } else if (layer.id === "qr") {
       const modules = qrModuleCount(layer.value, "M");
       if (!modules || layer.w / (modules + 8) < minimum) {
         warnings.push("QR is too dense for the selected media. Increase the size or shorten the payload.");
         child = "QR too small";
       } else {
-        child = <QrCodeSvg value={layer.value} size={layer.w * scale} margin={4} bgColor="#FFFFFF" errorCorrectionLevel="M" />;
+        child = (
+          <QrCodeSvg value={layer.value} size={layer.w * scale} margin={4} bgColor="#FFFFFF" errorCorrectionLevel="M" />
+        );
       }
     } else {
       const fit = artworkTextFit({ ...layer, id: "caption", text: layer.value, fontMm: 5 }, null);
       if (!fit.fits) warnings.push(layer.id + " does not fit. Increase the label size or shorten the text.");
       child = fit.fits ? (
-        <span style={{ fontSize: fit.size * scale, lineHeight: 1.12, whiteSpace: "pre", textAlign: "center", fontWeight: 700 }}>
+        <span
+          style={{
+            fontSize: fit.size * scale,
+            lineHeight: 1.12,
+            whiteSpace: "pre",
+            textAlign: "center",
+            fontWeight: 700,
+          }}
+        >
           {fit.text}
         </span>
       ) : (
@@ -188,9 +230,15 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
         onPointerMove={(e) => {
           const d = drag.current;
           if (!d || d.pointer !== e.pointerId || d.layer.id !== layer.id) return;
-          edit(d.layer, { x: d.layer.x + (e.clientX - d.x) / d.scale, y: d.layer.y + (e.clientY - d.y) / d.scale }, d.overrides);
+          edit(
+            d.layer,
+            { x: d.layer.x + (e.clientX - d.x) / d.scale, y: d.layer.y + (e.clientY - d.y) / d.scale },
+            d.overrides
+          );
         }}
-        onLostPointerCapture={() => { drag.current = null; }}
+        onLostPointerCapture={() => {
+          drag.current = null;
+        }}
         style={{
           position: "absolute",
           left: layer.x * scale,
@@ -215,7 +263,9 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
   return (
     <section className="prod-stack" aria-label="Smart sticker design proof">
       <h4 className="ui-card-title">Smart layout and branding proof</h4>
-      <p className="prod-note">Design preview only. Save reusable local proof presets; custom printing is not enabled here.</p>
+      <p className="prod-note">
+        Design preview only. Save reusable local proof presets; custom printing is not enabled here.
+      </p>
       <label>
         Design
         <select value={mode} onChange={(e) => setMode(e.target.value)}>
@@ -233,12 +283,23 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
         </select>
       </label>
       <div>
-        {[[20, 10], [40, 40], [50, 20], [100, 40]].map(([w, h]) => (
-          <button key={w + "x" + h} type="button" onClick={() => {
-            setShape("rect");
-            setWidth(String(w));
-            setHeight(String(h));
-          }}>{w} × {h} mm</button>
+        {[
+          [20, 10],
+          [40, 40],
+          [50, 20],
+          [100, 40],
+        ].map(([w, h]) => (
+          <button
+            key={w + "x" + h}
+            type="button"
+            onClick={() => {
+              setShape("rect");
+              setWidth(String(w));
+              setHeight(String(h));
+            }}
+          >
+            {w} × {h} mm
+          </button>
         ))}
       </div>
       <label>
@@ -248,47 +309,82 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
       {shape !== "circle" && (
         <label>
           Height (mm)
-          <input type="number" min="8" max="100" step="0.1" value={height} onChange={(e) => setHeight(e.target.value)} />
+          <input
+            type="number"
+            min="8"
+            max="100"
+            step="0.1"
+            value={height}
+            onChange={(e) => setHeight(e.target.value)}
+          />
         </label>
       )}
       <label>
-        <input type="checkbox" checked={logo} onChange={(e) => setLogo(e.target.checked)} /> Show full Babin Rentals logo
+        <input type="checkbox" checked={logo} onChange={(e) => setLogo(e.target.checked)} /> Show full Babin Rentals
+        logo
       </label>
       {mode === "equipment" ? (
         <>
-          <label>Equipment name<input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} /></label>
-          <label>SKU<input value={sku} maxLength={80} onChange={(e) => setSku(e.target.value)} /></label>
-          <label>QR sample payload<input value={qr} maxLength={250} onChange={(e) => setQr(e.target.value)} /></label>
-          <p className="prod-note">Clear a field to remove it and reflow the remaining elements. Use synthetic values only.</p>
+          <label>
+            Equipment name
+            <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label>
+            SKU
+            <input value={sku} maxLength={80} onChange={(e) => setSku(e.target.value)} />
+          </label>
+          <label>
+            QR sample payload
+            <input value={qr} maxLength={250} onChange={(e) => setQr(e.target.value)} />
+          </label>
+          <p className="prod-note">
+            Clear a field to remove it and reflow the remaining elements. Use synthetic values only.
+          </p>
         </>
       ) : (
         <>
-          <label>Optional text<input value={text} maxLength={120} onChange={(e) => setText(e.target.value)} /></label>
-          <label>Optional number<input value={number} maxLength={80} onChange={(e) => setNumber(e.target.value)} /></label>
           <label>
-            <input type="checkbox" checked={sequence} onChange={(e) => setSequence(e.target.checked)} /> Sequential numbering preview
+            Optional text
+            <input value={text} maxLength={120} onChange={(e) => setText(e.target.value)} />
+          </label>
+          <label>
+            Optional number
+            <input value={number} maxLength={80} onChange={(e) => setNumber(e.target.value)} />
+          </label>
+          <label>
+            <input type="checkbox" checked={sequence} onChange={(e) => setSequence(e.target.checked)} /> Sequential
+            numbering preview
           </label>
           {sequence && (
             <label>
               Sequence offset (0 = first label)
-              <input type="number" min="0" max="499" step="1" value={sequenceIndex} onChange={(e) => setSequenceIndex(e.target.value)} />
+              <input
+                type="number"
+                min="0"
+                max="499"
+                step="1"
+                value={sequenceIndex}
+                onChange={(e) => setSequenceIndex(e.target.value)}
+              />
             </label>
           )}
         </>
       )}
       {error && <p role="status">{error}</p>}
       {plan && (
-        <div style={{
-          position: "relative",
-          width: plan.w * scale,
-          height: plan.h * scale,
-          background: "#fff",
-          color: "#000",
-          borderRadius: shape === "circle" || shape === "oval" ? "50%" : plan.radius * scale,
-          boxShadow: "0 0 0 1px #777",
-          fontFamily: STICKER_FONT_FAMILY,
-          overflow: "hidden",
-        }}>
+        <div
+          style={{
+            position: "relative",
+            width: plan.w * scale,
+            height: plan.h * scale,
+            background: "#fff",
+            color: "#000",
+            borderRadius: shape === "circle" || shape === "oval" ? "50%" : plan.radius * scale,
+            boxShadow: "0 0 0 1px #777",
+            fontFamily: STICKER_FONT_FAMILY,
+            overflow: "hidden",
+          }}
+        >
           {artwork}
         </div>
       )}
@@ -298,7 +394,11 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
             Selected layer
             <select value={selectedLayer?.id ?? ""} onChange={(e) => setSelected(e.target.value)}>
               <option value="">Choose a layer</option>
-              {plan.layers.map((layer) => <option key={layer.id} value={layer.id}>{layer.id}</option>)}
+              {plan.layers.map((layer) => (
+                <option key={layer.id} value={layer.id}>
+                  {layer.id}
+                </option>
+              ))}
             </select>
           </label>
           {selectedLayer && (
@@ -306,35 +406,68 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
               {["x", "y", "w", "h"].map((field) => (
                 <label key={field}>
                   {{ x: "Left", y: "Top", w: "Width", h: "Height" }[field]} (mm)
-                  <input type="number" step="0.1" key={selectedLayer.id + field + selectedLayer[field]}
+                  <input
+                    type="number"
+                    step="0.1"
+                    key={selectedLayer.id + field + selectedLayer[field]}
                     defaultValue={Number(selectedLayer[field].toFixed(2))}
                     onBlur={(e) => {
                       if (e.target.value.trim()) edit(selectedLayer, { [field]: Number(e.target.value) });
                     }}
-                    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                    }}
                   />
                 </label>
               ))}
             </div>
           )}
-          <button type="button" onClick={() => { setManual({ key, overrides: {} }); setEditMessage(""); }}>Reset automatic layout</button>
-          <p className="prod-note">Drag a layer or use the arrow keys to move it. Change its dimensions and press Enter to resize.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setManual({ key, overrides: {} });
+              setEditMessage("");
+            }}
+          >
+            Reset automatic layout
+          </button>
+          <p className="prod-note">
+            Drag a layer or use the arrow keys to move it. Change its dimensions and press Enter to resize.
+          </p>
         </div>
       )}
       <div className="prod-stack">
-        <label>Saved proof designs
+        <label>
+          Saved proof designs
           <select value="" onChange={(e) => loadPreset(e.target.value)} disabled={!libraryReady || saving}>
             <option value="">Load a design</option>
-            {presets.map((p) => <option key={p.title} value={p.title}>{p.title}</option>)}
+            {presets.map((p) => (
+              <option key={p.title} value={p.title}>
+                {p.title}
+              </option>
+            ))}
           </select>
         </label>
-        <label>New design name<input maxLength={80} value={presetName} onChange={(e) => setPresetName(e.target.value)} /></label>
-        <button type="button" disabled={!plan || !libraryReady || saving || !presetName.trim()} onClick={savePreset}>Save as new design</button>
-        <p className="prod-note">Local preview presets only. Use synthetic equipment identifiers; backup integration is not available yet.</p>
+        <label>
+          New design name
+          <input maxLength={80} value={presetName} onChange={(e) => setPresetName(e.target.value)} />
+        </label>
+        <button type="button" disabled={!plan || !libraryReady || saving || !presetName.trim()} onClick={savePreset}>
+          Save as new design
+        </button>
+        <p className="prod-note">
+          Local preview presets only. Use synthetic equipment identifiers; backup integration is not available yet.
+        </p>
       </div>
       {editMessage && <p role="status">{editMessage}</p>}
       {warnings.length > 0 && <p role="status">{warnings.join(" ")}</p>}
-      <SmartBatchProof settings={settings} overrides={overrides} canAdd={Boolean(plan)} paper={paper} rollDpi={rollDpi} />
+      <SmartBatchProof
+        settings={settings}
+        overrides={overrides}
+        canAdd={Boolean(plan)}
+        paper={paper}
+        rollDpi={rollDpi}
+      />
     </section>
   );
 }
