@@ -24,6 +24,8 @@ describe("signed release manifest foundation", () => {
       signature: crypto.sign(null, bytes, privateKey),
       trustedKey: publicKey,
       installedVersion: "0.1.0",
+      approvedVersion: manifest.version,
+      approvedSourceSha: manifest.sourceSha,
       platform: "win32",
       arch: "x64",
     };
@@ -33,6 +35,10 @@ describe("signed release manifest foundation", () => {
     const verified = verifyReleaseManifest(signed());
     expect(verified.ok).toBe(true);
     expect(verified.manifest.sourceSha).toBe(manifest.sourceSha);
+    expect(Object.isFrozen(verified)).toBe(true);
+    expect(Object.isFrozen(verified.manifest)).toBe(true);
+    expect(verifyArtifactBytes({ ...verified }, manifest.artifact, artifact).ok).toBe(false);
+    expect(verifyArtifactBytes({ ok: true, manifest }, manifest.artifact, artifact).ok).toBe(false);
     expect(verifyArtifactBytes(verified, manifest.artifact, artifact).ok).toBe(true);
     expect(verifyArtifactBytes(verified, "different.exe", artifact).ok).toBe(false);
     expect(verifyArtifactBytes(verified, manifest.artifact, Buffer.alloc(artifact.length)).ok).toBe(false);
@@ -51,6 +57,8 @@ describe("signed release manifest foundation", () => {
   });
 
   it.each([
+    { version: "0.3.0" },
+    { sourceSha: "b".repeat(40) },
     { version: "0.0.9" },
     { version: "0.1.0" },
     { version: "0.2.0-beta.1" },
@@ -74,6 +82,8 @@ describe("signed release manifest foundation", () => {
     const info = { version: manifest.version, files: [file] };
     expect(verifyUpdateMetadata(verified, info).ok).toBe(true);
     expect(verifyUpdateMetadata({ ok: false }, info).ok).toBe(false);
+    expect(verifyUpdateMetadata({ ok: true, manifest }, info).ok).toBe(false);
+    expect(verifyUpdateMetadata({ ...verified }, info).ok).toBe(false);
     expect(verifyUpdateMetadata(verified, { ...info, version: "0.3.0" }).ok).toBe(false);
     expect(verifyUpdateMetadata(verified, { ...info, files: [file, file] }).ok).toBe(false);
     expect(verifyUpdateMetadata(verified, { ...info, files: [{ ...file, size: 1 }] }).ok).toBe(false);
@@ -81,6 +91,14 @@ describe("signed release manifest foundation", () => {
     expect(verifyUpdateMetadata(verified, { ...info, files: [{ ...file, url: "other.exe" }] }).ok).toBe(false);
     expect(verifyUpdateMetadata(verified, { ...info, path: "other.exe" }).ok).toBe(false);
     expect(verifyUpdateMetadata(verified, { ...info, packages: {} }).ok).toBe(false);
+  });
+
+  it("requires a separately approved version and source commit", () => {
+    const input = signed();
+    expect(verifyReleaseManifest({ ...input, approvedVersion: undefined }).ok).toBe(false);
+    expect(verifyReleaseManifest({ ...input, approvedSourceSha: undefined }).ok).toBe(false);
+    expect(verifyReleaseManifest({ ...input, approvedVersion: "0.3.0" }).ok).toBe(false);
+    expect(verifyReleaseManifest({ ...input, approvedSourceSha: "b".repeat(40) }).ok).toBe(false);
   });
 
   it("accepts only the matching macOS ARM64 ZIP target", () => {
