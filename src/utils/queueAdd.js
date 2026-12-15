@@ -1,7 +1,7 @@
 // Adding a label line to the print queue.
 import { serializedCopiesError } from "./serialUnits.js";
 import { isCustomTemplateId } from "./customTemplate.js";
-import { ARTWORK_TEMPLATE, artworkItemSupported, snapshotArtwork } from "./layoutArtwork.js";
+import { artworkTemplateSupported, artworkItemSupported, snapshotArtwork } from "./layoutArtwork.js";
 
 /**
  * Returns { queue, added }: the new queue (the old one is not changed) and how many labels it gained.
@@ -14,8 +14,14 @@ export function addToQueue(queue, { item, templateId, count, sequenceConfig, opt
   // Custom labels are preview-only until their output is approved; a queue line would block the whole job.
   if (isCustomTemplateId(templateId)) throw Error("Custom sizes are preview-only for now. Choose a standard size.");
   if (options?.editableArtwork != null) {
-    if (templateId !== ARTWORK_TEMPLATE || !artworkItemSupported(item) || sequenceConfig.enabled || options.codeType !== "qr")
-      throw Error("Editable artwork currently supports ordinary, non-numbered 70 × 30 mm equipment QR labels.");
+    if (
+      !artworkTemplateSupported(templateId) ||
+      !artworkItemSupported(item) ||
+      sequenceConfig.enabled ||
+      options.codeType !== "qr"
+    ) {
+      throw Error("Editable artwork currently supports ordinary, non-numbered equipment QR labels in supported sizes.");
+    }
     options = { ...options, editableArtwork: snapshotArtwork(options.editableArtwork) };
   }
   // Asking for several un-numbered labels at once means copies of one label, on purpose.
