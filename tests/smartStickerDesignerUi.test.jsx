@@ -17,7 +17,7 @@ describe("SmartStickerProof & SmartBatchProof SSR UI (AG-03, AG-08, AG-09)", () 
     expect(html).toContain("100 × 40 mm");
     expect(html).toContain("Font target (mm)");
     expect(html).toContain("Save as new design");
-    expect(html).toContain("Export designs JSON");
+    expect(html).toContain("Backup designs JSON");
     expect(html).toContain("Import (skip duplicates)");
   });
 

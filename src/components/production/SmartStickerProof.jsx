@@ -355,7 +355,7 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
         Font target (mm)
         <input type="number" min="2" max="12" step="0.5" value={fontMm} onChange={(e) => setFontMm(e.target.value)} />
       </label>
-      <div className="prod-row">
+      <div className="prod-row" style={{ flexWrap: "wrap" }}>
         {[
           [20, 10],
           [40, 40],
@@ -363,6 +363,7 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
           [100, 40],
         ].map(([w, h]) => (
           <button
+            className="ui-btn ui-btn--secondary ui-btn--sm"
             key={w + "x" + h}
             type="button"
             onClick={() => {
@@ -376,12 +377,12 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
         ))}
       </div>
       <label>
-        {shape === "circle" ? "Smart diameter (mm)" : "Smart width (mm)"}
+        {shape === "circle" ? "Proof D (mm)" : "Proof W (mm)"}
         <input type="number" min="10" max="120" step="0.1" value={width} onChange={(e) => setWidth(e.target.value)} />
       </label>
       {shape !== "circle" && (
         <label>
-          Smart height (mm)
+          Proof H (mm)
           <input
             type="number"
             min="8"
@@ -496,6 +497,7 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
             </div>
           )}
           <button
+            className="ui-btn ui-btn--secondary ui-btn--sm"
             type="button"
             onClick={() => {
               setManual({ key, overrides: {} });
@@ -525,8 +527,9 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
           New design name
           <input maxLength={80} value={presetName} onChange={(e) => setPresetName(e.target.value)} />
         </label>
-        <div className="prod-row">
+        <div className="prod-row" style={{ flexWrap: "wrap" }}>
           <button
+            className="ui-btn ui-btn--secondary ui-btn--sm"
             type="button"
             disabled={!plan || !libraryReady || saving || !presetName.trim()}
             onClick={() => savePreset(false)}
@@ -535,31 +538,43 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
           </button>
           {loadedPreset && (
             <>
-              <button type="button" disabled={!plan || !libraryReady || saving} onClick={() => savePreset(true)}>
+              <button
+                className="ui-btn ui-btn--secondary ui-btn--sm"
+                type="button"
+                disabled={!plan || !libraryReady || saving}
+                onClick={() => savePreset(true)}
+              >
                 Update {loadedPreset.title}
               </button>
-              <button type="button" disabled={!libraryReady || saving} onClick={() => removePreset(loadedPreset.title)}>
+              <button
+                className="ui-btn ui-btn--secondary ui-btn--sm"
+                type="button"
+                disabled={!libraryReady || saving}
+                onClick={() => removePreset(loadedPreset.title)}
+              >
                 Delete
               </button>
             </>
           )}
         </div>
-        <div className="prod-row">
+        <div className="prod-row" style={{ flexWrap: "wrap" }}>
           <button
+            className="ui-btn ui-btn--secondary ui-btn--sm"
             type="button"
             disabled={!libraryReady || !presets.length}
             onClick={() => {
               try {
                 setExportedJson(exportSmartPresetsJson(presets));
-                setEditMessage("Exported smart design JSON.");
+                setEditMessage("Copied smart design JSON.");
               } catch (e) {
                 setEditMessage(e.message);
               }
             }}
           >
-            Export designs JSON
+            Backup designs JSON
           </button>
           <button
+            className="ui-btn ui-btn--secondary ui-btn--sm"
             type="button"
             disabled={!libraryReady || saving || !importJson.trim()}
             onClick={() => importPresets("skip")}
@@ -567,6 +582,7 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
             Import (skip duplicates)
           </button>
           <button
+            className="ui-btn ui-btn--secondary ui-btn--sm"
             type="button"
             disabled={!libraryReady || saving || !importJson.trim()}
             onClick={() => importPresets("rename")}
@@ -576,17 +592,18 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
         </div>
         {exportedJson && (
           <label>
-            Exported design library JSON
-            <textarea readOnly rows={4} value={exportedJson} />
+            Backup design library JSON
+            <textarea style={{ width: "100%", boxSizing: "border-box" }} readOnly rows={4} value={exportedJson} />
           </label>
         )}
         <label>
           Import design library JSON
           <textarea
+            style={{ width: "100%", boxSizing: "border-box" }}
             rows={3}
             value={importJson}
             onChange={(e) => setImportJson(e.target.value)}
-            placeholder="Paste exported babin.smart-proof.v1 JSON"
+            placeholder="Paste backed-up babin.smart-proof.v1 JSON"
           />
         </label>
         <p className="prod-note">

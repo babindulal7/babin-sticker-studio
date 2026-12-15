@@ -22,35 +22,45 @@ export function SmartBatchProof({ settings, overrides, canAdd, paper = "A4", rol
     <section className="prod-stack" aria-label="Mixed-size sheet proof">
       <h4 className="ui-card-title">Mixed-size sheet and roll proof</h4>
       <p className="prod-note">Placement estimate only. No print, PDF download, cutter export, or inventory changes.</p>
-      <div className="prod-row">
+      <div className="prod-row" style={{ flexWrap: "wrap" }}>
         <label>
           Copies <input type="number" min="1" max="50" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
         </label>
         <button
+          className="ui-btn ui-btn--secondary ui-btn--sm"
           type="button"
           disabled={!canAdd || !validQty || drafts.length >= 40 || total + qty > 200}
           onClick={() => setDrafts((old) => [...old, { settings: { ...settings }, overrides: { ...overrides }, qty }])}
         >
           Add current design to proof
         </button>
-        <button type="button" disabled={!drafts.length} onClick={() => setDrafts([])}>
+        <button
+          className="ui-btn ui-btn--secondary ui-btn--sm"
+          type="button"
+          disabled={!drafts.length}
+          onClick={() => setDrafts([])}
+        >
           Clear proof
         </button>
       </div>
       {drafts.map((draft, index) => (
-        <div className="prod-row" key={index}>
+        <div className="prod-row" style={{ flexWrap: "wrap" }} key={index}>
           <span>
             {draft.settings.width} × {draft.settings.shape === "circle" ? draft.settings.width : draft.settings.height}{" "}
             mm · {draft.settings.mode} · {draft.qty} copies
           </span>
-          <button type="button" onClick={() => setDrafts((old) => old.filter((_, i) => i !== index))}>
+          <button
+            className="ui-btn ui-btn--secondary ui-btn--sm"
+            type="button"
+            onClick={() => setDrafts((old) => old.filter((_, i) => i !== index))}
+          >
             Remove
           </button>
         </div>
       ))}
       {paper === "Roll" ? (
         <label>
-          Continuous roll width (mm){" "}
+          Proof roll (mm){" "}
           <input type="number" min="20" max="120" value={rollWidth} onChange={(e) => setRollWidth(e.target.value)} />
         </label>
       ) : (
