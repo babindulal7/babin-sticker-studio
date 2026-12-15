@@ -283,8 +283,7 @@ export function QrSettingsPanel({ qrConfig, onChange, item, templateId, theme = 
               Open product link in browser
             </a>
             <small style={{ color: "var(--text-2)" }}>
-              Check that the product page loads in your browser. QR decode only verifies the encoded text, not website
-              availability.
+              Open the page to check availability. QR decode verifies encoded text, not website availability.
             </small>
           </div>
         )}
