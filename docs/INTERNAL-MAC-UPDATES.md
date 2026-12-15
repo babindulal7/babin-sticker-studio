@@ -43,3 +43,21 @@ Use two synthetic versions and isolated userData. Exercise failed candidate prep
 - If macOS offers an individual Open Anyway exception for the reviewed application, use only that per-app exception after approval. Do not bypass signature failures or disable Gatekeeper.
 
 Status: IM-01, the IM-02 JSON snapshot helper and the locked atomic selection/rollback record are implemented with synthetic regression tests. The selection record does not install or launch a bundle, authenticate acceptance evidence, or restore application data. The offline profile-copy helper verifies nested file bytes and rejects links or special files; it is not an OS-level metadata-preserving backup. The synthetic rehearsal composes candidate checks, offline confirmation, backup, version selection and an injected launch callback. It does not launch Electron. Local Mac execution, verified platform adapters, OS-level backup and process quiescence, real activation, native rollback rehearsal and live use remain pending. Native public auto-updates remain disabled.
+
+## IM-05 — Native acceptance and local test launcher
+
+The opt-in manual Mac build now runs a two-bundle packaged rehearsal. Both bundles are built from the same reviewed source, with distinct test application versions. The harness checks strict signatures, bundle identifiers, packaged runtime versions and all required isolated profile paths, saves a real print queue, snapshots the store, launches the newer bundle and relaunches the old one without restoring older data. This is a synthetic version rehearsal, not a cross-commit migration test or an approved release. Only the original candidate package is uploaded.
+
+```sh
+gh workflow run build-mac-app.yml --ref feat/sticker-updater-policy -f internal_adhoc_test=true
+```
+
+On an owner-controlled Apple Silicon Mac, after independently reviewing the candidate and confirming CI, the local test launcher can prepare and open the exact approved commit with a fresh temporary profile. For Finder access, enable the executable bit once in the reviewed local checkout:
+
+```sh
+chmod +x "scripts/Launch Sticker Studio Test.command"
+```
+
+Double-click the command file and enter the approved full SHA. Alternatively, run it using Bash. The launcher requires the reviewed isolation guard in the candidate, verifies its signature and bundle identity, and refuses to launch an older candidate that lacks isolation. The installed application and its live inventory remain untouched. Do not copy staff data into this test profile.
+
+Real Mac execution of the new harness and local launcher remains pending until exact-head acceptance is recorded. Native public delivery and live activation remain disabled. Actual cross-commit migration and complete metadata-preserving backup/recovery still require separate verification.
