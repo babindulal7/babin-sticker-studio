@@ -48,6 +48,13 @@ import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js
 import { batchFromSelection } from "../../utils/designerBatch.js";
 import { LIBRARY_SORTS } from "../../utils/librarySort.js";
 import {
+  LIBRARY_COLUMNS,
+  clampLibraryWidth,
+  normalizeLibraryLayout,
+  readLibraryLayout,
+  writeLibraryLayout,
+} from "../../utils/libraryLayout.js";
+import {
   editCustomPreferredSize,
   isSizeId,
   libraryCategories,
@@ -270,6 +277,69 @@ export function LibraryView({
   onOpenImport,
 }) {
   const [sort, setSort] = useState({ key: null, dir: "asc" });
+  const [layout, setLayout] = useState(readLibraryLayout);
+  const dragColumn = useRef(null);
+  useEffect(() => {
+    writeLibraryLayout(layout);
+  }, [layout]);
+  const resizeColumn = (column, width) => {
+    setLayout((prev) => ({
+      ...prev,
+      widths: { ...prev.widths, [column]: clampLibraryWidth(column, width) },
+    }));
+  };
+  const resetLayout = () => setLayout(normalizeLibraryLayout(null));
+  const tableWidths = Object.fromEntries(
+    Object.entries(layout.widths).map(([column, width]) => [`--lib-width-${column.toLowerCase()}`, `${width}px`])
+  );
+  const resizeHandle = (column) => (
+    <span
+      className="lib-column-resize"
+      role="separator"
+      aria-label={`Resize ${column} column`}
+      aria-orientation="vertical"
+      aria-valuemin={LIBRARY_COLUMNS[column].min}
+      aria-valuemax={LIBRARY_COLUMNS[column].max}
+      aria-valuenow={layout.widths[column]}
+      tabIndex={0}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.focus();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        dragColumn.current = {
+          column,
+          pointerId: event.pointerId,
+          start: event.clientX,
+          width: event.currentTarget.parentElement.getBoundingClientRect().width,
+        };
+      }}
+      onPointerMove={(event) => {
+        const drag = dragColumn.current;
+        if (drag?.column === column && drag.pointerId === event.pointerId) {
+          resizeColumn(column, drag.width + event.clientX - drag.start);
+        }
+      }}
+      onLostPointerCapture={() => {
+        dragColumn.current = null;
+      }}
+      onDoubleClick={() => resizeColumn(column, LIBRARY_COLUMNS[column].initial)}
+      onKeyDown={(event) => {
+        const width = layout.widths[column];
+        const step = event.shiftKey ? 40 : 10;
+        const next = {
+          ArrowLeft: width - step,
+          ArrowRight: width + step,
+          Home: LIBRARY_COLUMNS[column].min,
+          End: LIBRARY_COLUMNS[column].max,
+        }[event.key];
+        if (next !== undefined) {
+          event.preventDefault();
+          resizeColumn(column, next);
+        }
+      }}
+    />
+  );
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [catsOpen, setCatsOpen] = useState(() => !isPhone); // the category chips can fold away
@@ -1100,6 +1170,7 @@ export function LibraryView({
           {label}
           <Mark size={14} aria-hidden="true" focusable="false" />
         </button>
+        {resizeHandle(label)}
       </th>
     );
   };
@@ -1206,7 +1277,7 @@ export function LibraryView({
   } else {
     body = (
       <div className="ui-table-wrap" ref={scrollRef} onScroll={onScroll}>
-        <table className="ui-table lib-table">
+        <table className="ui-table lib-table" data-density={layout.density} style={tableWidths}>
           <caption className="sr-only">Equipment library, {plural(filtered.length, "item", "items")} shown</caption>
           <thead>
             <tr>
@@ -1222,10 +1293,12 @@ export function LibraryView({
               {sortHeading("Units", "lib-col-units")}
               <th scope="col" className="lib-col-sizes">
                 Sizes
+                {resizeHandle("Sizes")}
               </th>
               {sortHeading("Status")}
               <th scope="col" className="lib-col-actions">
                 Actions
+                {resizeHandle("Actions")}
               </th>
             </tr>
           </thead>
@@ -1449,6 +1522,25 @@ export function LibraryView({
           </div>
         )}
 
+        {!isPhone && loaded && hasRows && (
+          <div className="lib-layout-controls" role="group" aria-label="Library table layout">
+            <label>
+              Row density
+              <select
+                className="lib-density-select"
+                value={layout.density}
+                onChange={(event) => setLayout((prev) => ({ ...prev, density: event.target.value }))}
+              >
+                <option value="compact">Compact</option>
+                <option value="standard">Standard</option>
+                <option value="comfortable">Comfortable</option>
+              </select>
+            </label>
+            <Button variant="secondary" size="sm" onClick={resetLayout}>
+              Reset layout
+            </Button>
+          </div>
+        )}
         <div className="lib-scroll">{body}</div>
 
         {selectedCount > 0 && isPhone && <div className="lib-dock">{bulkBar}</div>}
