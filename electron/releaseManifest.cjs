@@ -7,16 +7,35 @@ const { isNewerStableVersion } = require("./updatePolicy.cjs");
 const MAX_MANIFEST_BYTES = 16384;
 const TARGETS = Object.freeze({ win32: { arch: "x64", suffix: ".exe" }, darwin: { arch: "arm64", suffix: ".zip" } });
 const FIELDS = ["schema", "version", "sourceSha", "platform", "arch", "artifact", "size", "sha256", "sha512"];
+// Only successful signature checks can create an in-process verification result.
+// A copied or renderer-supplied JSON object is not a verification proof.
+const verifiedResults = new WeakSet();
 
 function reject(reason) {
   return { ok: false, reason };
 }
 
-function verifyReleaseManifest({ bytes, signature, trustedKey, installedVersion, platform, arch } = {}) {
+function verifyReleaseManifest({
+  bytes,
+  signature,
+  trustedKey,
+  installedVersion,
+  platform,
+  arch,
+  approvedVersion,
+  approvedSourceSha,
+} = {}) {
   if (!Buffer.isBuffer(bytes) || bytes.length === 0 || bytes.length > MAX_MANIFEST_BYTES) {
     return reject("invalid-manifest-size");
   }
   if (!Buffer.isBuffer(signature) || signature.length !== 64 || !trustedKey) return reject("missing-trust");
+  if (
+    !isNewerStableVersion(installedVersion, approvedVersion) ||
+    typeof approvedSourceSha !== "string" ||
+    !/^[a-f0-9]{40}$/.test(approvedSourceSha)
+  ) {
+    return reject("missing-release-approval");
+  }
   try {
     const key = trustedKey instanceof crypto.KeyObject ? trustedKey : crypto.createPublicKey(trustedKey);
     if (key.type !== "public" || key.asymmetricKeyType !== "ed25519" || !crypto.verify(null, bytes, key, signature)) {
@@ -49,6 +68,9 @@ function verifyReleaseManifest({ bytes, signature, trustedKey, installedVersion,
   if (typeof manifest.sourceSha !== "string" || !/^[a-f0-9]{40}$/.test(manifest.sourceSha)) {
     return reject("invalid-source");
   }
+  if (manifest.version !== approvedVersion || manifest.sourceSha !== approvedSourceSha) {
+    return reject("unapproved-release");
+  }
   if (
     typeof manifest.artifact !== "string" ||
     !/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,159}$/.test(manifest.artifact) ||
@@ -63,13 +85,15 @@ function verifyReleaseManifest({ bytes, signature, trustedKey, installedVersion,
   ) {
     return reject("invalid-artifact");
   }
-  return { ok: true, manifest: Object.freeze({ ...manifest }) };
+  const verified = Object.freeze({ ok: true, manifest: Object.freeze({ ...manifest }) });
+  verifiedResults.add(verified);
+  return verified;
 }
 
 // Accept the exact bytes that will be handed to the installer, not a path supplied by the feed.
 // Native publisher verification and protected staging of those bytes remain separate mandatory gates.
 function verifyArtifactBytes(manifestResult, artifactName, bytes) {
-  if (!manifestResult?.ok || !Buffer.isBuffer(bytes)) return reject("unverified-artifact");
+  if (!verifiedResults.has(manifestResult) || !Buffer.isBuffer(bytes)) return reject("unverified-artifact");
   const manifest = manifestResult.manifest;
   if (!manifest || artifactName !== manifest.artifact || bytes.length !== manifest.size) {
     return reject("artifact-mismatch");
@@ -82,7 +106,7 @@ function verifyArtifactBytes(manifestResult, artifactName, bytes) {
 // Bind the transport metadata to the signed artifact BEFORE allowing any native download.
 // Restrict the transport to one exact artifact; no alternate files or web-installer packages.
 function verifyUpdateMetadata(verified, info) {
-  if (!verified?.ok || !info || info.version !== verified.manifest.version) return reject("version-mismatch");
+  if (!verifiedResults.has(verified) || !info || info.version !== verified.manifest.version) return reject("version-mismatch");
   const { manifest } = verified;
   if (info.packages || !Array.isArray(info.files) || info.files.length !== 1) {
     return reject("unexpected-download-files");
