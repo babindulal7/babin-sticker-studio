@@ -14,15 +14,15 @@ const DIRECTORIES = {
 
 function isolatePackagedMacAcceptance(app, env = process.env, platform = process.platform) {
   if (env.STICKER_PACKAGED_SMOKE_ROOT === undefined) return false;
-  if (
-    !app.isPackaged ||
-    platform !== "darwin" ||
-    env.GITHUB_ACTIONS !== "true" ||
-    env.RUNNER_ENVIRONMENT !== "self-hosted" ||
-    env.RUNNER_NAME !== "BABIN-MAC-FULL-CI" ||
-    env.STICKER_MAC_SMOKE !== "1"
-  ) {
-    throw new Error("Packaged smoke isolation is restricted to the dedicated Mac acceptance runner.");
+  const runner =
+    env.GITHUB_ACTIONS === "true" &&
+    env.RUNNER_ENVIRONMENT === "self-hosted" &&
+    env.RUNNER_NAME === "BABIN-MAC-FULL-CI" &&
+    env.STICKER_MAC_SMOKE === "1";
+  const local =
+    env.STICKER_LOCAL_PACKAGED_SMOKE === "1" && !env.CI && !env.GITHUB_ACTIONS && !env.RUNNER_ENVIRONMENT;
+  if (!app.isPackaged || platform !== "darwin" || (!runner && !local)) {
+    throw new Error("Packaged smoke isolation requires the dedicated Mac runner or an explicit local test.");
   }
   const root = env.STICKER_PACKAGED_SMOKE_ROOT;
   const parent = fs.realpathSync(os.tmpdir());
