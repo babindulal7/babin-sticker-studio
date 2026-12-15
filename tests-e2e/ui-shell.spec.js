@@ -90,7 +90,8 @@ test.describe("layout modes", () => {
     await openApp(page, SIZES.full);
     await page.getByRole("button", { name: "Collapse sidebar" }).click();
     await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
-    expect(Math.round((await page.locator(".app-side").boundingBox()).width)).toBe(108);
+    expect(Math.round((await page.locator(".app-side").boundingBox()).width)).toBe(60);
+    await expect(page.locator(".app")).toHaveAttribute("data-desktop-collapsed", "true");
     await expect(nav(page, /^Library$/)).toHaveAttribute("aria-current", "page");
     await nav(page, /^Designer$/).click();
     await expect(page.locator("#page-title")).toHaveText("Designer");
@@ -115,7 +116,8 @@ test.describe("layout modes", () => {
     await page.reload();
     await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
     await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
-    expect(Math.round((await page.locator("aside.app-side").boundingBox()).width)).toBe(108);
+    expect(Math.round((await page.locator("aside.app-side").boundingBox()).width)).toBe(60);
+    await expect(page.locator(".app")).toHaveAttribute("data-desktop-collapsed", "true");
 
     await page.getByRole("button", { name: "Expand sidebar" }).click();
     await page.reload();
