@@ -7,7 +7,11 @@ import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
 import { appendDesignerBatch, batchKey } from "./src/utils/designerBatch.js";
 import { appendDesignerDrafts } from "./src/utils/designerDrafts.js";
-import { readProductDesigns, serializeProductDesigns } from "./src/utils/productDesignStore.js";
+import {
+  mergeProductDesignStores,
+  readProductDesigns,
+  serializeProductDesigns,
+} from "./src/utils/productDesignStore.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
@@ -811,6 +815,33 @@ export default function App() {
               allItems={items}
               allQueue={queue}
               onRestoreBackup={(backup, mode = "replace") => {
+                // Restore design state together with inventory. The existing persistence effect saves the result.
+                const mergedData =
+                  mode === "merge"
+                    ? mergeBackupData({
+                        currentItems: items,
+                        currentQueue: queue,
+                        currentSettings: settings,
+                        backupData: backup,
+                      })
+                    : null;
+                const nextItems = mergedData?.items ?? (Array.isArray(backup.items) ? backup.items : items);
+                if (productDesignStorageReady.current) {
+                  try {
+                    const local = serializeProductDesigns(designerDrafts, items);
+                    const next =
+                      backup.productDesigns == null
+                        ? local
+                        : mode === "merge"
+                          ? mergeProductDesignStores(local, backup.productDesigns)
+                          : backup.productDesigns;
+                    setDesignerDrafts(readProductDesigns(next, nextItems));
+                  } catch {
+                    setProductDesignWarning("Saved product designs could not be restored safely.");
+                  }
+                } else if (backup.productDesigns != null) {
+                  setProductDesignWarning("Saved designs were not restored because local design storage could not be read.");
+                }
                 // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
                 applyProfileBackup(backup, mode)
                   .then(({ written, skipped }) => {
@@ -834,12 +865,7 @@ export default function App() {
                   })
                   .catch(() => showToast("The backup's stock profiles or calibration could not be saved.", "error"));
                 if (mode === "merge") {
-                  const merged = mergeBackupData({
-                    currentItems: items,
-                    currentQueue: queue,
-                    currentSettings: settings,
-                    backupData: backup,
-                  });
+                  const merged = mergedData;
                   setSettings(merged.settings);
                   setItems(merged.items);
                   setQueue(merged.queue);

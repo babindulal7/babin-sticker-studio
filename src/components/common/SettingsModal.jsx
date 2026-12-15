@@ -164,7 +164,7 @@ export function SettingsModal({
     try {
       ({ backup: profiles, dropped } = await collectProfileBackupWithNotes());
     } catch (_) {
-      setBackupError("The backup was not made: the saved stock profiles and calibration could not be read.");
+      setBackupError("The backup was not made: saved profiles, calibration or product designs could not be read.");
       return false;
     }
     let jobHistory;
@@ -586,8 +586,8 @@ export function SettingsModal({
     <div className="dsg-stack">
       <SettingsSection title="Export backup">
         <p className="ui-help">
-          Creates a backup including settings, items, print queue, stock profiles, printer/cutter calibration, job
-          history, and placement guides. A saved calibration profile that is not valid is left out, and the backup says
+          Creates a backup including settings, items, print queue, saved product designs, stock profiles, printer/cutter
+          calibration, job history, and placement guides. A saved calibration profile that is not valid is left out, and the backup says
           so.
         </p>
         <div className="dsg-row">

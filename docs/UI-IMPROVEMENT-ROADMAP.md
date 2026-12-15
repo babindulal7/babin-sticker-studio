@@ -32,3 +32,7 @@ Session product drafts preserve sizes, copy quantities and appearance by equipme
 ## Persistent designs and expanded manual presets
 
 Ordinary product designs save sizes, copy quantity and allowed appearance options through the existing Electron/browser storage API, keyed to the equipment identity and exact SKU. Custom product URLs remain in the Library; reusable saved styles never carry custom destinations. Numbered and reviewed smart-size jobs are intentionally not restored as ready-to-print jobs. An unreadable optional design store is preserved and warned about; it does not prevent the app opening. The new local key is not yet included in portable JSON backup/restore; that remains a follow-up. Eight location and 27 other presets use existing printable dimensions. Larger rack/shelf formats, actual marketing QR destinations and full freeform print rendering remain separate acceptance tasks.
+
+## Portable product designs
+
+The JSON backup and safety snapshot include validated product designs. Restore updates design state together with inventory. An older backup without a design section retains matching local designs; merge retains existing designs on duplicate keys; replace uses the supplied design section. Exact equipment identity and SKU must match. Unreadable local design storage is not overwritten. End-to-end restore acceptance is pending.

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { readProductDesigns, serializeProductDesigns, validateProductDesignStore } from "../src/utils/productDesignStore.js";
+import {
+  mergeProductDesignStores,
+  readProductDesigns,
+  serializeProductDesigns,
+  validateProductDesignStore,
+} from "../src/utils/productDesignStore.js";
 
 const item = { id: "a", sku: "CAM-A-01" };
 const draft = {
@@ -35,5 +40,19 @@ describe("persistent product designs", () => {
   it("rejects corrupt or unknown versions instead of silently treating them as empty", () => {
     expect(() => validateProductDesignStore({ version: 2, rows: [] })).toThrow();
     expect(() => validateProductDesignStore({ version: 1, rows: [{ key: "a", sku: item.sku, draft: { ...draft, sizes: ["unknown"] } }] })).toThrow();
+  });
+});
+
+describe("portable product design merging", () => {
+  it("keeps local settings for duplicate keys and adds new equipment designs", () => {
+    const other = { id: "b", sku: "LEN-B-01" };
+    const local = serializeProductDesigns(new Map([["a", draft]]), [item]);
+    const incoming = serializeProductDesigns(
+      new Map([["a", { ...draft, quantity: 5 }], ["b", draft]]),
+      [item, other]
+    );
+    const restored = readProductDesigns(mergeProductDesignStores(local, incoming), [item, other]);
+    expect(restored.get("a").quantity).toBe(2);
+    expect(restored.get("b").quantity).toBe(2);
   });
 });

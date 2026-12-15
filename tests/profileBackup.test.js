@@ -363,3 +363,30 @@ describe("what a backup does not leave out", () => {
     expect(dropped).toEqual({ printer: 0, cutter: 0 });
   });
 });
+
+describe("saved product design backup", () => {
+  const designs = {
+    version: 1,
+    rows: [
+      {
+        key: "a",
+        sku: "CAM-A-01",
+        draft: { sizes: ["t3"], quantity: 1, options: { theme: "light", codeType: "qr" } },
+      },
+    ],
+  };
+
+  it("includes product designs in backup collection and the pre-restore snapshot", async () => {
+    const mem = memoryStore({ [STORE_KEYS.productDesigns]: designs });
+    const backup = await collectProfileBackup(mem.load, mem.loadChecked);
+    expect(backup.productDesigns.rows).toHaveLength(1);
+    expect(pickProfileBackup(backup).productDesigns).toEqual(backup.productDesigns);
+    expect(profileBackupErrors(backup)).toEqual([]);
+  });
+
+  it("rejects unsupported product design backup versions", () => {
+    expect(profileBackupErrors({ productDesigns: { version: 999, rows: [] } })).toContain(
+      "Invalid saved product designs."
+    );
+  });
+});

@@ -78,3 +78,14 @@ export function serializeProductDesigns(drafts, items) {
   }
   return validateProductDesignStore({ version: VERSION, rows });
 }
+
+/** Preserve the local design on duplicate equipment keys when merging backups. */
+export function mergeProductDesignStores(local, incoming) {
+  const current = validateProductDesignStore(local);
+  const backup = validateProductDesignStore(incoming);
+  const rows = new Map(current.rows.map((row) => [row.key, row]));
+  for (const row of backup.rows) {
+    if (!rows.has(row.key)) rows.set(row.key, row);
+  }
+  return validateProductDesignStore({ version: VERSION, rows: [...rows.values()] });
+}

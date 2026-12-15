@@ -6,6 +6,7 @@
 // computer has. It is also kept out of the pre-restore snapshot, which is written to a small store.
 
 import { STORE_KEYS } from "../config/tokens.js";
+import { validateProductDesignStore } from "./productDesignStore.js";
 import { normalizeSku } from "./importUtils.js";
 import { readSavedManualLabels, SAVED_MANUAL_LIMIT, SAVED_MANUAL_VERSION } from "./savedManualLabels.js";
 import { readPlacementStore, mergePlacementStores } from "./placementRecords.js";
@@ -15,7 +16,13 @@ import { normalizePrinterStore } from "./calibration.js";
 import { normalizeCutterStore } from "./cutterUtils.js";
 import { JOB_HISTORY_VERSION, historyVersionProblem, mergeHistories, storedEvents } from "./jobHistory.js";
 
-export const PROFILE_BACKUP_KEYS = ["mediaProfiles", "printerCalibration", "cutterCalibration", "manualLabels"];
+export const PROFILE_BACKUP_KEYS = [
+  "mediaProfiles",
+  "printerCalibration",
+  "cutterCalibration",
+  "manualLabels",
+  "productDesigns",
+];
 
 const isPlainObject = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 
@@ -51,6 +58,7 @@ export async function collectProfileBackupWithNotes(
   if (manual.value != null && manual.value.version !== SAVED_MANUAL_VERSION) {
     throw Error("Unsupported saved manual label version.");
   }
+  const productDesigns = validateProductDesignStore(await read(STORE_KEYS.productDesigns));
   const printerCalibration = normalizePrinterStore(printer);
   const cutterCalibration = normalizeCutterStore(cutter);
   if (printerProfilesLeftOut(printer, printerCalibration) || cutterProfileLeftOut(cutter, cutterCalibration.profile)) {
@@ -59,6 +67,7 @@ export async function collectProfileBackupWithNotes(
   return {
     backup: {
       manualLabels: readSavedManualLabels(manual.value),
+      productDesigns,
       mediaProfiles: normalizeMediaStore(media),
       printerCalibration,
       cutterCalibration,
@@ -117,6 +126,13 @@ export async function collectPlacementBackup(loadChecked = storeLoadChecked) {
 /** Problems with the profile sections of a backup file. Empty when they are absent or sound. */
 export function profileBackupErrors(data = {}) {
   const errors = [];
+  if (data.productDesigns != null) {
+    try {
+      validateProductDesignStore(data.productDesigns);
+    } catch {
+      errors.push("Invalid saved product designs.");
+    }
+  }
   if (data.manualLabels != null) {
     const raw = data.manualLabels;
     if (
