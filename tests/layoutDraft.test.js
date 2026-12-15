@@ -7,6 +7,7 @@ import {
   setDraftLock,
   editDraftText,
   draftText,
+  boundDraftText,
 } from "../src/utils/layoutDraft.js";
 describe("layout draft", () => {
   it("default has clear code zone", () => expect(validateLayoutDraft(DEFAULT_LAYOUT_DRAFT)).toBe(true));
@@ -61,6 +62,19 @@ describe("editable draft text", () => {
     }
     const locked = setDraftLock(DEFAULT_LAYOUT_DRAFT, "sku", true).elements;
     expect(editDraftText(locked, "sku", { text: "DRAFT-02" }).ok).toBe(false);
+  });
+});
+
+describe("real equipment draft preview", () => {
+  it("binds the live name and SKU without modifying the reusable draft", () => {
+    const edited = editDraftText(DEFAULT_LAYOUT_DRAFT, "sku", { text: "SAMPLE-ONLY" }).elements;
+    const item = { name: "Synthetic lens", sku: "LEN-001" };
+    const byId = (id) => edited.find((element) => element.id === id);
+    expect(boundDraftText(byId("name"), item)).toBe(item.name);
+    expect(boundDraftText(byId("sku"), item)).toBe(item.sku);
+    expect(boundDraftText(byId("sku"))).toBe("SAMPLE-ONLY");
+    expect(boundDraftText(byId("caption"), item)).toBe(draftText(byId("caption")));
+    expect(boundDraftText(byId("sku"), { name: "Missing SKU" })).toBe("");
   });
 });
 
