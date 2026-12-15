@@ -843,7 +843,7 @@ export function PrintView({
         printEndDrafts(
           plan.jobId,
           recorded.result.revisionId,
-          planCtx.keys,
+          recorded.result.keys,
           res.cancelled ? "print_cancelled" : "print_failed"
         )
       );
