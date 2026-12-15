@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import crypto from "node:crypto";
 import "./helpers/nodeRequire.js";
-import { verifyReleaseManifest, verifyArtifactBytes } from "../electron/releaseManifest.cjs";
+import { verifyReleaseManifest, verifyArtifactBytes, verifyUpdateMetadata } from "../electron/releaseManifest.cjs";
 
 describe("signed release manifest foundation", () => {
   const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
@@ -15,6 +15,7 @@ describe("signed release manifest foundation", () => {
     artifact: "Sticker-0.2.0.exe",
     size: artifact.length,
     sha256: crypto.createHash("sha256").update(artifact).digest("hex"),
+    sha512: crypto.createHash("sha512").update(artifact).digest("base64"),
   };
   function signed(overrides = {}) {
     const bytes = Buffer.from(JSON.stringify({ ...manifest, ...overrides }));
@@ -60,10 +61,26 @@ describe("signed release manifest foundation", () => {
     { artifact: "Sticker.zip" },
     { size: 0 },
     { sha256: "invalid" },
+    { sha512: "invalid" },
     { schema: 2 },
     { unexpectedField: true },
   ])("rejects signed metadata that violates release policy: %j", (overrides) => {
     expect(verifyReleaseManifest(signed(overrides)).ok).toBe(false);
+  });
+
+  it("binds the updater metadata to the signed version and sole artifact before native download", () => {
+    const verified = verifyReleaseManifest(signed());
+    const file = { url: manifest.artifact, size: manifest.size, sha512: manifest.sha512 };
+    const info = { version: manifest.version, files: [file] };
+    expect(verifyUpdateMetadata(verified, info).ok).toBe(true);
+    expect(verifyUpdateMetadata({ ok: false }, info).ok).toBe(false);
+    expect(verifyUpdateMetadata(verified, { ...info, version: "0.3.0" }).ok).toBe(false);
+    expect(verifyUpdateMetadata(verified, { ...info, files: [file, file] }).ok).toBe(false);
+    expect(verifyUpdateMetadata(verified, { ...info, files: [{ ...file, size: 1 }] }).ok).toBe(false);
+    expect(verifyUpdateMetadata(verified, { ...info, files: [{ ...file, sha512: "wrong" }] }).ok).toBe(false);
+    expect(verifyUpdateMetadata(verified, { ...info, files: [{ ...file, url: "other.exe" }] }).ok).toBe(false);
+    expect(verifyUpdateMetadata(verified, { ...info, path: "other.exe" }).ok).toBe(false);
+    expect(verifyUpdateMetadata(verified, { ...info, packages: {} }).ok).toBe(false);
   });
 
   it("accepts only the matching macOS ARM64 ZIP target", () => {
