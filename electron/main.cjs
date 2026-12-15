@@ -2,6 +2,8 @@ const { app, BrowserWindow, ipcMain, net, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { isolatePackagedMacAcceptance } = require("./packagedMacAcceptance.cjs");
+isolatePackagedMacAcceptance(app);
 const {
   MAIN_WINDOW_WEB_PREFERENCES,
   PRINT_WINDOW_WEB_PREFERENCES,
