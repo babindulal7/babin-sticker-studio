@@ -8,6 +8,7 @@ import {
   editDraftText,
   draftText,
   boundDraftText,
+  adjustDraftCode,
 } from "../src/utils/layoutDraft.js";
 describe("layout draft", () => {
   it("default has clear code zone", () => expect(validateLayoutDraft(DEFAULT_LAYOUT_DRAFT)).toBe(true));
@@ -91,5 +92,28 @@ describe("resize layout layers", () => {
     expect(resizeDraftElement(DEFAULT_LAYOUT_DRAFT, "caption", 41, 20).ok).toBe(false);
     expect(resizeDraftElement(DEFAULT_LAYOUT_DRAFT, "code", 20, 20).ok).toBe(false);
     expect(resizeDraftElement(DEFAULT_LAYOUT_DRAFT, "name", 0.5, 7).ok).toBe(false);
+  });
+});
+
+describe("protected QR geometry", () => {
+  it("moves the reserved area explicitly without unlocking it or mutating the original", () => {
+    const result = adjustDraftCode(DEFAULT_LAYOUT_DRAFT, { x: 47.5, y: 4.5, side: 19.5 });
+    expect(result.ok).toBe(true);
+    expect(result.elements.find((element) => element.id === "code")).toMatchObject({
+      x: 47.5,
+      y: 4.5,
+      w: 19.5,
+      h: 19.5,
+      locked: true,
+    });
+    expect(DEFAULT_LAYOUT_DRAFT.find((element) => element.id === "code").w).toBe(19);
+  });
+
+  it("preserves geometry when adjustment would overlap, shrink or exceed the label", () => {
+    for (const patch of [{ x: 40 }, { side: 18 }, { y: 10 }, { x: NaN }]) {
+      const result = adjustDraftCode(DEFAULT_LAYOUT_DRAFT, patch);
+      expect(result.ok).toBe(false);
+      expect(result.elements).toBe(DEFAULT_LAYOUT_DRAFT);
+    }
   });
 });
