@@ -1,5 +1,6 @@
 import { TEMPLATES } from "../config/tokens.js";
 import { batchKey } from "./designerBatch.js";
+import { artworkTemplateSupported, snapshotArtwork } from "./layoutArtwork.js";
 import { normalizeQrDesignConfig } from "./qrIdentity.js";
 
 const VERSION = 1;
@@ -40,6 +41,26 @@ function cleanDraft(draft) {
       mode: qr.mode === "sku-only" ? "sku-only" : "dual-purpose",
       customUrl: "",
     };
+  }
+  if (opts.editableArtwork != null) {
+    try {
+      options.editableArtwork = snapshotArtwork(opts.editableArtwork);
+    } catch {
+      fail();
+    }
+  }
+  if (opts.editableArtworkBySize != null) {
+    if (typeof opts.editableArtworkBySize !== "object" || Array.isArray(opts.editableArtworkBySize)) fail();
+    const bySize = {};
+    for (const [templateId, elements] of Object.entries(opts.editableArtworkBySize)) {
+      if (!artworkTemplateSupported(templateId)) fail();
+      try {
+        bySize[templateId] = snapshotArtwork(elements);
+      } catch {
+        fail();
+      }
+    }
+    if (Object.keys(bySize).length > 0) options.editableArtworkBySize = bySize;
   }
   return { sizes: [...draft.sizes], quantity: draft.quantity, options, numbered: false, smart: false };
 }
