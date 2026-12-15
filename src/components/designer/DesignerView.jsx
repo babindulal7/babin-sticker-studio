@@ -32,6 +32,7 @@ import { isSerialized, serializedCopiesError } from "../../utils/serialUnits.js"
 import { PREVIEW_SAMPLES, previewSampleItem } from "../../utils/previewSamples.js";
 import { manualLabelItem, manualLabelProblems, MANUAL_LIMITS } from "../../utils/manualLabels.js";
 import { SavedManualLabels } from "./SavedManualLabels.jsx";
+import { MANUAL_STICKER_GROUPS, manualStickerPreset } from "../../utils/manualStickerPresets.js";
 import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
 import { clampZoom, previewShortcut } from "../../utils/previewNavigation.js";
 import { DEFAULT_QR_DESIGN_CONFIG, normalizeQrDesignConfig } from "../../utils/qrIdentity.js";
@@ -147,6 +148,8 @@ export function DesignerView({
 }) {
   // No demo fallback: an empty Library shows an empty state (DESIGN_PLAN D2 task 4).
   const [manualMode, setManualMode] = useState(false);
+  const [manualSection, setManualSection] = useState("other");
+  const [manualPresetId, setManualPresetId] = useState("");
   const [manualFields, setManualFields] = useState({ title: "", code: "", badge: "" });
   const manualItem = useMemo(() => manualLabelItem(manualFields), [manualFields]);
   const currentItem = manualMode ? manualItem : selectedItem || items[0] || null;
@@ -512,6 +515,22 @@ export function DesignerView({
     );
   };
 
+  const openManualSection = (section) => {
+    setManualMode(true);
+    setSmartSize(false);
+    setManualSection(section);
+    setManualPresetId("");
+  };
+  const applyManualPreset = (id) => {
+    const preset = manualStickerPreset(id);
+    setManualPresetId(preset?.id || "");
+    if (!preset) return;
+    setManualFields((previous) => ({ ...previous, badge: preset.badge }));
+    setMultiSize(false);
+    setSmartSize(false);
+    setTemplateId(preset.templateId);
+  };
+  const activeManualPreset = manualStickerPreset(manualPresetId);
   const colourName = COLOUR_NAMES[theme] || "White";
   const colourWord = COLOUR_WORDS[theme] || "white";
   const previewSizesWord = `${selectedSizes.length} ${selectedSizes.length === 1 ? "size" : "sizes"}`;
@@ -521,24 +540,68 @@ export function DesignerView({
       <aside className="studio-controls" data-testid="designer-controls" aria-label="Designer controls">
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
           <section className="dsg-section">
-            <h2 className="dsg-title">{manualMode ? "Manual label" : "Equipment"}</h2>
-            <div className="dsg-row" role="group" aria-label="Label source">
-              <Button variant="secondary" onClick={() => setManualMode(false)}>
-                From Library
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setManualMode(true);
-                  setSmartSize(false);
-                }}
+            <h2 className="dsg-title">Sticker designer</h2>
+            <div className="dsg-row" role="group" aria-label="Sticker designer tabs" style={{ flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="ui-choice"
+                aria-pressed={!manualMode}
+                onClick={() => setManualMode(false)}
               >
-                Manual label
-              </Button>
+                Products
+              </button>
+              <button
+                type="button"
+                className="ui-choice"
+                aria-pressed={manualMode && manualSection === "location"}
+                onClick={() => openManualSection("location")}
+              >
+                Rack &amp; Shelf
+              </button>
+              <button
+                type="button"
+                className="ui-choice"
+                aria-label="Other stickers (Manual label)"
+                aria-pressed={manualMode && manualSection === "other"}
+                onClick={() => openManualSection("other")}
+              >
+                Other Stickers
+              </button>
             </div>
             {manualMode && (
               <div className="dsg-stack" data-testid="manual-label-form">
-                <p className="ui-help">Rack, shelf, case or location labels stay outside the equipment Library.</p>
+                <p className="ui-help">
+                  {manualSection === "location"
+                    ? "Name racks, shelves, bins and storage zones without creating equipment records."
+                    : "Create case, kit, workflow, warning and other labels outside the equipment Library."}
+                </p>
+                <Select
+                  label="Sticker type"
+                  name="manual-sticker-type"
+                  value={manualPresetId}
+                  onChange={applyManualPreset}
+                  options={[
+                    { value: "", label: "Blank manual sticker" },
+                    ...MANUAL_STICKER_GROUPS[manualSection].map((preset) => ({
+                      value: preset.id,
+                      label: preset.label,
+                    })),
+                  ]}
+                />
+                {activeManualPreset && (
+                  <div className="dsg-stack" data-testid="manual-preset-guidance">
+                    <p className="ui-help">{activeManualPreset.description}</p>
+                    <p className="ui-help">
+                      Example: {activeManualPreset.exampleTitle} · {activeManualPreset.exampleCode}
+                    </p>
+                    <p className="ui-help">
+                      Suggested size: {TEMPLATES[activeManualPreset.templateId].name}
+                    </p>
+                  </div>
+                )}
+                <p className="ui-help">
+                  Enter your own unique label code. Examples are guidance only and do not register a location in Rental OS.
+                </p>
                 {[
                   { key: "title", label: "Label text", max: MANUAL_LIMITS.titleChars },
                   { key: "code", label: "Code", max: MANUAL_LIMITS.codeChars },
@@ -563,6 +626,7 @@ export function DesignerView({
                   templateId={templateId}
                   items={items}
                   onUse={(entry) => {
+                    setManualPresetId("");
                     setManualFields({ title: entry.title, code: entry.code, badge: entry.badge });
                     if (entry.templateId) {
                       setMultiSize(false);
