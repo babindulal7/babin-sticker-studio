@@ -561,3 +561,23 @@ test("row custom sizes can be saved, edited, and removed without queuing preview
   await row.getByRole("button", { name: /Remove custom/ }).click();
   await expect(row).not.toContainText("Custom 80×30");
 });
+
+test("Library table widths and density survive reload and reset without sorting", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await openLibrary(page);
+  const handle = page.getByRole("separator", { name: "Resize SKU column" });
+  const table = page.locator(".lib-table");
+  await expect(handle).toHaveAttribute("aria-valuenow", "145");
+  await handle.focus();
+  await handle.press("ArrowRight");
+  await expect(handle).toHaveAttribute("aria-valuenow", "155");
+  await expect(table.getByRole("columnheader", { name: /SKU/ })).toHaveAttribute("aria-sort", "none");
+  await page.getByLabel("Row density").selectOption("comfortable");
+  await expect(table).toHaveAttribute("data-density", "comfortable");
+  await page.reload();
+  await expect(handle).toHaveAttribute("aria-valuenow", "155");
+  await expect(table).toHaveAttribute("data-density", "comfortable");
+  await page.getByRole("button", { name: "Reset layout" }).click();
+  await expect(handle).toHaveAttribute("aria-valuenow", "145");
+  await expect(table).toHaveAttribute("data-density", "standard");
+});
