@@ -377,8 +377,9 @@ test("legacy mixed size queue can be explicitly repaired without dropping labels
   });
   await openApp(page);
   await nav(page, /Print Queue/).click();
-  // A legacy queue of one asset at two sizes is refused until it is repaired, as the planner requires.
-  await expect(page.getByTestId("primary-print-button")).toBeDisabled();
+  // Mixed-size local labels warn but remain printable before optional conversion.
+  await expect(page.getByTestId("primary-print-button")).toBeEnabled();
+  await expect(page.getByTestId("repeat-copies-warning")).toBeVisible();
   await page.getByTestId("repair-mixed-sizes").click();
   await expect(page.getByTestId("repeat-copies-warning")).toHaveCount(0);
   await expect(page.getByTestId("primary-print-button")).toBeEnabled();
@@ -412,8 +413,8 @@ test("a repaired legacy mixed-size queue dispatches, confirms and stays printabl
   await openApp(page);
   await nav(page, /Print Queue/).click();
   const print = page.getByTestId("primary-print-button");
-  // Refused until repaired; after the repair the queue prints as before.
-  await expect(print).toBeDisabled();
+  // Optional conversion must preserve both labels, but it is not required for printing.
+  await expect(print).toBeEnabled();
   await page.getByTestId("repair-mixed-sizes").click();
   await expect(print).toBeEnabled();
   await print.click();
