@@ -181,35 +181,27 @@ test.describe("tool content", () => {
     await expect(page.getByRole("button", { name: "Save new version", exact: true })).toBeDisabled();
   });
 
-  test("layout: selected equipment queues editable artwork and preserves its real SKU in the sheet preview", async ({
-    page,
-  }) => {
+  test("layout: editable artwork preserves real SKU in sheet preview", async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem(
-        "babin_sticker_items",
-        JSON.stringify([
-          {
-            id: "editable-test",
-            name: "Test Camera",
-            sku: "CAM-FX3-01",
-            category: "Camera",
-            quantity: 1,
-            qr_url: "https://babinrentals.com/products/test-camera",
-          },
-        ])
-      );
+      const item = {
+        id: "editable-test",
+        name: "Test Camera",
+        sku: "CAM-FX3-01",
+        category: "Camera",
+        quantity: 1,
+        qr_url: "https://babinrentals.com/products/test-camera",
+      };
+      localStorage.setItem("babin_sticker_items", JSON.stringify([item]));
       localStorage.setItem("babin_sticker_queue", "[]");
     });
     await openProduction(page);
     await tool(page, "Layout draft").click();
-    await page.getByLabel("Preview equipment (read only)").selectOption({ label: "Test Camera · CAM-FX3-01" });
+    const equipment = page.getByLabel("Preview equipment (read only)");
+    await equipment.selectOption({ label: "Test Camera · CAM-FX3-01" });
     const proof = page.getByTestId("layout-artwork-proof");
     await expect(proof).toContainText("CAM-FX3-01");
     await page.getByRole("button", { name: "Queue editable artwork", exact: true }).click();
-    await page
-      .locator("nav")
-      .getByRole("button", { name: /Print Queue/ })
-      .click();
+    await page.locator("nav").getByRole("button", { name: /Print Queue/ }).click();
     const print = page.getByTestId("primary-print-button");
     await expect(print).toBeEnabled();
     await expect(print).toContainText("Print 1 Sticker");

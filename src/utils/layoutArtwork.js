@@ -6,7 +6,7 @@ import { emWidth } from "../config/fonts.js";
 import { TEMPLATES } from "../config/tokens.js";
 
 export const ARTWORK_TEMPLATE = "t3";
-export const ARTWORK_TEMPLATES = Object.freeze(["t3", "t2m", "t2x"]);
+export const ARTWORK_TEMPLATES = Object.freeze(["t3", "t2m", "t2x", "t2l", "tsq"]);
 export const artworkTemplateSupported = (id) => ARTWORK_TEMPLATES.includes(id);
 
 /** Map the reusable 70 x 30 mm master into the target safe area, keeping QR square. */
@@ -15,6 +15,28 @@ export function artworkGeometry(elements, templateId = ARTWORK_TEMPLATE) {
   const master = snapshotArtwork(elements);
   const target = TEMPLATES[templateId];
   if (templateId === ARTWORK_TEMPLATE) return { layers: master, w: target.w, h: target.h };
+  // A right-hand QR can use the upper half of a square rather than being squeezed into a narrow column.
+  const code = master.find((layer) => layer.id === "code");
+  if (templateId === "tsq" && master.every((layer) => layer.id === "code" || layer.x + layer.w <= code.x)) {
+    const safeWidth = target.w - 2 * target.safe;
+    const safeHeight = target.h - 2 * target.safe;
+    const side = Math.min(safeWidth / 2, Math.min(code.w, code.h) * 0.9);
+    const top = target.safe;
+    const textTop = top + side + 1;
+    const sx = safeWidth / (code.x - 2.5);
+    const sy = (safeHeight - side - 1) / 25;
+    const layers = master.map((layer) => {
+      if (layer.id === "code") return { ...layer, x: (target.w - side) / 2, y: top, w: side, h: side };
+      return {
+        ...layer,
+        x: target.safe + (layer.x - 2.5) * sx,
+        y: textTop + (layer.y - 2.5) * sy,
+        w: layer.w * sx,
+        h: layer.h * sy,
+      };
+    });
+    return { layers, w: target.w, h: target.h };
+  }
   const sx = (target.w - 2 * target.safe) / 65;
   const sy = (target.h - 2 * target.safe) / 25;
   const layers = master.map((layer) => {
@@ -51,13 +73,13 @@ export function snapshotArtwork(elements) {
 export function artworkItemSupported(item) {
   return Boolean(
     item?.id &&
-    String(item.sku ?? "").trim() &&
-    String(item.name ?? "").trim() &&
-    !item.manual &&
-    !isOsUnit(item) &&
-    !String(item.serial_number ?? "").trim() &&
-    !String(item.contents ?? "").trim() &&
-    !String(item.cableLength ?? "").trim()
+      String(item.sku ?? "").trim() &&
+      String(item.name ?? "").trim() &&
+      !item.manual &&
+      !isOsUnit(item) &&
+      !String(item.serial_number ?? "").trim() &&
+      !String(item.contents ?? "").trim() &&
+      !String(item.cableLength ?? "").trim()
   );
 }
 
@@ -92,19 +114,11 @@ export function artworkTextFit(element, item) {
 export function artworkPlan(elements, item, settings = null, templateId = ARTWORK_TEMPLATE) {
   const master = snapshotArtwork(elements);
   const { layers, w, h } = artworkGeometry(master, templateId);
-  const payload = resolveQrPayload({
-    item,
-    templateId,
-    settings,
-    qrConfig: DEFAULT_QR_DESIGN_CONFIG,
-  });
+  const payload = resolveQrPayload({ item, templateId, settings, qrConfig: DEFAULT_QR_DESIGN_CONFIG });
   const code = layers.find((layer) => layer.id === "code");
   const modules = qrModuleCount(payload, "M");
   const side = Math.min(code.w, code.h);
-  const text = Object.fromEntries(
-    layers
-      .filter((layer) => ["name", "sku", "caption"].includes(layer.id))
-      .map((layer) => [layer.id, artworkTextFit(layer, item)])
-  );
+  const textLayers = layers.filter((layer) => ["name", "sku", "caption"].includes(layer.id));
+  const text = Object.fromEntries(textLayers.map((layer) => [layer.id, artworkTextFit(layer, item)]));
   return { master, layers, w, h, payload, side, moduleMm: modules ? side / (modules + 8) : 0, text };
 }

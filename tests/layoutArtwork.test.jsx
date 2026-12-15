@@ -70,17 +70,28 @@ describe("editable artwork print path", () => {
   it.each([
     ["t2m", 62, 29],
     ["t2x", 51, 25],
+    ["t2l", 45, 25],
+    ["tsq", 40, 40],
   ])("maps master artwork to %s without distorting the QR", (templateId, w, h) => {
     const geometry = artworkGeometry(DEFAULT_LAYOUT_DRAFT, templateId);
     expect(geometry).toMatchObject({ w, h });
     const code = geometry.layers.find((layer) => layer.id === "code");
     expect(code.w).toBe(code.h);
+    const safe = templateId === "t2l" ? 1.8 : 2;
     for (const layer of geometry.layers) {
-      expect(layer.x).toBeGreaterThanOrEqual(2);
-      expect(layer.y).toBeGreaterThanOrEqual(2);
-      expect(layer.x + layer.w).toBeLessThanOrEqual(w - 2 + 1e-6);
-      expect(layer.y + layer.h).toBeLessThanOrEqual(h - 2 + 1e-6);
+      expect(layer.x).toBeGreaterThanOrEqual(safe - 1e-6);
+      expect(layer.y).toBeGreaterThanOrEqual(safe - 1e-6);
+      expect(layer.x + layer.w).toBeLessThanOrEqual(w - safe + 1e-6);
+      expect(layer.y + layer.h).toBeLessThanOrEqual(h - safe + 1e-6);
     }
+    for (const [index, a] of geometry.layers.entries()) {
+      for (const b of geometry.layers.slice(index + 1)) {
+        const overlap = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        const vertical = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        expect(overlap <= 1e-6 || vertical <= 1e-6).toBe(true);
+      }
+    }
+    if (templateId === "tsq") expect(code.w).toBeGreaterThan(16);
     const art = artworkPlan(DEFAULT_LAYOUT_DRAFT, item, null, templateId);
     expect(art.moduleMm).toBeGreaterThan(0.25);
     const queue = add({ templateId }).queue;

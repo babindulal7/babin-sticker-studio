@@ -153,6 +153,16 @@ jobs:
       - name: Check formatting (Prettier)
         run: npm run format:check
 
+      - name: Diagnose remaining formatting differences
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in src/utils/layoutArtwork.js tests-e2e/ui-production.spec.js; do
+            ./node_modules/.bin/prettier "$file" > "$RUNNER_TEMP/sticker-format-output"
+            diff -u "$file" "$RUNNER_TEMP/sticker-format-output" || test "$?" -eq 1
+          done
+
       - name: Lint (ESLint)
         run: npm run lint:ci
 
