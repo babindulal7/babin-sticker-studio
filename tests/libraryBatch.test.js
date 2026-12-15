@@ -20,12 +20,31 @@ describe("library size batch", () => {
     expect(labelKeysOfPlan(p).keys).toHaveLength(6);
     expect(appendLibraryBatch(q.queue, [request(a), request(b)], {}, [a, b]).added).toBe(0);
   });
-  it("rejects conflicts atomically, and preserves original queue", () => {
+  it("keeps changed multi-size quantities printable with a warning and distinct occurrence keys", () => {
     const initial = appendLibraryBatch([], [request(a)], {}, [a, b]).queue;
+    const before = JSON.stringify(initial);
+    const result = appendLibraryBatch(
+      initial,
+      [request(b), { ...request(a), quantities: { t3: 3, t2x: 1 } }],
+      {},
+      [a, b]
+    );
+    expect(result.added).toBe(6);
+    const plan = planJob(result.queue, { items: [a, b] });
+    expect(plan.ok).toBe(true);
+    expect(plan.warnings.join(" ")).toMatch(/already queued|occurrence/i);
+    const keys = labelKeysOfPlan(plan).keys;
+    expect(keys).toHaveLength(9);
+    expect(new Set(keys).size).toBe(9);
+    expect(JSON.stringify(initial)).toBe(before);
+  });
+  it("rejects invalid quantities atomically and preserves the original queue", () => {
+    const initial = appendLibraryBatch([], [request(a)], {}, [a, b]).queue;
+    const before = JSON.stringify(initial);
     expect(() =>
-      appendLibraryBatch(initial, [request(b), { ...request(a), quantities: { t3: 3, t2x: 1 } }], {}, [a, b])
-    ).toThrow();
-    expect(initial).toHaveLength(2);
+      appendLibraryBatch(initial, [request(b), { ...request(a), quantities: { t3: 501, t2x: 1 } }], {}, [a, b])
+    ).toThrow(/1–500/);
+    expect(JSON.stringify(initial)).toBe(before);
   });
   it("keeps numbered inventory quantity distinct from same-SKU copies", () => {
     const q = appendLibraryBatch([], [{ item: a, sizes: ["t3"], mode: "inventory" }], {}, [a]);
