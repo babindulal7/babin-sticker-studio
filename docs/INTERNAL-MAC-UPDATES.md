@@ -42,4 +42,4 @@ Use two synthetic versions and isolated userData. Exercise failed candidate prep
 - Explicit owner approval before real installation or activation.
 - If macOS offers an individual Open Anyway exception for the reviewed application, use only that per-app exception after approval. Do not bypass signature failures or disable Gatekeeper.
 
-Status: IM-01 and the IM-02 JSON snapshot helper implemented; local Mac execution, one-click activation, complete-profile backup, rollback and live use remain pending. Native public auto-updates remain disabled.
+Status: IM-01, the IM-02 JSON snapshot helper and the locked atomic selection/rollback record are implemented with synthetic regression tests. The selection record does not install or launch a bundle, authenticate acceptance evidence, or restore application data. Local Mac execution, real activation, complete-profile backup, native rollback rehearsal and live use remain pending. Native public auto-updates remain disabled.
