@@ -149,12 +149,13 @@ export function batchCount(queue = [], maxLabels = MAX_LABELS_PER_JOB) {
 }
 
 /** Stable history occurrence numbers, independent of packing, pagination and selected rows.
- * Only ordinary copies of the same identified local asset may share a base key, including different sizes.
+ * Local label occurrences remain distinct even when their printed SKU and copy number collide.
  */
 export function repeatIdentityMap(queue = []) {
   const groups = new Map();
   const occurrences = new Map();
   const errors = new Set();
+  const warnings = new Set();
   queue.forEach((entry, entryIndex) => {
     const count = entryCount(entry);
     const seq = entry.sequenceConfig || { enabled: false };
@@ -166,7 +167,7 @@ export function repeatIdentityMap(queue = []) {
       !seq.enabled &&
       entry.numberedOverride !== true;
     const fixed = entry.historyOccurrence;
-    if (fixed != null && (!ordinary || count !== 1 || !Number.isInteger(fixed) || fixed < 2 || fixed > 10000)) {
+    if (fixed != null && (isOsUnit(entry.item) || count !== 1 || !Number.isInteger(fixed) || fixed < 2 || fixed > 10000)) {
       errors.add("Invalid repeat history occurrence. Reopen the original job.");
     }
     for (let copy = 0; copy < count; copy++) {
@@ -177,6 +178,7 @@ export function repeatIdentityMap(queue = []) {
         position: `${entryIndex}:${copy}`,
         owner: entry.item?.id,
         ordinary,
+        osUnit: isOsUnit(entry.item),
         fixed,
       });
       groups.set(key, group);
@@ -185,8 +187,11 @@ export function repeatIdentityMap(queue = []) {
   for (const [key, group] of groups) {
     const first = group[0];
     if (group.length > 1 && group.some((g) => !g.ordinary || g.owner !== first.owner)) {
-      errors.add(`Conflicting label identity for ${key}. Use the correct asset or multi-size workflow.`);
-      continue;
+      if (group.some((g) => g.osUnit)) {
+        errors.add(`Conflicting Rental OS identity for ${key}.`);
+        continue;
+      }
+      warnings.add(`Conflicting label identity for ${key}. Separate print occurrences will be retained; scans may be ambiguous.`);
     }
     const used = new Set();
     for (const g of group) {
@@ -204,7 +209,7 @@ export function repeatIdentityMap(queue = []) {
       }
     }
   }
-  return { occurrences, errors: [...errors] };
+  return { occurrences, errors: [...errors], warnings: [...warnings] };
 }
 
 /**
@@ -351,7 +356,9 @@ export function planJob(queue = [], opts = {}) {
   try {
     validateOsQueue(queue);
     validateSizeVariants(queue);
-    errors.push(...repeatIdentityMap(queue).errors);
+    const repeatIdentity = repeatIdentityMap(queue);
+    errors.push(...repeatIdentity.errors);
+    warnings.push(...repeatIdentity.warnings);
     const osTags = new Set(
       queue.filter((entry) => isOsUnit(entry.item)).map((entry) => String(entry.item.sku).trim().toUpperCase())
     );
