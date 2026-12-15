@@ -26,7 +26,7 @@ import { normalizeQrDesignConfig, resolveQrPayload, validateQrPrintability } fro
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { checkLabelsForStock } from "./mediaProfiles.js";
 import { validateSizeVariants } from "./multiSizeQueue.js";
-import { ARTWORK_TEMPLATE, artworkItemSupported, artworkPlan } from "./layoutArtwork.js";
+import { artworkTemplateSupported, artworkItemSupported, artworkPlan } from "./layoutArtwork.js";
 
 // The most labels one job may hold. Bigger queues print in batches of this size, so the app
 // never builds or lays out thousands of labels at once.
@@ -386,15 +386,15 @@ export function planJob(queue = [], opts = {}) {
     const template = layoutTemplate(entry.templateId);
     if (entry.options?.editableArtwork != null) {
       if (
-        entry.templateId !== ARTWORK_TEMPLATE ||
+        !artworkTemplateSupported(entry.templateId) ||
         !artworkItemSupported(entry.item) ||
         entry.sequenceConfig?.enabled ||
         entry.options.codeType !== "qr"
       ) {
-        errors.push("Editable artwork currently supports ordinary, non-numbered 70 × 30 mm equipment QR labels.");
+        errors.push("Editable artwork currently supports ordinary, non-numbered equipment QR labels in supported sizes.");
       } else {
         try {
-          artworkPlan(entry.options.editableArtwork, entry.item, settings);
+          artworkPlan(entry.options.editableArtwork, entry.item, settings, entry.templateId);
         } catch (error) {
           errors.push(error.message || "Invalid editable artwork.");
         }
@@ -587,7 +587,7 @@ export function planJob(queue = [], opts = {}) {
       errors.push(`A ${sizeText(layoutTemplate(label.templateId))} label has no SKU, so its code would be empty.`);
     if (label.options?.editableArtwork != null) {
       try {
-        const art = artworkPlan(label.options.editableArtwork, label.item, settings);
+        const art = artworkPlan(label.options.editableArtwork, label.item, settings, label.templateId);
         if (!art.payload || art.moduleMm <= 0) errors.push(`${label.sku}: editable QR cannot be encoded.`);
         else if (art.moduleMm < moduleMin - EPS)
           smallQr.set(`${label.templateId}|${label.sku}`, { label, moduleMm: art.moduleMm });
