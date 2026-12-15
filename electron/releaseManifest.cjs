@@ -106,7 +106,9 @@ function verifyArtifactBytes(manifestResult, artifactName, bytes) {
 // Bind the transport metadata to the signed artifact BEFORE allowing any native download.
 // Restrict the transport to one exact artifact; no alternate files or web-installer packages.
 function verifyUpdateMetadata(verified, info) {
-  if (!verifiedResults.has(verified) || !info || info.version !== verified.manifest.version) return reject("version-mismatch");
+  if (!verifiedResults.has(verified) || !info || info.version !== verified.manifest.version) {
+    return reject("version-mismatch");
+  }
   const { manifest } = verified;
   if (info.packages || !Array.isArray(info.files) || info.files.length !== 1) {
     return reject("unexpected-download-files");
