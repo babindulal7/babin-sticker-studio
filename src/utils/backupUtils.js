@@ -313,3 +313,11 @@ export function mergeBackupData({ currentItems = [], currentQueue = [], currentS
     settings: mergedSettings,
   };
 }
+
+/** Keeps at most `max` rolling local snapshots, newest first. */
+export function pushRollingSnapshot(snapshots = [], snapshot, max = 5) {
+  if (!snapshot || typeof snapshot !== "object") return Array.isArray(snapshots) ? [...snapshots] : [];
+  const list = Array.isArray(snapshots) ? snapshots.filter((s) => s && typeof s === "object") : [];
+  const limit = Number.isInteger(max) && max > 0 ? max : 5;
+  return [{ ...snapshot, savedAt: snapshot.savedAt || new Date().toISOString() }, ...list].slice(0, limit);
+}

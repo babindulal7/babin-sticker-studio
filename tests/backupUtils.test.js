@@ -299,6 +299,16 @@ describe("SettingsModal Replace gate", () => {
     expect(source).toContain("onClose={closeReplaceConfirm}");
     expect(source).toMatch(/onConfirm=\{\(\) => \{\s*closeReplaceConfirm\(\);\s*handleConfirmRestore\("replace"\);/);
   });
+
+  it("keeps at most max rolling snapshots, newest first", () => {
+    let list = [];
+    for (let i = 1; i <= 7; i++) {
+      list = pushRollingSnapshot(list, { id: i }, 5);
+    }
+    expect(list).toHaveLength(5);
+    expect(list.map((s) => s.id)).toEqual([7, 6, 5, 4, 3]);
+    expect(typeof list[0].savedAt).toBe("string");
+  });
 });
 
 describe("SettingsModal snapshot without the stock profiles", () => {
