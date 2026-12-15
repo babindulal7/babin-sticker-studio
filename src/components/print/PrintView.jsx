@@ -1273,6 +1273,7 @@ export function PrintView({
                                 }
                                 settings={settings}
                                 qrConfig={entry.options?.qrConfig || null}
+                                editableArtwork={entry.options?.editableArtwork || null}
                               />
                             </div>
                           )}
@@ -2010,6 +2011,7 @@ export function PrintView({
                   showCutMarks={showCutMarks}
                   settings={settings}
                   qrConfig={currentPage.items[0].entry.options?.qrConfig || null}
+                  editableArtwork={currentPage.items[0].entry.options?.editableArtwork || null}
                 />
               )}
             </div>
@@ -2092,6 +2094,7 @@ export function PrintView({
                     showCutMarks={showCutMarks}
                     settings={settings}
                     qrConfig={item.entry.options?.qrConfig || null}
+                    editableArtwork={item.entry.options?.editableArtwork || null}
                   />
                 </div>
               );
