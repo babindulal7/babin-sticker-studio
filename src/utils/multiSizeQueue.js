@@ -85,12 +85,12 @@ export function validateSizeVariants(queue) {
         warnings.add("A multi-size asset also has ordinary or numbered labels in the queue. Review if unintended.");
     }
   }
-  // Distinct variants can share an asset code, never an overlapping physical copy range.
+  // Repeated local size slots are allocated separate occurrences by repeatIdentityMap.
   const used = new Set();
   for (const e of variants)
     for (let i = 0; i < Number(e.qty); i++) {
       const key = JSON.stringify([norm(e.item.sku), e.copyOffset + i]);
-      if (used.has(key)) throw Error("A multi-size sticker copy is already queued.");
+      if (used.has(key)) warnings.add("A multi-size sticker copy is already queued. All requested copies will print.");
       used.add(key);
     }
   return [...warnings];
