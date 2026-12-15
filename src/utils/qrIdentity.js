@@ -323,14 +323,11 @@ export function normalizeQrDesignConfig(config) {
   };
 }
 
-// Until the public resolver is verified, use only an explicitly saved same-shop product
-// link. Never guess a renamed product's slug, and never encode an unverified /e/ token.
-// The SKU query is understood by the existing legacy scanner; no private data is included.
-export function savedProductQrPayload(item, templateId, { baseUrl = DEFAULT_QR_BASE_URL } = {}) {
+// Public product labels use only explicitly saved same-shop product links.
+// Permanent tokens are retained for existing stickers and scan resolution.
+export function savedProductQrPayload(item, templateId, { baseUrl = DEFAULT_QR_BASE_URL, includeSku = true } = {}) {
   const sku = labelQrValue(item?.sku);
   if (!sku || item?.manual || INTERNAL_ONLY_ENTITY_TYPES.has(item?.entityType)) return sku;
-  const t = layoutTemplate(templateId);
-  if (!t || t.h < 25) return sku;
   const approved = validateQrBaseUrl(baseUrl);
   if (!approved.ok) return sku;
   try {
@@ -344,7 +341,8 @@ export function savedProductQrPayload(item, templateId, { baseUrl = DEFAULT_QR_B
     )
       return sku;
     url.hash = "";
-    url.searchParams.set("sku", sku);
+    if (includeSku) url.searchParams.set("sku", sku);
+    else url.searchParams.delete("sku");
     return url.toString();
   } catch {
     return sku;
@@ -353,32 +351,19 @@ export function savedProductQrPayload(item, templateId, { baseUrl = DEFAULT_QR_B
 
 /**
  * Resolves the exact string payload to encode into a sticker's QR code.
- * - Preserves legacy behavior (RULING 2026-12-13) when `qrConfig` is omitted and item has no `qrToken` or
- *   settings explicitly request legacy mode.
- * - In `dual-purpose` mode with a token, encodes `https://<approvedBaseUrl>/e/<token>`.
+ * The direct product link does not depend on permanent token resolver availability.
  */
-export function resolveQrPayload({ item, templateId, settings = null, qrConfig = null, unitKey = null } = {}) {
+export function resolveQrPayload({ item, templateId, settings = null, qrConfig = null } = {}) {
   const sku = labelQrValue(item?.sku);
-  if (item?.manual === true) return sku;
+  if (item?.manual === true || INTERNAL_ONLY_ENTITY_TYPES.has(item?.entityType)) return sku;
   const config = qrConfig ? normalizeQrDesignConfig(qrConfig) : null;
   const mode = config?.mode || settings?.qrMode || null;
   const baseUrl = settings?.qrBaseUrl || DEFAULT_QR_BASE_URL;
-  const routePrefix = settings?.qrRoutePrefix || DEFAULT_QR_ROUTE_PREFIX;
-  const allowLocalhost = settings?.qrResolverStatus === QR_RESOLVER_STATUS.staging;
 
-  const unitToken =
-    unitKey != null && item?.unitQrTokens && typeof item.unitQrTokens === "object"
-      ? item.unitQrTokens[String(unitKey)]
-      : null;
-  const token = isValidQrToken(unitToken) ? unitToken : isValidQrToken(item?.qrToken) ? item.qrToken : null;
-
-  if (mode === "sku-only") {
-    return sku;
-  }
+  if (mode === "sku-only") return sku;
 
   if (mode === "website-only") {
-    const checked = validateQrBaseUrl(baseUrl, { allowLocalhost });
-    return checked.ok ? checked.origin : DEFAULT_QR_BASE_URL;
+    return savedProductQrPayload(item, templateId, { baseUrl, includeSku: false });
   }
 
   if (mode === "custom-url") {
@@ -387,15 +372,10 @@ export function resolveQrPayload({ item, templateId, settings = null, qrConfig =
   }
 
   if (mode === "dual-purpose") {
-    if (token && settings?.qrResolverStatus === QR_RESOLVER_STATUS.verified) {
-      const url = buildDualPurposeQrUrl(token, { baseUrl, routePrefix, allowLocalhost });
-      if (url) return url;
-    }
     return savedProductQrPayload(item, templateId, { baseUrl });
   }
 
-  // Legacy template / unmigrated call path: if item has a permanent token AND settings did not force legacy,
-  // still preserve exact legacy `labelQrContent` when no v2 qrConfig or qrMode is active.
+  // Preserve the unmigrated template path until its consumers are migrated.
   return item?.sku ? labelQrContent(item, templateId, { website: settings?.website }) : sku;
 }
 
