@@ -55,13 +55,7 @@ export function LayoutArtwork({ elements, item, scale = 3.78 }) {
               />
             ) : element.id === "code" ? (
               moduleMm > 0 && (
-                <QrCodeSvg
-                  value={sku}
-                  size={codeSide * scale}
-                  margin={4}
-                  bgColor="#FFFFFF"
-                  errorCorrectionLevel="M"
-                />
+                <QrCodeSvg value={sku} size={codeSide * scale} margin={4} bgColor="#FFFFFF" errorCorrectionLevel="M" />
               )
             ) : (
               <span
