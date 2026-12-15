@@ -1,35 +1,214 @@
 import { validateLayoutDraft, boundDraftText } from "./layoutDraft.js";
 import { qrModuleCount } from "./codeGeometry.js";
-import { DEFAULT_QR_DESIGN_CONFIG, resolveQrPayload } from "./qrIdentity.js";
+import { DEFAULT_QR_DESIGN_CONFIG, QR_MODES, resolveQrPayload } from "./qrIdentity.js";
+import { parseCustomTemplate, isCustomTemplateId } from "./customTemplate.js";
 import { isOsUnit } from "./osUnitImport.js";
 import { emWidth } from "../config/fonts.js";
-import { TEMPLATES } from "../config/tokens.js";
+import { TEMPLATES, TEMPLATE_IDS } from "../config/tokens.js";
 
+export const ARTWORK_CONTRACT_VERSION = 2;
 export const ARTWORK_TEMPLATE = "t3";
-export const ARTWORK_TEMPLATES = Object.freeze(["t3", "t2m", "t2x", "t2l", "tsq"]);
+export const ARTWORK_TEMPLATES = Object.freeze([...TEMPLATE_IDS]);
+export const ARTWORK_EDITABLE_FIELDS = Object.freeze([
+  "logo",
+  "name",
+  "sku",
+  "caption",
+  "code",
+  "serial",
+  "phone",
+  "website",
+]);
+
 export const artworkTemplateSupported = (id) => ARTWORK_TEMPLATES.includes(id);
 
-/** Map the reusable 70 x 30 mm master into the target safe area, keeping QR square. */
+const LARGER_RECOMMENDATION = Object.freeze({
+  t1: "t2",
+  tp: "t2",
+  t1l: "t2x",
+  t2: "t2x",
+  tcr: "tsq",
+  tov: "t2x",
+  tc: "t2m",
+  t2l: "t2m",
+  t2x: "t3",
+  tq: "t3",
+  tsq: "t3",
+  t2m: "t3",
+  t3: "t4",
+  t4: null,
+});
+
+function resolveTargetTemplate(templateId) {
+  if (isCustomTemplateId(templateId)) return parseCustomTemplate(templateId);
+  return TEMPLATES[templateId] || null;
+}
+
+/**
+ * Shared interface contract for Windows/UI consumers: capabilities, safe bounds, supported QR modes,
+ * and recommended larger template when a compact size has physical density limits.
+ */
+export function artworkCapabilities(templateId = ARTWORK_TEMPLATE) {
+  const target = resolveTargetTemplate(templateId);
+  if (!target) {
+    return {
+      contractVersion: ARTWORK_CONTRACT_VERSION,
+      supported: false,
+      templateId,
+      w: 0,
+      h: 0,
+      safe: 0,
+      shape: "rect",
+      radius: 0,
+      editableFields: [],
+      qrModes: [],
+      textOnlyDefault: false,
+      hasFoldLine: false,
+      hasPrepFields: false,
+      recommendedLargerTemplateId: null,
+      warnings: ["Unsupported template identifier."],
+    };
+  }
+  const shape = target.shape || "rect";
+  const textOnlyDefault = templateId === "tp" || templateId === "tq";
+  const hasFoldLine = templateId === "tc";
+  const hasPrepFields = templateId === "tq";
+  const warnings = [];
+  if (target.h <= 15 || shape === "circle") {
+    warnings.push("Compact geometry: use short equipment name or compact QR mode; verify physical scan.");
+  }
+  return {
+    contractVersion: ARTWORK_CONTRACT_VERSION,
+    supported: isCustomTemplateId(templateId) ? Boolean(target.custom) : artworkTemplateSupported(templateId),
+    templateId: target.id,
+    w: target.w,
+    h: target.h,
+    safe: target.safe,
+    shape,
+    radius: target.radius ?? 0,
+    editableFields: ARTWORK_EDITABLE_FIELDS,
+    qrModes: QR_MODES,
+    textOnlyDefault,
+    hasFoldLine,
+    hasPrepFields,
+    recommendedLargerTemplateId: LARGER_RECOMMENDATION[templateId] ?? null,
+    warnings,
+  };
+}
+
+/**
+ * Migrate legacy 70x30 master arrays or versioned per-size artwork objects into a canonical
+ * backward-compatible master array + metadata.
+ */
+export function migrateArtworkSnapshot(input, templateId = ARTWORK_TEMPLATE) {
+  if (Array.isArray(input)) {
+    return {
+      version: ARTWORK_CONTRACT_VERSION,
+      templateId,
+      master: snapshotArtwork(input),
+      legacy: true,
+    };
+  }
+  if (input && typeof input === "object" && Array.isArray(input.layers)) {
+    return {
+      version: Number(input.version) || ARTWORK_CONTRACT_VERSION,
+      templateId: input.templateId || templateId,
+      master: snapshotArtwork(input.layers),
+      legacy: false,
+    };
+  }
+  throw Error("Invalid editable label geometry.");
+}
+
+function safeBoxForTarget(target) {
+  const shape = target.shape || "rect";
+  if (shape === "circle") {
+    const r = Math.max(2, target.w / 2 - target.safe);
+    const side = r * Math.SQRT2;
+    return {
+      x: (target.w - side) / 2,
+      y: (target.h - side) / 2,
+      w: side,
+      h: side,
+    };
+  }
+  if (shape === "oval") {
+    const rx = Math.max(2, target.w / 2 - target.safe);
+    const ry = Math.max(2, target.h / 2 - target.safe);
+    const boxW = rx * Math.SQRT2;
+    const boxH = ry * Math.SQRT2;
+    return {
+      x: (target.w - boxW) / 2,
+      y: (target.h - boxH) / 2,
+      w: boxW,
+      h: boxH,
+    };
+  }
+  return {
+    x: target.safe,
+    y: target.safe,
+    w: Math.max(2, target.w - 2 * target.safe),
+    h: Math.max(2, target.h - 2 * target.safe),
+  };
+}
+
+/** Map the reusable 70 x 30 mm master into the target safe area, keeping QR square and inside curves. */
 export function artworkGeometry(elements, templateId = ARTWORK_TEMPLATE) {
-  if (!artworkTemplateSupported(templateId)) throw Error("Unsupported editable artwork size.");
-  const master = snapshotArtwork(elements);
-  const target = TEMPLATES[templateId];
+  const target = resolveTargetTemplate(templateId);
+  if (!target || (!isCustomTemplateId(templateId) && !artworkTemplateSupported(templateId))) {
+    throw Error("Unsupported editable artwork size.");
+  }
+  const master = snapshotArtwork(Array.isArray(elements) ? elements : elements?.layers);
   if (templateId === ARTWORK_TEMPLATE) return { layers: master, w: target.w, h: target.h };
-  // A right-hand QR can use the upper half of a square rather than being squeezed into a narrow column.
+
   const code = master.find((layer) => layer.id === "code");
-  if (templateId === "tsq" && master.every((layer) => layer.id === "code" || layer.x + layer.w <= code.x)) {
-    const safeWidth = target.w - 2 * target.safe;
-    const safeHeight = target.h - 2 * target.safe;
-    const side = Math.min(safeWidth / 2, Math.min(code.w, code.h) * 0.9);
-    const top = target.safe;
-    const textTop = top + side + 1;
-    const sx = safeWidth / (code.x - 2.5);
-    const sy = (safeHeight - side - 1) / 25;
+  const box = safeBoxForTarget(target);
+
+  // Cable flag (tc): fold line at w/2; non-code layers on left panel, QR code on right panel.
+  if (templateId === "tc") {
+    const panelW = target.w / 2 - 2 * target.safe;
+    const leftOriginX = target.safe;
+    const rightOriginX = target.w / 2 + target.safe;
+    const nonCodeRight = Math.max(leftOriginX + 1, ...master.filter((l) => l.id !== "code").map((l) => l.x + l.w));
+    const sx = panelW / Math.max(1, nonCodeRight - 2.5);
+    const sy = box.h / 25;
+    const side = Math.min(panelW, box.h);
     const layers = master.map((layer) => {
-      if (layer.id === "code") return { ...layer, x: (target.w - side) / 2, y: top, w: side, h: side };
+      if (layer.id === "code") {
+        return {
+          ...layer,
+          x: rightOriginX + (panelW - side) / 2,
+          y: box.y + (box.h - side) / 2,
+          w: side,
+          h: side,
+        };
+      }
       return {
         ...layer,
-        x: target.safe + (layer.x - 2.5) * sx,
+        x: leftOriginX + (layer.x - 2.5) * sx,
+        y: box.y + (layer.y - 2.5) * sy,
+        w: layer.w * sx,
+        h: layer.h * sy,
+      };
+    });
+    return { layers, w: target.w, h: target.h };
+  }
+
+  // Square or circle: a right-hand QR can use the upper half rather than being squeezed into a narrow column.
+  if (
+    (templateId === "tsq" || target.shape === "circle") &&
+    master.every((layer) => layer.id === "code" || layer.x + layer.w <= code.x)
+  ) {
+    const side = Math.min(box.w * 0.55, Math.min(code.w, code.h) * 0.9, box.h * 0.52);
+    const top = box.y;
+    const textTop = top + side + 1;
+    const sx = box.w / Math.max(1, code.x - 2.5);
+    const sy = Math.max(0.1, (box.h - side - 1) / 25);
+    const layers = master.map((layer) => {
+      if (layer.id === "code") return { ...layer, x: box.x + (box.w - side) / 2, y: top, w: side, h: side };
+      return {
+        ...layer,
+        x: box.x + (layer.x - 2.5) * sx,
         y: textTop + (layer.y - 2.5) * sy,
         w: layer.w * sx,
         h: layer.h * sy,
@@ -37,11 +216,14 @@ export function artworkGeometry(elements, templateId = ARTWORK_TEMPLATE) {
     });
     return { layers, w: target.w, h: target.h };
   }
-  const sx = (target.w - 2 * target.safe) / 65;
-  const sy = (target.h - 2 * target.safe) / 25;
+
+  // Prep check (tq): reserve bottom 5 mm inside safe area for writable signature/date fields.
+  const effectiveH = templateId === "tq" ? Math.max(4, box.h - 5) : box.h;
+  const sx = box.w / 65;
+  const sy = effectiveH / 25;
   const layers = master.map((layer) => {
-    const x = target.safe + (layer.x - 2.5) * sx;
-    const y = target.safe + (layer.y - 2.5) * sy;
+    const x = box.x + (layer.x - 2.5) * sx;
+    const y = box.y + (layer.y - 2.5) * sy;
     const w = layer.w * sx;
     const h = layer.h * sy;
     if (layer.id !== "code") return { ...layer, x, y, w, h };
@@ -83,36 +265,50 @@ export function artworkItemSupported(item) {
   );
 }
 
-/** Fit visible text to a physical layer; report rather than silently truncate impossible text. */
+/** Fit visible text to a physical layer; prefer word-boundary wrapping and never silently truncate. */
 export function artworkTextFit(element, item) {
   const text = boundDraftText(element, item);
   const width = Math.max(0.1, element.w - 0.4);
   const requested = element.fontMm ?? 2.5;
   const wrap = (size) => {
     const lines = [];
+    const words = text.split(/(\s+)/);
     let line = "";
-    for (const char of text) {
-      if (line && emWidth(line + char) * size > width * 0.97) {
-        lines.push(line);
-        line = "";
+    for (const token of words) {
+      if (!token) continue;
+      if (emWidth(line + token) * size <= width * 0.97) {
+        line += token;
+        continue;
       }
-      line += char;
+      if (line.trim()) {
+        lines.push(line.trimEnd());
+        line = token.trimStart();
+      } else {
+        line = token;
+      }
+      while (emWidth(line) * size > width * 0.97 && line.length > 1) {
+        let cut = line.length - 1;
+        while (cut > 1 && emWidth(line.slice(0, cut)) * size > width * 0.97) cut--;
+        lines.push(line.slice(0, cut));
+        line = line.slice(cut);
+      }
     }
-    if (line) lines.push(line);
-    return lines;
+    if (line.trim()) lines.push(line.trimEnd());
+    return lines.length ? lines : [""];
   };
   for (let size = requested; size >= 1.8 - 1e-6; size = Math.max(1.8, size - 0.1)) {
     const lines = wrap(size);
     if (lines.length * size * 1.12 <= element.h && lines.every((line) => emWidth(line) * size <= width)) {
-      return { text: lines.join("\n"), size, fits: true };
+      return { text: lines.join("\n"), size, fits: true, truncated: false };
     }
     if (size === 1.8) break;
   }
-  return { text: wrap(1.8).join("\n"), size: 1.8, fits: false };
+  return { text: wrap(1.8).join("\n"), size: 1.8, fits: false, truncated: false };
 }
 
 export function artworkPlan(elements, item, settings = null, templateId = ARTWORK_TEMPLATE) {
-  const master = snapshotArtwork(elements);
+  const migrated = migrateArtworkSnapshot(elements, templateId);
+  const master = migrated.master;
   const { layers, w, h } = artworkGeometry(master, templateId);
   const payload = resolveQrPayload({ item, templateId, settings, qrConfig: DEFAULT_QR_DESIGN_CONFIG });
   const code = layers.find((layer) => layer.id === "code");
@@ -120,5 +316,42 @@ export function artworkPlan(elements, item, settings = null, templateId = ARTWOR
   const side = Math.min(code.w, code.h);
   const textLayers = layers.filter((layer) => ["name", "sku", "caption"].includes(layer.id));
   const text = Object.fromEntries(textLayers.map((layer) => [layer.id, artworkTextFit(layer, item)]));
-  return { master, layers, w, h, payload, side, moduleMm: modules ? side / (modules + 8) : 0, text };
+  return {
+    contractVersion: ARTWORK_CONTRACT_VERSION,
+    master,
+    layers,
+    w,
+    h,
+    payload,
+    side,
+    moduleMm: modules ? side / (modules + 8) : 0,
+    text,
+  };
+}
+
+/** Validate editable artwork against a target template and return structured errors/warnings. */
+export function validateArtworkForTemplate(elements, item, settings = null, templateId = ARTWORK_TEMPLATE) {
+  const caps = artworkCapabilities(templateId);
+  if (!caps.supported) {
+    return { ok: false, contractVersion: ARTWORK_CONTRACT_VERSION, errors: caps.warnings, warnings: [], plan: null };
+  }
+  try {
+    const plan = artworkPlan(elements, item, settings, templateId);
+    const warnings = [...caps.warnings];
+    if (plan.moduleMm > 0 && plan.moduleMm < 0.25) {
+      warnings.push("QR density is high for this physical size; consider a larger label or shorter URL.");
+    }
+    if (Object.values(plan.text).some((t) => !t.fits)) {
+      warnings.push("Text exceeds layer height at minimum 1.8 mm; recommend larger label or shorter name.");
+    }
+    return { ok: true, contractVersion: ARTWORK_CONTRACT_VERSION, errors: [], warnings, plan };
+  } catch (error) {
+    return {
+      ok: false,
+      contractVersion: ARTWORK_CONTRACT_VERSION,
+      errors: [error instanceof Error ? error.message : String(error)],
+      warnings: [],
+      plan: null,
+    };
+  }
 }

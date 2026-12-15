@@ -111,9 +111,9 @@ describe("editable artwork print path", () => {
   it("preserves a clean snapshot and refuses unsupported geometry or serialized items", () => {
     const sample = DEFAULT_LAYOUT_DRAFT.map((layer) => (layer.id === "sku" ? { ...layer, text: "FAKE" } : layer));
     expect(snapshotArtwork(sample).find((layer) => layer.id === "sku").text).toBeUndefined();
-    expect(() => add({ templateId: "t4" })).toThrow();
+    expect(() => add({ templateId: "unknown-size" })).toThrow();
     expect(() => add({ item: { ...item, serial_number: "SN1" } })).toThrow();
     expect(() => add({ options: { ...options, editableArtwork: [] } })).toThrow();
-    expect(planJob([{ ...add().queue[0], templateId: "t4" }]).ok).toBe(false);
+    expect(planJob([{ ...add().queue[0], templateId: "unknown-size" }]).ok).toBe(false);
   });
 });
