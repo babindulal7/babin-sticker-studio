@@ -11,9 +11,7 @@ describe("packaged Mac acceptance isolation", () => {
 
   it("rejects a smoke request outside the explicit local or dedicated runner scope", () => {
     const app = { isPackaged: true, setPath: vi.fn() };
-    expect(() =>
-      isolatePackagedMacAcceptance(app, { STICKER_PACKAGED_SMOKE_ROOT: "/invalid" }, "darwin")
-    ).toThrow();
+    expect(() => isolatePackagedMacAcceptance(app, { STICKER_PACKAGED_SMOKE_ROOT: "/invalid" }, "darwin")).toThrow();
     expect(app.setPath).not.toHaveBeenCalled();
   });
 
