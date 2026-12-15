@@ -181,9 +181,7 @@ test.describe("tool content", () => {
     await expect(page.getByRole("button", { name: "Save new version", exact: true })).toBeDisabled();
   });
 
-  test("layout: selected equipment queues editable artwork and preserves its real SKU in the sheet preview", async ({
-    page,
-  }) => {
+  test("layout: editable artwork preserves real SKU in sheet preview", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem(
         "babin_sticker_items",
