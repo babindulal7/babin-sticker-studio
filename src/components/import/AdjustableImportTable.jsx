@@ -86,9 +86,13 @@ export function AdjustableImportTable({ tableId, columns, caption, className = "
       onKeyDown={(event) => {
         const step = event.shiftKey ? 40 : 10;
         const width = current.widths[column.id];
-        const next = { ArrowLeft: width - step, ArrowRight: width + step, Home: column.min ?? 100, End: column.max ?? 640 }[
-          event.key
-        ];
+        const keyboardWidths = {
+          ArrowLeft: width - step,
+          ArrowRight: width + step,
+          Home: column.min ?? 100,
+          End: column.max ?? 640,
+        };
+        const next = keyboardWidths[event.key];
         if (next !== undefined) {
           event.preventDefault();
           resize(column, next);
