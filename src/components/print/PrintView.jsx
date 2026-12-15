@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from "react";
+import { RowDensityControl, useRowDensity } from "../common/RowDensityControl.jsx";
 import {
   Trash2,
   Scissors,
@@ -216,6 +217,7 @@ export function PrintView({
 }) {
   // ST-20: the header can ask for the job history or the scan check. Their sections are controlled so the request
   // can open them; a request for a section that is not on screen (no valid print job) says so.
+  const [queueDensity, setQueueDensity] = useRowDensity("print-queue");
   const [jobHistoryOpen, setJobHistoryOpen] = useState(false);
   const [scanCheckOpen, setScanCheckOpen] = useState(false);
   const [pendingSection, setPendingSection] = useState(null);
@@ -1155,7 +1157,8 @@ export function PrintView({
                 </div>
                 <Menu label="Queue actions" variant="secondary" align="right" items={queueMenuItems} />
               </div>
-              <div className="prt-queue">
+              <div className="prt-queue" data-row-density={queueDensity}>
+                <RowDensityControl workspace="Print Queue" density={queueDensity} onChange={setQueueDensity} />
                 {queueError && (
                   <InlineAlert tone="error" onDismiss={() => setQueueError("")}>
                     {queueError}
