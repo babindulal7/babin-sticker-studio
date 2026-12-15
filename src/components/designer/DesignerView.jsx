@@ -446,6 +446,8 @@ export function DesignerView({
       setPickedSizes(saved.sizes);
       setTemplateId(saved.sizes[0]);
     } else {
+      // An asset-specific custom URL must never follow the user to a different equipment record.
+      setQrConfig({ ...qrConfig, mode: "dual-purpose", customUrl: "" });
       setQty(1);
       setMultiSize(false);
       setPickedSizes([]);

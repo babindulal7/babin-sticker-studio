@@ -359,6 +359,7 @@ export function savedProductQrPayload(item, templateId, { baseUrl = DEFAULT_QR_B
  */
 export function resolveQrPayload({ item, templateId, settings = null, qrConfig = null, unitKey = null } = {}) {
   const sku = labelQrValue(item?.sku);
+  if (item?.manual === true) return sku;
   const config = qrConfig ? normalizeQrDesignConfig(qrConfig) : null;
   const mode = config?.mode || settings?.qrMode || null;
   const baseUrl = settings?.qrBaseUrl || DEFAULT_QR_BASE_URL;
