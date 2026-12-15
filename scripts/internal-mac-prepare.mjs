@@ -43,7 +43,11 @@ async function prepare({ sha, branch }) {
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "babin-internal-mac-")));
   const checkout = path.join(root, "source");
   console.log(`Isolated candidate workspace: ${root}`);
-  run("git", ["clone", "--no-checkout", "--single-branch", "--branch", approved.branch, "--no-tags", SOURCE, checkout], root);
+  run(
+    "git",
+    ["clone", "--no-checkout", "--single-branch", "--branch", approved.branch, "--no-tags", SOURCE, checkout],
+    root
+  );
   if (run("git", ["remote", "get-url", "origin"], checkout, true) !== SOURCE) throw new Error("Unexpected remote.");
   run("git", ["merge-base", "--is-ancestor", sha, `refs/remotes/origin/${approved.branch}`], checkout);
   run("git", ["checkout", "--detach", sha], checkout);
@@ -63,8 +67,8 @@ async function prepare({ sha, branch }) {
   const stat = await lstat(bundle);
   if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("Invalid application bundle.");
   run("codesign", ["--verify", "--deep", "--strict", bundle], checkout);
-  const signature = run("codesign", ["-d", "--verbose=4", bundle], checkout, true);
-  // codesign writes details to stderr; the strict verification above is the gate.
+  run("codesign", ["-d", "--verbose=4", bundle], checkout);
+  // Local signature integrity is not Developer ID trust or notarization.
   const evidence = {
     schema: 1,
     source: SOURCE,
@@ -72,7 +76,7 @@ async function prepare({ sha, branch }) {
     sha,
     version: pkg.version,
     bundle,
-    signature,
+    strictLocalSignatureVerified: true,
     internalOnly: true,
     installed: false,
   };
@@ -86,7 +90,9 @@ async function prepare({ sha, branch }) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const [, , sha, branch = "main", ...extra] = process.argv;
-  if (extra.length) throw new Error("Usage: node scripts/internal-mac-prepare.mjs FULL_SHA [main|feat/sticker-updater-policy]");
+  if (extra.length) {
+    throw new Error("Usage: node scripts/internal-mac-prepare.mjs FULL_SHA [main|feat/sticker-updater-policy]");
+  }
   prepare({ sha, branch }).catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
