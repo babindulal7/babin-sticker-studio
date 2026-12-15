@@ -728,6 +728,8 @@ function LayoutEditor({ items = [], onQueueArtwork, settings }) {
                   <option value="t3">70 × 30 mm</option>
                   <option value="t2m">62 × 29 mm</option>
                   <option value="t2x">51 × 25 mm</option>
+                  <option value="t2l">45 × 25 mm</option>
+                  <option value="tsq">40 × 40 mm</option>
                 </select>
               </Field>
               <LayoutArtwork elements={state.present} item={previewItem} settings={settings} templateId={artworkSize} />
@@ -741,17 +743,12 @@ function LayoutEditor({ items = [], onQueueArtwork, settings }) {
                         M("Review the text size and QR before queuing this artwork.", "error");
                         return;
                       }
-                      const result = onQueueArtwork(
-                        previewItem,
-                        artworkSize,
-                        1,
-                        { enabled: false },
-                        {
-                          theme: "light",
-                          codeType: "qr",
-                          editableArtwork: plan.master,
-                        }
-                      );
+                      const appearance = {
+                        theme: "light",
+                        codeType: "qr",
+                        editableArtwork: plan.master,
+                      };
+                      const result = onQueueArtwork(previewItem, artworkSize, 1, { enabled: false }, appearance);
                       if (result !== false) M("Editable artwork added to the print queue.");
                     } catch (error) {
                       M(error.message || "Artwork could not be queued.", "error");
@@ -766,6 +763,8 @@ function LayoutEditor({ items = [], onQueueArtwork, settings }) {
               )}
             </div>
           )}
+        </div>
+        <div className="prod-draft-library">
           <LayoutLibrary
             elements={state.present}
             onLoad={(elements) => {

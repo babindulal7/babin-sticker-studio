@@ -181,28 +181,23 @@ test.describe("tool content", () => {
     await expect(page.getByRole("button", { name: "Save new version", exact: true })).toBeDisabled();
   });
 
-  test("layout: selected equipment queues editable artwork and preserves its real SKU in the sheet preview", async ({
-    page,
-  }) => {
+  test("layout: editable artwork preserves real SKU in sheet preview", async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem(
-        "babin_sticker_items",
-        JSON.stringify([
-          {
-            id: "editable-test",
-            name: "Test Camera",
-            sku: "CAM-FX3-01",
-            category: "Camera",
-            quantity: 1,
-            qr_url: "https://babinrentals.com/products/test-camera",
-          },
-        ])
-      );
+      const item = {
+        id: "editable-test",
+        name: "Test Camera",
+        sku: "CAM-FX3-01",
+        category: "Camera",
+        quantity: 1,
+        qr_url: "https://babinrentals.com/products/test-camera",
+      };
+      localStorage.setItem("babin_sticker_items", JSON.stringify([item]));
       localStorage.setItem("babin_sticker_queue", "[]");
     });
     await openProduction(page);
     await tool(page, "Layout draft").click();
-    await page.getByLabel("Preview equipment (read only)").selectOption({ label: "Test Camera · CAM-FX3-01" });
+    const equipment = page.getByLabel("Preview equipment (read only)");
+    await equipment.selectOption({ label: "Test Camera · CAM-FX3-01" });
     const proof = page.getByTestId("layout-artwork-proof");
     await expect(proof).toContainText("CAM-FX3-01");
     await page.getByRole("button", { name: "Queue editable artwork", exact: true }).click();
@@ -306,9 +301,7 @@ test.describe("next action in the first view", () => {
     });
   }
 
-  // Open item (measured on the lane branch, 2026-12-13): the layout draft's Save new version sits 900 to 1300 px down
-  // the tool at these sizes. Moving it needs an owner decision about the layout order, so it stays a known gap.
-  test.fixme("layout: Save new version is in the first view on a 375 x 667 phone", async ({ page }) => {
+  test("layout: Save new version is in the first view on a 375 x 667 phone", async ({ page }) => {
     await openProduction(page, PHONE_SHORT);
     await tool(page, "Layout draft").click();
     expect(await inFirstView(page.getByRole("button", { name: "Save new version", exact: true }))).toBe(true);

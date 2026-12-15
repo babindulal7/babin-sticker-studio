@@ -124,9 +124,43 @@ export function LayoutLibrary({ elements, onLoad }) {
   return (
     <div className="prod-stack prod-rule">
       <h4 className="ui-card-title">Reusable design drafts</h4>
-      <p className="prod-note">
-        Local, versioned 70 × 30 mm designs. Export JSON for backup or transfer; not a printable template. Legacy
-        presets remain unchanged.
+      <div className="prod-row">
+        <Button
+          variant="primary"
+          tall
+          disabled={saveDisabled}
+          aria-describedby={saveReasonId}
+          onClick={() => save(false)}
+        >
+          Save new version
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={!chosen || busy}
+          onClick={() => {
+            const v = chosen.versions.find((v) => v.version === version);
+            if (v) {
+              onLoad(v.elements);
+              M("Saved version loaded into editor.");
+            }
+          }}
+        >
+          Load selected version
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={cloneDisabled}
+          aria-describedby={cloneReasonId}
+          onClick={() => save(true)}
+        >
+          Save as new / clone
+        </Button>
+      </div>
+      <p id={saveReasonId} className="prod-reason">
+        {saveDisabled && !busy ? "Choose a saved design to add a version to it." : ""}
+      </p>
+      <p id={cloneReasonId} className="prod-reason">
+        {cloneDisabled && !busy && lib ? "Name the design to save a clone of it." : ""}
       </p>
       <div className="prod-fields">
         <Field label="Saved design">
@@ -173,43 +207,9 @@ export function LayoutLibrary({ elements, onLoad }) {
           />
         </Field>
       </div>
-      <div className="prod-row">
-        <Button
-          variant="secondary"
-          disabled={!chosen || busy}
-          onClick={() => {
-            const v = chosen.versions.find((v) => v.version === version);
-            if (v) {
-              onLoad(v.elements);
-              M("Saved version loaded into editor.");
-            }
-          }}
-        >
-          Load selected version
-        </Button>
-        <Button
-          variant="primary"
-          tall
-          disabled={saveDisabled}
-          aria-describedby={saveReasonId}
-          onClick={() => save(false)}
-        >
-          Save new version
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={cloneDisabled}
-          aria-describedby={cloneReasonId}
-          onClick={() => save(true)}
-        >
-          Save as new / clone
-        </Button>
-      </div>
-      <p id={saveReasonId} className="prod-reason">
-        {saveDisabled && !busy ? "Choose a saved design to add a version to it." : ""}
-      </p>
-      <p id={cloneReasonId} className="prod-reason">
-        {cloneDisabled && !busy && lib ? "Name the design to save a clone of it." : ""}
+      <p className="prod-note">
+        Local, versioned 70 × 30 mm designs. Export JSON for backup or transfer; not a printable template. Legacy
+        presets remain unchanged.
       </p>
       <details className="ui-card prod-backup">
         <summary>Backup and transfer</summary>
