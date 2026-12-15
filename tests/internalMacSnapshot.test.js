@@ -36,9 +36,7 @@ describe("offline internal update snapshot", () => {
   });
 
   it("refuses a snapshot without offline confirmation", async () => {
-    await expect(
-      createOfflineStoreSnapshot({ sourceDir: source, destinationParent: destination })
-    ).rejects.toThrow();
+    await expect(createOfflineStoreSnapshot({ sourceDir: source, destinationParent: destination })).rejects.toThrow();
   });
 
   it("rejects damaged stores and destinations inside the app data folder", async () => {
