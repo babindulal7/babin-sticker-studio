@@ -51,7 +51,7 @@ export function fitLibraryWidths(available, visibleColumns) {
   const keys = Object.keys(LIBRARY_COLUMNS).filter((key) => visibleColumns.includes(key));
   const widths = Object.fromEntries(keys.map((key) => [key, LIBRARY_COLUMNS[key].min]));
   if (!Number.isFinite(available)) return widths;
-  let remaining = Math.max(0, Math.floor(available) - 44 - keys.reduce((sum, key) => sum + widths[key], 0));
+  let remaining = Math.max(0, Math.floor(available) - 60 - keys.reduce((sum, key) => sum + widths[key], 0));
   // Give the equipment name and sizes first claim on spare room.
   const order = ["Sizes", "Item", "SKU", "Category", "Units", "Status", "Actions"].filter((key) => keys.includes(key));
   for (const limit of ["initial", "max"]) {
