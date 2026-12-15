@@ -355,7 +355,7 @@ export function planJob(queue = [], opts = {}) {
   // are authoritative for this file handoff and must not be generated from stock counts.
   try {
     validateOsQueue(queue);
-    validateSizeVariants(queue);
+    warnings.push(...validateSizeVariants(queue));
     const repeatIdentity = repeatIdentityMap(queue);
     errors.push(...repeatIdentity.errors);
     warnings.push(...repeatIdentity.warnings);
