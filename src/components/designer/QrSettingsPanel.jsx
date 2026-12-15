@@ -74,10 +74,8 @@ export function QrSettingsPanel({ qrConfig, onChange, item, templateId, theme = 
   );
 
   const usesPublicLink = cfg.mode === "dual-purpose" || cfg.mode === "website-only";
-  const productLink =
-    usesPublicLink && !item?.manual && payload !== String(item?.sku ?? "").trim()
-      ? validateCustomQrUrl(payload)
-      : null;
+  const canOpenProductLink = usesPublicLink && !item?.manual && payload !== String(item?.sku ?? "").trim();
+  const productLink = canOpenProductLink ? validateCustomQrUrl(payload) : null;
 
   const handleVerifyDecode = () => {
     if (!payload) {
