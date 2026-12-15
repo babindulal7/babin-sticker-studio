@@ -31,9 +31,12 @@ describe("multiple sticker sizes", () => {
     expect(a.ok && b.ok).toBe(true);
     expect(new Set([...a.keys, ...b.keys]).size).toBe(4);
   });
-  it("rejects normal queue collisions, OS imports and numbering on variants", () => {
+  it("warns about local queue collisions but rejects OS imports and numbering on variants", () => {
     const queue = multi();
-    expect(planJob([...queue, { item, qty: 1, templateId: "t3" }]).ok).toBe(false);
+    const mixed = planJob([...queue, { item, qty: 1, templateId: "t3" }]);
+    expect(mixed.ok).toBe(true);
+    expect(mixed.warnings.join(" ")).toContain("ordinary or numbered");
+    expect(new Set(labelKeysOfPlan(mixed).keys).size).toBe(3);
     expect(planJob([{ ...queue[0], sequenceConfig: { enabled: true } }]).ok).toBe(false);
     expect(() => multi({ item: { ...item, id: "os-unit:123", osUnitId: "123" } })).toThrow();
   });
@@ -123,11 +126,12 @@ describe("legacy mixed-size guard and numbered labels", () => {
     ];
     expect(() => validateSizeVariants(queue)).not.toThrow();
   });
-  it("still blocks two unnumbered sizes of one asset", () => {
+  it("warns about two unnumbered sizes of one asset", () => {
     const queue = [
       { item, templateId: "t3", qty: 1 },
       { item, templateId: "t2x", qty: 1 },
     ];
-    expect(() => validateSizeVariants(queue)).toThrow(/more than one size/);
+    expect(validateSizeVariants(queue).join(" ")).toMatch(/more than one size/);
+    expect(planJob(queue).ok).toBe(true);
   });
 });
