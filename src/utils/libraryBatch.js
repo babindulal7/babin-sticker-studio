@@ -95,6 +95,7 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
   if (!Array.isArray(requests) || !requests.length) throw Error("Select equipment first.");
   let next = [...queue],
     added = 0;
+  const warnings = [];
   const seen = new Set();
   for (const { item, sizes, mode = "copies", quantities = {} } of requests) {
     if (isOsUnit(item)) throw Error("Use Rental OS unit-label import for authoritative unit tags.");
@@ -130,19 +131,21 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
     if (refused) throw Error(refused);
     const matches = next.filter((e) => String(e.item?.sku).trim().toUpperCase() === item.sku.trim().toUpperCase());
     if (matches.length) {
-      const q = matches[0];
-      if (
-        matches.length !== 1 ||
-        q.item?.id !== item.id ||
-        q.item?.sku !== item.sku ||
-        q.sizeVariant ||
-        q.templateId !== templateId ||
-        Number(q.qty) !== qty ||
-        Boolean(q.sequenceConfig?.enabled) !== seq.enabled ||
-        JSON.stringify(q.options ?? {}) !== JSON.stringify(options)
-      )
-        throw Error(item.sku + " already has different queued settings. Review that line before adding.");
-      continue;
+      const exactMatch = matches.some(
+        (q) =>
+          q.item?.id === item.id &&
+          q.item?.sku === item.sku &&
+          !q.sizeVariant &&
+          q.templateId === templateId &&
+          Number(q.qty) === qty &&
+          Boolean(q.sequenceConfig?.enabled) === seq.enabled &&
+          JSON.stringify(q.options ?? {}) === JSON.stringify(options)
+      );
+      if (exactMatch) {
+        warnings.push(`${item.sku} is already queued with these settings.`);
+        continue;
+      }
+      warnings.push(`${item.sku} already has another queued line; added as a separate print line.`);
     }
     next.push({
       item: { ...item },
@@ -150,17 +153,19 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
       qty,
       sequenceConfig: seq,
       options: { ...options },
+      ...(item.isPrinted ? { duplicateWarning: "Already printed" } : {}),
       ...(!seq.enabled && qty > 1 ? { copies: true } : {}),
     });
     added += qty;
   }
   const total = next.reduce((n, e) => n + (Number(e.qty) || 1), 0);
   if (total > 10000) throw Error("This batch would exceed 10,000 queued labels. Print the existing batch first.");
-  validateSizeVariants(next);
+  const sizeWarnings = validateSizeVariants(next);
   validateOsQueue(next);
   const expanded = expandQueue(next, { maxLabels: Math.max(1, total) });
   validateOsQueue(next, expanded);
   const identity = checkJobIdentities(expanded, items);
   if (identity.errors.length) throw Error(identity.errors[0]);
-  return { queue: next, added };
+  const combinedWarnings = [...new Set([...warnings, ...(sizeWarnings || []), ...(identity.warnings || [])])];
+  return { queue: next, added, ...(combinedWarnings.length ? { warnings: combinedWarnings } : {}) };
 }

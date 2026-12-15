@@ -1,7 +1,27 @@
 import { TEMPLATES } from "../config/tokens.js";
 import { batchKey } from "./designerBatch.js";
+import { artworkItemSupported, artworkTemplateSupported, snapshotArtwork } from "./layoutArtwork.js";
 import { appendLibraryBatch } from "./libraryBatch.js";
 import { isOsUnit } from "./osUnitImport.js";
+
+function cloneArtworkBySize(bySize) {
+  if (!bySize || typeof bySize !== "object") return undefined;
+  const out = {};
+  for (const [id, elements] of Object.entries(bySize)) {
+    if (artworkTemplateSupported(id) && elements != null) out[id] = snapshotArtwork(elements);
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function resolveSizeOptions(baseOptions, templateId, item) {
+  const { editableArtworkBySize, editableArtwork, ...rest } = baseOptions || {};
+  const canArtwork =
+    artworkTemplateSupported(templateId) && artworkItemSupported(item) && (rest.codeType ?? "qr") === "qr";
+  if (!canArtwork) return rest;
+  const raw = editableArtworkBySize?.[templateId] ?? editableArtwork;
+  if (!raw) return rest;
+  return { ...rest, editableArtwork: snapshotArtwork(raw) };
+}
 
 /** Batch drafts store appearance, not asset identity. Apply never copies a custom public URL or numbering. */
 export function sharedDesign(draft, previous = null) {
@@ -13,6 +33,14 @@ export function sharedDesign(draft, previous = null) {
       mode: qrConfig.mode === "sku-only" ? "sku-only" : "dual-purpose",
       customUrl: "",
     };
+  }
+  if (options.editableArtwork != null) {
+    options.editableArtwork = snapshotArtwork(options.editableArtwork);
+  }
+  if (options.editableArtworkBySize != null) {
+    const cloned = cloneArtworkBySize(options.editableArtworkBySize);
+    if (cloned) options.editableArtworkBySize = cloned;
+    else delete options.editableArtworkBySize;
   }
   return {
     sizes: [...draft.sizes],
@@ -41,21 +69,52 @@ export function appendDesignerDrafts(queue, selected, drafts, items) {
     if (!Number.isInteger(draft.quantity) || draft.quantity < 1 || draft.quantity > 500) {
       throw Error("Choose 1–500 copies per selected size.");
     }
-    const result = appendLibraryBatch(
-      next,
-      [
-        {
-          item: live,
-          sizes: draft.sizes,
-          quantities: Object.fromEntries(draft.sizes.map((id) => [id, draft.quantity])),
-          mode: "copies",
-        },
-      ],
-      draft.options,
-      items
-    );
-    next = result.queue;
-    added += result.added;
+    const hasPerSizeArtwork =
+      draft.sizes.length > 1 &&
+      draft.options?.editableArtworkBySize &&
+      Object.keys(draft.options.editableArtworkBySize).length > 0;
+    if (hasPerSizeArtwork) {
+      for (const sizeId of draft.sizes) {
+        const result = appendLibraryBatch(
+          next,
+          [
+            {
+              item: live,
+              sizes: [sizeId],
+              quantities: { [sizeId]: draft.quantity },
+              mode: "copies",
+            },
+          ],
+          resolveSizeOptions(draft.options, sizeId, live),
+          items
+        );
+        next = result.queue;
+        added += result.added;
+      }
+    } else {
+      const options =
+        draft.sizes.length === 1
+          ? resolveSizeOptions(draft.options, draft.sizes[0], live)
+          : (() => {
+              const { editableArtworkBySize: _ignored, ...rest } = draft.options || {};
+              return rest;
+            })();
+      const result = appendLibraryBatch(
+        next,
+        [
+          {
+            item: live,
+            sizes: draft.sizes,
+            quantities: Object.fromEntries(draft.sizes.map((id) => [id, draft.quantity])),
+            mode: "copies",
+          },
+        ],
+        options,
+        items
+      );
+      next = result.queue;
+      added += result.added;
+    }
   }
   return { queue: next, added };
 }

@@ -203,7 +203,7 @@ describe("queue lines match the Library's", () => {
     expect(queue[0].options).toEqual({ theme: "dark", codeType: "none" });
   });
 
-  it("a line made at other saved settings is refused, as the Library's own batch refuses it", () => {
+  it("a line made at other saved settings is added as a separate line with a warning", () => {
     const { analysis, items } = importRows([{ Name: "Sony tag", SKU: "CP-1", Category: "Lens", Copies: "1" }]);
     const darkLine = {
       item: { ...items[0] },
@@ -212,9 +212,10 @@ describe("queue lines match the Library's", () => {
       sequenceConfig: { enabled: false },
       options: defaultQueueOptions({ defaultTheme: "dark" }),
     };
-    expect(() => queueImportedCopies([darkLine], analysis.preparedRows, items, settings)).toThrow(
-      /different queued settings/
-    );
+    const res = queueImportedCopies([darkLine], analysis.preparedRows, items, settings);
+    expect(res.added).toBe(1);
+    expect(res.queue).toHaveLength(2);
+    expect(res.warnings.join(" ")).toMatch(/already has another queued line/i);
   });
 });
 

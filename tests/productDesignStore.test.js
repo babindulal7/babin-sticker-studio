@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_LAYOUT_DRAFT, moveDraftElement } from "../src/utils/layoutDraft.js";
 import {
   mergeProductDesignStores,
   readProductDesigns,
@@ -62,5 +63,35 @@ describe("portable product design merging", () => {
     const restored = readProductDesigns(mergeProductDesignStores(local, incoming), [item, other]);
     expect(restored.get("a").quantity).toBe(2);
     expect(restored.get("b").quantity).toBe(2);
+  });
+
+  it("validates and round-trips per-size editable artwork snapshots", () => {
+    const moved = moveDraftElement(DEFAULT_LAYOUT_DRAFT, "caption", 5, 21).elements;
+    const withArtwork = {
+      ...draft,
+      options: {
+        ...draft.options,
+        editableArtwork: DEFAULT_LAYOUT_DRAFT,
+        editableArtworkBySize: { t3: moved },
+      },
+    };
+    const stored = serializeProductDesigns(new Map([["a", withArtwork]]), [item]);
+    const loaded = readProductDesigns(JSON.parse(JSON.stringify(stored)), [item]).get("a");
+    expect(loaded.options.editableArtworkBySize.t3.find((l) => l.id === "caption").x).toBe(5);
+    expect(() =>
+      validateProductDesignStore({
+        version: 1,
+        rows: [
+          {
+            key: "a",
+            sku: item.sku,
+            draft: {
+              ...draft,
+              options: { ...draft.options, editableArtworkBySize: { t1: DEFAULT_LAYOUT_DRAFT } },
+            },
+          },
+        ],
+      })
+    ).toThrow();
   });
 });

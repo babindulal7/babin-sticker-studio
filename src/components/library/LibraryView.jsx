@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -390,35 +390,82 @@ export function LibraryView({
   const [sizesError, setSizesError] = useState("");
   // Errors from a size chip or an inline edit. They sit above the table, never in a toast.
   const [rowError, setRowError] = useState("");
+  const [renderLimit, setRenderLimit] = useState(100);
   const scrollRef = useRef(null);
   const scrollPosRef = useRef(null);
   const pendingScrollRef = useRef(0);
   const headerCheckRef = useRef(null);
 
-  const query = search.trim().toLowerCase();
-  const categories = libraryCategories(items);
-  const categoryCount = (category) => items.filter((item) => matchesCategory(item, category)).length;
-  const inCategory = items.filter((item) => matchesCategory(item, catFilter));
-  const filtered = sortItems(
-    inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query, search, settings)),
-    sort
-  );
-  const tabCounts = {
-    all: inCategory.length,
-    unprinted: inCategory.filter((item) => !item.isPrinted).length,
-    printed: inCategory.filter((item) => item.isPrinted).length,
-    reprint: inCategory.filter((item) => item.needsReprint).length,
-  };
+  const deferredSearch = useDeferredValue(search);
+  const query = deferredSearch.trim().toLowerCase();
+  const categories = useMemo(() => libraryCategories(items), [items]);
+  const categoryCounts = useMemo(() => {
+    const map = new Map();
+    for (const item of items) {
+      const cat = String(item.category ?? "")
+        .trim()
+        .toLowerCase();
+      if (cat) map.set(cat, (map.get(cat) || 0) + 1);
+    }
+    return map;
+  }, [items]);
+  const categoryCount = (category) => categoryCounts.get(category.trim().toLowerCase()) || 0;
 
-  const selectedVisible = filtered.filter((item) => selectedIds.has(keyOf(item)));
+  const inCategory = useMemo(
+    () => (catFilter === "All" ? items : items.filter((item) => matchesCategory(item, catFilter))),
+    [items, catFilter]
+  );
+  const tabCounts = useMemo(() => {
+    let unprinted = 0;
+    let printed = 0;
+    let reprint = 0;
+    for (const item of inCategory) {
+      if (item.isPrinted) printed += 1;
+      else unprinted += 1;
+      if (item.needsReprint) reprint += 1;
+    }
+    return { all: inCategory.length, unprinted, printed, reprint };
+  }, [inCategory]);
+  const filtered = useMemo(
+    () =>
+      sortItems(
+        inCategory.filter(
+          (item) => matchesStatus(item, statusFilter) && matchesSearch(item, query, deferredSearch, settings)
+        ),
+        sort
+      ),
+    [inCategory, statusFilter, query, deferredSearch, settings, sort]
+  );
+  const renderedItems = useMemo(
+    () => (filtered.length > renderLimit ? filtered.slice(0, renderLimit) : filtered),
+    [filtered, renderLimit]
+  );
+
+  useEffect(() => {
+    setRenderLimit(100);
+  }, [catFilter, statusFilter, query, sort]);
+
+  const selectedVisible = useMemo(
+    () => filtered.filter((item) => selectedIds.has(keyOf(item))),
+    [filtered, selectedIds]
+  );
   const selectedCount = selectedVisible.length;
   const allVisibleSelected = filtered.length > 0 && selectedCount === filtered.length;
   const someVisibleSelected = selectedCount > 0 && !allVisibleSelected;
   const hasRows = filtered.length > 0;
 
   // Labels still to print: never printed, or marked worn.
-  const toPrintItems = items.filter((item) => item.needsReprint || !item.isPrinted);
-  const toPrintLabels = toPrintItems.reduce((sum, item) => sum + labelCountFor(item), 0);
+  const { toPrintItems, toPrintLabels } = useMemo(() => {
+    const list = [];
+    let labels = 0;
+    for (const item of items) {
+      if (item.needsReprint || !item.isPrinted) {
+        list.push(item);
+        labels += labelCountFor(item);
+      }
+    }
+    return { toPrintItems: list, toPrintLabels: labels };
+  }, [items]);
 
   const activeFilters = [
     catFilter !== "All" && { key: "cat", label: catFilter, kind: "category", clear: () => setCatFilter("All") },
@@ -432,19 +479,19 @@ export function LibraryView({
   ].filter(Boolean);
 
   // Selection follows the visible rows: when a filter hides a selected item, it is dropped from the selection.
-  const visibleSignature = JSON.stringify(filtered.map(keyOf));
+  const visibleKeySet = useMemo(() => new Set(filtered.map(keyOf)), [filtered]);
   useEffect(() => {
-    const visible = new Set(JSON.parse(visibleSignature));
     setSelectedIds((prev) => {
+      if (prev.size === 0) return prev;
       let changed = false;
       const next = new Set();
       for (const key of prev) {
-        if (visible.has(key)) next.add(key);
+        if (visibleKeySet.has(key)) next.add(key);
         else changed = true;
       }
       return changed ? next : prev;
     });
-  }, [visibleSignature]);
+  }, [visibleKeySet]);
 
   // Restore the saved view once, in an effect. The save below waits for hydrated, so the defaults never overwrite it.
   useEffect(() => {
@@ -526,7 +573,11 @@ export function LibraryView({
   }, [selectedCount, itemModal, confirm, batchTarget]);
 
   const onScroll = (event) => {
-    scrollPosRef.current = event.currentTarget.scrollTop;
+    const el = event.currentTarget;
+    scrollPosRef.current = el.scrollTop;
+    if (renderLimit < filtered.length && el.scrollTop + el.clientHeight >= el.scrollHeight - 400) {
+      setRenderLimit((prev) => Math.min(filtered.length, prev + 100));
+    }
   };
 
   const isQueued = (item) =>
@@ -1010,6 +1061,7 @@ export function LibraryView({
   };
 
   // Phones give the queue action 56 px (the page's main verb there); tables keep the compact 44 px form.
+  // Duplicate-only state never disables adding another copy; clicking an already-queued item warns and adds.
   const queueButton = (item, queued, { tall = false, className } = {}) => (
     <Button
       data-testid="queue-item"
@@ -1017,8 +1069,12 @@ export function LibraryView({
       size={tall ? "md" : "sm"}
       tall={tall}
       className={className}
-      disabled={queued}
-      ariaLabel={`Add ${item.name || item.sku || "item"} to print queue`}
+      title={queued ? "Already in print queue — click to add another copy" : undefined}
+      ariaLabel={
+        queued
+          ? `Add ${item.name || item.sku || "item"} again to print queue`
+          : `Add ${item.name || item.sku || "item"} to print queue`
+      }
       leftIcon={queued ? <CheckCircle2 size={16} /> : <Plus size={16} />}
       onClick={() => handleQueueOne(item)}
     >
@@ -1307,7 +1363,14 @@ export function LibraryView({
   } else if (isPhone) {
     body = (
       <div className="lib-cards" ref={scrollRef} onScroll={onScroll}>
-        {filtered.map(renderCard)}
+        {renderedItems.map(renderCard)}
+        {filtered.length > renderedItems.length && (
+          <div style={{ padding: "12px 0", textAlign: "center" }}>
+            <Button variant="secondary" onClick={() => setRenderLimit((n) => Math.min(filtered.length, n + 100))}>
+              Show more ({renderedItems.length} of {filtered.length})
+            </Button>
+          </div>
+        )}
       </div>
     );
   } else {
@@ -1344,8 +1407,15 @@ export function LibraryView({
               </th>
             </tr>
           </thead>
-          <tbody>{filtered.map(renderRow)}</tbody>
+          <tbody>{renderedItems.map(renderRow)}</tbody>
         </table>
+        {filtered.length > renderedItems.length && (
+          <div style={{ padding: "12px 0", textAlign: "center" }}>
+            <Button variant="secondary" onClick={() => setRenderLimit((n) => Math.min(filtered.length, n + 100))}>
+              Show more ({renderedItems.length} of {filtered.length})
+            </Button>
+          </div>
+        )}
       </div>
     );
   }
