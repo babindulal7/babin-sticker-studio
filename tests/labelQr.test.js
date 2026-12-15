@@ -30,39 +30,44 @@ describe("Label QR content (RULING 2026-12-13)", () => {
     expect(productSlug("  ")).toBe("");
   });
 
-  it("builds the shop link with the SKU in it", () => {
-    expect(labelShopLink(FX3)).toBe("https://babinrentals.com/products/sony-fx3-camera-body?sku=CAM-FX3-01");
+  it("never guesses a product link from an item name", () => {
+    expect(labelShopLink(FX3)).toBe("");
+    expect(labelQrContent(FX3, "t4")).toBe("CAM-FX3-01");
   });
 
-  it("uses a saved product link on the shop's own site, and ignores any other saved link", () => {
-    const own = { ...FX3, qr_url: "https://www.babinrentals.com/products/fx3-full-kit/" };
-    expect(labelShopLink(own)).toBe("https://babinrentals.com/products/fx3-full-kit?sku=CAM-FX3-01");
+  it("uses a saved HTTPS product link and retains its query parameters", () => {
+    const own = { ...FX3, qr_url: "https://babinrentals.com/products/fx3-full-kit/?ref=inventory#top" };
+    expect(labelShopLink(own)).toBe("https://babinrentals.com/products/fx3-full-kit/?ref=inventory&sku=CAM-FX3-01");
     for (const qr_url of [
       "https://bqbl.it/abc",
       "https://evil.example/products/x",
+      "https://babinrentals.com:8443/products/x",
+      "https://user:password@babinrentals.com/products/x",
+      "http://babinrentals.com/products/x",
       "javascript:alert(1)",
       "not a link",
-    ])
-      expect(labelShopLink({ ...FX3, qr_url })).toBe(
-        "https://babinrentals.com/products/sony-fx3-camera-body?sku=CAM-FX3-01"
-      );
+    ]) {
+      expect(labelShopLink({ ...FX3, qr_url })).toBe("");
+      expect(labelQrContent({ ...FX3, qr_url }, "t4")).toBe("CAM-FX3-01");
+    }
   });
 
-  it("puts the link on labels 25 mm tall and up, and the bare SKU on smaller ones", () => {
+  it("keeps saved links on legacy labels 25 mm tall and up, and bare SKU on smaller ones", () => {
+    const item = { ...FX3, qr_url: "https://babinrentals.com/products/synthetic-fx3" };
     for (const [id, t] of Object.entries(TEMPLATES)) {
-      const content = labelQrContent(FX3, id);
+      const content = labelQrContent(item, id);
       if (t.h >= QR_LINK_MIN_HEIGHT_MM) expect(content, id).toContain("https://");
       else expect(content, id).toBe("CAM-FX3-01");
     }
   });
 
-  it("falls back to the bare SKU when there is no name to build a link from", () => {
+  it("falls back to the bare SKU without a saved link", () => {
     expect(labelQrContent({ sku: "CAM-FX3-01" }, "t4")).toBe("CAM-FX3-01");
     expect(labelQrContent({ sku: "", name: "Sony FX3" }, "t4")).toBe("");
   });
 
   it("escapes SKU characters that would break the link", () => {
-    const link = labelShopLink({ sku: "A&B #1", name: "Odd" });
+    const link = labelShopLink({ sku: "A&B #1", qr_url: "https://babinrentals.com/products/synthetic-odd" });
     expect(new URL(link).searchParams.get("sku")).toBe("A&B #1");
   });
 });
@@ -78,7 +83,7 @@ describe("Scan check reads the SKU out of a link", () => {
 
   it("counts a link scan as a pass for its SKU", () => {
     const session = createScanSession([{ sku: "CAM-FX3-01", templateId: "t4", count: 1 }]);
-    const { scan } = recordScan(session, labelQrContent(FX3, "t4"));
+    const { scan } = recordScan(session, labelQrContent({ ...FX3, qr_url: "https://babinrentals.com/products/synthetic-fx3" }, "t4"));
     expect(scan.status).toBe(SCAN_STATUS.pass);
     expect(scan.sku).toBe("CAM-FX3-01");
   });
