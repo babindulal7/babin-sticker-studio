@@ -173,10 +173,11 @@ describe("asset identity", () => {
     expect(plan.ok).toBe(true);
   });
 
-  it("blocks numbering that would reuse another item's SKU", () => {
+  it("warns about numbering that would reuse another item's SKU", () => {
     const other = { id: "i9", sku: "CAM-FX3-02", name: "Second FX3" };
     const plan = planJob([line(fx3, "t3", 3)], { items: [fx3, other] });
-    expect(plan.ok).toBe(false);
+    expect(plan.ok).toBe(true);
+    expect(plan.warnings.some((w) => w.includes("already the SKU"))).toBe(true);
     expect(plan.identity.collisions[0]).toMatchObject({ sku: "CAM-FX3-02", owner: "Second FX3" });
   });
 
@@ -192,12 +193,12 @@ describe("asset identity", () => {
     });
   });
 
-  it("blocks printing a SKU two library items share", () => {
+  it("warns when printing a SKU two library items share", () => {
     const twin = { id: "i3", sku: "cam-fx3-01 ", name: "Old FX3 record" };
     expect(libraryClashes([fx3, twin])).toHaveLength(1);
     const plan = planJob([line(fx3, "t3", 1)], { items: [fx3, twin] });
-    expect(plan.ok).toBe(false);
-    expect(plan.errors[0]).toContain("used by 2 items");
+    expect(plan.ok).toBe(true);
+    expect(plan.warnings.some((w) => w.includes("used by 2 items"))).toBe(true);
   });
 
   it("writes a duplicate report", () => {
