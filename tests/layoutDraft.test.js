@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { DEFAULT_LAYOUT_DRAFT, validateLayoutDraft, moveDraftElement, setDraftLock } from "../src/utils/layoutDraft.js";
+import {
+  DEFAULT_LAYOUT_DRAFT,
+  validateLayoutDraft,
+  moveDraftElement,
+  setDraftLock,
+  editDraftText,
+  draftText,
+} from "../src/utils/layoutDraft.js";
 describe("layout draft", () => {
   it("default has clear code zone", () => expect(validateLayoutDraft(DEFAULT_LAYOUT_DRAFT)).toBe(true));
   it("moves on half-mm grid without mutating", () => {
@@ -22,5 +29,36 @@ describe("layout draft", () => {
   it("rejects missing elements and code zone shrink", () => {
     expect(validateLayoutDraft(DEFAULT_LAYOUT_DRAFT.slice(0, 4))).toBe(false);
     expect(validateLayoutDraft(DEFAULT_LAYOUT_DRAFT.map((e) => (e.id === "code" ? { ...e, w: 5 } : e)))).toBe(false);
+  });
+});
+
+describe("editable draft text", () => {
+  it("changes selected text without changing geometry, SKU identity or the original draft", () => {
+    const result = editDraftText(DEFAULT_LAYOUT_DRAFT, "name", { text: "CHIOPT 75–250", fontMm: 2.5, align: "left" });
+    expect(result.ok).toBe(true);
+    expect(result.elements.find((e) => e.id === "name")).toMatchObject({
+      x: 21,
+      y: 4,
+      text: "CHIOPT 75–250",
+      fontMm: 2.5,
+      align: "left",
+    });
+    expect(draftText(DEFAULT_LAYOUT_DRAFT.find((e) => e.id === "name"))).toBe("Equipment name");
+    expect(result.elements.find((e) => e.id === "sku")).toEqual(DEFAULT_LAYOUT_DRAFT.find((e) => e.id === "sku"));
+    expect(moveDraftElement(result.elements, "name", 21, 3.5).ok).toBe(true);
+  });
+  it("rejects invalid styles and attempts to alter geometry, logo or code", () => {
+    for (const [id, update] of [
+      ["name", { fontMm: 0 }],
+      ["sku", { align: "invalid" }],
+      ["name", { text: "x".repeat(81) }],
+      ["logo", { text: "no logo" }],
+      ["code", { text: "fake QR" }],
+      ["sku", { x: 1 }],
+    ]) {
+      expect(editDraftText(DEFAULT_LAYOUT_DRAFT, id, update).ok).toBe(false);
+    }
+    const locked = setDraftLock(DEFAULT_LAYOUT_DRAFT, "sku", true).elements;
+    expect(editDraftText(locked, "sku", { text: "DRAFT-02" }).ok).toBe(false);
   });
 });

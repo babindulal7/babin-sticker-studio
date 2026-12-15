@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { DEFAULT_LAYOUT_DRAFT, moveDraftElement } from "../src/utils/layoutDraft.js";
+import { DEFAULT_LAYOUT_DRAFT, moveDraftElement, editDraftText } from "../src/utils/layoutDraft.js";
 import {
   saveLayoutVersion,
   readLayoutLibrary,
@@ -51,5 +51,22 @@ describe("versioned draft library", () => {
     ).toThrow();
     expect(() => parseLayoutLibrary("null")).toThrow();
     expect(readLayoutLibrary(null)).toEqual({ schema: LAYOUT_LIBRARY_SCHEMA, designs: [] });
+  });
+});
+
+it("retains edited text properties in saved versions and backup round trips", () => {
+  const first = create();
+  const changed = editDraftText(DEFAULT_LAYOUT_DRAFT, "sku", {
+    text: "DEMO-02",
+    fontMm: 3,
+    align: "right",
+  }).elements;
+  const next = create(first, { expectedVersion: 1, elements: changed });
+  expect(parseLayoutLibrary(JSON.stringify(next))).toEqual(next);
+  expect(next.designs[0].versions[0].elements).toEqual(DEFAULT_LAYOUT_DRAFT);
+  expect(next.designs[0].versions[1].elements.find((e) => e.id === "sku")).toMatchObject({
+    text: "DEMO-02",
+    fontMm: 3,
+    align: "right",
   });
 });

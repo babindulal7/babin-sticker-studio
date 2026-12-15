@@ -37,3 +37,13 @@ Library custom size options (customTemplate.js, CustomSizeEditor.jsx): rectangle
 Additional label roles to check: equipment product/unit, rack, shelf, case, location, kit, accessory, hidden property, and prep check. These are roles, not necessarily unique dimensions. Include saved manual labels, per-item custom sizes, numbered copies, multi-size batches, and actual saved designs on the owner's Windows and Mac installations. The remote repository cannot enumerate local saved sizes.
 
 Required follow-up matrix: custom boundary rectangles 45×25 and 120×100, narrow/tall 45×100 and 120×25, square/circle 45 and 100 mm, oval 45×25 and 120×100, rounded corners 0.1 and 2 mm, fractional geometry 55.5×26. Each requires identity visibility and QR geometry measurement; existing synthetic proof tests must remain read-only. Include any locally saved sizes via a read-only inventory/backup inspection. No claim of execution or physical acceptance yet.
+
+## Owner requirement: editable visual Designer and mandatory logo
+
+Phase 1 adds selectable sample text, size and alignment to the existing 70×30 draft editor with drag/keyboard positioning, undo/redo and versioned persistence. These drafts are not printable. The actual SKU, QR token and inventory remain unchanged.
+
+Phase 2 release requirements: integrate selectable logo, bound equipment name/SKU/serial, optional custom text, phone/website and validated QR/barcode as real Designer layers. Support drag, resize handles, font size/weight/alignment, undo/redo, per-size saved layouts, safe boundary checks, reset and preview/queue/PDF/native-print parity. Text-only mode must support selecting and positioning SKU as a text object without altering the encoded identity. Actual SKU changes go through authorized inventory editing and reconciliation; custom text must never impersonate a different asset ID.
+
+Every sticker must include the Babin Rentals logo, including the formerly logo-free micro, round, oval, hidden/property and other special-purpose formats. Preserve all label dimensions, prep writable fields, cutter geometry, QR quiet zones and physical readability. Use a compact approved logo variant where necessary; if a size cannot fit readable identity and logo together, surface a clear geometry warning and recommend a larger label. Do not silently suppress the logo or shrink the QR below safe module size. Verify logo bounds, contrast, no clipping and actual output for all configured preset sizes, legacy proof geometries and custom saved designs. Do not bypass the custom printing release gate.
+
+This phase is not a claim that the printable Designer supports movable layers yet. Exact-head browser and print acceptance must pass before release.

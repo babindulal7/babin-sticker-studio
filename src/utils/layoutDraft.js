@@ -1,5 +1,35 @@
 // ST-18 draft geometry, not a production template/export format. Code footprint includes a reserved quiet zone.
 const TYPES = ["logo", "name", "sku", "code", "caption"];
+const TEXT_TYPES = ["name", "sku", "caption"];
+export const DRAFT_TEXT_DEFAULTS = Object.freeze({
+  name: "Equipment name",
+  sku: "ASSET-01",
+  caption: "Property of Babin Rentals",
+});
+const ALIGNMENTS = ["left", "center", "right"];
+function validTextStyle(e) {
+  if (!TEXT_TYPES.includes(e.id))
+    return e.text === undefined && e.fontMm === undefined && e.align === undefined;
+  return (
+    (e.text === undefined ||
+      (typeof e.text === "string" && e.text.length <= 80 && !/[\u0000-\u001f\u007f]/.test(e.text))) &&
+    (e.fontMm === undefined || (Number.isFinite(e.fontMm) && e.fontMm >= 1.8 && e.fontMm <= 5)) &&
+    (e.align === undefined || ALIGNMENTS.includes(e.align))
+  );
+}
+export function draftText(e) {
+  return e.text ?? DRAFT_TEXT_DEFAULTS[e.id] ?? "";
+}
+export function editDraftText(elements, id, updates) {
+  if (!validateLayoutDraft(elements) || !TEXT_TYPES.includes(id) || !updates || typeof updates !== "object")
+    return { ok: false, elements };
+  if (Object.keys(updates).some((key) => !["text", "fontMm", "align"].includes(key)))
+    return { ok: false, elements };
+  const element = elements.find((e) => e.id === id);
+  if (!element || element.locked) return { ok: false, elements };
+  const next = elements.map((e) => (e.id === id ? { ...e, ...updates } : e));
+  return validateLayoutDraft(next) ? { ok: true, elements: next } : { ok: false, elements };
+}
 export const DEFAULT_LAYOUT_DRAFT = Object.freeze(
   [
     { id: "logo", x: 4, y: 4, w: 15, h: 10, locked: false },
@@ -30,7 +60,8 @@ export function validateLayoutDraft(elements) {
         e.y >= 2 &&
         e.x + e.w <= 68 &&
         e.y + e.h <= 28 &&
-        typeof e.locked === "boolean"
+        typeof e.locked === "boolean" &&
+        validTextStyle(e)
     )
   )
     return false;
