@@ -40,6 +40,20 @@ describe("multiple sticker sizes", () => {
     expect(planJob([{ ...queue[0], sequenceConfig: { enabled: true } }]).ok).toBe(false);
     expect(() => multi({ item: { ...item, id: "os-unit:123", osUnitId: "123" } })).toThrow();
   });
+  it("retains overlapping local size slots as separate printable copies", () => {
+    const queue = multi();
+    const repeated = [...queue, { ...queue[0] }];
+    const plan = planJob(repeated);
+    expect(plan.ok).toBe(true);
+    expect(plan.warnings.join(" ")).toContain("already queued");
+    expect(plan.labels.map((label) => label.sku)).toEqual([item.sku, item.sku, item.sku]);
+    const keys = labelKeysOfPlan(plan);
+    expect(keys.ok).toBe(true);
+    expect(new Set(keys.keys).size).toBe(3);
+    const picked = reprintEntriesFor(repeated, keys.keys);
+    expect(picked.ok).toBe(true);
+    expect(labelKeysOfPlan(planJob(picked.entries)).keys.sort()).toEqual(keys.keys.sort());
+  });
   it("does not duplicate existing selections and refuses incompatible settings", () => {
     const queue = multi();
     expect(appendMultiSizeQueue(queue, { item, templateIds: ["t3", "t2x"] }).added).toBe(0);
