@@ -116,22 +116,18 @@ export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, qtyByS
     const refused = serializedCopiesError(item, count);
     if (refused) throw Error(refused);
     const copyOffset = slot(templateId);
-    const existing = next.find(
-      (e) => norm(e.item?.sku) === norm(item.sku) && e.sizeVariant === true && e.templateId === templateId
+    const identical = next.some(
+      (e) =>
+        e.sizeVariant === true &&
+        e.templateId === templateId &&
+        e.item?.id === item.id &&
+        e.item?.sku === item.sku &&
+        e.copyOffset === copyOffset &&
+        Number(e.qty) === count &&
+        JSON.stringify(e.options ?? {}) === JSON.stringify(options)
     );
-    if (existing) {
-      if (
-        existing.item?.id !== item.id ||
-        existing.item?.sku !== item.sku ||
-        existing.copyOffset !== copyOffset ||
-        Number(existing.qty) !== count ||
-        JSON.stringify(existing.options ?? {}) !== JSON.stringify(options)
-      )
-        throw Error(
-          "This asset size is already queued with different settings. Remove that line before adding it again."
-        );
-      continue;
-    }
+    // Keep identical selection retries idempotent, but preserve different requested designs.
+    if (identical) continue;
     const entry = {
       item: { ...item },
       templateId,
