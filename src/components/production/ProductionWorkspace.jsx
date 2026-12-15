@@ -728,14 +728,11 @@ function LayoutEditor({ items = [], onQueueArtwork, settings }) {
                   <option value="t3">70 × 30 mm</option>
                   <option value="t2m">62 × 29 mm</option>
                   <option value="t2x">51 × 25 mm</option>
+                  <option value="t2l">45 × 25 mm</option>
+                  <option value="tsq">40 × 40 mm</option>
                 </select>
               </Field>
-              <LayoutArtwork
-                elements={state.present}
-                item={previewItem}
-                settings={settings}
-                templateId={artworkSize}
-              />
+              <LayoutArtwork elements={state.present} item={previewItem} settings={settings} templateId={artworkSize} />
               {onQueueArtwork && artworkItemSupported(previewItem) && (
                 <Button
                   variant="secondary"
