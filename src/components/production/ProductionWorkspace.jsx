@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import { RowDensityControl, useRowDensity } from "../common/RowDensityControl.jsx";
 import {
   AlertTriangle,
   Calculator,
@@ -704,6 +705,7 @@ function ScanObservation({ label, history }) {
 }
 
 export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null }) {
+  const [productionDensity, setProductionDensity] = useRowDensity("production");
   const history = useJobHistory();
   const [tab, Tab] = useState(readStoredTool),
     [scan, Scan] = useState(""),
@@ -740,11 +742,12 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null })
           </button>
         ))}
       </aside>
-      <div className="studio-production-content">
+      <div className="studio-production-content" data-row-density={productionDensity}>
         <div className="ui-page-inner">
           <div className="prod-stack">
             <h2 className="prod-page-title">Production workspace</h2>
             <p className="prod-page-sub">Local history and draft tools. No changes to Rental OS.</p>
+            <RowDensityControl workspace="Production" density={productionDensity} onChange={setProductionDensity} />
           </div>
           {tab === "overview" && (
             <section className="ui-card ui-card--pad prod-stack">
