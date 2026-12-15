@@ -8,7 +8,7 @@
 
 import QRCode from "qrcode";
 import { layoutTemplate, labelQrContent, labelQrValue, qrSizeMm, codeQuietZoneMm } from "../config/tokens.js";
-import { qrMarginModules, qrQuietTarget } from "./codeGeometry.js";
+import { qrMarginModules, qrQuietTarget, sideLogoQrGeometry } from "./codeGeometry.js";
 
 export const QR_SETTINGS_VERSION = 2;
 
@@ -463,11 +463,16 @@ export function validateQrPrintability({
 
   const modules = qr.modules.size;
   const version = Math.round((modules - 17) / 4);
+  const sideGeometry =
+    sizePreset === "auto"
+      ? sideLogoQrGeometry(t.id, value, { theme, errorCorrectionLevel: ec, paperSize, rollDpi })
+      : null;
   const baseDrawMm = qrSizeMm(t.id, { theme, hasContents });
-  const drawMm = baseDrawMm * mult;
+  const drawMm = sideGeometry?.drawMm ?? baseDrawMm * mult;
   const targetQuietModules = qrQuietTarget(t.h);
   const gapMm = theme !== "dark" && t.id !== "t1" ? codeQuietZoneMm("warning", t.h) : codeQuietZoneMm(theme, t.h);
-  const marginModules = qrMarginModules({ drawMm, gapMm, modules, target: targetQuietModules });
+  const marginModules =
+    sideGeometry?.marginModules ?? qrMarginModules({ drawMm, gapMm, modules, target: targetQuietModules });
   const moduleMm = drawMm > 0 ? drawMm / (modules + 2 * marginModules) : 0;
   const quietMm = gapMm + marginModules * moduleMm;
   const quietModules = moduleMm > 0 ? quietMm / moduleMm : 0;

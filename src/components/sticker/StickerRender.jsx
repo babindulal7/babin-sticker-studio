@@ -19,7 +19,7 @@ import { STICKER_FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.j
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
 import { BarcodeSvg } from "./BarcodeSvg.jsx";
-import { labelCodeType, labelQrGeometry } from "../../utils/codeGeometry.js";
+import { labelCodeType, labelQrGeometry, SIDE_LOGO_TEMPLATE_IDS, sideLogoQrGeometry } from "../../utils/codeGeometry.js";
 import { normalizeQrDesignConfig, resolveQrPayload } from "../../utils/qrIdentity.js";
 import { TypeBadge } from "./TypeBadge.jsx";
 
@@ -531,6 +531,98 @@ export function StickerRender({
         )}
       </>,
       1.5
+    );
+  }
+
+  // Approved standard equipment layout: centered left logo, name/SKU center, code on the right.
+  // Preserve the previous special-purpose and barcode layouts until they have their own acceptance.
+  if (
+    SIDE_LOGO_TEMPLATE_IDS.includes(id) &&
+    code !== "barcode" &&
+    (!qrCfg || qrCfg.sizePreset === "auto")
+  ) {
+    const pad = labelPadMm(t);
+    const gap = 1.2;
+    const availableW = t.w - 2 * pad;
+    const availableH = t.h - 2 * pad;
+    const geometry = code === "qr"
+      ? sideLogoQrGeometry(id, qrValue, {
+          theme,
+          errorCorrectionLevel: qrEcLevel,
+          paperSize: settings?.paperSize || "A4",
+        })
+      : null;
+    const qrW = geometry?.outerMm || 0;
+    const textRoom = availableW - (qrW ? qrW + gap : 0);
+    // Give the logo roughly a quarter of the label, but protect room for the name and SKU.
+    const logoW = Math.min(t.w * 0.25, textRoom * 0.38);
+    const logoH = Math.min(availableH, logoW / (600 / 393) + 1);
+    const textW = textRoom - logoW - gap;
+    const fitted = fitLabelName(item, Math.min(3.4, t.h * 0.105) * mult, textW, 2);
+    const footer = website || phone;
+    const footerSize = fitMm(footer, textW, Math.max(1.5, t.h * 0.063));
+    const serialSize = fitMm(`S/N ${serial}`, textW, 1.8);
+    const showFooter = footer && footerSize >= 1.1;
+    return frame(
+      <>
+        <div
+          data-label-layer="logo"
+          style={{ alignSelf: "center", flexShrink: 0, width: px(logoW), display: "flex", justifyContent: "center" }}
+        >
+          <img
+            src={settings?.customLogo && !customLogoFailed ? settings.customLogo : STICKER_LOGO}
+            alt={brand}
+            onError={settings?.customLogo && !customLogoFailed ? () => setCustomLogoFailed(true) : undefined}
+            style={{
+              display: "block",
+              maxWidth: "100%",
+              maxHeight: px(logoH),
+              objectFit: "contain",
+              filter: settings?.customLogo && !customLogoFailed ? "none" : colors.logoFilter,
+              mixBlendMode: settings?.customLogo && !customLogoFailed ? "normal" : logoBlend,
+            }}
+          />
+        </div>
+        <div
+          style={{
+            width: px(textW),
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            gap: px(0.65),
+          }}
+        >
+          <div
+            data-label-layer="name"
+            style={{
+              ...text(fitted.sizeMm, { fontWeight: 700, whiteSpace: "normal" }),
+              display: "-webkit-box",
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: fitted.lines,
+            }}
+          >
+            {fitted.text}
+          </div>
+          <div data-label-layer="sku">{skuLine(textW, Math.min(3.6, t.h * 0.14))}</div>
+          {showSerialToggle && serial && serialSize >= 1.2 && (
+            <div style={text(serialSize, { fontWeight: 700 })}>{`S/N ${serial}`}</div>
+          )}
+          {showFooter && <div style={text(footerSize, { fontWeight: 700 })}>{footer}</div>}
+        </div>
+        {geometry && (
+          <div data-label-layer="qr" style={{ flexShrink: 0 }}>
+            <QrCodeSvg
+              value={qrValue}
+              size={px(geometry.outerMm)}
+              margin={geometry.marginModules}
+              errorCorrectionLevel={qrEcLevel}
+              {...qrBox}
+            />
+          </div>
+        )}
+      </>,
+      pad
     );
   }
 
