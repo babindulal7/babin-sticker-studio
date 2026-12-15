@@ -31,6 +31,7 @@ import { ASSUMED_ROLL_DPI } from "../../utils/jobPlanner.js";
 import { estimateCost, formatNpr, lowStockWarnings } from "../../utils/costCalculator.js";
 import { PlacementEditor } from "./PlacementEditor.jsx";
 import { LayoutLibrary } from "./LayoutLibrary.jsx";
+import { LayoutArtwork } from "./LayoutArtwork.jsx";
 import {
   DEFAULT_LAYOUT_DRAFT,
   DRAFT_SIZE,
@@ -696,6 +697,7 @@ function LayoutEditor({ items = [] }) {
                 {notice.text}
               </p>
             ))}
+          {previewItem && <LayoutArtwork elements={state.present} item={previewItem} />}
           <LayoutLibrary
             elements={state.present}
             onLoad={(elements) => {
