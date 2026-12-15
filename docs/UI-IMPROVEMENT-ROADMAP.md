@@ -20,3 +20,7 @@ PR #80 owns the global sidebar collapse, adjustable Library widths/density, size
 7. Acceptance: compare with Skin design reference, inspect every screen at 320, 390, 768, 1024, 1440, 1920 px, native Mac and Windows; verify no clipped text or controls, keyboard operation and actual preview/print parity. Fix current #81 failing unit/QR/format and browser gates before release.
 
 No production changes, merges, installation, spending or reduction of security/print gates.
+
+## Revised owner layout: selected products left, Designer right
+
+This supersedes the earlier left-side inspector preference. Desktop has a dedicated searchable selected-product rail, artwork canvas and inspector to its right. Tablet keeps the selected rail left with the canvas/controls stacked on the right; phone uses a compact horizontally scrolling selection strip. Library gains a distinct append-to-Designer selection action, plus Create sticker shortcuts for Rack & Shelf and Other Stickers. Opening a batch replaces it; adding selected appends without duplicate identities. Selected records resolve from the current inventory; no label queues or equipment records are mutated by the new actions. Layout and browser acceptance remain required.

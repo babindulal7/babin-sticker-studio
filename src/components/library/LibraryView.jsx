@@ -257,6 +257,8 @@ export function LibraryView({
   setItems,
   onOpenDesigner,
   onOpenDesignerBatch,
+  onAppendDesignerBatch,
+  onOpenManualDesigner,
   onAddToQueue,
   onAddLibraryBatch,
   showToast,
@@ -592,6 +594,12 @@ export function LibraryView({
     if (batch.length === 0) return;
     setSelectedIds(new Set());
     onOpenDesignerBatch(batch, suggestTemplate(batch[0].category, batch[0].name));
+  };
+
+  const handleAppendDesign = () => {
+    const batch = batchFromSelection(items, new Set(selectedVisible.map(keyOf)));
+    if (!batch.length || !onAppendDesignerBatch) return;
+    onAppendDesignerBatch(batch, suggestTemplate(batch[0].category, batch[0].name));
   };
 
   const handleBulkQueue = (openPrint) => {
@@ -1116,6 +1124,11 @@ export function LibraryView({
         <Button variant="secondary" leftIcon={<Palette size={16} />} onClick={handleBulkDesign}>
           Design {selectedCount} selected
         </Button>
+        {onAppendDesignerBatch && (
+          <Button variant="secondary" leftIcon={<Plus size={16} />} onClick={handleAppendDesign}>
+            Add selected to Designer
+          </Button>
+        )}
         <Button variant="secondary" onClick={() => openSizes(selectedVisible)}>
           Choose sizes for selected
         </Button>
@@ -1392,6 +1405,26 @@ export function LibraryView({
                     Showing {filtered.length} of {plural(items.length, "item", "items")}
                   </p>
                   <div className="lib-actions">
+                    {onOpenManualDesigner && (
+                      <Menu
+                        label="Create sticker"
+                        icon={Plus}
+                        items={[
+                          {
+                            id: "rack-shelf",
+                            label: "Rack & Shelf sticker",
+                            icon: Palette,
+                            onSelect: () => onOpenManualDesigner("location"),
+                          },
+                          {
+                            id: "other-sticker",
+                            label: "Other sticker",
+                            icon: Palette,
+                            onSelect: () => onOpenManualDesigner("other"),
+                          },
+                        ]}
+                      />
+                    )}
                     {onSaveSettings && (
                       <Button variant="secondary" size="sm" onClick={() => setCustomManager(true)}>
                         Custom sizes

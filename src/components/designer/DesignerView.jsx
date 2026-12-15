@@ -135,6 +135,8 @@ export function DesignerView({
   items = [],
   selectedItem,
   batch = [],
+  initialSection = "products",
+  onOpenLibrary,
   setSelectedItem,
   templateId,
   setTemplateId,
@@ -147,13 +149,19 @@ export function DesignerView({
   settings,
 }) {
   // No demo fallback: an empty Library shows an empty state (DESIGN_PLAN D2 task 4).
-  const [manualMode, setManualMode] = useState(false);
-  const [manualSection, setManualSection] = useState("other");
+  const [manualMode, setManualMode] = useState(initialSection !== "products");
+  const [manualSection, setManualSection] = useState(initialSection === "location" ? "location" : "other");
   const [manualPresetId, setManualPresetId] = useState("");
   const [manualFields, setManualFields] = useState({ title: "", code: "", badge: "" });
   const manualItem = useMemo(() => manualLabelItem(manualFields), [manualFields]);
   const currentItem = manualMode ? manualItem : selectedItem || items[0] || null;
   const currentSku = currentItem?.sku;
+  const selectedProducts = batch.length ? batch : selectedItem ? [selectedItem] : [];
+  const [selectionSearch, setSelectionSearch] = useState("");
+  const selectionQuery = selectionSearch.trim().toLowerCase();
+  const visibleSelection = selectedProducts.filter(
+    (item) => !selectionQuery || [item.name, item.sku].some((value) => String(value || "").toLowerCase().includes(selectionQuery))
+  );
 
   // Appearance preferences. Initial values come from Settings; a stored choice from this session replaces them.
   const [prefs, setPrefs] = useState(() => ({
@@ -391,9 +399,10 @@ export function DesignerView({
   });
 
   // Previous and Next step through the equipment list in the order it is shown.
-  const previousRecord = currentItem ? neighbourRecord(filteredItems, currentItem, -1) : null;
-  const nextRecord = currentItem ? neighbourRecord(filteredItems, currentItem, 1) : null;
-  const recordLabel = currentItem ? recordPosition(filteredItems, currentItem) : "";
+  const recordItems = selectedProducts.length > 1 ? selectedProducts : filteredItems;
+  const previousRecord = currentItem ? neighbourRecord(recordItems, currentItem, -1) : null;
+  const nextRecord = currentItem ? neighbourRecord(recordItems, currentItem, 1) : null;
+  const recordLabel = currentItem ? recordPosition(recordItems, currentItem) : "";
 
   const suggestedId = currentItem ? suggestTemplate(currentItem.category, currentItem.name) : null;
   // In single-choice mode the chosen size is the one tab stop, so a chosen "More sizes" card keeps its group open.
@@ -537,6 +546,55 @@ export function DesignerView({
 
   return (
     <div className="studio-workspace dsg-workspace" data-testid="designer-workspace">
+      <aside className="dsg-selection" data-testid="designer-selected-products" aria-label="Selected products">
+        <div className="dsg-selection-head">
+          <h2 className="dsg-title">Selected products</h2>
+          <p className="dsg-count">{selectedProducts.length} selected</p>
+          {onOpenLibrary && (
+            <Button variant="secondary" leftIcon={<Plus size={16} />} onClick={onOpenLibrary}>
+              Add from Library
+            </Button>
+          )}
+          {selectedProducts.length > 1 && (
+            <input
+              className="ui-input"
+              aria-label="Search selected products"
+              placeholder="Search selected..."
+              value={selectionSearch}
+              onChange={(event) => setSelectionSearch(event.target.value)}
+            />
+          )}
+        </div>
+        <div
+          role="group"
+          aria-label="Items opened together from the Library"
+          className="dsg-selection-list"
+        >
+          {visibleSelection.map((item) => {
+            const active = !manualMode && currentItem && batchKey(item) === batchKey(currentItem);
+            return (
+              <button
+                key={batchKey(item)}
+                type="button"
+                className="ui-choice dsg-stack-choice"
+                aria-pressed={Boolean(active)}
+                onClick={() => {
+                  setManualMode(false);
+                  chooseEquipment(item);
+                }}
+              >
+                {item.name}
+                <span className="ui-choice-sub">{item.sku}</span>
+              </button>
+            );
+          })}
+          {!visibleSelection.length && (
+            <p className="ui-help">
+              {selectedProducts.length ? "No matching selected products." : "Select equipment in Library to build a design batch."}
+            </p>
+          )}
+        </div>
+      </aside>
       <aside className="studio-controls" data-testid="designer-controls" aria-label="Designer controls">
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
           <section className="dsg-section">
@@ -653,25 +711,7 @@ export function DesignerView({
             )}
             {!manualMode && currentItem && (
               <div className="dsg-stack">
-                {batch.length > 1 && (
-                  <div role="group" aria-label="Items opened together from the Library" className="dsg-stack">
-                    {batch.map((item) => {
-                      const active = batchKey(item) === batchKey(currentItem);
-                      return (
-                        <button
-                          key={batchKey(item)}
-                          type="button"
-                          className="ui-choice dsg-stack-choice"
-                          aria-pressed={active}
-                          onClick={() => chooseEquipment(item)}
-                        >
-                          {item.name}
-                          <span className="ui-choice-sub">{item.sku}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+
                 <div>
                   <p className="dsg-item-name" data-testid="designer-equipment-name">
                     {currentItem.name}

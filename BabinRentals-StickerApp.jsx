@@ -5,6 +5,7 @@ import { isDialogOpen, isEditableTarget, isSettingsShortcut, pageForShortcut } f
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
+import { appendDesignerBatch, batchKey } from "./src/utils/designerBatch.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
@@ -91,6 +92,7 @@ export default function App() {
   // The Library items opened together in the Designer; empty when a single item was opened.
   const [designerBatch, setDesignerBatch] = useState([]);
   const [designerTemplate, setDesignerTemplate] = useState("t3");
+  const [designerSection, setDesignerSection] = useState("products");
 
   // Modals
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -629,17 +631,41 @@ export default function App() {
   const handleOpenDesignerBatch = (batch, template) => {
     if (!batch.length) return;
     setDesignerBatch(batch);
+    setDesignerSection("products");
     setDesignerItem(batch[0]);
     if (template) setDesignerTemplate(template);
     setPage("designer");
   };
 
   const handleOpenDesigner = (item, template) => {
-    setDesignerBatch([]);
+    setDesignerBatch(item ? [item] : []);
+    setDesignerSection("products");
     setDesignerItem(item);
     if (template) setDesignerTemplate(template);
     setPage("designer");
   };
+
+  const handleAppendDesignerBatch = (batch, template) => {
+    if (!batch.length) return;
+    setDesignerBatch((previous) => appendDesignerBatch(previous, batch));
+    setDesignerSection("products");
+    setDesignerItem(batch[0]);
+    if (template) setDesignerTemplate(template);
+    setPage("designer");
+  };
+  const handleChooseDesignerItem = (item) => {
+    setDesignerBatch((previous) => appendDesignerBatch(previous, [item]));
+    setDesignerItem(item);
+  };
+  const handleOpenManualDesigner = (section) => {
+    setDesignerSection(section === "location" ? "location" : "other");
+    setPage("designer");
+  };
+  // Resolve selected records from the current Library, not stale snapshots after an edit/deletion.
+  const designerItemsByKey = new Map(items.map((item) => [batchKey(item), item]));
+  const liveDesignerBatch = designerBatch.map((item) => designerItemsByKey.get(batchKey(item))).filter(Boolean);
+  const liveDesignerItem =
+    (designerItem && designerItemsByKey.get(batchKey(designerItem))) || liveDesignerBatch[0] || null;
 
   // Count total stickers in queue
   const totalQueuedStickers = queue.reduce((acc, q) => acc + (q.qty || 1), 0);
@@ -906,6 +932,8 @@ export default function App() {
               setItems={setItems}
               onOpenDesigner={handleOpenDesigner}
               onOpenDesignerBatch={handleOpenDesignerBatch}
+              onAppendDesignerBatch={handleAppendDesignerBatch}
+              onOpenManualDesigner={handleOpenManualDesigner}
               onAddToQueue={handleAddToQueue}
               onAddLibraryBatch={handleLibraryBatch}
               showToast={showToast}
@@ -923,9 +951,11 @@ export default function App() {
           {page === "designer" && (
             <DesignerView
               items={items}
-              selectedItem={designerItem}
-              batch={designerBatch}
-              setSelectedItem={setDesignerItem}
+              selectedItem={liveDesignerItem}
+              batch={liveDesignerBatch}
+              initialSection={designerSection}
+              onOpenLibrary={() => setPage("library")}
+              setSelectedItem={handleChooseDesignerItem}
               templateId={designerTemplate}
               setTemplateId={setDesignerTemplate}
               onAddToQueue={handleAddToQueue}

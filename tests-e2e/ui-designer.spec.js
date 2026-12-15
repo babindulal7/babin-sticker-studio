@@ -100,14 +100,17 @@ test("on a phone the preview draws the label above the controls, not a sliver", 
   expect(facts.sticker.height).toBeGreaterThanOrEqual(40);
 });
 
-test("the preview has no buttons and sits right of the controls above 767 px", async ({ page }) => {
+test("selected products are left of the design editor and preview", async ({ page }) => {
   await openDesigner(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const selection = page.getByTestId("designer-selected-products");
   const preview = page.getByTestId("designer-preview");
   const controls = page.getByTestId("designer-controls");
-  await expect(preview.getByRole("button")).toHaveCount(0);
-  const a = await controls.boundingBox();
+  const a = await selection.boundingBox();
   const b = await preview.boundingBox();
+  const c = await controls.boundingBox();
   expect(a.x + a.width).toBeLessThanOrEqual(b.x + 1);
+  expect(a.x + a.width).toBeLessThanOrEqual(c.x + 1);
 });
 
 test("quantity accepts a typed two-digit number without snapping back to one", async ({ page }) => {

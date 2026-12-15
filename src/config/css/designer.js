@@ -84,16 +84,27 @@ export const DESIGNER_CSS = `
 .dsg-source-tabs>.ui-choice:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 /* Designer inspector widths and chrome. Scoped to .dsg-workspace so the shared Print grid in workspace.js is unchanged. */
 .dsg-workspace .ui-actionbar-info{margin:0}
-@media(min-width:768px){
-.studio-workspace.dsg-workspace{grid-template-columns:clamp(320px,28vw,400px) minmax(0,1fr);grid-template-areas:"controls preview"}
-.dsg-workspace>.studio-controls{border-left:0;border-right:1px solid var(--border)}
+.dsg-selection{grid-area:selection;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--surface);border-right:1px solid var(--border)}
+.dsg-selection-head{display:grid;gap:8px;flex-shrink:0;padding:12px;border-bottom:1px solid var(--border)}
+.dsg-selection-head>.dsg-title{margin:0}
+.dsg-selection-list{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0;padding:8px;overscroll-behavior:contain}
+.dsg-selection-list>.ui-choice{width:100%;flex-shrink:0;text-align:left;overflow-wrap:anywhere;white-space:normal}
+@media(min-width:1280px){
+.studio-workspace.dsg-workspace{grid-template-columns:clamp(190px,19vw,260px) minmax(0,1fr) clamp(320px,27vw,380px);grid-template-areas:"selection preview controls"}
 }
 @media(min-width:768px) and (max-width:1279px){
-.studio-workspace.dsg-workspace{grid-template-columns:minmax(300px,40%) minmax(0,1fr)}
+.studio-workspace.dsg-workspace{grid-template-columns:clamp(180px,26vw,240px) minmax(0,1fr);grid-template-rows:minmax(150px,36%) minmax(0,1fr);grid-template-areas:"selection preview" "selection controls"}
+.dsg-workspace>.studio-controls{border-left:0;border-top:1px solid var(--border)}
 .dsg-colour{padding:8px 8px 8px 10px;gap:6px}
 }
 @media(max-width:767px){
-.studio-workspace.dsg-workspace{grid-template-rows:minmax(216px,42%) minmax(0,1fr)}
+.studio-workspace.dsg-workspace{grid-template-rows:auto minmax(150px,32%) minmax(0,1fr);grid-template-areas:"selection" "preview" "controls"}
+.dsg-selection{border-right:0;border-bottom:1px solid var(--border)}
+.dsg-selection-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px}
+.dsg-selection-head>.dsg-title{font-size:13px}
+.dsg-selection-head>.ui-input{max-width:100%}
+.dsg-selection-list{flex-direction:row;max-height:80px;padding:4px 8px;overflow-x:auto}
+.dsg-selection-list>.ui-choice{width:180px;min-height:44px;max-height:72px}
 .dsg-preview-tools{padding:6px 12px 0}
 .dsg-preview-tools .ui-field{flex:1 1 100%;flex-direction:row;align-items:center;gap:8px}
 .dsg-preview-tools .ui-label{white-space:nowrap}
