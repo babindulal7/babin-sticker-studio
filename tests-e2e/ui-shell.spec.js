@@ -180,6 +180,10 @@ test.describe("settings", () => {
       await expect(dialog).toBeVisible();
       const tabs = dialog.getByRole("tab");
       await expect(tabs).toHaveCount(4);
+      await expect(dialog.getByRole("tablist", { name: "Settings categories" })).toHaveAttribute(
+        "aria-orientation",
+        size.width >= 1280 ? "vertical" : "horizontal"
+      );
       await expect(tabs).toHaveText(["Brand", "Printing", "Backup", "Updates"]);
       // The opening sheet/dialog animates its position. Measure the entire tab strip in one frame
       // after the finite opening animations and fonts settle, so bounds share the same coordinates.
