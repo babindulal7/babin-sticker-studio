@@ -19,6 +19,12 @@ function validTextStyle(e) {
 export function draftText(e) {
   return e.text ?? DRAFT_TEXT_DEFAULTS[e.id] ?? "";
 }
+/** Real equipment previews bind identity fields; saved sample text never replaces an asset's name or SKU. */
+export function boundDraftText(element, item = null) {
+  if (item && element.id === "name") return String(item.name ?? "").trim();
+  if (item && element.id === "sku") return String(item.sku ?? "").trim();
+  return draftText(element);
+}
 export function editDraftText(elements, id, updates) {
   if (!validateLayoutDraft(elements) || !TEXT_TYPES.includes(id) || !updates || typeof updates !== "object")
     return { ok: false, elements };
