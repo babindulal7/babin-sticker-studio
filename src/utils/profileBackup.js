@@ -10,6 +10,7 @@ import { validateProductDesignStore } from "./productDesignStore.js";
 import { normalizeSku } from "./importUtils.js";
 import { readSavedManualLabels, SAVED_MANUAL_LIMIT, SAVED_MANUAL_VERSION } from "./savedManualLabels.js";
 import { readPlacementStore, mergePlacementStores } from "./placementRecords.js";
+import { readLayoutLibrary, mergeLayoutLibraries } from "./layoutLibrary.js";
 import { storeLoad, storeLoadChecked, storeSave } from "./storage.js";
 import { normalizeMediaStore } from "./mediaProfiles.js";
 import { normalizePrinterStore } from "./calibration.js";
@@ -22,6 +23,7 @@ export const PROFILE_BACKUP_KEYS = [
   "cutterCalibration",
   "manualLabels",
   "productDesigns",
+  "layoutDrafts",
 ];
 
 const isPlainObject = (v) => v != null && typeof v === "object" && !Array.isArray(v);
@@ -59,6 +61,7 @@ export async function collectProfileBackupWithNotes(
     throw Error("Unsupported saved manual label version.");
   }
   const productDesigns = validateProductDesignStore(await read(STORE_KEYS.productDesigns));
+  const layoutDrafts = readLayoutLibrary(await read(STORE_KEYS.layoutDrafts));
   const printerCalibration = normalizePrinterStore(printer);
   const cutterCalibration = normalizeCutterStore(cutter);
   if (printerProfilesLeftOut(printer, printerCalibration) || cutterProfileLeftOut(cutter, cutterCalibration.profile)) {
@@ -68,6 +71,7 @@ export async function collectProfileBackupWithNotes(
     backup: {
       manualLabels: readSavedManualLabels(manual.value),
       productDesigns,
+      layoutDrafts,
       mediaProfiles: normalizeMediaStore(media),
       printerCalibration,
       cutterCalibration,
@@ -131,6 +135,13 @@ export function profileBackupErrors(data = {}) {
       validateProductDesignStore(data.productDesigns);
     } catch {
       errors.push("Invalid saved product designs.");
+    }
+  }
+  if (data.layoutDrafts != null) {
+    try {
+      readLayoutLibrary(data.layoutDrafts);
+    } catch {
+      errors.push("Invalid saved layout drafts.");
     }
   }
   if (data.manualLabels != null) {
@@ -285,6 +296,21 @@ export async function applyProfileBackup(
       written.push("placement guides");
     } catch {
       skipped.push("placement guides");
+    }
+  }
+
+  if (backup.layoutDrafts != null) {
+    try {
+      const incoming = readLayoutLibrary(backup.layoutDrafts);
+      const local = await loadChecked(STORE_KEYS.layoutDrafts);
+      if (!local.ok) throw Error(local.error || "Saved layout drafts could not be read.");
+      const current = readLayoutLibrary(local.value);
+      const next = merging ? mergeLayoutLibraries(current, incoming) : incoming;
+      const saved = await save(STORE_KEYS.layoutDrafts, next);
+      if (saved?.ok === false) throw Error(saved.error || "Layout drafts could not be saved.");
+      written.push("layout drafts");
+    } catch {
+      skipped.push("layout drafts");
     }
   }
   return { written, skipped };
