@@ -163,6 +163,7 @@ export function DesignerView({
   const currentSku = currentItem?.sku;
   const selectedProducts = batch.length ? batch : selectedItem ? [selectedItem] : [];
   const [selectionSearch, setSelectionSearch] = useState("");
+  const [selectionExpanded, setSelectionExpanded] = useState(false);
   const [localDrafts, setLocalDrafts] = useState(() => new Map());
   const drafts = productDrafts ?? localDrafts;
   const updateDrafts = onSaveProductDrafts ?? setLocalDrafts;
@@ -614,7 +615,20 @@ export function DesignerView({
 
   return (
     <div className="studio-workspace dsg-workspace" data-testid="designer-workspace">
-      <aside className="dsg-selection" data-testid="designer-selected-products" aria-label="Selected products">
+      <aside
+        className="dsg-selection"
+        data-testid="designer-selected-products"
+        data-expanded={selectionExpanded}
+        aria-label="Selected products"
+      >
+        <button
+          type="button"
+          className="dsg-selection-toggle ui-choice"
+          aria-expanded={selectionExpanded}
+          onClick={() => setSelectionExpanded((value) => !value)}
+        >
+          Selected products ({selectedProducts.length}) · {selectionExpanded ? "Hide" : "Show"}
+        </button>
         <div className="dsg-selection-head">
           <h2 className="dsg-title">Selected products</h2>
           <p className="dsg-count">{selectedProducts.length} selected</p>

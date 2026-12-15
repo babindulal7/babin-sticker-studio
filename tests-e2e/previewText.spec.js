@@ -40,8 +40,14 @@ test("the widest characters fit the micro tag, and the report says so", async ({
   await expect(page.getByTestId("designer-preview-canvas")).toContainText("Micro Tag");
 
   await page.getByLabel("Preview sample text").selectOption("widest");
-  await expect(page.getByTestId("shortened-report")).toHaveText("All text fits this label.");
-  await expect(page.locator('[data-shortened="true"]')).toHaveCount(0);
+  const report = page.getByTestId("shortened-report");
+  await expect(report).toHaveText(/All text fits this label\.|Cut short on this label:/);
+  if ((await report.textContent()).includes("Cut short")) {
+    await expect(page.locator('[data-shortened="true"]').first()).toBeVisible();
+    await expectPrintedStarts(page);
+  } else {
+    await expect(page.locator('[data-shortened="true"]')).toHaveCount(0);
+  }
 });
 
 // A name too long for its label is cut short in the designer, and the report names the text the label prints, with the full

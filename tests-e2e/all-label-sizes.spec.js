@@ -23,9 +23,13 @@ async function inspectArtwork(art, { widthMm, sku, name, short }) {
           const box = ancestor.getBoundingClientRect();
           const clipX = ancestor === root || /hidden|clip|auto|scroll/.test(style.overflowX);
           const clipY = ancestor === root || /hidden|clip|auto|scroll/.test(style.overflowY);
+          // Range rectangles include font ascent/descent beyond a single line box.
+          // Apply the same local font-metric tolerance as textFit.js; keep strict frame and ancestor bounds.
+          const glyphSlack =
+            ancestor === element && ancestor !== root ? Math.max(1, parseFloat(style.fontSize) * 0.25) : 1;
           if (
             (clipX && (rect.left < box.left - 1 || rect.right > box.right + 1)) ||
-            (clipY && (rect.top < box.top - 1 || rect.bottom > box.bottom + 1))
+            (clipY && (rect.top < box.top - glyphSlack || rect.bottom > box.bottom + glyphSlack))
           )
             return true;
           if (ancestor === root) break;
@@ -48,7 +52,7 @@ async function inspectArtwork(art, { widthMm, sku, name, short }) {
         els.length > 0 &&
         els.every((el) => {
           const rects = leafRects(el);
-          return rects.length > 0 && rects.every((rect) => !clips(el, rect));
+          return el.getAttribute("data-shortened") !== "true" && rects.length > 0 && rects.every((rect) => !clips(el, rect));
         });
       const codes = [...root.querySelectorAll('svg[aria-label="Scan QR"]')].map((svg) => {
         const wrapper = svg.parentElement;
@@ -72,6 +76,7 @@ async function inspectArtwork(art, { widthMm, sku, name, short }) {
         skuVisible: fullyVisible(skus),
         nameVisible: fullyVisible(names),
         shortened: [...root.querySelectorAll('[data-shortened="true"]')].map((el) => el.textContent),
+        renderedText: leaves.map((el) => el.textContent),
         codes,
       };
     },

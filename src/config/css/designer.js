@@ -89,21 +89,23 @@ export const DESIGNER_CSS = `
 .dsg-selection-head>.dsg-title{margin:0}
 .dsg-selection-list{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0;padding:8px;overscroll-behavior:contain}
 .dsg-selection-list>.ui-choice{width:100%;flex-shrink:0;text-align:left;overflow-wrap:anywhere;white-space:normal}
+.dsg-selection-toggle{display:none}
 @media(min-width:1280px){
 .studio-workspace.dsg-workspace{grid-template-columns:clamp(190px,19vw,260px) minmax(0,1fr) clamp(320px,27vw,380px);grid-template-areas:"selection preview controls"}
 }
 @media(min-width:768px) and (max-width:1279px){
-.studio-workspace.dsg-workspace{grid-template-columns:clamp(180px,26vw,240px) minmax(0,1fr);grid-template-rows:minmax(150px,36%) minmax(0,1fr);grid-template-areas:"selection preview" "selection controls"}
-.dsg-workspace>.studio-controls{border-left:0;border-top:1px solid var(--border)}
+.studio-workspace.dsg-workspace{grid-template-columns:clamp(140px,17vw,210px) minmax(0,1fr) clamp(270px,32vw,340px);grid-template-rows:minmax(0,1fr);grid-template-areas:"selection preview controls"}
 .dsg-colour{padding:8px 8px 8px 10px;gap:6px}
 }
 @media(max-width:767px){
-.studio-workspace.dsg-workspace{grid-template-rows:auto minmax(150px,32%) minmax(0,1fr);grid-template-areas:"selection" "preview" "controls"}
-.dsg-selection{border-right:0;border-bottom:1px solid var(--border)}
-.dsg-selection-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px}
+.studio-workspace.dsg-workspace{position:relative;grid-template-rows:44px minmax(160px,42%) minmax(0,1fr);grid-template-areas:"selection" "preview" "controls";overflow:hidden}
+.dsg-selection{border-right:0;border-bottom:1px solid var(--border);overflow:visible;position:relative;z-index:3}
+.dsg-selection-toggle{display:flex;min-height:44px;width:100%;justify-content:center;border-radius:0}
+.dsg-selection-head,.dsg-selection-list{display:none}
+.dsg-selection[data-expanded=true]>.dsg-selection-head{position:absolute;top:44px;left:0;right:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;background:var(--surface);max-height:42vh;overflow:auto;box-shadow:var(--shadow-sticker)}
+.dsg-selection[data-expanded=true]>.dsg-selection-list{display:flex;position:absolute;top:calc(44px + 42vh);left:0;right:0;flex-direction:row;max-height:80px;padding:4px 8px;overflow-x:auto;background:var(--surface);box-shadow:var(--shadow-sticker)}
 .dsg-selection-head>.dsg-title{font-size:13px}
 .dsg-selection-head>.ui-input{max-width:100%}
-.dsg-selection-list{flex-direction:row;max-height:80px;padding:4px 8px;overflow-x:auto}
 .dsg-selection-list>.ui-choice{width:180px;min-height:44px;max-height:72px}
 .dsg-preview-tools{padding:6px 12px 0}
 .dsg-preview-tools .ui-field{flex:1 1 100%;flex-direction:row;align-items:center;gap:8px}

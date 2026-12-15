@@ -36,3 +36,7 @@ Ordinary product designs save sizes, copy quantity and allowed appearance option
 ## Portable product designs
 
 The JSON backup and safety snapshot include validated product designs. Restore updates design state together with inventory. An older backup without a design section retains matching local designs; merge retains existing designs on duplicate keys; replace uses the supplied design section. Exact equipment identity and SKU must match. Unreadable local design storage is not overwritten. End-to-end restore acceptance is pending.
+
+## Regression repair batch
+
+Keep ordinary single-record navigation on the full Library order rather than growing a batch as the user browses. Preserve explicit multi-product selection. At tablet widths retain three columns; at phone widths collapse the selection rail behind an accessible toggle to reserve preview and print-action space. Restore the typed manual badge in the standard renderer. Renumbering tests now assert the owner-approved warning-only policy for identity collisions, retaining history protection. The widest synthetic micro label is allowed to report actual clipping, never falsely claim a fit. The all-size audit records rendered text and accounts for local font ascent/descent without relaxing outer artwork boundaries or QR assertions. Fresh browser verification is required; formatting remains outstanding.

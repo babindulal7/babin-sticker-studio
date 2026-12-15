@@ -696,7 +696,8 @@ export default function App() {
     setPage("designer");
   };
   const handleChooseDesignerItem = (item) => {
-    setDesignerBatch((previous) => appendDesignerBatch(previous, [item]));
+    // Browsing the full library must not turn a single-product design into a growing batch.
+    setDesignerBatch((previous) => (previous.length > 1 ? appendDesignerBatch(previous, [item]) : [item]));
     setDesignerItem(item);
   };
   const handleOpenManualDesigner = (section) => {

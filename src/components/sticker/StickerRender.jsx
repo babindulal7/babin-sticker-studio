@@ -469,8 +469,8 @@ export function StickerRender({
       <>
         {compactLogo(logoW, 5)}
         <div style={{ width: px(width), minWidth: 0, display: "flex", flexDirection: "column", gap: px(0.25) }}>
-          {nameLine(width, 1.65)}
-          <div data-label-layer="sku">{skuLine(width, 2.2)}</div>
+          {nameLine(width, 1.45, 2)}
+          <div data-label-layer="sku">{skuLine(width, 2.05)}</div>
         </div>
         {codeMm > 0 && (
           <QrCodeSvg
@@ -591,7 +591,7 @@ export function StickerRender({
     const logoH = Math.min(availableH, logoW / (600 / 393) + 1);
     const textW = textRoom - logoW - gap;
     const fitted = fitLabelName(item, Math.min(3.4, t.h * 0.105) * mult, textW, 2);
-    const footer = website || phone;
+    const footer = manual && category ? category : website || phone;
     const footerSize = fitMm(footer, textW, Math.max(1.5, t.h * 0.063));
     const serialSize = fitMm(`S/N ${serial}`, textW, 1.8);
     const showFooter = footer && footerSize >= 1.1;
