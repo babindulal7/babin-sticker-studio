@@ -461,7 +461,9 @@ function createUpdateManager({
 
   async function init() {
     await loadPreferences();
-    await verifyOrRecoverStorageOnStartup();
+    // The ordinary file store owns startup recovery while native updates are disabled.
+    // Never restore a potentially stale pre-update snapshot over its data in an unapproved build.
+    if (injectedAutoUpdater && !isPackaged) await verifyOrRecoverStorageOnStartup();
     const feed = applyFeedAndPolicy();
     if (preferences.checkOnStartup && feed.mode !== "disabled" && autoUpdater && supportedTarget) {
       checkForUpdates().catch(() => {});
