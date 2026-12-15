@@ -391,7 +391,9 @@ export function planJob(queue = [], opts = {}) {
         entry.sequenceConfig?.enabled ||
         entry.options.codeType !== "qr"
       ) {
-        errors.push("Editable artwork currently supports ordinary, non-numbered equipment QR labels in supported sizes.");
+        errors.push(
+          "Editable artwork currently supports ordinary, non-numbered equipment QR labels in supported sizes."
+        );
       } else {
         try {
           artworkPlan(entry.options.editableArtwork, entry.item, settings, entry.templateId);
