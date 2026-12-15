@@ -19,8 +19,7 @@ function isolatePackagedMacAcceptance(app, env = process.env, platform = process
     env.RUNNER_ENVIRONMENT === "self-hosted" &&
     env.RUNNER_NAME === "BABIN-MAC-FULL-CI" &&
     env.STICKER_MAC_SMOKE === "1";
-  const local =
-    env.STICKER_LOCAL_PACKAGED_SMOKE === "1" && !env.CI && !env.GITHUB_ACTIONS && !env.RUNNER_ENVIRONMENT;
+  const local = env.STICKER_LOCAL_PACKAGED_SMOKE === "1" && !env.CI && !env.GITHUB_ACTIONS && !env.RUNNER_ENVIRONMENT;
   if (!app.isPackaged || platform !== "darwin" || (!runner && !local)) {
     throw new Error("Packaged smoke isolation requires the dedicated Mac runner or an explicit local test.");
   }
