@@ -37,7 +37,7 @@ function assertExactCheckout(cwd, sha) {
   run("git", ["diff", "--exit-code", "HEAD", "--"], cwd);
 }
 
-async function prepare({ sha, branch }) {
+export async function prepare({ sha, branch }) {
   const approved = validateInternalCandidate({ sha, branch, platform: process.platform, arch: process.arch });
   if (process.env.CI || process.env.GITHUB_ACTIONS) {
     throw new Error("Use an owner-controlled local Mac for this command.");
@@ -88,6 +88,7 @@ async function prepare({ sha, branch }) {
   });
   console.log(`Prepared internal candidate only: ${bundle}`);
   console.log("No app installation or data changes performed. Independent native acceptance is still required.");
+  return evidence;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
