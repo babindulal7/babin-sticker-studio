@@ -24,6 +24,7 @@ import { StickerRender } from "../sticker/StickerRender.jsx";
 import { reservePrintWindow } from "../../utils/printUtils.js";
 import { labelCodeType } from "../../utils/codeGeometry.js";
 import { batchKey } from "../../utils/designerBatch.js";
+import { sharedDesign } from "../../utils/designerDrafts.js";
 import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
 import { smartSizePlan, smartReviewKey, smartSizeChoices } from "../../utils/smartSizes.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
@@ -136,6 +137,9 @@ export function DesignerView({
   selectedItem,
   batch = [],
   initialSection = "products",
+  productDrafts = null,
+  onSaveProductDrafts,
+  onQueueProductDrafts,
   onOpenLibrary,
   setSelectedItem,
   templateId,
@@ -158,6 +162,9 @@ export function DesignerView({
   const currentSku = currentItem?.sku;
   const selectedProducts = batch.length ? batch : selectedItem ? [selectedItem] : [];
   const [selectionSearch, setSelectionSearch] = useState("");
+  const [localDrafts, setLocalDrafts] = useState(() => new Map());
+  const drafts = productDrafts ?? localDrafts;
+  const updateDrafts = onSaveProductDrafts ?? setLocalDrafts;
   const selectionQuery = selectionSearch.trim().toLowerCase();
   const visibleSelection = selectedProducts.filter(
     (item) => !selectionQuery || [item.name, item.sku].some((value) => String(value || "").toLowerCase().includes(selectionQuery))
@@ -290,6 +297,14 @@ export function DesignerView({
   useEffect(() => {
     const saved = readPrefs();
     const { autoFit: savedAutoFit, zoom: savedZoom, ...choices } = saved;
+    const initialDraft = initialSection === "products" && currentItem ? drafts.get(batchKey(currentItem)) : null;
+    if (initialDraft) {
+      Object.assign(choices, initialDraft.options);
+      setQty(initialDraft.quantity);
+      setMultiSize(initialDraft.sizes.length > 1);
+      setPickedSizes(initialDraft.sizes);
+      setTemplateId(initialDraft.sizes[0]);
+    }
     if (!Object.keys(saved).length) return;
     const next = { ...prefsRef.current, ...choices };
     if (savedAutoFit === false && savedZoom !== undefined) {
@@ -421,11 +436,25 @@ export function DesignerView({
 
   // Chooses an equipment record and starts its numbering sequence from its SKU.
   const chooseEquipment = (item) => {
-    setSelectedItem(item);
-    const newSeed = parseSkuSeed(item.sku);
-    if (newSeed) {
-      setSequenceConfig((prev) => ({ ...prev, prefix: newSeed.prefix, start: newSeed.start, pad: newSeed.pad }));
+    if (!manualMode && currentItem && batchKey(item) === batchKey(currentItem)) return;
+    rememberCurrentDesign();
+    const saved = drafts.get(batchKey(item));
+    if (saved) {
+      savePrefs(saved.options);
+      setQty(saved.quantity);
+      setMultiSize(saved.sizes.length > 1);
+      setPickedSizes(saved.sizes);
+      setTemplateId(saved.sizes[0]);
+    } else {
+      setQty(1);
+      setMultiSize(false);
+      setPickedSizes([]);
+      setTemplateId(suggestTemplate(item.category, item.name));
     }
+    setSmartSize(false);
+    setReviewedSmart("");
+    setSelectedItem(item);
+    setSequenceConfig(sequenceFor(item.sku));
   };
 
   const totalQty = smartSize ? qty : qty * selectedSizes.length;
@@ -446,6 +475,37 @@ export function DesignerView({
     ...(codeType === "qr" && qrConfig ? { qrConfig } : {}),
   };
   const soloAction = mixed || smartSize;
+
+  const currentDraft = () => ({
+    sizes: [...selectedSizes],
+    quantity: qty,
+    options: appearance,
+    numbered: Boolean(sequenceConfig.enabled),
+    smart: smartSize,
+  });
+  const withCurrentDraft = () => {
+    const next = new Map(drafts);
+    if (!manualMode && currentItem) next.set(batchKey(currentItem), currentDraft());
+    return next;
+  };
+  const rememberCurrentDesign = () => {
+    if (!manualMode && currentItem) updateDrafts(withCurrentDraft());
+  };
+  const applyDesignToSelection = () => {
+    if (!currentItem || manualMode || smartSize || sequenceConfig.enabled) return;
+    const next = withCurrentDraft();
+    const currentKey = batchKey(currentItem);
+    for (const item of selectedProducts) {
+      const key = batchKey(item);
+      if (key !== currentKey) next.set(key, sharedDesign(currentDraft(), next.get(key)));
+    }
+    updateDrafts(next);
+  };
+  const queueSelectedDesigns = () => {
+    const next = withCurrentDraft();
+    updateDrafts(next);
+    onQueueProductDrafts?.(selectedProducts, next);
+  };
 
   const handleQueueStickers = () => {
     if (!currentItem || blocked) return;
@@ -551,9 +611,38 @@ export function DesignerView({
           <h2 className="dsg-title">Selected products</h2>
           <p className="dsg-count">{selectedProducts.length} selected</p>
           {onOpenLibrary && (
-            <Button variant="secondary" leftIcon={<Plus size={16} />} onClick={onOpenLibrary}>
+            <Button variant="secondary" leftIcon={<Plus size={16} />} onClick={() => {
+                rememberCurrentDesign();
+                onOpenLibrary();
+              }}>
               Add from Library
             </Button>
+          )}
+          {!manualMode && currentItem && (
+            <Button variant="secondary" onClick={rememberCurrentDesign}>
+              Save current design
+            </Button>
+          )}
+          {selectedProducts.length > 1 && !manualMode && (
+            <>
+              <Button
+                variant="secondary"
+                disabled={smartSize || sequenceConfig.enabled}
+                onClick={applyDesignToSelection}
+              >
+                Apply size &amp; style to all
+              </Button>
+              {onQueueProductDrafts && (
+                <Button
+                  variant="primary"
+                  disabled={smartSize || sequenceConfig.enabled || blocked}
+                  onClick={queueSelectedDesigns}
+                >
+                  Queue all selected designs
+                </Button>
+              )}
+              <p className="ui-help">Shared style keeps each product's own code and quantity. Numbered and smart-size jobs queue separately.</p>
+            </>
           )}
           {selectedProducts.length > 1 && (
             <input
@@ -585,6 +674,7 @@ export function DesignerView({
               >
                 {item.name}
                 <span className="ui-choice-sub">{item.sku}</span>
+                {drafts.has(batchKey(item)) && <span className="ui-choice-sub">Design saved</span>}
               </button>
             );
           })}

@@ -6,6 +6,7 @@ import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/st
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
 import { appendDesignerBatch, batchKey } from "./src/utils/designerBatch.js";
+import { appendDesignerDrafts } from "./src/utils/designerDrafts.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
@@ -93,6 +94,7 @@ export default function App() {
   const [designerBatch, setDesignerBatch] = useState([]);
   const [designerTemplate, setDesignerTemplate] = useState("t3");
   const [designerSection, setDesignerSection] = useState("products");
+  const [designerDrafts, setDesignerDrafts] = useState(() => new Map());
 
   // Modals
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -453,6 +455,18 @@ export default function App() {
     },
     [queue, settings, items, showToast]
   );
+
+  const handleQueueDesignerDrafts = (selected, drafts) => {
+    try {
+      const result = appendDesignerDrafts(queue, selected, drafts, items);
+      setQueue(result.queue);
+      showToast(result.added ? `Added ${result.added} designed stickers` : "Selected designs are already queued.");
+      return true;
+    } catch (error) {
+      showToast(error.message, "error");
+      return false;
+    }
+  };
 
   // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
   const { store: mediaStore } = useMediaStore();
@@ -954,6 +968,9 @@ export default function App() {
               selectedItem={liveDesignerItem}
               batch={liveDesignerBatch}
               initialSection={designerSection}
+              productDrafts={designerDrafts}
+              onSaveProductDrafts={setDesignerDrafts}
+              onQueueProductDrafts={handleQueueDesignerDrafts}
               onOpenLibrary={() => setPage("library")}
               setSelectedItem={handleChooseDesignerItem}
               templateId={designerTemplate}

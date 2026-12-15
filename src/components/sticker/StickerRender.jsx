@@ -78,7 +78,7 @@ export function StickerRender({
       : sku;
   // Blank squares drawn around the QR inside its box, so its quiet zone is wide enough to scan.
   const qrMargin = (hasContents = false) =>
-    labelQrGeometry(id, qrValue, { theme, hasContents, errorCorrectionLevel: qrEcLevel })?.marginModules ?? 0;
+    labelQrGeometry(id, qrValue, { theme, hasContents, errorCorrectionLevel: qrEcLevel, legacy: true })?.marginModules ?? 0;
   const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9712052571" : "";
   const brand = settings?.brand || "Babin Rentals";
   const property = settings?.propertyText || `PROPERTY OF ${brand.toUpperCase()}`;

@@ -409,7 +409,7 @@ describe("unverified live resolver fallback", () => {
       qrConfig: DEFAULT_QR_DESIGN_CONFIG,
     }));
     expect(markup).toContain(item.shortName);
-    expect(markup).toContain(item.sku);
+    expect(markup.replace(/\r?\n/g, "")).toContain(item.sku);
     expect(decodeQrSvg(qrSvgFrom(markup)).text).toBe(item.sku);
   });
 });

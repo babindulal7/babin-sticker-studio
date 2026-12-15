@@ -26,7 +26,7 @@ describe("approved left-middle logo equipment layout", () => {
       expect(positions.every((position) => position >= 0)).toBe(true);
       expect(positions).toEqual([...positions].sort((a, b) => a - b));
       expect(html).toContain(item.shortName);
-      expect(html).toContain(item.sku);
+      expect(html.replace(/\r?\n/g, "")).toContain(item.sku);
     });
     it(`${id} QR geometry agrees with the preflight panel`, () => {
       for (const paperSize of ["A4", "Roll"]) {

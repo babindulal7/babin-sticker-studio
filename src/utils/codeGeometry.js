@@ -84,8 +84,12 @@ function qrGapMm(t, theme) {
 export function labelQrGeometry(
   templateId,
   text,
-  { theme = "light", hasContents = false, errorCorrectionLevel = QR_ERROR_LEVEL } = {}
+  { theme = "light", hasContents = false, errorCorrectionLevel = QR_ERROR_LEVEL, legacy = false } = {}
 ) {
+  if (!legacy) {
+    const adaptive = sideLogoQrGeometry(templateId, text, { theme, errorCorrectionLevel });
+    if (adaptive) return adaptive;
+  }
   const t = layoutTemplate(templateId);
   if (!t) return null;
   const drawMm = qrSizeMm(templateId, { theme, hasContents });
