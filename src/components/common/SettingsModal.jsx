@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { version as appVersion } from "../../../package.json";
+import { useViewport } from "../../config/useViewport.js";
 import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy, RefreshCw } from "lucide-react";
 import { DEFAULT_SETTINGS, STICKER_COLOURS } from "../../config/tokens.js";
 import { DEFAULT_QR_BASE_URL, QR_RESOLVER_STATUS, validateQrBaseUrl } from "../../utils/qrIdentity.js";
@@ -104,6 +105,7 @@ export function SettingsModal({
   initialTab = "brand",
   isPhone = false,
 }) {
+  const { isCompact } = useViewport();
   const fileInputRef = useRef(null);
   const backupInputRef = useRef(null);
   const tabRefs = useRef([]);
@@ -775,7 +777,7 @@ export function SettingsModal({
         <div
           role="tablist"
           aria-label="Settings categories"
-          aria-orientation="vertical"
+          aria-orientation={isCompact ? "horizontal" : "vertical"}
           className="ui-tabs dsg-set-tabs"
           data-testid="settings-controls"
         >
