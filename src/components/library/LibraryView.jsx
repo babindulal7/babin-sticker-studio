@@ -312,6 +312,8 @@ export function LibraryView({
     Object.entries(layout.widths).map(([column, width]) => [`--lib-width-${column.toLowerCase()}`, `${width}px`])
   );
   const resizeHandle = (column) => (
+    // A focusable separator is an interactive window splitter, with explicit range values and keyboard controls.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- The plugin treats separators as static.
     <span
       className="lib-column-resize"
       role="separator"
@@ -320,6 +322,7 @@ export function LibraryView({
       aria-valuemin={LIBRARY_COLUMNS[column].min}
       aria-valuemax={LIBRARY_COLUMNS[column].max}
       aria-valuenow={layout.widths[column]}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus is required for keyboard resizing.
       tabIndex={0}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
