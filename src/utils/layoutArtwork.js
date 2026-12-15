@@ -25,17 +25,16 @@ export function artworkGeometry(elements, templateId = ARTWORK_TEMPLATE) {
     const textTop = top + side + 1;
     const sx = safeWidth / (code.x - 2.5);
     const sy = (safeHeight - side - 1) / 25;
-    const layers = master.map((layer) =>
-      layer.id === "code"
-        ? { ...layer, x: (target.w - side) / 2, y: top, w: side, h: side }
-        : {
-            ...layer,
-            x: target.safe + (layer.x - 2.5) * sx,
-            y: textTop + (layer.y - 2.5) * sy,
-            w: layer.w * sx,
-            h: layer.h * sy,
-          }
-    );
+    const layers = master.map((layer) => {
+      if (layer.id === "code") return { ...layer, x: (target.w - side) / 2, y: top, w: side, h: side };
+      return {
+        ...layer,
+        x: target.safe + (layer.x - 2.5) * sx,
+        y: textTop + (layer.y - 2.5) * sy,
+        w: layer.w * sx,
+        h: layer.h * sy,
+      };
+    });
     return { layers, w: target.w, h: target.h };
   }
   const sx = (target.w - 2 * target.safe) / 65;
@@ -119,10 +118,7 @@ export function artworkPlan(elements, item, settings = null, templateId = ARTWOR
   const code = layers.find((layer) => layer.id === "code");
   const modules = qrModuleCount(payload, "M");
   const side = Math.min(code.w, code.h);
-  const text = Object.fromEntries(
-    layers
-      .filter((layer) => ["name", "sku", "caption"].includes(layer.id))
-      .map((layer) => [layer.id, artworkTextFit(layer, item)])
-  );
+  const textLayers = layers.filter((layer) => ["name", "sku", "caption"].includes(layer.id));
+  const text = Object.fromEntries(textLayers.map((layer) => [layer.id, artworkTextFit(layer, item)]));
   return { master, layers, w, h, payload, side, moduleMm: modules ? side / (modules + 8) : 0, text };
 }
