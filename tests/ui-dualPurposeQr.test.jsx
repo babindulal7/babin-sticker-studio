@@ -43,18 +43,18 @@ describe("QrSettingsPanel static markup (QR-03)", () => {
     expect(html).toContain("Show website text");
   });
 
-  it("hides unverified warning when resolver status is verified", () => {
+  it("uses a saved product URL regardless of resolver status", () => {
     const html = renderToStaticMarkup(
       <QrSettingsPanel
         qrConfig={DEFAULT_QR_DESIGN_CONFIG}
         onChange={() => {}}
-        item={item}
+        item={{ ...item, qr_url: "https://babinrentals.com/products/synthetic-fx3" }}
         templateId="t3"
         settings={{ ...DEFAULT_SETTINGS, qrResolverStatus: "verified" }}
       />
     );
     expect(html).not.toContain('data-testid="qr-unverified-resolver-alert"');
-    expect(html).toContain("https://babinrentals.com/e/7Kp4mN9xQ2aB");
+    expect(html).toContain("https://babinrentals.com/products/synthetic-fx3?sku=CAM-FX3-01");
   });
 
   it("shows error for unsafe Custom URL scheme", () => {
