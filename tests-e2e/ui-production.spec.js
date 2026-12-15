@@ -185,7 +185,7 @@ test.describe("tool content", () => {
     await openProduction(page);
     await tool(page, "Layout draft").click();
     await page.getByRole("button", { name: "Select Code, locked" }).click();
-    await expect(page.getByText("The code area stays locked and cannot be moved.")).toBeVisible();
+    await expect(page.getByText(/Adjust the protected QR area using the position and size fields/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Unlock selected", exact: true })).toBeDisabled();
   });
 });
