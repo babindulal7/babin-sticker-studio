@@ -7,6 +7,8 @@ import { brandingNumberAt, smartStickerLayout } from "../../utils/smartStickerLa
 import { QrCodeSvg } from "../sticker/QrCodeSvg.jsx";
 import { applySmartOverrides, layerAdjustment, proofPresetList, SMART_PROOF_STORE } from "../../utils/smartStickerEdits.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
+import { SmartBatchProof } from "./SmartBatchProof.jsx";
+import { smartProofArtwork, smartProofInset } from "../../utils/smartStickerPrintProof.js";
 
 const designKey = (s) => JSON.stringify([s.mode, s.shape, s.width, s.height, s.logo, Boolean(s.name.trim()), Boolean(s.sku.trim()), Boolean(s.qr.trim()), Boolean(s.text.trim()), Boolean(s.number.trim())]);
 
@@ -35,7 +37,7 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
   const settings = { mode, shape, width, height, logo, name, sku, qr, text, number, sequence };
   const key = designKey(settings);
   const overrides = manual.key === key ? manual.overrides : {};
-  const insetFor = (h) => h <= 15 ? 1 : h <= 30 ? 2.5 : 4;
+  const insetFor = smartProofInset;
   useEffect(() => {
     let active = true;
     async function load() {
@@ -75,7 +77,7 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
       number: mode === "branding" && sequence ? brandingNumberAt(number, Number(sequenceIndex)) : number,
       mode,
     });
-    plan = applySmartOverrides(automatic, overrides, insetFor(h));
+    plan = smartProofArtwork({ ...settings, number: mode === "branding" && sequence ? brandingNumberAt(number, Number(sequenceIndex)) : number }, overrides, { paper, rollDpi });
   } catch (e) {
     error = e.message;
   }
@@ -332,6 +334,7 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
       </div>
       {editMessage && <p role="status">{editMessage}</p>}
       {warnings.length > 0 && <p role="status">{warnings.join(" ")}</p>}
+      <SmartBatchProof settings={settings} overrides={overrides} canAdd={Boolean(plan)} paper={paper} rollDpi={rollDpi} />
     </section>
   );
 }
