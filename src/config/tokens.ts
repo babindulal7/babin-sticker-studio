@@ -515,37 +515,32 @@ function shopHost(website: string | undefined): string {
 }
 
 /**
- * The item's shop page link with its SKU added as ?sku=. A saved QR URL is used only when it is a product page on
- * the shop's own site, so a link from a spreadsheet can never send a scan somewhere else. Otherwise the link is
- * built from the item name. Empty when there is no SKU or no name to build from.
+ * Only a saved HTTPS product page on the configured shop can be encoded.
+ * Never infer a product URL from an equipment name. Keep existing query parameters.
  */
 export function labelShopLink(
-  item: { sku?: string; qr_url?: string; name?: string; manual?: boolean } | null | undefined,
+  item: { sku?: string; qr_url?: string; name?: string; manual?: boolean; entityType?: string } | null | undefined,
   { website }: { website?: string } = {}
 ): string {
   const sku = labelQrValue(item?.sku);
-  // A manual label (rack, shelf, case) is not a product, so its QR holds the bare code (see manualLabels.js).
-  if (!sku || item?.manual === true) return "";
-  const host = shopHost(website);
-  let path = "";
+  if (!sku || item?.manual === true || ["rack", "shelf", "location"].includes(item?.entityType ?? "")) return "";
   try {
     const saved = new URL(String(item?.qr_url ?? "").trim());
-    const savedHost = saved.hostname.toLowerCase().replace(/^www\./, "");
+    const approved = new URL(`https://${shopHost(website)}`);
     if (
-      /^https?:$/.test(saved.protocol) &&
-      savedHost === host.replace(/^www\./, "") &&
-      /^\/products\/[^/]+\/?$/.test(saved.pathname)
+      saved.protocol !== "https:" ||
+      saved.username ||
+      saved.password ||
+      saved.origin !== approved.origin ||
+      !/^\/products\/[^/]+\/?$/.test(saved.pathname)
     )
-      path = saved.pathname.replace(/\/$/, "");
+      return "";
+    saved.hash = "";
+    saved.searchParams.set("sku", sku);
+    return saved.toString();
   } catch {
-    // Not a URL: build the link from the name.
+    return "";
   }
-  if (!path) {
-    const slug = productSlug(item?.name);
-    if (!slug) return "";
-    path = `/products/${slug}`;
-  }
-  return `https://${host}${path}?sku=${encodeURIComponent(sku)}`;
 }
 
 /** What a label's QR holds: the shop link on labels 25 mm tall and up, otherwise (or with no link) the bare SKU. */
