@@ -16,7 +16,15 @@ function normalizeLayout(value, columns) {
 }
 
 /** Display-only table controls. Import selection, mapping and validation remain owned by ImportView. */
-export function AdjustableImportTable({ tableId, columns, caption, className = "", wrapClass = "", isPhone, children }) {
+export function AdjustableImportTable({
+  tableId,
+  columns,
+  caption,
+  className = "",
+  wrapClass = "",
+  isPhone,
+  children,
+}) {
   const storageKey = `bsa.ui.import-table.${tableId}.v1`;
   const [layout, setLayout] = useState(() => {
     try {
@@ -28,6 +36,7 @@ export function AdjustableImportTable({ tableId, columns, caption, className = "
   const wrapper = useRef(null);
   const drag = useRef(null);
   const current = normalizeLayout(layout, columns);
+  const minWidth = columns.reduce((sum, column) => sum + current.widths[column.id], 0);
 
   useEffect(() => {
     try {
@@ -71,7 +80,12 @@ export function AdjustableImportTable({ tableId, columns, caption, className = "
         event.preventDefault();
         event.currentTarget.focus();
         event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { id: column.id, pointerId: event.pointerId, x: event.clientX, width: current.widths[column.id] };
+        drag.current = {
+          id: column.id,
+          pointerId: event.pointerId,
+          x: event.clientX,
+          width: current.widths[column.id],
+        };
       }}
       onPointerMove={(event) => {
         const start = drag.current;
@@ -130,7 +144,7 @@ export function AdjustableImportTable({ tableId, columns, caption, className = "
         <table
           className={`ui-table ${className} ${isPhone ? "" : "imp-adjustable-table"}`.trim()}
           data-density={isPhone ? undefined : current.density}
-          style={isPhone ? undefined : { minWidth: columns.reduce((sum, column) => sum + current.widths[column.id], 0) }}
+          style={isPhone ? undefined : { minWidth }}
         >
           <caption className="sr-only">{caption}</caption>
           <thead>
