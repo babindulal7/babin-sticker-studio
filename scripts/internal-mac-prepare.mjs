@@ -37,7 +37,7 @@ function assertExactCheckout(cwd, sha) {
   run("git", ["diff", "--exit-code", "HEAD", "--"], cwd);
 }
 
-export async function prepare({ sha, branch }) {
+export async function prepare({ sha, branch, requireIsolation = false }) {
   const approved = validateInternalCandidate({ sha, branch, platform: process.platform, arch: process.arch });
   if (process.env.CI || process.env.GITHUB_ACTIONS) {
     throw new Error("Use an owner-controlled local Mac for this command.");
@@ -54,6 +54,13 @@ export async function prepare({ sha, branch }) {
   run("git", ["merge-base", "--is-ancestor", sha, `refs/remotes/origin/${approved.branch}`], checkout);
   run("git", ["checkout", "--detach", sha], checkout);
   assertExactCheckout(checkout, sha);
+  if (requireIsolation) {
+    const guard = run("git", ["rev-parse", "HEAD:electron/packagedMacAcceptance.cjs"], checkout, true);
+    const main = await readFile(path.join(checkout, "electron", "main.cjs"), "utf8");
+    if (guard !== "42e17ca6a9ef8de510ac914d8ca1860ee313c00f" || !main.includes("isolatePackagedMacAcceptance(app);")) {
+      throw new Error("Candidate does not contain the reviewed packaged test isolation guard.");
+    }
+  }
   const pkg = JSON.parse(await readFile(path.join(checkout, "package.json"), "utf8"));
   if (pkg.build?.publish !== null) throw new Error("Publication must be disabled.");
   run("npm", ["ci", "--ignore-scripts"], checkout);
