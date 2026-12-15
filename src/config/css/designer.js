@@ -97,6 +97,10 @@ export const DESIGNER_CSS = `
 .studio-workspace.dsg-workspace{grid-template-columns:clamp(140px,17vw,210px) minmax(0,1fr) clamp(270px,32vw,340px);grid-template-rows:minmax(0,1fr);grid-template-areas:"selection preview controls"}
 .dsg-colour{padding:8px 8px 8px 10px;gap:6px}
 }
+@media(min-width:768px) and (max-width:959px){
+.dsg-workspace .dsg-sizes{grid-template-columns:minmax(0,1fr)}
+.dsg-workspace .dsg-size>.dsg-size-chip{max-width:100%}
+}
 @media(max-width:767px){
 .studio-workspace.dsg-workspace{position:relative;box-sizing:border-box;height:100%;max-height:100%;grid-template-rows:44px minmax(0,46%) minmax(0,1fr);grid-template-areas:"selection" "preview" "controls";overflow:hidden}
 .dsg-workspace>.studio-controls{overflow:hidden}
