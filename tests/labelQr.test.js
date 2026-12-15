@@ -83,7 +83,8 @@ describe("Scan check reads the SKU out of a link", () => {
 
   it("counts a link scan as a pass for its SKU", () => {
     const session = createScanSession([{ sku: "CAM-FX3-01", templateId: "t4", count: 1 }]);
-    const { scan } = recordScan(session, labelQrContent({ ...FX3, qr_url: "https://babinrentals.com/products/synthetic-fx3" }, "t4"));
+    const item = { ...FX3, qr_url: "https://babinrentals.com/products/synthetic-fx3" };
+    const { scan } = recordScan(session, labelQrContent(item, "t4"));
     expect(scan.status).toBe(SCAN_STATUS.pass);
     expect(scan.sku).toBe("CAM-FX3-01");
   });
