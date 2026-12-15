@@ -16,7 +16,7 @@
    - Installation is blocked while printing/PDF export is active, backup/restore is busy, or unsaved/error state exists.
    - Before `quitAndInstall()`, `electron/updater.cjs` flushes pending writes (`saveChain`) and writes + SHA-256 verifies a pre-update snapshot of `app-storage.json` under `<userData>/pre-update-backups/`.
    - If backup creation or verification fails, installation is cancelled.
-   - On startup, if `app-storage.json` is missing or corrupted while a valid pre-update backup exists, it is automatically recovered.
+   - Unapproved native builds leave startup recovery to the existing file store. Pre-update snapshot restoration is exercised only in isolated mocks until an authenticated recovery journal, integrity verification and startup ordering are independently verified.
 
 ## Signing & Distribution Gate
 
