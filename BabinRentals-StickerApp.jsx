@@ -5,6 +5,13 @@ import { isDialogOpen, isEditableTarget, isSettingsShortcut, pageForShortcut } f
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
+import { appendDesignerBatch, batchKey } from "./src/utils/designerBatch.js";
+import { appendDesignerDrafts } from "./src/utils/designerDrafts.js";
+import {
+  mergeProductDesignStores,
+  readProductDesigns,
+  serializeProductDesigns,
+} from "./src/utils/productDesignStore.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
@@ -92,6 +99,10 @@ export default function App() {
   // The Library items opened together in the Designer; empty when a single item was opened.
   const [designerBatch, setDesignerBatch] = useState([]);
   const [designerTemplate, setDesignerTemplate] = useState("t3");
+  const [designerSection, setDesignerSection] = useState("products");
+  const [designerDrafts, setDesignerDrafts] = useState(() => new Map());
+  const [productDesignWarning, setProductDesignWarning] = useState("");
+  const productDesignStorageReady = useRef(false);
 
   // Modals
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -156,13 +167,14 @@ export default function App() {
         storeLoadChecked(STORE_KEYS.designerTemplate),
         storeLoadChecked(STORE_KEYS.designerItemRef),
         storeLoadChecked(STORE_KEYS.theme),
+        storeLoadChecked(STORE_KEYS.productDesigns),
       ]);
 
       if (!alive) return;
 
       // A value that cannot be read is not an empty one. Carrying on would save defaults over it, so nothing
       // is loaded and, with `loaded` still false, nothing is saved.
-      const unreadable = results.find((result) => !result.ok);
+      const unreadable = results.slice(0, 7).find((result) => !result.ok);
       if (unreadable) {
         setLoadError(unreadable.error);
         return;
@@ -226,6 +238,16 @@ export default function App() {
         if (item) setDesignerItem(item);
       }
 
+      // Optional design data must not prevent inventory/printing from opening or overwrite unreadable data.
+      try {
+        if (!results[7].ok) throw Error(results[7].error);
+        setDesignerDrafts(readProductDesigns(results[7].value, restoredItems));
+        productDesignStorageReady.current = true;
+      } catch {
+        setProductDesignWarning(
+          "Saved designs could not be read. Existing design data is unchanged; new designs are session-only."
+        );
+      }
       setTheme(initialAppTheme(savedTheme));
       setLoaded(true);
     })();
@@ -237,6 +259,20 @@ export default function App() {
   }, []);
 
   // Save changes to storage
+  useEffect(() => {
+    if (!loaded || !productDesignStorageReady.current) return;
+    try {
+      const value = serializeProductDesigns(designerDrafts, items);
+      persist(STORE_KEYS.productDesigns, value).then((result) => {
+        setProductDesignWarning(
+          result?.ok ? "" : "Product designs could not be saved. Keep the app open and retry saving."
+        );
+      });
+    } catch {
+      setProductDesignWarning("Product designs could not be serialized. Previous saved designs are unchanged.");
+    }
+  }, [designerDrafts, items, loaded, persist, saveNonce]);
+
   useEffect(() => {
     if (!loaded) return;
     persist(STORE_KEYS.items, items);
@@ -453,6 +489,18 @@ export default function App() {
     [queue, settings, items, showToast]
   );
 
+  const handleQueueDesignerDrafts = (selected, drafts) => {
+    try {
+      const result = appendDesignerDrafts(queue, selected, drafts, items);
+      setQueue(result.queue);
+      showToast(result.added ? `Added ${result.added} designed stickers` : "Selected designs are already queued.");
+      return true;
+    } catch (error) {
+      showToast(error.message, "error");
+      return false;
+    }
+  };
+
   // ST-09: the stock loaded for each paper. Print Now checks its labels against that stock, as the Print page does.
   const { store: mediaStore } = useMediaStore();
   // The job history: Print Now records its job here, as the Print page does.
@@ -602,7 +650,7 @@ export default function App() {
         } else {
           const outcome = res.cancelled ? "print_cancelled" : "print_failed";
           const ended = await recordHistory(() =>
-            printEndDrafts(context.ctx.plan.jobId, recorded.result.revisionId, context.ctx.keys, outcome)
+            printEndDrafts(context.ctx.plan.jobId, recorded.result.revisionId, recorded.result.keys, outcome)
           );
           if (!ended.ok) showToast(`The print result could not be recorded: ${ended.errors[0]}`, "error");
           if (!res.ok) showToast(res.error || "Failed to open print dialog", "error");
@@ -630,17 +678,42 @@ export default function App() {
   const handleOpenDesignerBatch = (batch, template) => {
     if (!batch.length) return;
     setDesignerBatch(batch);
+    setDesignerSection("products");
     setDesignerItem(batch[0]);
     if (template) setDesignerTemplate(template);
     setPage("designer");
   };
 
   const handleOpenDesigner = (item, template) => {
-    setDesignerBatch([]);
+    setDesignerBatch(item ? [item] : []);
+    setDesignerSection("products");
     setDesignerItem(item);
     if (template) setDesignerTemplate(template);
     setPage("designer");
   };
+
+  const handleAppendDesignerBatch = (batch, template) => {
+    if (!batch.length) return;
+    setDesignerBatch((previous) => appendDesignerBatch(previous, batch));
+    setDesignerSection("products");
+    setDesignerItem(batch[0]);
+    if (template) setDesignerTemplate(template);
+    setPage("designer");
+  };
+  const handleChooseDesignerItem = (item) => {
+    // Browsing the full library must not turn a single-product design into a growing batch.
+    setDesignerBatch((previous) => (previous.length > 1 ? appendDesignerBatch(previous, [item]) : [item]));
+    setDesignerItem(item);
+  };
+  const handleOpenManualDesigner = (section) => {
+    setDesignerSection(section === "location" ? "location" : "other");
+    setPage("designer");
+  };
+  // Resolve selected records from the current Library, not stale snapshots after an edit/deletion.
+  const designerItemsByKey = new Map(items.map((item) => [batchKey(item), item]));
+  const liveDesignerBatch = designerBatch.map((item) => designerItemsByKey.get(batchKey(item))).filter(Boolean);
+  const liveDesignerItem =
+    (designerItem && designerItemsByKey.get(batchKey(designerItem))) || liveDesignerBatch[0] || null;
 
   // Count total stickers in queue
   const totalQueuedStickers = queue.reduce((acc, q) => acc + (q.qty || 1), 0);
@@ -791,6 +864,35 @@ export default function App() {
               updater={updater}
               initialTab={settingsInitialTab}
               onRestoreBackup={(backup, mode = "replace") => {
+                // Restore design state together with inventory. The existing persistence effect saves the result.
+                const mergedData =
+                  mode === "merge"
+                    ? mergeBackupData({
+                        currentItems: items,
+                        currentQueue: queue,
+                        currentSettings: settings,
+                        backupData: backup,
+                      })
+                    : null;
+                const nextItems = mergedData?.items ?? (Array.isArray(backup.items) ? backup.items : items);
+                if (productDesignStorageReady.current) {
+                  try {
+                    const local = serializeProductDesigns(designerDrafts, items);
+                    const next =
+                      backup.productDesigns == null
+                        ? local
+                        : mode === "merge"
+                          ? mergeProductDesignStores(local, backup.productDesigns)
+                          : backup.productDesigns;
+                    setDesignerDrafts(readProductDesigns(next, nextItems));
+                  } catch {
+                    setProductDesignWarning("Saved product designs could not be restored safely.");
+                  }
+                } else if (backup.productDesigns != null) {
+                  setProductDesignWarning(
+                    "Saved designs were not restored because local design storage could not be read."
+                  );
+                }
                 // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
                 applyProfileBackup(backup, mode)
                   .then(({ written, skipped }) => {
@@ -814,12 +916,7 @@ export default function App() {
                   })
                   .catch(() => showToast("The backup's stock profiles or calibration could not be saved.", "error"));
                 if (mode === "merge") {
-                  const merged = mergeBackupData({
-                    currentItems: items,
-                    currentQueue: queue,
-                    currentSettings: settings,
-                    backupData: backup,
-                  });
+                  const merged = mergedData;
                   setSettings(merged.settings);
                   setItems(merged.items);
                   setQueue(merged.queue);
@@ -950,6 +1047,8 @@ export default function App() {
               setItems={setItems}
               onOpenDesigner={handleOpenDesigner}
               onOpenDesignerBatch={handleOpenDesignerBatch}
+              onAppendDesignerBatch={handleAppendDesignerBatch}
+              onOpenManualDesigner={handleOpenManualDesigner}
               onAddToQueue={handleAddToQueue}
               onAddLibraryBatch={handleLibraryBatch}
               showToast={showToast}
@@ -967,9 +1066,15 @@ export default function App() {
           {page === "designer" && (
             <DesignerView
               items={items}
-              selectedItem={designerItem}
-              batch={designerBatch}
-              setSelectedItem={setDesignerItem}
+              selectedItem={liveDesignerItem}
+              batch={liveDesignerBatch}
+              initialSection={designerSection}
+              productDrafts={designerDrafts}
+              productDesignWarning={productDesignWarning}
+              onSaveProductDrafts={setDesignerDrafts}
+              onQueueProductDrafts={handleQueueDesignerDrafts}
+              onOpenLibrary={() => setPage("library")}
+              setSelectedItem={handleChooseDesignerItem}
               templateId={designerTemplate}
               setTemplateId={setDesignerTemplate}
               onAddToQueue={handleAddToQueue}

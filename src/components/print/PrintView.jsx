@@ -845,7 +845,7 @@ export function PrintView({
         printEndDrafts(
           plan.jobId,
           recorded.result.revisionId,
-          planCtx.keys,
+          recorded.result.keys,
           res.cancelled ? "print_cancelled" : "print_failed"
         )
       );
@@ -1272,6 +1272,7 @@ export function PrintView({
                                   "standard"
                                 }
                                 settings={settings}
+                                qrConfig={entry.options?.qrConfig || null}
                               />
                             </div>
                           )}
@@ -2008,6 +2009,7 @@ export function PrintView({
                   fontScale={currentPage.items[0].entry.options?.fontScale || settings?.fontScale || "standard"}
                   showCutMarks={showCutMarks}
                   settings={settings}
+                  qrConfig={currentPage.items[0].entry.options?.qrConfig || null}
                 />
               )}
             </div>
@@ -2089,6 +2091,7 @@ export function PrintView({
                     fontScale={item.entry.options?.fontScale || settings?.fontScale || "standard"}
                     showCutMarks={showCutMarks}
                     settings={settings}
+                    qrConfig={item.entry.options?.qrConfig || null}
                   />
                 </div>
               );

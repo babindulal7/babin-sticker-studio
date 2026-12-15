@@ -24,6 +24,7 @@ import { StickerRender } from "../sticker/StickerRender.jsx";
 import { reservePrintWindow } from "../../utils/printUtils.js";
 import { labelCodeType } from "../../utils/codeGeometry.js";
 import { batchKey } from "../../utils/designerBatch.js";
+import { sharedDesign } from "../../utils/designerDrafts.js";
 import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
 import { smartSizePlan, smartReviewKey, smartSizeChoices } from "../../utils/smartSizes.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
@@ -32,6 +33,7 @@ import { isSerialized, serializedCopiesError } from "../../utils/serialUnits.js"
 import { PREVIEW_SAMPLES, previewSampleItem } from "../../utils/previewSamples.js";
 import { manualLabelItem, manualLabelProblems, MANUAL_LIMITS } from "../../utils/manualLabels.js";
 import { SavedManualLabels } from "./SavedManualLabels.jsx";
+import { MANUAL_STICKER_GROUPS, manualStickerPreset } from "../../utils/manualStickerPresets.js";
 import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
 import { clampZoom, previewShortcut } from "../../utils/previewNavigation.js";
 import { DEFAULT_QR_DESIGN_CONFIG, normalizeQrDesignConfig } from "../../utils/qrIdentity.js";
@@ -134,6 +136,12 @@ export function DesignerView({
   items = [],
   selectedItem,
   batch = [],
+  initialSection = "products",
+  productDrafts = null,
+  productDesignWarning = "",
+  onSaveProductDrafts,
+  onQueueProductDrafts,
+  onOpenLibrary,
   setSelectedItem,
   templateId,
   setTemplateId,
@@ -146,11 +154,29 @@ export function DesignerView({
   settings,
 }) {
   // No demo fallback: an empty Library shows an empty state (DESIGN_PLAN D2 task 4).
-  const [manualMode, setManualMode] = useState(false);
+  const [manualMode, setManualMode] = useState(initialSection !== "products");
+  const [manualSection, setManualSection] = useState(initialSection === "location" ? "location" : "other");
+  const [manualPresetId, setManualPresetId] = useState("");
   const [manualFields, setManualFields] = useState({ title: "", code: "", badge: "" });
   const manualItem = useMemo(() => manualLabelItem(manualFields), [manualFields]);
   const currentItem = manualMode ? manualItem : selectedItem || items[0] || null;
   const currentSku = currentItem?.sku;
+  const selectedProducts = batch.length ? batch : selectedItem ? [selectedItem] : [];
+  const [selectionSearch, setSelectionSearch] = useState("");
+  const [selectionExpanded, setSelectionExpanded] = useState(false);
+  const [localDrafts, setLocalDrafts] = useState(() => new Map());
+  const drafts = productDrafts ?? localDrafts;
+  const updateDrafts = onSaveProductDrafts ?? setLocalDrafts;
+  const selectionQuery = selectionSearch.trim().toLowerCase();
+  const visibleSelection = selectedProducts.filter(
+    (item) =>
+      !selectionQuery ||
+      [item.name, item.sku].some((value) =>
+        String(value || "")
+          .toLowerCase()
+          .includes(selectionQuery)
+      )
+  );
 
   // Appearance preferences. Initial values come from Settings; a stored choice from this session replaces them.
   const [prefs, setPrefs] = useState(() => ({
@@ -275,11 +301,28 @@ export function DesignerView({
   };
   const previewPanProps = { ...navigation.panProps, onKeyDown: onPreviewKeyDown };
 
+  const mountRestoreRef = useRef({ initialSection, currentItem, drafts, setTemplateId });
   // Saved choices: a stored zoom is only put back when the user had turned Auto-fit off.
   useEffect(() => {
+    const {
+      initialSection: mountSection,
+      currentItem: mountItem,
+      drafts: mountDrafts,
+      setTemplateId: mountSetTemplateId,
+    } = mountRestoreRef.current;
     const saved = readPrefs();
     const { autoFit: savedAutoFit, zoom: savedZoom, ...choices } = saved;
-    if (!Object.keys(saved).length) return;
+    const initialDraft = mountSection === "products" && mountItem ? mountDrafts.get(batchKey(mountItem)) : null;
+    if (initialDraft) {
+      Object.assign(choices, initialDraft.options, {
+        qrConfig: initialDraft.options.qrConfig || { ...DEFAULT_QR_DESIGN_CONFIG, customUrl: "" },
+      });
+      setQty(initialDraft.quantity);
+      setMultiSize(initialDraft.sizes.length > 1);
+      setPickedSizes(initialDraft.sizes);
+      mountSetTemplateId(initialDraft.sizes[0]);
+    }
+    if (!Object.keys(saved).length && !initialDraft) return;
     const next = { ...prefsRef.current, ...choices };
     if (savedAutoFit === false && savedZoom !== undefined) {
       next.zoom = savedZoom;
@@ -388,9 +431,10 @@ export function DesignerView({
   });
 
   // Previous and Next step through the equipment list in the order it is shown.
-  const previousRecord = currentItem ? neighbourRecord(filteredItems, currentItem, -1) : null;
-  const nextRecord = currentItem ? neighbourRecord(filteredItems, currentItem, 1) : null;
-  const recordLabel = currentItem ? recordPosition(filteredItems, currentItem) : "";
+  const recordItems = selectedProducts.length > 1 ? selectedProducts : filteredItems;
+  const previousRecord = currentItem ? neighbourRecord(recordItems, currentItem, -1) : null;
+  const nextRecord = currentItem ? neighbourRecord(recordItems, currentItem, 1) : null;
+  const recordLabel = currentItem ? recordPosition(recordItems, currentItem) : "";
 
   const suggestedId = currentItem ? suggestTemplate(currentItem.category, currentItem.name) : null;
   // In single-choice mode the chosen size is the one tab stop, so a chosen "More sizes" card keeps its group open.
@@ -409,11 +453,30 @@ export function DesignerView({
 
   // Chooses an equipment record and starts its numbering sequence from its SKU.
   const chooseEquipment = (item) => {
-    setSelectedItem(item);
-    const newSeed = parseSkuSeed(item.sku);
-    if (newSeed) {
-      setSequenceConfig((prev) => ({ ...prev, prefix: newSeed.prefix, start: newSeed.start, pad: newSeed.pad }));
+    if (!manualMode && currentItem && batchKey(item) === batchKey(currentItem)) return;
+    rememberCurrentDesign();
+    const saved = drafts.get(batchKey(item));
+    if (saved) {
+      savePrefs({
+        ...saved.options,
+        qrConfig: saved.options.qrConfig || { ...DEFAULT_QR_DESIGN_CONFIG, customUrl: "" },
+      });
+      setQty(saved.quantity);
+      setMultiSize(saved.sizes.length > 1);
+      setPickedSizes(saved.sizes);
+      setTemplateId(saved.sizes[0]);
+    } else {
+      // An asset-specific custom URL must never follow the user to a different equipment record.
+      setQrConfig({ ...qrConfig, mode: "dual-purpose", customUrl: "" });
+      setQty(1);
+      setMultiSize(false);
+      setPickedSizes([]);
+      setTemplateId(suggestTemplate(item.category, item.name));
     }
+    setSmartSize(false);
+    setReviewedSmart("");
+    setSelectedItem(item);
+    setSequenceConfig(sequenceFor(item.sku));
   };
 
   const totalQty = smartSize ? qty : qty * selectedSizes.length;
@@ -434,6 +497,37 @@ export function DesignerView({
     ...(codeType === "qr" && qrConfig ? { qrConfig } : {}),
   };
   const soloAction = mixed || smartSize;
+
+  const currentDraft = () => ({
+    sizes: [...selectedSizes],
+    quantity: qty,
+    options: appearance,
+    numbered: Boolean(sequenceConfig.enabled),
+    smart: smartSize,
+  });
+  const withCurrentDraft = () => {
+    const next = new Map(drafts);
+    if (!manualMode && currentItem) next.set(batchKey(currentItem), currentDraft());
+    return next;
+  };
+  const rememberCurrentDesign = () => {
+    if (!manualMode && currentItem) updateDrafts(withCurrentDraft());
+  };
+  const applyDesignToSelection = () => {
+    if (!currentItem || manualMode || smartSize || sequenceConfig.enabled) return;
+    const next = withCurrentDraft();
+    const currentKey = batchKey(currentItem);
+    for (const item of selectedProducts) {
+      const key = batchKey(item);
+      if (key !== currentKey) next.set(key, sharedDesign(currentDraft(), next.get(key)));
+    }
+    updateDrafts(next);
+  };
+  const queueSelectedDesigns = () => {
+    const next = withCurrentDraft();
+    updateDrafts(next);
+    onQueueProductDrafts?.(selectedProducts, next);
+  };
 
   const handleQueueStickers = () => {
     if (!currentItem || blocked) return;
@@ -512,33 +606,199 @@ export function DesignerView({
     );
   };
 
+  const openManualSection = (section) => {
+    setManualMode(true);
+    setSmartSize(false);
+    setManualSection(section);
+    setManualPresetId("");
+  };
+  const applyManualPreset = (id) => {
+    const preset = manualStickerPreset(id);
+    setManualPresetId(preset?.id || "");
+    if (!preset) return;
+    setManualFields((previous) => ({ ...previous, badge: preset.badge }));
+    setMultiSize(false);
+    setSmartSize(false);
+    setTemplateId(preset.templateId);
+  };
+  const activeManualPreset = manualStickerPreset(manualPresetId);
   const colourName = COLOUR_NAMES[theme] || "White";
   const colourWord = COLOUR_WORDS[theme] || "white";
   const previewSizesWord = `${selectedSizes.length} ${selectedSizes.length === 1 ? "size" : "sizes"}`;
 
   return (
     <div className="studio-workspace dsg-workspace" data-testid="designer-workspace">
+      <aside
+        className="dsg-selection"
+        data-testid="designer-selected-products"
+        data-expanded={selectionExpanded}
+        aria-label="Selected products"
+      >
+        <button
+          type="button"
+          className="dsg-selection-toggle ui-choice"
+          aria-expanded={selectionExpanded}
+          onClick={() => setSelectionExpanded((value) => !value)}
+        >
+          Selected products ({selectedProducts.length}) · {selectionExpanded ? "Hide" : "Show"}
+        </button>
+        <div className="dsg-selection-head">
+          <h2 className="dsg-title">Selected products</h2>
+          <p className="dsg-count">{selectedProducts.length} selected</p>
+          {onOpenLibrary && (
+            <Button
+              variant="secondary"
+              leftIcon={<Plus size={16} />}
+              onClick={() => {
+                rememberCurrentDesign();
+                onOpenLibrary();
+              }}
+            >
+              Add from Library
+            </Button>
+          )}
+          {!manualMode && currentItem && (
+            <>
+              <Button variant="secondary" onClick={rememberCurrentDesign}>
+                Save current design
+              </Button>
+              <p className="ui-help">
+                Ordinary sizes and styles are saved on this device. Numbered and reviewed smart-size jobs remain
+                session-only.
+              </p>
+              {productDesignWarning && (
+                <p role="status" className="ui-help">
+                  {productDesignWarning}
+                </p>
+              )}
+            </>
+          )}
+          {selectedProducts.length > 1 && !manualMode && (
+            <>
+              <Button
+                variant="secondary"
+                disabled={smartSize || sequenceConfig.enabled}
+                onClick={applyDesignToSelection}
+              >
+                Apply size &amp; style to all
+              </Button>
+              {onQueueProductDrafts && (
+                <Button
+                  variant="primary"
+                  disabled={smartSize || sequenceConfig.enabled || blocked}
+                  onClick={queueSelectedDesigns}
+                >
+                  Queue all selected designs
+                </Button>
+              )}
+              <p className="ui-help">
+                Shared style keeps each product's own code and quantity. Numbered and smart-size jobs queue separately.
+              </p>
+            </>
+          )}
+          {selectedProducts.length > 1 && (
+            <input
+              className="ui-input"
+              aria-label="Search selected products"
+              placeholder="Search selected..."
+              value={selectionSearch}
+              onChange={(event) => setSelectionSearch(event.target.value)}
+            />
+          )}
+        </div>
+        <div role="group" aria-label="Items opened together from the Library" className="dsg-selection-list">
+          {visibleSelection.map((item) => {
+            const active = !manualMode && currentItem && batchKey(item) === batchKey(currentItem);
+            return (
+              <button
+                key={batchKey(item)}
+                type="button"
+                className="ui-choice dsg-stack-choice"
+                aria-pressed={Boolean(active)}
+                onClick={() => {
+                  setManualMode(false);
+                  chooseEquipment(item);
+                }}
+              >
+                {item.name}
+                <span className="ui-choice-sub">{item.sku}</span>
+                {drafts.has(batchKey(item)) && <span className="ui-choice-sub">Design saved</span>}
+              </button>
+            );
+          })}
+          {!visibleSelection.length && (
+            <p className="ui-help">
+              {selectedProducts.length
+                ? "No matching selected products."
+                : "Select equipment in Library to build a design batch."}
+            </p>
+          )}
+        </div>
+      </aside>
       <aside className="studio-controls" data-testid="designer-controls" aria-label="Designer controls">
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
           <section className="dsg-section">
-            <h2 className="dsg-title">{manualMode ? "Manual label" : "Equipment"}</h2>
-            <div className="dsg-row" role="group" aria-label="Label source">
-              <Button variant="secondary" onClick={() => setManualMode(false)}>
-                From Library
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setManualMode(true);
-                  setSmartSize(false);
-                }}
+            <h2 className="dsg-title">Sticker designer</h2>
+            <div className="dsg-source-tabs" role="group" aria-label="Sticker designer tabs">
+              <button
+                type="button"
+                className="ui-choice"
+                aria-pressed={!manualMode}
+                onClick={() => setManualMode(false)}
               >
-                Manual label
-              </Button>
+                <span>Products</span>
+              </button>
+              <button
+                type="button"
+                className="ui-choice"
+                aria-pressed={manualMode && manualSection === "location"}
+                onClick={() => openManualSection("location")}
+              >
+                <span>Rack &amp; Shelf</span>
+              </button>
+              <button
+                type="button"
+                className="ui-choice"
+                aria-label="Other Stickers"
+                aria-pressed={manualMode && manualSection === "other"}
+                onClick={() => openManualSection("other")}
+              >
+                <span>Other Stickers</span>
+              </button>
             </div>
             {manualMode && (
               <div className="dsg-stack" data-testid="manual-label-form">
-                <p className="ui-help">Rack, shelf, case or location labels stay outside the equipment Library.</p>
+                <p className="ui-help">
+                  {manualSection === "location"
+                    ? "Name racks, shelves, bins and storage zones without creating equipment records."
+                    : "Create case, kit, workflow, warning and other labels outside the equipment Library."}
+                </p>
+                <Select
+                  label="Sticker type"
+                  name="manual-sticker-type"
+                  value={manualPresetId}
+                  onChange={applyManualPreset}
+                  options={[
+                    { value: "", label: "Blank manual sticker" },
+                    ...MANUAL_STICKER_GROUPS[manualSection].map((preset) => ({
+                      value: preset.id,
+                      label: preset.label,
+                    })),
+                  ]}
+                />
+                {activeManualPreset && (
+                  <div className="dsg-stack" data-testid="manual-preset-guidance">
+                    <p className="ui-help">{activeManualPreset.description}</p>
+                    <p className="ui-help">
+                      Example: {activeManualPreset.exampleTitle} · {activeManualPreset.exampleCode}
+                    </p>
+                    <p className="ui-help">Suggested size: {TEMPLATES[activeManualPreset.templateId].name}</p>
+                  </div>
+                )}
+                <p className="ui-help">
+                  Enter your own unique label code. Examples are guidance only and do not register a location in Rental
+                  OS.
+                </p>
                 {[
                   { key: "title", label: "Label text", max: MANUAL_LIMITS.titleChars },
                   { key: "code", label: "Code", max: MANUAL_LIMITS.codeChars },
@@ -563,6 +823,7 @@ export function DesignerView({
                   templateId={templateId}
                   items={items}
                   onUse={(entry) => {
+                    setManualPresetId("");
                     setManualFields({ title: entry.title, code: entry.code, badge: entry.badge });
                     if (entry.templateId) {
                       setMultiSize(false);
@@ -589,25 +850,6 @@ export function DesignerView({
             )}
             {!manualMode && currentItem && (
               <div className="dsg-stack">
-                {batch.length > 1 && (
-                  <div role="group" aria-label="Items opened together from the Library" className="dsg-stack">
-                    {batch.map((item) => {
-                      const active = batchKey(item) === batchKey(currentItem);
-                      return (
-                        <button
-                          key={batchKey(item)}
-                          type="button"
-                          className="ui-choice dsg-stack-choice"
-                          aria-pressed={active}
-                          onClick={() => chooseEquipment(item)}
-                        >
-                          {item.name}
-                          <span className="ui-choice-sub">{item.sku}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
                 <div>
                   <p className="dsg-item-name" data-testid="designer-equipment-name">
                     {currentItem.name}

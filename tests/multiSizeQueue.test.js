@@ -31,16 +31,38 @@ describe("multiple sticker sizes", () => {
     expect(a.ok && b.ok).toBe(true);
     expect(new Set([...a.keys, ...b.keys]).size).toBe(4);
   });
-  it("rejects normal queue collisions, OS imports and numbering on variants", () => {
+  it("warns about local queue collisions but rejects OS imports and numbering on variants", () => {
     const queue = multi();
-    expect(planJob([...queue, { item, qty: 1, templateId: "t3" }]).ok).toBe(false);
+    const mixed = planJob([...queue, { item, qty: 1, templateId: "t3" }]);
+    expect(mixed.ok).toBe(true);
+    expect(mixed.warnings.join(" ")).toContain("ordinary or numbered");
+    expect(new Set(labelKeysOfPlan(mixed).keys).size).toBe(3);
     expect(planJob([{ ...queue[0], sequenceConfig: { enabled: true } }]).ok).toBe(false);
     expect(() => multi({ item: { ...item, id: "os-unit:123", osUnitId: "123" } })).toThrow();
   });
-  it("does not duplicate existing selections and refuses incompatible settings", () => {
+  it("retains overlapping local size slots as separate printable copies", () => {
+    const queue = multi();
+    const repeated = [...queue, { ...queue[0] }];
+    const plan = planJob(repeated);
+    expect(plan.ok).toBe(true);
+    expect(plan.warnings.join(" ")).toContain("already queued");
+    expect(plan.labels.map((label) => label.sku)).toEqual([item.sku, item.sku, item.sku]);
+    const keys = labelKeysOfPlan(plan);
+    expect(keys.ok).toBe(true);
+    expect(new Set(keys.keys).size).toBe(3);
+    const picked = reprintEntriesFor(repeated, keys.keys);
+    expect(picked.ok).toBe(true);
+    expect(labelKeysOfPlan(planJob(picked.entries)).keys.sort()).toEqual(keys.keys.sort());
+  });
+  it("keeps identical retries idempotent and adds different requested settings", () => {
     const queue = multi();
     expect(appendMultiSizeQueue(queue, { item, templateIds: ["t3", "t2x"] }).added).toBe(0);
-    expect(() => appendMultiSizeQueue(queue, { item, templateIds: ["t3", "t2x"], qty: 2 })).toThrow();
+    const added = appendMultiSizeQueue(queue, { item, templateIds: ["t3", "t2x"], qty: 2 });
+    expect(added.added).toBe(4);
+    const plan = planJob(added.queue);
+    expect(plan.ok).toBe(true);
+    expect(plan.labels).toHaveLength(6);
+    expect(new Set(labelKeysOfPlan(plan).keys).size).toBe(6);
   });
   it("does not let size slots bypass a previously printed legacy sticker", () => {
     const queue = [{ item, qty: 1, templateId: "t3" }],
@@ -123,11 +145,12 @@ describe("legacy mixed-size guard and numbered labels", () => {
     ];
     expect(() => validateSizeVariants(queue)).not.toThrow();
   });
-  it("still blocks two unnumbered sizes of one asset", () => {
+  it("warns about two unnumbered sizes of one asset", () => {
     const queue = [
       { item, templateId: "t3", qty: 1 },
       { item, templateId: "t2x", qty: 1 },
     ];
-    expect(() => validateSizeVariants(queue)).toThrow(/more than one size/);
+    expect(validateSizeVariants(queue).join(" ")).toMatch(/more than one size/);
+    expect(planJob(queue).ok).toBe(true);
   });
 });

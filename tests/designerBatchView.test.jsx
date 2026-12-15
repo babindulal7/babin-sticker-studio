@@ -39,13 +39,16 @@ describe("the Designer's batch list", () => {
     expect(group).toMatch(/aria-pressed="false"[^>]*>Camera A/);
   });
 
-  it("shows no batch list when a single item was opened", () => {
+  it("keeps the single selected item in the dedicated selection panel", () => {
     const html = renderDesigner({ selectedItem: items[0], batch: [] });
-    expect(html).not.toContain(LABEL);
+    expect(html).toContain(LABEL);
+    expect(html).toContain('data-testid="designer-selected-products"');
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Camera A/);
   });
 
-  it("shows no batch list for a batch of one", () => {
+  it("shows a batch of one without requiring more than one item", () => {
     const html = renderDesigner({ selectedItem: items[0], batch: [items[0]] });
-    expect(html).not.toContain(LABEL);
+    expect(html).toContain(LABEL);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Camera A/);
   });
 });

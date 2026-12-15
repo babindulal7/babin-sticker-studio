@@ -235,11 +235,17 @@ describe("QR-03 / QR-09: Rendered QR decodes across modes, shapes, and EC levels
     name: "Sony FX3",
     category: "Camera",
     qrToken: "7Kp4mN9xQ2aB",
+    qr_url: "https://babinrentals.com/products/synthetic-fx3",
   };
-  const settings = { ...DEFAULT_SETTINGS, codeOnSmallLabels: true, qrBaseUrl: DEFAULT_QR_BASE_URL };
+  const settings = {
+    ...DEFAULT_SETTINGS,
+    codeOnSmallLabels: true,
+    qrBaseUrl: DEFAULT_QR_BASE_URL,
+    qrResolverStatus: "verified",
+  };
 
   it("decodes exact HTTPS dual-purpose URL from rendered SVG across rectangular, square, round, and oval shapes", () => {
-    const expected = "https://babinrentals.com/e/7Kp4mN9xQ2aB";
+    const expected = "https://babinrentals.com/products/synthetic-fx3?sku=CAM-FX3-01";
     const qrConfig = { ...DEFAULT_QR_DESIGN_CONFIG, mode: "dual-purpose", errorCorrectionLevel: "M" };
 
     for (const templateId of ["t3", "t4", "tsq", "tcr", "tov"]) {
@@ -275,13 +281,13 @@ describe("QR-03 / QR-09: Rendered QR decodes across modes, shapes, and EC levels
         })
       );
       const decoded = decodeQrSvg(qrSvgFrom(markup));
-      expect(decoded.text).toBe("https://babinrentals.com/e/7Kp4mN9xQ2aB");
+      expect(decoded.text).toBe("https://babinrentals.com/products/synthetic-fx3?sku=CAM-FX3-01");
       expect(decoded.ecLevel).toBe(ec);
     }
 
     expect(resolveQrPayload({ item, templateId: "t3", settings, qrConfig: { mode: "sku-only" } })).toBe("CAM-FX3-01");
     expect(resolveQrPayload({ item, templateId: "t3", settings, qrConfig: { mode: "website-only" } })).toBe(
-      "https://babinrentals.com"
+      "https://babinrentals.com/products/synthetic-fx3"
     );
     expect(
       resolveQrPayload({
@@ -351,5 +357,62 @@ describe("permanent QR identity conflict safety", () => {
       expect(result.assetId).toBeNull();
       expect(result.sku).toBeNull();
     }
+  });
+});
+
+describe("unverified live resolver fallback", () => {
+  const item = {
+    id: "chiopt-test",
+    sku: "LEN-CH75250-01",
+    name: "CHIOPT XTREME 75–250mm T3.2 Cine Zoom",
+    shortName: "CHIOPT 75–250 T3.2",
+    qrToken: "fMAkYXWbr1bf",
+    category: "Lens",
+  };
+  const request = { item, templateId: "t2x", qrConfig: DEFAULT_QR_DESIGN_CONFIG };
+  it("keeps an assigned token but does not print token URLs by default", () => {
+    expect(resolveQrPayload({ ...request, settings: { qrResolverStatus: "unverified" } })).toBe(item.sku);
+    expect(item.qrToken).toBe("fMAkYXWbr1bf");
+    expect(resolveQrPayload({ ...request, settings: { qrResolverStatus: "verified" } })).toBe(item.sku);
+  });
+  it("uses an explicitly saved equipment page with the SKU, never a guessed slug", () => {
+    const linked = { ...item, qr_url: "https://babinrentals.com/products/example-existing-product" };
+    const payload = resolveQrPayload({ ...request, item: linked });
+    expect(payload).toBe("https://babinrentals.com/products/example-existing-product?sku=LEN-CH75250-01");
+    expect(normalizeScan(payload)).toBe(item.sku);
+    expect(resolveQrPayload({ ...request, item: linked, templateId: "t1l" })).toBe(payload);
+    expect(resolveQrPayload({ ...request, item: linked, settings: { qrResolverStatus: "verified" } })).toBe(payload);
+  });
+  it("rejects unapproved origins, unsafe schemes, token paths and missing links", () => {
+    for (const qr_url of [
+      "",
+      "https://babinrentals.com.evil.test/products/x",
+      "http://babinrentals.com/products/x",
+      "https://user:pass@babinrentals.com/products/x",
+      "https://babinrentals.com/e/fMAkYXWbr1bf",
+    ]) {
+      expect(resolveQrPayload({ ...request, item: { ...item, qr_url } })).toBe(item.sku);
+    }
+  });
+  it("does not use product URLs for internal rack and shelf labels", () => {
+    expect(
+      resolveQrPayload({
+        ...request,
+        item: { ...item, entityType: "rack", qr_url: "https://babinrentals.com/products/example" },
+      })
+    ).toBe(item.sku);
+  });
+  it("renders the compact lens label with its short name, SKU and actual fallback QR", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(StickerRender, {
+        templateId: "t2x",
+        item,
+        settings: DEFAULT_SETTINGS,
+        qrConfig: DEFAULT_QR_DESIGN_CONFIG,
+      })
+    );
+    expect(markup).toContain(item.shortName);
+    expect(markup.replace(/\r?\n/g, "")).toContain(item.sku);
+    expect(decodeQrSvg(qrSvgFrom(markup)).text).toBe(item.sku);
   });
 });

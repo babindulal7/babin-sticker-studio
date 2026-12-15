@@ -429,6 +429,28 @@ it("queue warning allows already-confirmed local prints, keeps the old status on
   expect(deriveHistory(events).labels.get(key).printedAt).not.toBe(before.printedAt);
   expect(events.filter((e) => e.type === "printed")).toHaveLength(2);
 });
+it("prints a conflicting local owner with a new occurrence without replacing the earlier record", () => {
+  const oldJob = jobOf({ count: 1 });
+  let events = printedEvents(oldJob);
+  const key = oldJob.keys[0];
+  const before = deriveHistory(events).labels.get(key);
+  const job = jobOf({ queue: [line({ ...fx3, id: "another-local-owner" }, TEMPLATE, 1)] });
+  const ctx = ctxOf(job, { allowLocalRepeat: true });
+  expect(printReadiness(events, deriveHistory(events), ctx).ok).toBe(true);
+  let made = printDrafts(deriveHistory(events), ctx);
+  expect(made.result.keys).toEqual([key + ".2"]);
+  events = apply(events, made.drafts);
+  events = apply(events, printEndDrafts(job.jobId, made.result.revisionId, made.result.keys, "print_cancelled").drafts);
+  expect(deriveHistory(events).labels.get(key).printedIn).toBe(before.printedIn);
+  made = printDrafts(deriveHistory(events), ctx);
+  events = apply(events, made.drafts);
+  events = apply(events, resultDrafts(deriveHistory(events), "printed", made.result.keys).drafts);
+  const view = deriveHistory(events);
+  expect(view.labels.get(key).printedIn).toBe(before.printedIn);
+  expect(view.labels.get(made.result.keys[0]).status).toBe("printed");
+  expect(view.totals.goodLabels).toBe(2);
+});
+
 it("does not permit the warning-only local route to bypass Rental OS receipt reprint rules", () => {
   const unit = {
     id: "os-unit:unit1",

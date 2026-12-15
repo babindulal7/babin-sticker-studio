@@ -9,7 +9,18 @@ const plain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nameOk = (v) =>
   typeof v === "string" && v === v.trim() && v.length >= 1 && v.length <= 80 && !/[\x00-\x1f\x7f]/.test(v);
 const idOk = (v) => typeof v === "string" && /^draft-[A-Za-z0-9-]{1,64}$/.test(v);
-const copyElements = (elements) => elements.map(({ id, x, y, w, h, locked }) => ({ id, x, y, w, h, locked }));
+const copyElements = (elements) =>
+  elements.map(({ id, x, y, w, h, locked, text, fontMm, align }) => ({
+    id,
+    x,
+    y,
+    w,
+    h,
+    locked,
+    ...(text !== undefined ? { text } : {}),
+    ...(fontMm !== undefined ? { fontMm } : {}),
+    ...(align !== undefined ? { align } : {}),
+  }));
 function cleanVersion(v, index) {
   if (
     !plain(v) ||

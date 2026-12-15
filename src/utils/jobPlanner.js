@@ -22,6 +22,7 @@ import { getPaperDimensions, sheetDimensions, SHEET_ORIENTATIONS } from "./print
 import { cutterKeepClear } from "./cutterUtils.js";
 import { checkJobIdentities } from "./assetIdentity.js";
 import { labelBarcodeGeometry, labelCodeType, labelQrGeometry, minBarMm } from "./codeGeometry.js";
+import { normalizeQrDesignConfig, resolveQrPayload, validateQrPrintability } from "./qrIdentity.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { checkLabelsForStock } from "./mediaProfiles.js";
 import { validateSizeVariants } from "./multiSizeQueue.js";
@@ -148,12 +149,13 @@ export function batchCount(queue = [], maxLabels = MAX_LABELS_PER_JOB) {
 }
 
 /** Stable history occurrence numbers, independent of packing, pagination and selected rows.
- * Only ordinary copies of the same identified local asset may share a base key, including different sizes.
+ * Local label occurrences remain distinct even when their printed SKU and copy number collide.
  */
 export function repeatIdentityMap(queue = []) {
   const groups = new Map();
   const occurrences = new Map();
   const errors = new Set();
+  const warnings = new Set();
   queue.forEach((entry, entryIndex) => {
     const count = entryCount(entry);
     const seq = entry.sequenceConfig || { enabled: false };
@@ -165,7 +167,10 @@ export function repeatIdentityMap(queue = []) {
       !seq.enabled &&
       entry.numberedOverride !== true;
     const fixed = entry.historyOccurrence;
-    if (fixed != null && (!ordinary || count !== 1 || !Number.isInteger(fixed) || fixed < 2 || fixed > 10000)) {
+    if (
+      fixed != null &&
+      (isOsUnit(entry.item) || count !== 1 || !Number.isInteger(fixed) || fixed < 2 || fixed > 10000)
+    ) {
       errors.add("Invalid repeat history occurrence. Reopen the original job.");
     }
     for (let copy = 0; copy < count; copy++) {
@@ -176,6 +181,7 @@ export function repeatIdentityMap(queue = []) {
         position: `${entryIndex}:${copy}`,
         owner: entry.item?.id,
         ordinary,
+        osUnit: isOsUnit(entry.item),
         fixed,
       });
       groups.set(key, group);
@@ -184,8 +190,13 @@ export function repeatIdentityMap(queue = []) {
   for (const [key, group] of groups) {
     const first = group[0];
     if (group.length > 1 && group.some((g) => !g.ordinary || g.owner !== first.owner)) {
-      errors.add(`Conflicting label identity for ${key}. Use the correct asset or multi-size workflow.`);
-      continue;
+      if (group.some((g) => g.osUnit)) {
+        errors.add(`Conflicting Rental OS identity for ${key}.`);
+        continue;
+      }
+      warnings.add(
+        `Conflicting label identity for ${key}. Separate print occurrences will be retained; scans may be ambiguous.`
+      );
     }
     const used = new Set();
     for (const g of group) {
@@ -203,7 +214,7 @@ export function repeatIdentityMap(queue = []) {
       }
     }
   }
-  return { occurrences, errors: [...errors] };
+  return { occurrences, errors: [...errors], warnings: [...warnings] };
 }
 
 /**
@@ -349,8 +360,10 @@ export function planJob(queue = [], opts = {}) {
   // are authoritative for this file handoff and must not be generated from stock counts.
   try {
     validateOsQueue(queue);
-    validateSizeVariants(queue);
-    errors.push(...repeatIdentityMap(queue).errors);
+    warnings.push(...validateSizeVariants(queue));
+    const repeatIdentity = repeatIdentityMap(queue);
+    errors.push(...repeatIdentity.errors);
+    warnings.push(...repeatIdentity.warnings);
     const osTags = new Set(
       queue.filter((entry) => isOsUnit(entry.item)).map((entry) => String(entry.item.sku).trim().toUpperCase())
     );
@@ -576,9 +589,13 @@ export function planJob(queue = [], opts = {}) {
         thinBarcode.set(`${label.templateId}|${label.sku}`, { label, barMm: bar.barMm });
       return;
     }
-    if (code !== "qr") return;
+    const qrConfig = normalizeQrDesignConfig(label.options?.qrConfig);
+    if (code !== "qr" || qrConfig?.showQr === false) return;
     const qrMm = qrSizeMm(label.templateId, { theme: label.options?.theme, hasContents });
-    const qrText = labelQrContent({ ...label.item, sku: label.sku }, label.templateId, { website: settings?.website });
+    const renderedItem = { ...label.item, sku: label.sku };
+    const qrText = qrConfig
+      ? resolveQrPayload({ item: renderedItem, templateId: label.templateId, settings, qrConfig })
+      : labelQrContent(renderedItem, label.templateId, { website: settings?.website });
     const version = qrVersionFor(qrText);
     // The real size of a square, after the blank margin drawn for the quiet zone. The byte-mode estimate is
     // the fallback for text the encoder refuses.
@@ -586,7 +603,22 @@ export function planJob(queue = [], opts = {}) {
       theme: label.options?.theme,
       hasContents,
     });
-    const moduleMm = geometry ? geometry.moduleMm : qrMm / (17 + 4 * version);
+    const configured = qrConfig
+      ? validateQrPrintability({
+          payload: qrText,
+          templateId: label.templateId,
+          theme: label.options?.theme,
+          hasContents,
+          errorCorrectionLevel: qrConfig.errorCorrectionLevel,
+          sizePreset: qrConfig.sizePreset,
+          paperSize: isRoll ? "Roll" : "A4",
+          rollDpi: rollDpi ?? ASSUMED_ROLL_DPI,
+        })
+      : null;
+    const moduleMm = configured?.moduleMm ?? (geometry ? geometry.moduleMm : qrMm / (17 + 4 * version));
+    if (configured && !qrText) {
+      warnings.push(`${label.sku}: configured QR has no valid payload. Review the code before printing.`);
+    }
     if (layoutTemplate(label.templateId).custom && (version > 10 || moduleMm < moduleMin - EPS))
       errors.push("Custom QR is too dense for this paper size. Use a larger label or shorter identifier.");
     if (moduleMm < moduleMin - EPS) smallQr.set(`${label.templateId}|${label.sku}`, { label, moduleMm });

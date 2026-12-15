@@ -260,6 +260,22 @@ describe("LibraryView: loading and empty states", () => {
 });
 
 describe("ItemModal", () => {
+  it("shows an editable saved product URL outside the collapsed label content", () => {
+    const item = { ...ITEMS[0], qr_url: "https://babinrentals.com/products/synthetic-camera" };
+    const out = html(<ItemModal isOpen onClose={noop} item={item} onSave={noop} />);
+    const field = out.match(/<input[^>]*data-testid="item-product-url"[^>]*>/)?.[0];
+    expect(field).toContain(item.qr_url);
+    expect(field).not.toMatch(/readonly|disabled/i);
+    expect(out.indexOf('data-testid="item-product-url"')).toBeLessThan(out.indexOf("<details"));
+  });
+
+  it("warns about unsafe product links without disabling the save action", () => {
+    const item = { ...ITEMS[0], qr_url: "javascript:alert(1)" };
+    const out = html(<ItemModal isOpen onClose={noop} item={item} onSave={noop} />);
+    expect(out).toContain("Use a valid HTTPS product link.");
+    expect(out).toMatch(/<button[^>]*form="lib-item-form"[^>]*>Save Item<\/button>/);
+  });
+
   it("opens as a dialog with the Save Item action and the e2e hooks", () => {
     const out = html(<ItemModal isOpen onClose={noop} item={null} onSave={noop} />);
     expect(out).toContain('role="dialog"');

@@ -31,7 +31,15 @@ import { ASSUMED_ROLL_DPI } from "../../utils/jobPlanner.js";
 import { estimateCost, formatNpr, lowStockWarnings } from "../../utils/costCalculator.js";
 import { PlacementEditor } from "./PlacementEditor.jsx";
 import { LayoutLibrary } from "./LayoutLibrary.jsx";
-import { DEFAULT_LAYOUT_DRAFT, DRAFT_SIZE, moveDraftElement, setDraftLock } from "../../utils/layoutDraft.js";
+import {
+  DEFAULT_LAYOUT_DRAFT,
+  DRAFT_SIZE,
+  draftText,
+  editDraftText,
+  moveDraftElement,
+  resizeDraftElement,
+  setDraftLock,
+} from "../../utils/layoutDraft.js";
 import { Button, EmptyState, Field, InlineAlert, Skeleton, StatusChip } from "../common/index.js";
 
 // Production workspace: one page, six tools. Errors are inline (InlineAlert, role="alert") and each tool
@@ -415,10 +423,15 @@ function LayoutEditor() {
   const canvas = useRef(null),
     drag = useRef(null);
   const current = state.present.find((e) => e.id === selected);
+  const editableText = ["name", "sku", "caption"].includes(selected);
+  const [textValue, setTextValue] = useState("");
+  useEffect(() => {
+    setTextValue(draftText(current));
+  }, [current]);
   const change = (result) => {
     if (!result.ok) {
       M(
-        "Move refused: keep elements inside safe area, apart from each other and clear of the locked code zone.",
+        "Adjustment refused: keep elements inside safe area, apart from each other and clear of the locked code zone.",
         "error"
       );
       return;
@@ -427,6 +440,7 @@ function LayoutEditor() {
     M("Draft updated.");
   };
   const move = (id, x, y) => change(moveDraftElement(state.present, id, x, y));
+  const resize = (id, width, height) => change(resizeDraftElement(state.present, id, width, height));
   const undo = () =>
     Set((s) =>
       s.past.length
@@ -446,13 +460,13 @@ function LayoutEditor() {
       <div className="prod-stack">
         <h3 className="ui-card-title">Constrained layout draft</h3>
         <p className="prod-note">
-          70 × 30 mm prototype. Drag elements or use arrow keys. Code footprint is locked and deliberately
-          non-scannable; saved designs are draft-only, not production templates.
+          70 × 30 mm prototype. Select and drag text, SKU or logo, or use arrow keys. Edit sample text and save draft
+          versions. Code footprint is locked and non-scannable; these drafts are not production templates.
         </p>
       </div>
       <div className="studio-draft-split">
         <div className="prod-stage">
-          <div ref={canvas} data-testid="draft-layout" className="prod-canvas">
+          <div ref={canvas} data-testid="draft-layout" className="prod-canvas" style={{ containerType: "inline-size" }}>
             {state.present.map((e) => (
               <button
                 key={e.id}
@@ -520,13 +534,19 @@ function LayoutEditor() {
                     alt="Babin Rentals"
                     style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
                   />
+                ) : e.id === "code" ? (
+                  "CODE RESERVED"
                 ) : (
-                  {
-                    name: "Equipment name",
-                    sku: "ASSET-01",
-                    caption: "Property of Babin Rentals",
-                    code: "CODE RESERVED",
-                  }[e.id]
+                  <span
+                    style={{
+                      width: "100%",
+                      textAlign: e.align || "center",
+                      fontSize: e.fontMm ? `${(e.fontMm / DRAFT_SIZE.w) * 100}cqw` : undefined,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {draftText(e)}
+                  </span>
                 )}
               </button>
             ))}
@@ -576,6 +596,55 @@ function LayoutEditor() {
             </Button>
           </div>
           {selected === "code" && <p className="prod-reason">The code area stays locked and cannot be moved.</p>}
+          {editableText && (
+            <div className="prod-stack">
+              <Field label={selected === "sku" ? "Sample SKU text (draft only)" : "Layer text"}>
+                <input
+                  className="ui-input"
+                  value={textValue}
+                  maxLength={80}
+                  disabled={current.locked}
+                  onChange={(e) => setTextValue(e.target.value)}
+                />
+              </Field>
+              <Button
+                variant="secondary"
+                disabled={current.locked || textValue === draftText(current)}
+                onClick={() => change(editDraftText(state.present, selected, { text: textValue }))}
+              >
+                Apply text
+              </Button>
+              <Field label="Text size (mm)">
+                <select
+                  className="ui-select"
+                  aria-label="Draft text size"
+                  value={current.fontMm ?? 2.5}
+                  disabled={current.locked}
+                  onChange={(e) => change(editDraftText(state.present, selected, { fontMm: Number(e.target.value) }))}
+                >
+                  {[1.8, 2, 2.5, 3, 3.5, 4, 5].map((size) => (
+                    <option key={size} value={size}>
+                      {size} mm
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Text alignment">
+                <select
+                  className="ui-select"
+                  aria-label="Draft text alignment"
+                  value={current.align || "center"}
+                  disabled={current.locked}
+                  onChange={(e) => change(editDraftText(state.present, selected, { align: e.target.value }))}
+                >
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </Field>
+              <p className="prod-note">Sample text never edits inventory, printed SKU identity or QR tokens.</p>
+            </div>
+          )}
           <div className="prod-fields">
             <NumberField
               label="Selected X (mm)"
@@ -588,6 +657,20 @@ function LayoutEditor() {
               value={String(current.y)}
               step=".5"
               onChange={(v) => move(selected, current.x, numeric(v))}
+            />
+          </div>
+          <div className="prod-fields">
+            <NumberField
+              label="Selected width (mm)"
+              value={String(current.w)}
+              step=".5"
+              onChange={(value) => resize(selected, numeric(value), current.h)}
+            />
+            <NumberField
+              label="Selected height (mm)"
+              value={String(current.h)}
+              step=".5"
+              onChange={(value) => resize(selected, current.w, numeric(value))}
             />
           </div>
           {notice.text &&

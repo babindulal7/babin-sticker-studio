@@ -21,3 +21,15 @@ export function batchFromSelection(items, selectedKeys) {
   }
   return batch;
 }
+
+/** Append selected records once, keeping prior selection and order. Does not mutate inventory or queue. */
+export function appendDesignerBatch(existing, incoming) {
+  const seen = new Set();
+  return [...existing, ...incoming].filter((item) => {
+    if (!item) return false;
+    const key = batchKey(item);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}

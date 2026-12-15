@@ -8,11 +8,11 @@ import { StickerRender } from "../src/components/sticker/StickerRender.jsx";
 
 const item = { sku: "CAM-FX3-01", name: "Sony FX3 Cinema Line Camera Kit", category: "Camera" };
 
-// Where StickerRender puts the code square: centred for a circle, left of centre for an oval.
+// Where StickerRender puts the code square in the new curved layout.
 function codeRect(t) {
   const side = roundCodeMm(t);
-  const left = t.shape === "circle" ? (t.w - side) / 2 : t.w * 0.1;
-  const top = t.shape === "circle" ? t.h * 0.15 : (t.h - side) / 2;
+  const left = t.shape === "circle" ? t.w * 0.3 : t.w * 0.62;
+  const top = t.shape === "circle" ? t.h * 0.17 : (t.h - side) / 2;
   return { left, top, side };
 }
 
@@ -65,7 +65,7 @@ describe("StickerRender for round labels", () => {
   it("draws a circle with a fully round outline and the SKU", () => {
     const html = renderToStaticMarkup(<StickerRender templateId="tcr" item={item} />);
     expect(html).toContain("border-radius:50%");
-    expect(html).toContain("CAM-FX3-01");
+    expect(html.replace(/\r?\n/g, "")).toContain("CAM-FX3-01");
     expect(html).toContain("<svg");
   });
 
@@ -84,7 +84,7 @@ describe("StickerRender for round labels", () => {
     const html = renderToStaticMarkup(
       <StickerRender templateId="tcr" item={item} codeType="none" settings={{ defaultCodeType: "none" }} />
     );
-    expect(html).toContain("CAM-FX3-01");
+    expect(html.replace(/\r?\n/g, "")).toContain("CAM-FX3-01");
     // The category icon is an SVG too, so check for the code markers themselves.
     expect(html).not.toContain('aria-label="Scan QR"');
     expect(html).not.toContain('role="img"');

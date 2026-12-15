@@ -1,5 +1,6 @@
 import { sizeCopyInfo } from "./multiSizeQueue.js";
 import { TEMPLATES } from "../config/tokens.js";
+import { isOsUnit } from "./osUnitImport.js";
 // ST-11: the history events for each step a person takes on a job. Each builder reads a history view and returns
 // the events to add, or the errors that stop them. The history refuses any event that does not fit, so a builder
 // only says what is meant. Screens pass these builders to recordAll, which reads the saved history again inside the
@@ -10,6 +11,7 @@ import {
   appendHistoryEvents,
   deriveHistory,
   historyVersionProblem,
+  historyKeyOfLabel,
   labelsForStep,
   legacyRepeatProblem,
   newHistoryId,
@@ -183,12 +185,59 @@ export function revisionDrafts(view, ctx) {
   return { drafts: [made.draft], revisionId, number: next.number };
 }
 
+function separateLocalHistoryConflicts(view, ctx) {
+  const unchanged = { ctx, warnings: [] };
+  if (ctx.allowLocalRepeat !== true || !ctx.keys?.length || !ctx.plan?.ok) return unchanged;
+  const reserved = new Set([...view.labels.keys(), ...ctx.keys]);
+  const changed = new Map();
+  for (const key of ctx.keys) {
+    const old = view.labels.get(key);
+    if (!old || old.submitted || !PRINTED.has(old.status)) continue;
+    const prior = view.revisions.get(old.printedIn);
+    const current = reprintEntriesFor(ctx.queue, [key]);
+    const previous = reprintEntriesFor(prior?.queue, [key]);
+    if (!current.ok || !previous.ok) continue;
+    const a = current.entries[0]?.item;
+    const b = previous.entries[0]?.item;
+    if (!a?.id || !b?.id || isOsUnit(a) || isOsUnit(b) || a.id === b.id) continue;
+    const { sku, copy } = parseLabelKey(key);
+    const base = `${sku}#${copy}`;
+    let occurrence = 2;
+    while (reserved.has(`${base}.${occurrence}`)) occurrence++;
+    const next = `${base}.${occurrence}`;
+    if (occurrence > 10000 || next.length > 120) return { errors: ["Print occurrence limit reached."] };
+    reserved.add(next);
+    changed.set(key, { next, occurrence });
+  }
+  if (!changed.size) return unchanged;
+  const selected = reprintEntriesFor(ctx.queue, ctx.keys);
+  if (!selected.ok) return { errors: selected.errors };
+  const queue = selected.entries.map((entry, i) => {
+    const change = changed.get(ctx.keys[i]);
+    return change ? { ...entry, historyOccurrence: change.occurrence } : entry;
+  });
+  const pages = ctx.plan.pages.map((page) => ({
+    ...page,
+    items: page.items.map((placement) => {
+      const change = changed.get(historyKeyOfLabel(placement.entry));
+      return change ? { ...placement, entry: { ...placement.entry, historyOccurrence: change.occurrence } } : placement;
+    }),
+  }));
+  const keys = ctx.keys.map((key) => changed.get(key)?.next ?? key);
+  return { ctx: { ...ctx, queue, keys, plan: { ...ctx.plan, pages } }, warnings: [...changed.keys()] };
+}
+
 /**
  * The events for sending a plan's labels to the printer: the revision (when it is new) and the submission, in one
  * step, so a print never exists without the revision it belongs to. ctx.keys are the labels of the plan.
  * Returns { drafts, result: { revisionId, number } } or { errors }.
  */
 export function printDrafts(view, ctx) {
+  // An existing local label belonging to a different item must not be overwritten.
+  // Allocate a fresh history-only occurrence; the printed SKU and artwork are unchanged.
+  const prepared = separateLocalHistoryConflicts(view, ctx);
+  if (prepared.errors) return prepared;
+  ctx = prepared.ctx;
   const rev = revisionDrafts(view, ctx);
   if (rev.errors) return rev;
   const keys = ctx.keys ?? [];
@@ -210,7 +259,7 @@ export function printDrafts(view, ctx) {
         ...(ctx.allowLocalRepeat === true ? { data: { allowLocalRepeat: true } } : {}),
       },
     ],
-    result: { revisionId: rev.revisionId, number: rev.number },
+    result: { revisionId: rev.revisionId, number: rev.number, keys, occurrenceWarnings: prepared.warnings },
   };
 }
 
@@ -227,7 +276,10 @@ export function printReadiness(events, view, ctx) {
       ? {
           ok: true,
           error: null,
-          warnings: ctx.allowLocalRepeat === true ? repeatPrintWarnings(view, ctx.queue, ctx.keys) : [],
+          warnings:
+            ctx.allowLocalRepeat === true
+              ? [...new Set([...repeatPrintWarnings(view, ctx.queue, ctx.keys), ...draft.result.occurrenceWarnings])]
+              : [],
         }
       : { ok: false, error: checked.errors[0] };
   } catch (error) {
