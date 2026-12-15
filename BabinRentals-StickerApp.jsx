@@ -645,7 +645,7 @@ export default function App() {
         } else {
           const outcome = res.cancelled ? "print_cancelled" : "print_failed";
           const ended = await recordHistory(() =>
-            printEndDrafts(context.ctx.plan.jobId, recorded.result.revisionId, context.ctx.keys, outcome)
+            printEndDrafts(context.ctx.plan.jobId, recorded.result.revisionId, recorded.result.keys, outcome)
           );
           if (!ended.ok) showToast(`The print result could not be recorded: ${ended.errors[0]}`, "error");
           if (!res.ok) showToast(res.error || "Failed to open print dialog", "error");
