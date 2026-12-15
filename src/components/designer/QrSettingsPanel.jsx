@@ -3,7 +3,6 @@ import QRCode from "qrcode";
 import { CheckCircle2, Copy, ShieldAlert } from "lucide-react";
 import {
   DEFAULT_QR_DESIGN_CONFIG,
-  QR_RESOLVER_STATUS,
   normalizeQrDesignConfig,
   resolveQrPayload,
   validateCustomQrUrl,
@@ -74,7 +73,6 @@ export function QrSettingsPanel({ qrConfig, onChange, item, templateId, theme = 
     [payload, templateId, theme, cfg.errorCorrectionLevel, cfg.sizePreset, settings?.paperSize]
   );
 
-  const resolverStatus = settings?.qrResolverStatus || QR_RESOLVER_STATUS.unverified;
   const usesPublicLink = cfg.mode === "dual-purpose" || cfg.mode === "website-only";
 
   const handleVerifyDecode = () => {
@@ -152,11 +150,9 @@ export function QrSettingsPanel({ qrConfig, onChange, item, templateId, theme = 
           />
         )}
 
-        {usesPublicLink && resolverStatus !== QR_RESOLVER_STATUS.verified && (
+        {usesPublicLink && payload === String(item?.sku ?? "").trim() && (
           <InlineAlert tone="warn" data-testid="qr-unverified-resolver-alert">
-            {resolverStatus === QR_RESOLVER_STATUS.staging
-              ? "Staging resolver is not approved for production. Dual-purpose labels use a saved equipment link with SKU, or SKU only."
-              : "Public QR resolver is unverified. Dual-purpose labels use a saved equipment link with SKU, or SKU only. Test the saved link before printing."}
+            No valid saved product link. This sticker uses the SKU only. You can still print it.
           </InlineAlert>
         )}
 
