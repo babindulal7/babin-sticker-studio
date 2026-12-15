@@ -6,7 +6,7 @@ const { isNewerStableVersion } = require("./updatePolicy.cjs");
 
 const MAX_MANIFEST_BYTES = 16384;
 const TARGETS = Object.freeze({ win32: { arch: "x64", suffix: ".exe" }, darwin: { arch: "arm64", suffix: ".zip" } });
-const FIELDS = ["schema", "version", "sourceSha", "platform", "arch", "artifact", "size", "sha256"];
+const FIELDS = ["schema", "version", "sourceSha", "platform", "arch", "artifact", "size", "sha256", "sha512"];
 
 function reject(reason) {
   return { ok: false, reason };
@@ -51,12 +51,15 @@ function verifyReleaseManifest({ bytes, signature, trustedKey, installedVersion,
   }
   if (
     typeof manifest.artifact !== "string" ||
-    !/^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$/.test(manifest.artifact) ||
+    !/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,159}$/.test(manifest.artifact) ||
     !manifest.artifact.endsWith(target.suffix) ||
     !Number.isSafeInteger(manifest.size) ||
     manifest.size <= 0 ||
     typeof manifest.sha256 !== "string" ||
-    !/^[a-f0-9]{64}$/.test(manifest.sha256)
+    !/^[a-f0-9]{64}$/.test(manifest.sha256) ||
+    typeof manifest.sha512 !== "string" ||
+    !/^[A-Za-z0-9+/]{86}==$/.test(manifest.sha512) ||
+    Buffer.from(manifest.sha512, "base64").toString("base64") !== manifest.sha512
   ) {
     return reject("invalid-artifact");
   }
@@ -72,7 +75,30 @@ function verifyArtifactBytes(manifestResult, artifactName, bytes) {
     return reject("artifact-mismatch");
   }
   const digest = crypto.createHash("sha256").update(bytes).digest("hex");
-  return digest === manifest.sha256 ? { ok: true } : reject("artifact-mismatch");
+  const updaterDigest = crypto.createHash("sha512").update(bytes).digest("base64");
+  return digest === manifest.sha256 && updaterDigest === manifest.sha512 ? { ok: true } : reject("artifact-mismatch");
 }
 
-module.exports = { verifyReleaseManifest, verifyArtifactBytes };
+// Bind the transport metadata to the signed artifact BEFORE allowing any native download.
+// Restrict the transport to one exact artifact; no alternate files or web-installer packages.
+function verifyUpdateMetadata(verified, info) {
+  if (!verified?.ok || !info || info.version !== verified.manifest.version) return reject("version-mismatch");
+  const { manifest } = verified;
+  if (info.packages || !Array.isArray(info.files) || info.files.length !== 1) {
+    return reject("unexpected-download-files");
+  }
+  const [file] = info.files;
+  if (
+    !file ||
+    file.url !== manifest.artifact ||
+    file.size !== manifest.size ||
+    file.sha512 !== manifest.sha512 ||
+    (info.path !== undefined && info.path !== manifest.artifact) ||
+    (info.sha512 !== undefined && info.sha512 !== manifest.sha512)
+  ) {
+    return reject("metadata-mismatch");
+  }
+  return { ok: true };
+}
+
+module.exports = { verifyReleaseManifest, verifyArtifactBytes, verifyUpdateMetadata };
