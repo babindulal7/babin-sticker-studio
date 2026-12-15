@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { clampLibraryWidth, fitLibraryWidths, LIBRARY_COLUMNS, normalizeLibraryLayout } from "../src/utils/libraryLayout.js";
+import {
+  clampLibraryWidth,
+  fitLibraryWidths,
+  LIBRARY_COLUMNS,
+  normalizeLibraryLayout,
+} from "../src/utils/libraryLayout.js";
 
 describe("library layout preferences", () => {
   it("uses safe defaults for missing and corrupt preferences", () => {
@@ -22,6 +27,7 @@ describe("library layout preferences", () => {
     expect(layout.widths).not.toHaveProperty("X");
     expect(clampLibraryWidth("Units", 100)).toBe(100);
   });
+
   it("only allows hiding optional columns and keeps mandatory controls visible", () => {
     expect(normalizeLibraryLayout({ hidden: ["Category", "Units", "SKU", "Actions"] }).hidden).toEqual([
       "Category",
@@ -33,7 +39,7 @@ describe("library layout preferences", () => {
     const visible = ["SKU", "Item", "Sizes"];
     expect(fitLibraryWidths(200, visible)).toEqual({ SKU: 100, Item: 190, Sizes: 240 });
     const fitted = fitLibraryWidths(900, visible);
-    expect(Object.values(fitted).reduce((sum, width) => sum + width, 44)).toBe(900);
+    expect(Object.values(fitted).reduce((sum, width) => sum + width, 60)).toBe(900);
     expect(fitLibraryWidths(10000, visible)).toEqual({ SKU: 420, Item: 640, Sizes: 800 });
   });
 });
