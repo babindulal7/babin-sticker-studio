@@ -8,7 +8,7 @@ import { addToQueue } from "../src/utils/queueAdd.js";
 import { planJob } from "../src/utils/jobPlanner.js";
 import { snapshotEntry, labelKeysOfPlan, reprintEntriesFor } from "../src/utils/jobHistory.js";
 import { PlacedSticker } from "../src/components/print/PlacedSticker.jsx";
-import { snapshotArtwork } from "../src/utils/layoutArtwork.js";
+import { artworkGeometry, artworkPlan, snapshotArtwork } from "../src/utils/layoutArtwork.js";
 
 describe("constrained artwork proof", () => {
   const item = { name: "Synthetic lens", sku: "LENS-123" };
@@ -65,6 +65,36 @@ describe("editable artwork print path", () => {
     const selected = reprintEntriesFor(saved, keys.keys);
     expect(selected.ok).toBe(true);
     expect(selected.entries[0].options.editableArtwork).toEqual(queue[0].options.editableArtwork);
+  });
+
+  it.each([
+    ["t2m", 62, 29],
+    ["t2x", 51, 25],
+  ])("maps master artwork to %s without distorting the QR", (templateId, w, h) => {
+    const geometry = artworkGeometry(DEFAULT_LAYOUT_DRAFT, templateId);
+    expect(geometry).toMatchObject({ w, h });
+    const code = geometry.layers.find((layer) => layer.id === "code");
+    expect(code.w).toBe(code.h);
+    for (const layer of geometry.layers) {
+      expect(layer.x).toBeGreaterThanOrEqual(2);
+      expect(layer.y).toBeGreaterThanOrEqual(2);
+      expect(layer.x + layer.w).toBeLessThanOrEqual(w - 2 + 1e-6);
+      expect(layer.y + layer.h).toBeLessThanOrEqual(h - 2 + 1e-6);
+    }
+    const art = artworkPlan(DEFAULT_LAYOUT_DRAFT, item, null, templateId);
+    expect(art.moduleMm).toBeGreaterThan(0.25);
+    const queue = add({ templateId }).queue;
+    expect(queue[0].options.editableArtwork).toEqual(snapshotArtwork(DEFAULT_LAYOUT_DRAFT));
+    const plan = planJob(queue);
+    expect(plan.ok, plan.errors?.join(" ")).toBe(true);
+    const placed = plan.pages[0].items[0];
+    const html = renderToStaticMarkup(
+      <PlacedSticker placed={placed} k={4} entry={placed.entry} theme="light" codeType="qr" />
+    );
+    expect(html).toContain(`width:${w * 4}px`);
+    expect(html).toContain(`height:${h * 4}px`);
+    const svg = html.match(/<svg[\s\S]*?<\/svg>/)?.[0];
+    expect(decodeQrMatrix(matrixFromQrSvg(svg)).text).toBe(art.payload);
   });
 
   it("preserves a clean snapshot and refuses unsupported geometry or serialized items", () => {
