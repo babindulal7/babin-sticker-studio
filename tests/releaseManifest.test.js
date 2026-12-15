@@ -44,9 +44,8 @@ describe("signed release manifest foundation", () => {
     expect(verifyReleaseManifest({ ...input, signature: Buffer.alloc(64) }).ok).toBe(false);
     expect(verifyReleaseManifest({ ...input, bytes: signed({ version: "0.3.0" }).bytes }).ok).toBe(false);
     const attacker = crypto.generateKeyPairSync("ed25519");
-    expect(
-      verifyReleaseManifest({ ...input, signature: crypto.sign(null, input.bytes, attacker.privateKey) }).ok
-    ).toBe(false);
+    const attackerSignature = crypto.sign(null, input.bytes, attacker.privateKey);
+    expect(verifyReleaseManifest({ ...input, signature: attackerSignature }).ok).toBe(false);
     expect(verifyArtifactBytes({ ok: false }, manifest.artifact, artifact).ok).toBe(false);
   });
 
