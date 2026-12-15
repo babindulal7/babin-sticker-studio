@@ -198,7 +198,7 @@ export const LIBRARY_CSS = `
 .library-size-chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#FFFFFF}
 .library-size-chip:disabled{cursor:default}
 /* Resizable Library columns. Keep the scroll inside the table wrapper. */
-.lib-table{table-layout:fixed;width:100%;min-width:calc(44px + var(--lib-width-sku,145px) + var(--lib-width-item,250px) + var(--lib-visible-category,var(--lib-width-category,150px)) + var(--lib-visible-units,var(--lib-width-units,84px)) + var(--lib-width-sizes,320px) + var(--lib-width-status,140px) + var(--lib-width-actions,240px))}
+.lib-table{table-layout:fixed;width:100%;min-width:calc(60px + var(--lib-width-sku,145px) + var(--lib-width-item,250px) + var(--lib-visible-category,var(--lib-width-category,150px)) + var(--lib-visible-units,var(--lib-width-units,84px)) + var(--lib-width-sizes,320px) + var(--lib-width-status,140px) + var(--lib-width-actions,240px))}
 .lib-table th:nth-child(2){width:var(--lib-width-sku,145px);max-width:none}
 .lib-table th:nth-child(3){width:var(--lib-width-item,250px)}
 .lib-table th:nth-child(4){width:var(--lib-width-category,150px)}
@@ -224,10 +224,12 @@ export const LIBRARY_CSS = `
 .lib-table[data-density="standard"] td{height:56px;padding-top:8px;padding-bottom:8px}
 .lib-table[data-density="comfortable"] td{height:72px;padding-top:14px;padding-bottom:14px}
 @media(max-width:1279px){
-.lib-table{min-width:calc(44px + var(--lib-width-sku,145px) + var(--lib-width-item,250px) + var(--lib-visible-units,var(--lib-width-units,84px)) + var(--lib-width-sizes,320px) + var(--lib-width-status,140px) + var(--lib-width-actions,240px))}
+.lib-table{min-width:calc(60px + var(--lib-width-sku,145px) + var(--lib-width-item,250px) + var(--lib-visible-units,var(--lib-width-units,84px)) + var(--lib-width-sizes,320px) + var(--lib-width-status,140px) + var(--lib-width-actions,240px))}
 }
 /* Optional columns retain a compact summary in the equipment cell. */
 .lib-table th{box-sizing:border-box}
+.lib-table .lib-col-check{width:60px;box-sizing:border-box;padding:0 8px;text-align:center}
+.lib-table .lib-col-check .lib-hit{position:relative;width:44px;min-width:44px}
 .lib-table[data-hide-category="true"]{--lib-visible-category:0px}
 .lib-table[data-hide-units="true"]{--lib-visible-units:0px}
 .lib-table[data-hide-category="true"] .lib-col-cat,.lib-table[data-hide-units="true"] .lib-col-units{display:none}
