@@ -148,11 +148,11 @@ export function StickerRender({
 
   // Largest SKU size that still shows every character (measured from the font).
   // A long SKU in a narrow space breaks at a hyphen instead of shrinking away.
-  const skuLine = (widthMm, maxMm) => {
+  const skuLine = (widthMm, maxMm, singleLine = false) => {
     let lines = [sku];
     const fit = () => Math.min(maxMm * mult, (widthMm - 0.7) / Math.max(...lines.map(emWidth)));
     const parts = sku.split("-");
-    if (fit() < 2.2 && parts.length > 1) {
+    if (!singleLine && fit() < 2.2 && parts.length > 1) {
       const splits = parts
         .slice(1)
         .map((_, i) => [parts.slice(0, i + 1).join("-") + "-", parts.slice(i + 1).join("-")]);
@@ -363,8 +363,8 @@ export function StickerRender({
     const logoLeft = circle ? t.w * 0.12 : oval ? t.w * 0.085 : 3;
     const logoW = circle ? t.w * 0.17 : oval ? t.w * 0.2 : t.w * 0.33;
     const logoH = circle ? t.h * 0.2 : oval ? t.h * 0.42 : side;
-    const textLeft = oval ? logoLeft + logoW + 0.6 : circle ? t.w * 0.18 : 3;
-    const textRight = oval ? (hasCode ? codeLeft - 0.6 : t.w * 0.9) : circle ? t.w * 0.82 : t.w - 3;
+    const textLeft = oval ? logoLeft + logoW + 0.6 : circle ? t.w * 0.24 : 3;
+    const textRight = oval ? (hasCode ? codeLeft - 0.6 : t.w * 0.9) : circle ? t.w * 0.76 : t.w - 3;
     const textWidth = textRight - textLeft;
     const bodyTop = oval ? t.h * 0.24 : circle ? t.h * 0.735 : codeTop + side + 0.8;
     const bodyHeight = oval ? t.h * 0.52 : circle ? t.h * 0.17 : t.h - bodyTop - 3;
@@ -395,7 +395,7 @@ export function StickerRender({
           }}
         >
           {nameLine(textWidth, circle ? 1.45 : oval ? 2 : 2.6, oval ? 2 : 1)}
-          <div data-label-layer="sku">{skuLine(textWidth, circle ? 1.65 : oval ? 2.6 : 3.2)}</div>
+          <div data-label-layer="sku">{skuLine(textWidth, circle ? 1.65 : oval ? 2.6 : 3.2, circle)}</div>
           {id === "tsq" && phone && <div style={text(fitMm(phone, textWidth, 2), { fontWeight: 800 })}>{phone}</div>}
         </div>
       </>,
@@ -427,7 +427,8 @@ export function StickerRender({
   // Prep check tag 51x25: hung on gear that passed prep, signed and dated by hand.
   if (id === "tq") {
     const pad = 2;
-    const width = t.w - pad * 2;
+    const logoW = 10;
+    const width = t.w - pad * 2 - logoW - 1.2;
     const writeLine = (label) => (
       <div
         style={{
@@ -443,23 +444,17 @@ export function StickerRender({
       </div>
     );
     return frame(
-      column(
-        <>
-          <div style={{ display: "flex", alignItems: "center", gap: px(1.2) }}>
-            {logo(6, 10)}
-            <div
-              style={text(fitMm("PREP CHECKED", width - (placement === "hidden" ? 0 : 11.2), 3.2), {
-                fontWeight: 800,
-              })}
-            >
-              PREP CHECKED
-            </div>
-          </div>
-          {skuLine(width, 2.8)}
-          {writeLine("BY")}
-          {writeLine("DATE")}
-        </>
-      ),
+      <>
+        {compactLogo(logoW, 8)}
+        {column(
+          <>
+            <div style={text(fitMm("PREP CHECKED", width, 3.2), { fontWeight: 800 })}>PREP CHECKED</div>
+            {skuLine(width, 2.8)}
+            {writeLine("BY")}
+            {writeLine("DATE")}
+          </>
+        )}
+      </>,
       pad
     );
   }
@@ -508,27 +503,21 @@ export function StickerRender({
         {children}
       </div>
     );
-    const logoW = placement === "hidden" ? 0 : 13;
-    const textW = panel - logoW - (logoW ? 1.2 : 0);
+    const logoW = 9;
+    const textW = panel - logoW - 1.2;
     return frame(
       <>
         {half(
           <>
-            {logo(9, 13)}
+            {compactLogo(logoW, 8)}
             {column(
               <>
-                {/* With a cable length the stack is full, so the "large" setting cannot grow the SKU */}
-                {skuLine(textW, cableLength ? 3.4 / Math.max(mult, 1) : 3.4)}
-                {/* A wrapped SKU and a cable length leave no height for the name; it would push the phone off */}
-                {!(cableLength && smallMm(textW) < 2.1) && (
-                  <div style={text(smallMm(textW), { fontWeight: 700 })}>{labelName(item, smallMm(textW), textW)}</div>
-                )}
-                {/* Crews pick a cable by length, so it takes the website's line, in larger type */}
+                {nameLine(textW, 1.9)}
+                {skuLine(textW, 2.6)}
                 {cableLength && (
-                  <div style={text(fitMm(cableLength, textW, 2.6), { fontWeight: 800 })}>{cableLength}</div>
+                  <div style={text(fitMm(cableLength, textW, 2.1), { fontWeight: 800 })}>{cableLength}</div>
                 )}
-                <div style={text(smallMm(textW), { fontWeight: 800 })}>{phone}</div>
-                {!cableLength && <div style={text(smallMm(textW), { fontWeight: 800 })}>{website}</div>}
+                {!cableLength && <div style={text(fitMm(phone, textW, 1.7), { fontWeight: 800 })}>{phone}</div>}
               </>
             )}
           </>
@@ -669,6 +658,29 @@ export function StickerRender({
     );
   }
 
+  // Compact rectangle: prioritise readable identity over the optional contact footer.
+  if ((id === "t1l" || id === "t2") && code !== "barcode") {
+    const pad = labelPadMm(t);
+    const qrW = code === "qr" ? qrOuterMm(id) : 0;
+    const logoW = Math.min(t.w * 0.21, 9);
+    const width = t.w - 2 * pad - logoW - 1.2 - (qrW ? qrW + 1.2 : 0);
+    const footerMm = fitMm(phone, width, 1.65);
+    return frame(
+      <>
+        {compactLogo(logoW, t.h * 0.58)}
+        <div style={{ width: px(width), minWidth: 0, display: "flex", flexDirection: "column", gap: px(0.3) }}>
+          {nameLine(width, 1.9, 1)}
+          <div data-label-layer="sku">{skuLine(width, 2.6)}</div>
+          {phone && footerMm >= 1.3 && <div style={text(footerMm, { fontWeight: 700 })}>{phone}</div>}
+        </div>
+        {qrW > 0 && (
+          <QrCodeSvg value={qrValue} size={px(qrW)} margin={qrMargin()} errorCorrectionLevel={qrEcLevel} {...qrBox} />
+        )}
+      </>,
+      pad
+    );
+  }
+
   // Flight Case labels (100 x 45) list the contents instead of the property line
   // A case label with a contents list gives the footer to the contents, not to the case's own serial.
   const listsContents = t.h >= 45 && parseContents(item?.contents).length > 0;
@@ -692,8 +704,9 @@ export function StickerRender({
   // on the left and the text sits beside it. It takes at most 40% of the width so the SKU
   // stays large. Smaller labels keep the logo on top, so the SKU stays on one line.
   const LOGO_ASPECT = 600 / 393;
-  const sideLogo = code === "none" && placement !== "hidden" && t.h >= 25;
-  const sideLogoMaxW = (t.w - pad * 2) * 0.4;
+  const caseSideLogo = id === "t4" && code === "qr";
+  const sideLogo = (code === "none" && placement !== "hidden" && t.h >= 25) || caseSideLogo;
+  const sideLogoMaxW = (t.w - pad * 2) * (caseSideLogo ? 0.21 : 0.4);
   const sideWidthFor = (h) => (h - logoInsetFor(h)) * LOGO_ASPECT + logoInsetFor(h);
   let sideLogoH = sideLogo ? inner : 0;
   while (sideLogoH > 0 && sideWidthFor(sideLogoH) > sideLogoMaxW) sideLogoH -= 0.1;
@@ -829,7 +842,9 @@ export function StickerRender({
   if (sideLogo) {
     return frame(
       <>
-        <div style={{ alignSelf: "center", display: "flex", flexShrink: 0 }}>{logo(sideLogoH, sideLogoW)}</div>
+        <div style={{ alignSelf: "center", display: "flex", flexShrink: 0 }}>
+          {caseSideLogo ? compactLogo(sideLogoW, sideLogoH) : logo(sideLogoH, sideLogoW)}
+        </div>
         {column(
           <>
             {categoryText && (
@@ -849,6 +864,9 @@ export function StickerRender({
             )}
             {details}
           </>
+        )}
+        {caseSideLogo && (
+          <QrCodeSvg value={qrValue} size={px(qrMm)} margin={qrMargin(hasContents)} errorCorrectionLevel={qrEcLevel} {...qrBox} />
         )}
       </>,
       pad
