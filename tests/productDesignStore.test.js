@@ -87,7 +87,7 @@ describe("portable product design merging", () => {
             sku: item.sku,
             draft: {
               ...draft,
-              options: { ...draft.options, editableArtworkBySize: { t1: DEFAULT_LAYOUT_DRAFT } },
+              options: { ...draft.options, editableArtworkBySize: { "unknown-size": DEFAULT_LAYOUT_DRAFT } },
             },
           },
         ],
