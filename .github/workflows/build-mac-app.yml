@@ -2,6 +2,12 @@ name: Build Mac App
 
 on:
   workflow_dispatch:
+    inputs:
+      internal_adhoc_test:
+        description: Test explicit local ad hoc signing (no distribution)
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -89,7 +95,29 @@ jobs:
           exit 1
 
       - name: Build Mac Package
+        if: ${{ !inputs.internal_adhoc_test }}
         run: npm run desktop:mac:dmg -- --arm64
+
+      - name: Build internal ad hoc test package
+        if: ${{ inputs.internal_adhoc_test }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          npm run desktop:mac:dmg -- --arm64 --config.mac.identity=-
+          git diff --exit-code HEAD --
+          shopt -s nullglob
+          apps=(release/mac*/*.app)
+          if (( ${#apps[@]} != 1 )); then
+            echo "Expected exactly one local candidate bundle." >&2
+            exit 1
+          fi
+          app="${apps[0]}"
+          codesign --verify --deep --strict "$app"
+          codesign -dv --verbose=4 "$app" > release/INTERNAL-SIGNATURE.txt 2>&1
+          cat release/INTERNAL-SIGNATURE.txt
+          grep -Fx 'Signature=adhoc' release/INTERNAL-SIGNATURE.txt
+          echo "Local signature integrity verified; this is not Developer ID or notarization." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Isolated Mac Electron smoke test
         env:
@@ -139,5 +167,6 @@ jobs:
             release/*.zip
             release/SHA256SUMS.txt
             release/BUILD-EVIDENCE.txt
+            release/INTERNAL-SIGNATURE.txt
           if-no-files-found: error
           retention-days: 3
