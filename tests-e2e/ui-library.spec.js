@@ -587,8 +587,8 @@ test("Library fit and optional columns preserve required controls and preference
   await openLibrary(page);
   const table = page.locator(".lib-table");
   await page.locator(".lib-columns-menu summary").click();
-  await page.getByLabel("Category column").uncheck();
-  await page.getByLabel("Units column").uncheck();
+  await page.getByRole("checkbox", { name: "Category column", exact: true }).uncheck();
+  await page.getByRole("checkbox", { name: "Units column", exact: true }).uncheck();
   await expect(table).toHaveAttribute("data-hide-category", "true");
   await expect(table).toHaveAttribute("data-hide-units", "true");
   await expect(table.getByRole("columnheader", { name: /^SKU/ })).toBeVisible();
