@@ -172,19 +172,21 @@ ipcMain.handle("storage:set", (event, key, value) => {
 
   const release = updateInterlock.beginOperation();
   if (!release) return updateBusy();
-  const run = saveChain.then(async () => {
-    try {
-      const current = await store.load();
-      await store.write({ ...current, [key]: value });
-      updateInterlock.recordSaveResult(key, true);
-      return { ok: true };
-    } catch (err) {
-      // The previous save file is still in place; tell the app so it can warn the user.
-      updateInterlock.recordSaveResult(key, false);
-      console.warn("Could not save data:", err);
-      return { ok: false, error: (err && err.message) || "Could not save data" };
-    }
-  }).finally(release);
+  const run = saveChain
+    .then(async () => {
+      try {
+        const current = await store.load();
+        await store.write({ ...current, [key]: value });
+        updateInterlock.recordSaveResult(key, true);
+        return { ok: true };
+      } catch (err) {
+        // The previous save file is still in place; tell the app so it can warn the user.
+        updateInterlock.recordSaveResult(key, false);
+        console.warn("Could not save data:", err);
+        return { ok: false, error: (err && err.message) || "Could not save data" };
+      }
+    })
+    .finally(release);
   saveChain = run.catch(() => {});
   return run;
 });
