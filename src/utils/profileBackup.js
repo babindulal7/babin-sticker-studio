@@ -7,6 +7,7 @@
 
 import { STORE_KEYS } from "../config/tokens.js";
 import { validateProductDesignStore } from "./productDesignStore.js";
+import { mergeStyleLibraries, readStyleLibrary } from "./styleTemplates.js";
 import { normalizeSku } from "./importUtils.js";
 import { readSavedManualLabels, SAVED_MANUAL_LIMIT, SAVED_MANUAL_VERSION } from "./savedManualLabels.js";
 import { readPlacementStore, mergePlacementStores } from "./placementRecords.js";
@@ -22,6 +23,7 @@ export const PROFILE_BACKUP_KEYS = [
   "cutterCalibration",
   "manualLabels",
   "productDesigns",
+  "styleTemplates",
 ];
 
 const isPlainObject = (v) => v != null && typeof v === "object" && !Array.isArray(v);
@@ -59,6 +61,7 @@ export async function collectProfileBackupWithNotes(
     throw Error("Unsupported saved manual label version.");
   }
   const productDesigns = validateProductDesignStore(await read(STORE_KEYS.productDesigns));
+  const styleTemplates = readStyleLibrary(await read(STORE_KEYS.styleTemplates));
   const printerCalibration = normalizePrinterStore(printer);
   const cutterCalibration = normalizeCutterStore(cutter);
   if (printerProfilesLeftOut(printer, printerCalibration) || cutterProfileLeftOut(cutter, cutterCalibration.profile)) {
@@ -68,6 +71,7 @@ export async function collectProfileBackupWithNotes(
     backup: {
       manualLabels: readSavedManualLabels(manual.value),
       productDesigns,
+      ...(styleTemplates.styles.length ? { styleTemplates } : {}),
       mediaProfiles: normalizeMediaStore(media),
       printerCalibration,
       cutterCalibration,
@@ -131,6 +135,13 @@ export function profileBackupErrors(data = {}) {
       validateProductDesignStore(data.productDesigns);
     } catch {
       errors.push("Invalid saved product designs.");
+    }
+  }
+  if (data.styleTemplates != null) {
+    try {
+      readStyleLibrary(data.styleTemplates);
+    } catch {
+      errors.push("Invalid saved label styles.");
     }
   }
   if (data.manualLabels != null) {
@@ -273,6 +284,20 @@ export async function applyProfileBackup(
       written.push("manual labels");
     } catch {
       skipped.push("manual labels");
+    }
+  }
+
+  if (backup.styleTemplates != null) {
+    // Styles are always joined with this computer's, as the job history is: a restore never removes a
+    // saved version, because old jobs name the version they printed with.
+    try {
+      const local = await loadChecked(STORE_KEYS.styleTemplates);
+      if (!local.ok) throw Error(local.error);
+      const saved = await save(STORE_KEYS.styleTemplates, mergeStyleLibraries(local.value, backup.styleTemplates));
+      if (saved?.ok === false) throw Error(saved.error);
+      written.push("label styles");
+    } catch {
+      skipped.push("label styles");
     }
   }
 

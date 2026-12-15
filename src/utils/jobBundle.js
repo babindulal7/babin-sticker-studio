@@ -623,6 +623,7 @@ export function buildJobBundle({
     },
     counts: plan.manifest.counts,
     skus: plan.manifest.expected,
+    ...(plan.manifest.styles ? { styles: plan.manifest.styles } : {}),
     artwork: {
       file: artworkName,
       tolerance: PDF_MM_TOLERANCE,

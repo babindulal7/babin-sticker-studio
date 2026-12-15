@@ -25,15 +25,26 @@ function cleanDraft(draft) {
     draft.smart
   )
     fail();
-  const opts = draft.options || {};
-  const options = {
-    theme: oneOf(opts.theme, ["light", "dark", "warning"], "light"),
-    codeType: oneOf(opts.codeType, ["qr", "barcode", "none"], "qr"),
-    logoPlacement: oneOf(opts.logoPlacement, ["auto", "left", "header", "hidden"], "left"),
-    fontScale: oneOf(opts.fontScale, ["auto", "compact", "standard", "large"], "standard"),
+  return {
+    sizes: [...draft.sizes],
+    quantity: draft.quantity,
+    options: cleanDesignOptions(draft.options),
+    numbered: false,
+    smart: false,
   };
-  if (opts.qrConfig && options.codeType === "qr") {
-    const qr = normalizeQrDesignConfig(opts.qrConfig);
+}
+
+/** The appearance of a reusable design, cleaned: only known values, and never an item's own web address. */
+export function cleanDesignOptions(opts = {}) {
+  const raw = opts || {};
+  const options = {
+    theme: oneOf(raw.theme, ["light", "dark", "warning"], "light"),
+    codeType: oneOf(raw.codeType, ["qr", "barcode", "none"], "qr"),
+    logoPlacement: oneOf(raw.logoPlacement, ["auto", "left", "header", "hidden"], "left"),
+    fontScale: oneOf(raw.fontScale, ["auto", "compact", "standard", "large"], "standard"),
+  };
+  if (raw.qrConfig && options.codeType === "qr") {
+    const qr = normalizeQrDesignConfig(raw.qrConfig);
     // URL destinations are maintained on the Library equipment record, never transferred in reusable designs.
     options.qrConfig = {
       ...qr,
@@ -41,7 +52,7 @@ function cleanDraft(draft) {
       customUrl: "",
     };
   }
-  return { sizes: [...draft.sizes], quantity: draft.quantity, options, numbered: false, smart: false };
+  return options;
 }
 
 export function validateProductDesignStore(raw) {

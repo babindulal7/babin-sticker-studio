@@ -23,6 +23,7 @@ import { cutterKeepClear } from "./cutterUtils.js";
 import { checkJobIdentities } from "./assetIdentity.js";
 import { labelBarcodeGeometry, labelCodeType, labelQrGeometry, minBarMm } from "./codeGeometry.js";
 import { normalizeQrDesignConfig, resolveQrPayload, validateQrPrintability } from "./qrIdentity.js";
+import { validStyleRef } from "./styleTemplates.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { checkLabelsForStock } from "./mediaProfiles.js";
 import { validateSizeVariants } from "./multiSizeQueue.js";
@@ -724,6 +725,18 @@ export function planJob(queue = [], opts = {}) {
       expectedMap.set(key, row);
     })
   );
+  // ST-C10: the saved style versions the labels were made with, so the job records which design it printed.
+  const styleMap = new Map();
+  pages.forEach((page) =>
+    page.items.forEach((p) => {
+      const ref = p.entry.options?.styleRef;
+      if (!validStyleRef(ref)) return;
+      const key = `${ref.id}@${ref.version}`;
+      const row = styleMap.get(key) || { id: ref.id, version: ref.version, name: ref.name, labels: 0 };
+      row.labels += 1;
+      styleMap.set(key, row);
+    })
+  );
   const createdAt = now.toISOString();
   const manifest = {
     jobId,
@@ -761,6 +774,7 @@ export function planJob(queue = [], opts = {}) {
       })),
     })),
     expected: [...expectedMap.values()],
+    ...(styleMap.size ? { styles: [...styleMap.values()] } : {}),
     reuse: isRoll || !reuse ? null : { mode: reuse.mode, used: usedAreas, pageW, pageH },
     stats: {
       sheets: stats.sheets,

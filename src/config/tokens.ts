@@ -423,6 +423,8 @@ export const STORE_KEYS = {
   jobHistory: "babin_job_history",
   placementGuides: "babin_placement_guides",
   layoutDrafts: "babin_layout_drafts",
+  // ST-C10: saved label styles with draft, published and archived versions (src/utils/styleTemplates.js)
+  styleTemplates: "babin_style_templates_v1",
   // Saved manual labels (rack, shelf, case) to print again; see src/utils/savedManualLabels.js
   manualLabels: "babin_manual_labels",
 } as const;
