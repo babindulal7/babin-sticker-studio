@@ -27,6 +27,7 @@ import {
 } from "../../utils/codeGeometry.js";
 import { normalizeQrDesignConfig, resolveQrPayload } from "../../utils/qrIdentity.js";
 import { TypeBadge } from "./TypeBadge.jsx";
+import { LayoutArtwork } from "../production/LayoutArtwork.jsx";
 
 export const STICKER_THEMES = {
   light: { bg: "#FFFFFF", fg: "#000000", border: "#BBBBBB", logoFilter: "none" },
@@ -48,12 +49,25 @@ export function StickerRender({
   showCategoryBadge = null,
   settings = null,
   qrConfig = null,
+  editableArtwork = null,
   outline = true,
 }) {
   const [customLogoFailed, setCustomLogoFailed] = useState(false);
   const id = resolveLayoutTemplateId(templateId);
   const t = layoutTemplate(id);
   if (!t) return null;
+  if (editableArtwork && id === "t3") {
+    return (
+      <LayoutArtwork
+        elements={editableArtwork}
+        item={item}
+        scale={scale}
+        settings={settings}
+        theme={theme}
+        artworkOnly
+      />
+    );
+  }
 
   const px = (mm) => mm * scale;
   const colors = STICKER_THEMES[theme] || STICKER_THEMES.light;
