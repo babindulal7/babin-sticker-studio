@@ -891,6 +891,10 @@ export function PrintView({
     if (dispatchLock.current) return;
     dispatchLock.current = true;
     setExporting(true);
+    if (plan?.previewOnly) {
+      setBundleError("Preview-only plans cannot be exported as production PDFs or bundles.");
+      return;
+    }
     try {
       const html = printDocument({ forPdf: true });
       const sheetEls = Array.from(
