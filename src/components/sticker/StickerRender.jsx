@@ -503,6 +503,11 @@ export function StickerRender({
         {children}
       </div>
     );
+    const cableColumn = (children) => (
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: px(0.3) }}>
+        {children}
+      </div>
+    );
     const logoW = 9;
     const textW = panel - logoW - 1.2;
     return frame(
@@ -510,10 +515,10 @@ export function StickerRender({
         {half(
           <>
             {compactLogo(logoW, 8)}
-            {column(
+            {cableColumn(
               <>
                 {nameLine(textW, 1.9)}
-                {skuLine(textW, 2.6)}
+                {skuLine(textW, 2.6, true)}
                 {cableLength && (
                   <div style={text(fitMm(cableLength, textW, 2.1), { fontWeight: 800 })}>{cableLength}</div>
                 )}
@@ -540,18 +545,18 @@ export function StickerRender({
                 errorCorrectionLevel={qrEcLevel}
                 {...qrBox}
               />
-              {column(
+              {cableColumn(
                 <>
-                  {skuLine(panel - t.h + 1.8, 3.4)}
+                  {skuLine(panel - qrOuterMm(id) - 1.2, 2.6, true)}
                   <div style={text(2.1, { fontWeight: 800 })}>{phone}</div>
                   <div style={text(2.1, { fontWeight: 800 })}>{website}</div>
                 </>
               )}
             </>
           ) : (
-            column(
+            cableColumn(
               <>
-                {skuLine(panel, 4)}
+                {skuLine(panel, 3.2, true)}
                 {code === "barcode" && <BarcodeSvg value={sku} height={px(4)} width={1} {...barBox} />}
                 <div style={text(2.1, { fontWeight: 800 })}>
                   {[brand.toUpperCase(), phone].filter(Boolean).join(" ")}
@@ -669,9 +674,9 @@ export function StickerRender({
       <>
         {compactLogo(logoW, t.h * 0.58)}
         <div style={{ width: px(width), minWidth: 0, display: "flex", flexDirection: "column", gap: px(0.3) }}>
-          {nameLine(width, 1.9, 1)}
+          {nameLine(width, 1.75, 2)}
           <div data-label-layer="sku">{skuLine(width, 2.6)}</div>
-          {phone && footerMm >= 1.3 && <div style={text(footerMm, { fontWeight: 700 })}>{phone}</div>}
+          {phone && id !== "t2" && footerMm >= 1.3 && <div style={text(footerMm, { fontWeight: 700 })}>{phone}</div>}
         </div>
         {qrW > 0 && (
           <QrCodeSvg value={qrValue} size={px(qrW)} margin={qrMargin()} errorCorrectionLevel={qrEcLevel} {...qrBox} />
