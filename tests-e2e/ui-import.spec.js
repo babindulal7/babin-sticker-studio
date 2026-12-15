@@ -149,3 +149,25 @@ test("the import screen has no horizontal scroll on the rail width", async ({ pa
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("mapping and preview table layout controls do not change import selection", async ({ page }) => {
+  await openImport(page, { width: 1920, height: 1080 });
+  await chooseCsv(page, "Item Name,SKU,Category\nSynthetic Layout Camera,LAYOUT-01,Camera\n");
+  const mapping = page.getByRole("group", { name: "Mapping table layout" });
+  await expect(mapping).toBeVisible();
+  const mappingHandle = page.getByRole("separator", { name: "Resize App field column" });
+  await mappingHandle.focus();
+  await mappingHandle.press("ArrowRight");
+  await expect(mappingHandle).toHaveAttribute("aria-valuenow", "210");
+  await mapping.getByLabel("Row density").selectOption("comfortable");
+  await expect(page.locator(".imp-adjustable-table")).toHaveAttribute("data-density", "comfortable");
+  await mapping.getByRole("button", { name: "Reset layout" }).click();
+  await expect(mappingHandle).toHaveAttribute("aria-valuenow", "200");
+  await page.getByRole("button", { name: /Analyze & Preview/ }).click();
+  const preview = page.getByRole("group", { name: "Preview table layout" });
+  await preview.getByRole("button", { name: "Fit columns" }).click();
+  await preview.getByLabel("Row density").selectOption("compact");
+  await expect(page.locator(".imp-adjustable-table")).toHaveAttribute("data-density", "compact");
+  await expect(page.getByRole("checkbox", { name: "Select row LAYOUT-01" })).toBeChecked();
+  await expect(page.getByRole("button", { name: /Confirm Safe Merge/ })).toBeEnabled();
+});
