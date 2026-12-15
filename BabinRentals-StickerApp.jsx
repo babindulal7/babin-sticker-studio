@@ -1110,6 +1110,8 @@ export default function App() {
               items={items}
               onOpenPrint={() => setPage("print")}
               rollDpi={loadedRollDpi(mediaStore)}
+              onQueueArtwork={handleAddToQueue}
+              settings={settings}
             />
           )}
 
