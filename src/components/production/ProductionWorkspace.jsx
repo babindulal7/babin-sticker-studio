@@ -35,6 +35,7 @@ import { LayoutArtwork } from "./LayoutArtwork.jsx";
 import {
   DEFAULT_LAYOUT_DRAFT,
   DRAFT_SIZE,
+  adjustDraftCode,
   boundDraftText,
   draftText,
   editDraftText,
@@ -467,7 +468,7 @@ function LayoutEditor({ items = [] }) {
         <h3 className="ui-card-title">Constrained layout draft</h3>
         <p className="prod-note">
           70 × 30 mm prototype. Select and drag text, SKU or logo, or use arrow keys. Edit sample text and save draft
-          versions. Code footprint is locked and non-scannable; these drafts are not production templates.
+          versions. The protected code area can be adjusted with the fields below. These drafts are not production templates.
         </p>
       </div>
       <Field label="Preview equipment (read only)">
@@ -611,7 +612,11 @@ function LayoutEditor({ items = [] }) {
               Reset draft
             </Button>
           </div>
-          {selected === "code" && <p className="prod-reason">The code area stays locked and cannot be moved.</p>}
+          {selected === "code" && (
+            <p className="prod-reason">
+              Adjust the protected QR area using the position and size fields. It stays square and keeps its safe margin.
+            </p>
+          )}
           {editableText && (
             <div className="prod-stack">
               <Field label={selected === "sku" ? "Sample SKU text (draft only)" : "Layer text"}>
@@ -666,13 +671,21 @@ function LayoutEditor({ items = [] }) {
               label="Selected X (mm)"
               value={String(current.x)}
               step=".5"
-              onChange={(v) => move(selected, numeric(v), current.y)}
+              onChange={(v) =>
+                selected === "code"
+                  ? change(adjustDraftCode(state.present, { x: numeric(v) }))
+                  : move(selected, numeric(v), current.y)
+              }
             />
             <NumberField
               label="Selected Y (mm)"
               value={String(current.y)}
               step=".5"
-              onChange={(v) => move(selected, current.x, numeric(v))}
+              onChange={(v) =>
+                selected === "code"
+                  ? change(adjustDraftCode(state.present, { y: numeric(v) }))
+                  : move(selected, current.x, numeric(v))
+              }
             />
           </div>
           <div className="prod-fields">
@@ -680,13 +693,21 @@ function LayoutEditor({ items = [] }) {
               label="Selected width (mm)"
               value={String(current.w)}
               step=".5"
-              onChange={(value) => resize(selected, numeric(value), current.h)}
+              onChange={(value) =>
+                selected === "code"
+                  ? change(adjustDraftCode(state.present, { side: numeric(value) }))
+                  : resize(selected, numeric(value), current.h)
+              }
             />
             <NumberField
               label="Selected height (mm)"
               value={String(current.h)}
               step=".5"
-              onChange={(value) => resize(selected, current.w, numeric(value))}
+              onChange={(value) =>
+                selected === "code"
+                  ? change(adjustDraftCode(state.present, { side: numeric(value) }))
+                  : resize(selected, current.w, numeric(value))
+              }
             />
           </div>
           {notice.text &&
