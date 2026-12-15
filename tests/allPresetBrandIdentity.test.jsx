@@ -10,7 +10,7 @@ describe("default preset identity and logo", () => {
     it(`${templateId} retains the equipment SKU and actual brand mark`, () => {
       const html = renderToStaticMarkup(<StickerRender templateId={templateId} item={item} />);
       expect(html.replace(/\r?\n/g, "")).toContain(item.sku);
-      expect(html).toContain('<img');
+      expect(html).toContain("<img");
       expect(html).toContain('alt="Babin Rentals"');
     });
   }

@@ -137,7 +137,9 @@ describe("Manual labels in the identity check", () => {
     const labels = expandQueue([
       { item, templateId: "t3", qty: 3, copies: true, sequenceConfig: { enabled: false }, options: {} },
     ]);
-    expect(checkJobIdentities(labels, LIBRARY).warnings.filter((w) => w.includes("The manual label code"))).toHaveLength(1);
+    expect(
+      checkJobIdentities(labels, LIBRARY).warnings.filter((w) => w.includes("The manual label code"))
+    ).toHaveLength(1);
   });
 
   it("does not treat the first numbered code as the label's own Library item", () => {

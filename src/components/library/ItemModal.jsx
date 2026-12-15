@@ -306,7 +306,9 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
             />
           </Field>
           {formData.qr_url && !validateCustomQrUrl(formData.qr_url).ok && (
-            <InlineAlert tone="warn">Use a valid HTTPS product link. Printing with a SKU is still available.</InlineAlert>
+            <InlineAlert tone="warn">
+              Use a valid HTTPS product link. Printing with a SKU is still available.
+            </InlineAlert>
           )}
 
           <details className="ui-card lib-details" open={labelContentOpen}>

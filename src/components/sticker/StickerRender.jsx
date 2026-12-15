@@ -19,7 +19,12 @@ import { STICKER_FONT_FAMILY, SKU_FEATURES, emWidth } from "../../config/fonts.j
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { QrCodeSvg } from "./QrCodeSvg.jsx";
 import { BarcodeSvg } from "./BarcodeSvg.jsx";
-import { labelCodeType, labelQrGeometry, SIDE_LOGO_TEMPLATE_IDS, sideLogoQrGeometry } from "../../utils/codeGeometry.js";
+import {
+  labelCodeType,
+  labelQrGeometry,
+  SIDE_LOGO_TEMPLATE_IDS,
+  sideLogoQrGeometry,
+} from "../../utils/codeGeometry.js";
 import { normalizeQrDesignConfig, resolveQrPayload } from "../../utils/qrIdentity.js";
 import { TypeBadge } from "./TypeBadge.jsx";
 
@@ -78,7 +83,8 @@ export function StickerRender({
       : sku;
   // Blank squares drawn around the QR inside its box, so its quiet zone is wide enough to scan.
   const qrMargin = (hasContents = false) =>
-    labelQrGeometry(id, qrValue, { theme, hasContents, errorCorrectionLevel: qrEcLevel, legacy: true })?.marginModules ?? 0;
+    labelQrGeometry(id, qrValue, { theme, hasContents, errorCorrectionLevel: qrEcLevel, legacy: true })
+      ?.marginModules ?? 0;
   const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9712052571" : "";
   const brand = settings?.brand || "Babin Rentals";
   const property = settings?.propertyText || `PROPERTY OF ${brand.toUpperCase()}`;
@@ -377,7 +383,13 @@ export function StickerRender({
         })}
         {hasCode && (
           <div data-label-layer="qr" style={{ position: "absolute", left: px(codeLeft), top: px(codeTop) }}>
-            <QrCodeSvg value={qrValue} size={px(side)} margin={qrMargin()} errorCorrectionLevel={qrEcLevel} {...qrBox} />
+            <QrCodeSvg
+              value={qrValue}
+              size={px(side)}
+              margin={qrMargin()}
+              errorCorrectionLevel={qrEcLevel}
+              {...qrBox}
+            />
           </div>
         )}
         <div
@@ -504,9 +516,7 @@ export function StickerRender({
       </div>
     );
     const cableColumn = (children) => (
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: px(0.3) }}>
-        {children}
-      </div>
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: px(0.3) }}>{children}</div>
     );
     const logoW = 9;
     const textW = panel - logoW - 1.2;
@@ -573,22 +583,19 @@ export function StickerRender({
 
   // Approved standard equipment layout: centered left logo, name/SKU center, code on the right.
   // Preserve the previous special-purpose and barcode layouts until they have their own acceptance.
-  if (
-    SIDE_LOGO_TEMPLATE_IDS.includes(id) &&
-    code !== "barcode" &&
-    (!qrCfg || qrCfg.sizePreset === "auto")
-  ) {
+  if (SIDE_LOGO_TEMPLATE_IDS.includes(id) && code !== "barcode" && (!qrCfg || qrCfg.sizePreset === "auto")) {
     const pad = labelPadMm(t);
     const gap = 1.2;
     const availableW = t.w - 2 * pad;
     const availableH = t.h - 2 * pad;
-    const geometry = code === "qr"
-      ? sideLogoQrGeometry(id, qrValue, {
-          theme,
-          errorCorrectionLevel: qrEcLevel,
-          paperSize: settings?.paperSize || "A4",
-        })
-      : null;
+    const geometry =
+      code === "qr"
+        ? sideLogoQrGeometry(id, qrValue, {
+            theme,
+            errorCorrectionLevel: qrEcLevel,
+            paperSize: settings?.paperSize || "A4",
+          })
+        : null;
     const qrW = geometry?.outerMm || 0;
     const textRoom = availableW - (qrW ? qrW + gap : 0);
     // Give the logo roughly a quarter of the label, but protect room for the name and SKU.
@@ -871,7 +878,13 @@ export function StickerRender({
           </>
         )}
         {caseSideLogo && (
-          <QrCodeSvg value={qrValue} size={px(qrMm)} margin={qrMargin(hasContents)} errorCorrectionLevel={qrEcLevel} {...qrBox} />
+          <QrCodeSvg
+            value={qrValue}
+            size={px(qrMm)}
+            margin={qrMargin(hasContents)}
+            errorCorrectionLevel={qrEcLevel}
+            {...qrBox}
+          />
         )}
       </>,
       pad

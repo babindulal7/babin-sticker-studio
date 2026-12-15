@@ -3,14 +3,17 @@
 Design source: existing Skin tokens and components; keep light-gray workspace as default. Owner preference: Designer controls left, artwork right on desktop/tablet; preview above controls on phone. This change applies only to Designer, not shared Print workspace.
 
 ## Current candidate
+
 - Consistent source switcher for Products, Rack & Shelf, and Other Stickers, selected state and wrapped labels.
 - Left inspector and right preview at 768 px and above; preserve mobile preview above controls and fixed print actions.
 - Preserve existing keyboard/focus behavior, current data, printing geometry and existing responsive tests.
 
 ## Parallel integration
+
 PR #80 owns the global sidebar collapse, adjustable Library widths/density, size chip wrapping and layout persistence. Reconcile its UI-only delta with #81 before release, retaining #77 updater gates independently. Do not blindly merge overlapping CSS/tests.
 
 ## Next UI work
+
 1. Library: fast searchable equipment, adjustable row heights and column widths; SKU column narrower, size selector larger and multi-size chips fully visible; quantity and serial editing in place. Sticky bulk controls and warning-only duplicate printing.
 2. Designer: smart automatic/assisted/manual modes; organized content, size, layers and appearance sections; canvas zoom, fit, actual size and guides; select/resize/move text, SKU, logo and QR; versioned per-size templates and undo/redo. Keep mandatory logo and actual identity.
 3. Rack & Shelf: searchable saved rack/shelf/bin designs, location hierarchy and bulk numbering; no location creation from sample labels.

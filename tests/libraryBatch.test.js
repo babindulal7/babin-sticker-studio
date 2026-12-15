@@ -23,12 +23,10 @@ describe("library size batch", () => {
   it("keeps changed multi-size quantities printable with a warning and distinct occurrence keys", () => {
     const initial = appendLibraryBatch([], [request(a)], {}, [a, b]).queue;
     const before = JSON.stringify(initial);
-    const result = appendLibraryBatch(
-      initial,
-      [request(b), { ...request(a), quantities: { t3: 3, t2x: 1 } }],
-      {},
-      [a, b]
-    );
+    const result = appendLibraryBatch(initial, [request(b), { ...request(a), quantities: { t3: 3, t2x: 1 } }], {}, [
+      a,
+      b,
+    ]);
     expect(result.added).toBe(6);
     const plan = planJob(result.queue, { items: [a, b] });
     expect(plan.ok).toBe(true);

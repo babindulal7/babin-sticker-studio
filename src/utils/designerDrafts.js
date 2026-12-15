@@ -33,7 +33,8 @@ export function appendDesignerDrafts(queue, selected, drafts, items) {
     if (!live || live.manual || isOsUnit(live)) throw Error("Review the selected equipment identity before queuing.");
     const draft = drafts.get(batchKey(live));
     if (!draft) throw Error(`Save or apply a design for ${live.name} first.`);
-    if (draft.numbered || draft.smart) throw Error(`${live.name}: queue numbered or reviewed smart-size designs individually.`);
+    if (draft.numbered || draft.smart)
+      throw Error(`${live.name}: queue numbered or reviewed smart-size designs individually.`);
     if (!draft.sizes?.length || draft.sizes.some((id) => !Object.hasOwn(TEMPLATES, id))) {
       throw Error("Choose approved printable sizes.");
     }
@@ -42,12 +43,14 @@ export function appendDesignerDrafts(queue, selected, drafts, items) {
     }
     const result = appendLibraryBatch(
       next,
-      [{
-        item: live,
-        sizes: draft.sizes,
-        quantities: Object.fromEntries(draft.sizes.map((id) => [id, draft.quantity])),
-        mode: "copies",
-      }],
+      [
+        {
+          item: live,
+          sizes: draft.sizes,
+          quantities: Object.fromEntries(draft.sizes.map((id) => [id, draft.quantity])),
+          mode: "copies",
+        },
+      ],
       draft.options,
       items
     );

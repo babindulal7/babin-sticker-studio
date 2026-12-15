@@ -23,7 +23,8 @@ function cleanDraft(draft) {
     draft.quantity > 9999 ||
     draft.numbered ||
     draft.smart
-  ) fail();
+  )
+    fail();
   const opts = draft.options || {};
   const options = {
     theme: oneOf(opts.theme, ["light", "dark", "warning"], "light"),
@@ -50,7 +51,8 @@ export function validateProductDesignStore(raw) {
     !Array.isArray(raw.rows) ||
     raw.rows.length > MAX_ROWS ||
     new TextEncoder().encode(JSON.stringify(raw)).length > MAX_BYTES
-  ) fail();
+  )
+    fail();
   const keys = new Set();
   const rows = raw.rows.map((row) => {
     if (!row || !validIdentity(row.key) || !validIdentity(row.sku) || keys.has(row.key)) fail();
@@ -63,10 +65,12 @@ export function validateProductDesignStore(raw) {
 export function readProductDesigns(raw, items) {
   const store = validateProductDesignStore(raw);
   const live = new Map(items.map((item) => [String(batchKey(item)), item]));
-  return new Map(store.rows.flatMap((row) => {
-    const item = live.get(row.key);
-    return item && item.sku === row.sku && !item.manual ? [[batchKey(item), row.draft]] : [];
-  }));
+  return new Map(
+    store.rows.flatMap((row) => {
+      const item = live.get(row.key);
+      return item && item.sku === row.sku && !item.manual ? [[batchKey(item), row.draft]] : [];
+    })
+  );
 }
 
 export function serializeProductDesigns(drafts, items) {

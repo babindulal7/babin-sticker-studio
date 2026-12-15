@@ -220,9 +220,7 @@ function separateLocalHistoryConflicts(view, ctx) {
     ...page,
     items: page.items.map((placement) => {
       const change = changed.get(historyKeyOfLabel(placement.entry));
-      return change
-        ? { ...placement, entry: { ...placement.entry, historyOccurrence: change.occurrence } }
-        : placement;
+      return change ? { ...placement, entry: { ...placement.entry, historyOccurrence: change.occurrence } } : placement;
     }),
   }));
   const keys = ctx.keys.map((key) => changed.get(key)?.next ?? key);

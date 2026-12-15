@@ -3,6 +3,7 @@
 Owner request: separate product labels from rack/shelf labels and other stickers. Reuse the existing manual-label storage, collision validation, numbering, print queue and history. No changes to inventory or production data.
 
 ## First implementation
+
 - Products: existing inventory designer.
 - Rack & Shelf: rack headers, shelves, bins/drawers, storage zones and equipment positions.
 - Other Stickers: cases, kits, ready, return inspection, repair/quarantine, charging, handling warnings, property and return-to labels.
@@ -11,6 +12,7 @@ Owner request: separate product labels from rack/shelf labels and other stickers
 - Codes still use the existing manual label validation and must not collide with equipment or numbered unit identities.
 
 ## Remaining work
+
 - Dedicated large-format rack headers and shelf strips; measure actual racks before approving any new print geometry.
 - Individually editable text, logo, code and optional additional fields, consistent with the approved left-middle logo policy; use current renderer until the all-size visual editor is complete.
 - Saved label type metadata, grouping/search and bulk hierarchical location generation (warehouse/rack/shelf/bin). Preserve old saved designs and code identity on migration.

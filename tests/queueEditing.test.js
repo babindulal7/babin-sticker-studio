@@ -51,13 +51,7 @@ describe("selective print and queue editing", () => {
     const edited = editQueueNumbering([line], 0, { enabled: true, start: 9, pad: 3 }, [item], history);
     expect(planJob(edited).labels.map((l) => l.sku)).toEqual(["CAM-009", "CAM-010", "CAM-011"]);
     const conflictingItems = [item, { id: "b", sku: "CAM-02", name: "Other" }];
-    const overlapping = editQueueNumbering(
-      [line],
-      0,
-      { enabled: true, start: 2, pad: 2 },
-      conflictingItems,
-      history
-    );
+    const overlapping = editQueueNumbering([line], 0, { enabled: true, start: 2, pad: 2 }, conflictingItems, history);
     const identity = checkJobIdentities(validateQueueIdentity(overlapping, conflictingItems), conflictingItems);
     expect(identity.errors).toEqual([]);
     expect(identity.collisions).toEqual(expect.arrayContaining([expect.objectContaining({ sku: "CAM-02" })]));

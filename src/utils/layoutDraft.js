@@ -8,8 +8,7 @@ export const DRAFT_TEXT_DEFAULTS = Object.freeze({
 });
 const ALIGNMENTS = ["left", "center", "right"];
 function validTextStyle(e) {
-  if (!TEXT_TYPES.includes(e.id))
-    return e.text === undefined && e.fontMm === undefined && e.align === undefined;
+  if (!TEXT_TYPES.includes(e.id)) return e.text === undefined && e.fontMm === undefined && e.align === undefined;
   return (
     (e.text === undefined ||
       (typeof e.text === "string" && e.text.length <= 80 && !/[\u0000-\u001f\u007f]/.test(e.text))) &&
@@ -23,8 +22,7 @@ export function draftText(e) {
 export function editDraftText(elements, id, updates) {
   if (!validateLayoutDraft(elements) || !TEXT_TYPES.includes(id) || !updates || typeof updates !== "object")
     return { ok: false, elements };
-  if (Object.keys(updates).some((key) => !["text", "fontMm", "align"].includes(key)))
-    return { ok: false, elements };
+  if (Object.keys(updates).some((key) => !["text", "fontMm", "align"].includes(key))) return { ok: false, elements };
   const element = elements.find((e) => e.id === id);
   if (!element || element.locked) return { ok: false, elements };
   const next = elements.map((e) => (e.id === id ? { ...e, ...updates } : e));
@@ -94,8 +92,6 @@ export function resizeDraftElement(elements, id, w, h) {
   }
   const target = elements.find((e) => e.id === id);
   if (!target || target.locked || id === "code" || w < 2 || h < 2) return { ok: false, elements };
-  const next = elements.map((e) =>
-    e.id === id ? { ...e, w: Math.round(w * 2) / 2, h: Math.round(h * 2) / 2 } : e
-  );
+  const next = elements.map((e) => (e.id === id ? { ...e, w: Math.round(w * 2) / 2, h: Math.round(h * 2) / 2 } : e));
   return validateLayoutDraft(next) ? { ok: true, elements: next } : { ok: false, elements };
 }

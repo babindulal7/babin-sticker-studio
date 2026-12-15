@@ -167,7 +167,10 @@ export function repeatIdentityMap(queue = []) {
       !seq.enabled &&
       entry.numberedOverride !== true;
     const fixed = entry.historyOccurrence;
-    if (fixed != null && (isOsUnit(entry.item) || count !== 1 || !Number.isInteger(fixed) || fixed < 2 || fixed > 10000)) {
+    if (
+      fixed != null &&
+      (isOsUnit(entry.item) || count !== 1 || !Number.isInteger(fixed) || fixed < 2 || fixed > 10000)
+    ) {
       errors.add("Invalid repeat history occurrence. Reopen the original job.");
     }
     for (let copy = 0; copy < count; copy++) {
@@ -191,7 +194,9 @@ export function repeatIdentityMap(queue = []) {
         errors.add(`Conflicting Rental OS identity for ${key}.`);
         continue;
       }
-      warnings.add(`Conflicting label identity for ${key}. Separate print occurrences will be retained; scans may be ambiguous.`);
+      warnings.add(
+        `Conflicting label identity for ${key}. Separate print occurrences will be retained; scans may be ambiguous.`
+      );
     }
     const used = new Set();
     for (const g of group) {

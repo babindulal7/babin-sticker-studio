@@ -360,7 +360,6 @@ describe("permanent QR identity conflict safety", () => {
   });
 });
 
-
 describe("unverified live resolver fallback", () => {
   const item = {
     id: "chiopt-test",
@@ -374,9 +373,7 @@ describe("unverified live resolver fallback", () => {
   it("keeps an assigned token but does not print token URLs by default", () => {
     expect(resolveQrPayload({ ...request, settings: { qrResolverStatus: "unverified" } })).toBe(item.sku);
     expect(item.qrToken).toBe("fMAkYXWbr1bf");
-    expect(resolveQrPayload({ ...request, settings: { qrResolverStatus: "verified" } })).toBe(
-      item.sku
-    );
+    expect(resolveQrPayload({ ...request, settings: { qrResolverStatus: "verified" } })).toBe(item.sku);
   });
   it("uses an explicitly saved equipment page with the SKU, never a guessed slug", () => {
     const linked = { ...item, qr_url: "https://babinrentals.com/products/example-existing-product" };
@@ -398,18 +395,22 @@ describe("unverified live resolver fallback", () => {
     }
   });
   it("does not use product URLs for internal rack and shelf labels", () => {
-    expect(resolveQrPayload({
-      ...request,
-      item: { ...item, entityType: "rack", qr_url: "https://babinrentals.com/products/example" },
-    })).toBe(item.sku);
+    expect(
+      resolveQrPayload({
+        ...request,
+        item: { ...item, entityType: "rack", qr_url: "https://babinrentals.com/products/example" },
+      })
+    ).toBe(item.sku);
   });
   it("renders the compact lens label with its short name, SKU and actual fallback QR", () => {
-    const markup = renderToStaticMarkup(React.createElement(StickerRender, {
-      templateId: "t2x",
-      item,
-      settings: DEFAULT_SETTINGS,
-      qrConfig: DEFAULT_QR_DESIGN_CONFIG,
-    }));
+    const markup = renderToStaticMarkup(
+      React.createElement(StickerRender, {
+        templateId: "t2x",
+        item,
+        settings: DEFAULT_SETTINGS,
+        qrConfig: DEFAULT_QR_DESIGN_CONFIG,
+      })
+    );
     expect(markup).toContain(item.shortName);
     expect(markup.replace(/\r?\n/g, "")).toContain(item.sku);
     expect(decodeQrSvg(qrSvgFrom(markup)).text).toBe(item.sku);

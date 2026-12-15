@@ -334,7 +334,14 @@ function repeatOwnerProblem(state, queue, keys, allowLocalRepeat = false) {
     for (const old of others) {
       const revision = state.revisions.get(old.submitted?.revisionId ?? old.printedIn);
       const previous = reprintEntriesFor(revision?.queue ?? [], [old.key]).entries[0];
-      if (allowLocalRepeat && current?.item?.id && previous?.item?.id && !isOsUnit(current.item) && !isOsUnit(previous.item)) continue;
+      if (
+        allowLocalRepeat &&
+        current?.item?.id &&
+        previous?.item?.id &&
+        !isOsUnit(current.item) &&
+        !isOsUnit(previous.item)
+      )
+        continue;
       if (
         !current?.item?.id ||
         current.item.id !== previous?.item?.id ||

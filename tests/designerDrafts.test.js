@@ -8,7 +8,12 @@ const draft = { sizes: ["t3"], quantity: 1, options: { theme: "light", codeType:
 describe("selected product drafts", () => {
   it("copies style and sizes but not quantities, numbering or custom URLs", () => {
     const result = sharedDesign(
-      { ...draft, quantity: 4, numbered: true, options: { qrConfig: { mode: "custom-url", customUrl: "https://example.com" } } },
+      {
+        ...draft,
+        quantity: 4,
+        numbered: true,
+        options: { qrConfig: { mode: "custom-url", customUrl: "https://example.com" } },
+      },
       { quantity: 2 }
     );
     expect(result.quantity).toBe(2);
@@ -32,7 +37,9 @@ describe("selected product drafts", () => {
     const queue = [];
     expect(() => appendDesignerDrafts(queue, [a, b], new Map([["a", draft]]), [a, b])).toThrow(/Save or apply/);
     expect(queue).toEqual([]);
-    expect(() => appendDesignerDrafts(queue, [a], new Map([["a", { ...draft, numbered: true }]]), [a])).toThrow(/individually/);
+    expect(() => appendDesignerDrafts(queue, [a], new Map([["a", { ...draft, numbered: true }]]), [a])).toThrow(
+      /individually/
+    );
     expect(queue).toEqual([]);
   });
 });

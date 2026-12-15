@@ -169,7 +169,13 @@ export function DesignerView({
   const updateDrafts = onSaveProductDrafts ?? setLocalDrafts;
   const selectionQuery = selectionSearch.trim().toLowerCase();
   const visibleSelection = selectedProducts.filter(
-    (item) => !selectionQuery || [item.name, item.sku].some((value) => String(value || "").toLowerCase().includes(selectionQuery))
+    (item) =>
+      !selectionQuery ||
+      [item.name, item.sku].some((value) =>
+        String(value || "")
+          .toLowerCase()
+          .includes(selectionQuery)
+      )
   );
 
   // Appearance preferences. Initial values come from Settings; a stored choice from this session replaces them.
@@ -295,11 +301,18 @@ export function DesignerView({
   };
   const previewPanProps = { ...navigation.panProps, onKeyDown: onPreviewKeyDown };
 
+  const mountRestoreRef = useRef({ initialSection, currentItem, drafts, setTemplateId });
   // Saved choices: a stored zoom is only put back when the user had turned Auto-fit off.
   useEffect(() => {
+    const {
+      initialSection: mountSection,
+      currentItem: mountItem,
+      drafts: mountDrafts,
+      setTemplateId: mountSetTemplateId,
+    } = mountRestoreRef.current;
     const saved = readPrefs();
     const { autoFit: savedAutoFit, zoom: savedZoom, ...choices } = saved;
-    const initialDraft = initialSection === "products" && currentItem ? drafts.get(batchKey(currentItem)) : null;
+    const initialDraft = mountSection === "products" && mountItem ? mountDrafts.get(batchKey(mountItem)) : null;
     if (initialDraft) {
       Object.assign(choices, initialDraft.options, {
         qrConfig: initialDraft.options.qrConfig || { ...DEFAULT_QR_DESIGN_CONFIG, customUrl: "" },
@@ -307,7 +320,7 @@ export function DesignerView({
       setQty(initialDraft.quantity);
       setMultiSize(initialDraft.sizes.length > 1);
       setPickedSizes(initialDraft.sizes);
-      setTemplateId(initialDraft.sizes[0]);
+      mountSetTemplateId(initialDraft.sizes[0]);
     }
     if (!Object.keys(saved).length && !initialDraft) return;
     const next = { ...prefsRef.current, ...choices };
@@ -633,10 +646,14 @@ export function DesignerView({
           <h2 className="dsg-title">Selected products</h2>
           <p className="dsg-count">{selectedProducts.length} selected</p>
           {onOpenLibrary && (
-            <Button variant="secondary" leftIcon={<Plus size={16} />} onClick={() => {
+            <Button
+              variant="secondary"
+              leftIcon={<Plus size={16} />}
+              onClick={() => {
                 rememberCurrentDesign();
                 onOpenLibrary();
-              }}>
+              }}
+            >
               Add from Library
             </Button>
           )}
@@ -645,8 +662,15 @@ export function DesignerView({
               <Button variant="secondary" onClick={rememberCurrentDesign}>
                 Save current design
               </Button>
-              <p className="ui-help">Ordinary sizes and styles are saved on this device. Numbered and reviewed smart-size jobs remain session-only.</p>
-              {productDesignWarning && <p role="status" className="ui-help">{productDesignWarning}</p>}
+              <p className="ui-help">
+                Ordinary sizes and styles are saved on this device. Numbered and reviewed smart-size jobs remain
+                session-only.
+              </p>
+              {productDesignWarning && (
+                <p role="status" className="ui-help">
+                  {productDesignWarning}
+                </p>
+              )}
             </>
           )}
           {selectedProducts.length > 1 && !manualMode && (
@@ -667,7 +691,9 @@ export function DesignerView({
                   Queue all selected designs
                 </Button>
               )}
-              <p className="ui-help">Shared style keeps each product's own code and quantity. Numbered and smart-size jobs queue separately.</p>
+              <p className="ui-help">
+                Shared style keeps each product's own code and quantity. Numbered and smart-size jobs queue separately.
+              </p>
             </>
           )}
           {selectedProducts.length > 1 && (
@@ -680,11 +706,7 @@ export function DesignerView({
             />
           )}
         </div>
-        <div
-          role="group"
-          aria-label="Items opened together from the Library"
-          className="dsg-selection-list"
-        >
+        <div role="group" aria-label="Items opened together from the Library" className="dsg-selection-list">
           {visibleSelection.map((item) => {
             const active = !manualMode && currentItem && batchKey(item) === batchKey(currentItem);
             return (
@@ -706,7 +728,9 @@ export function DesignerView({
           })}
           {!visibleSelection.length && (
             <p className="ui-help">
-              {selectedProducts.length ? "No matching selected products." : "Select equipment in Library to build a design batch."}
+              {selectedProducts.length
+                ? "No matching selected products."
+                : "Select equipment in Library to build a design batch."}
             </p>
           )}
         </div>
@@ -768,13 +792,12 @@ export function DesignerView({
                     <p className="ui-help">
                       Example: {activeManualPreset.exampleTitle} · {activeManualPreset.exampleCode}
                     </p>
-                    <p className="ui-help">
-                      Suggested size: {TEMPLATES[activeManualPreset.templateId].name}
-                    </p>
+                    <p className="ui-help">Suggested size: {TEMPLATES[activeManualPreset.templateId].name}</p>
                   </div>
                 )}
                 <p className="ui-help">
-                  Enter your own unique label code. Examples are guidance only and do not register a location in Rental OS.
+                  Enter your own unique label code. Examples are guidance only and do not register a location in Rental
+                  OS.
                 </p>
                 {[
                   { key: "title", label: "Label text", max: MANUAL_LIMITS.titleChars },
@@ -827,7 +850,6 @@ export function DesignerView({
             )}
             {!manualMode && currentItem && (
               <div className="dsg-stack">
-
                 <div>
                   <p className="dsg-item-name" data-testid="designer-equipment-name">
                     {currentItem.name}

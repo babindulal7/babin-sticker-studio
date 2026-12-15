@@ -16,11 +16,7 @@ describe("approved left-middle logo equipment layout", () => {
   for (const id of SIDE_LOGO_TEMPLATE_IDS) {
     it(`${id} renders the logo, name, SKU and QR in order`, () => {
       const html = renderToStaticMarkup(
-        <StickerRender
-          templateId={id}
-          item={item}
-          qrConfig={{ ...DEFAULT_QR_DESIGN_CONFIG, mode: "sku-only" }}
-        />
+        <StickerRender templateId={id} item={item} qrConfig={{ ...DEFAULT_QR_DESIGN_CONFIG, mode: "sku-only" }} />
       );
       const positions = ["logo", "name", "sku", "qr"].map((name) => html.indexOf(`data-label-layer="${name}"`));
       expect(positions.every((position) => position >= 0)).toBe(true);

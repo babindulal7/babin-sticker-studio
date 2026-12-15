@@ -459,8 +459,8 @@ function LayoutEditor() {
       <div className="prod-stack">
         <h3 className="ui-card-title">Constrained layout draft</h3>
         <p className="prod-note">
-          70 × 30 mm prototype. Select and drag text, SKU or logo, or use arrow keys. Edit sample text and save
-          draft versions. Code footprint is locked and non-scannable; these drafts are not production templates.
+          70 × 30 mm prototype. Select and drag text, SKU or logo, or use arrow keys. Edit sample text and save draft
+          versions. Code footprint is locked and non-scannable; these drafts are not production templates.
         </p>
       </div>
       <div className="studio-draft-split">
@@ -533,21 +533,19 @@ function LayoutEditor() {
                     alt="Babin Rentals"
                     style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
                   />
+                ) : e.id === "code" ? (
+                  "CODE RESERVED"
                 ) : (
-                  e.id === "code" ? (
-                    "CODE RESERVED"
-                  ) : (
-                    <span
-                      style={{
-                        width: "100%",
-                        textAlign: e.align || "center",
-                        fontSize: e.fontMm ? `${(e.fontMm / DRAFT_SIZE.w) * 100}cqw` : undefined,
-                        overflowWrap: "anywhere",
-                      }}
-                    >
-                      {draftText(e)}
-                    </span>
-                  )
+                  <span
+                    style={{
+                      width: "100%",
+                      textAlign: e.align || "center",
+                      fontSize: e.fontMm ? `${(e.fontMm / DRAFT_SIZE.w) * 100}cqw` : undefined,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {draftText(e)}
+                  </span>
                 )}
               </button>
             ))}

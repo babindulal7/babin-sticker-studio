@@ -440,10 +440,7 @@ it("prints a conflicting local owner with a new occurrence without replacing the
   let made = printDrafts(deriveHistory(events), ctx);
   expect(made.result.keys).toEqual([key + ".2"]);
   events = apply(events, made.drafts);
-  events = apply(
-    events,
-    printEndDrafts(job.jobId, made.result.revisionId, made.result.keys, "print_cancelled").drafts
-  );
+  events = apply(events, printEndDrafts(job.jobId, made.result.revisionId, made.result.keys, "print_cancelled").drafts);
   expect(deriveHistory(events).labels.get(key).printedIn).toBe(before.printedIn);
   made = printDrafts(deriveHistory(events), ctx);
   events = apply(events, made.drafts);

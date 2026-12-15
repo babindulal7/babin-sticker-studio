@@ -243,7 +243,9 @@ export default function App() {
         setDesignerDrafts(readProductDesigns(results[7].value, restoredItems));
         productDesignStorageReady.current = true;
       } catch {
-        setProductDesignWarning("Saved designs could not be read. Existing design data is unchanged; new designs are session-only.");
+        setProductDesignWarning(
+          "Saved designs could not be read. Existing design data is unchanged; new designs are session-only."
+        );
       }
       setTheme(initialAppTheme(savedTheme));
       setLoaded(true);
@@ -261,7 +263,9 @@ export default function App() {
     try {
       const value = serializeProductDesigns(designerDrafts, items);
       persist(STORE_KEYS.productDesigns, value).then((result) => {
-        setProductDesignWarning(result?.ok ? "" : "Product designs could not be saved. Keep the app open and retry saving.");
+        setProductDesignWarning(
+          result?.ok ? "" : "Product designs could not be saved. Keep the app open and retry saving."
+        );
       });
     } catch {
       setProductDesignWarning("Product designs could not be serialized. Previous saved designs are unchanged.");
@@ -841,7 +845,9 @@ export default function App() {
                     setProductDesignWarning("Saved product designs could not be restored safely.");
                   }
                 } else if (backup.productDesigns != null) {
-                  setProductDesignWarning("Saved designs were not restored because local design storage could not be read.");
+                  setProductDesignWarning(
+                    "Saved designs were not restored because local design storage could not be read."
+                  );
                 }
                 // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
                 applyProfileBackup(backup, mode)

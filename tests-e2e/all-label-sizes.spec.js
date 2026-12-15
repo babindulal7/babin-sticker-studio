@@ -44,15 +44,16 @@ async function inspectArtwork(art, { widthMm, sku, name, short }) {
         range.selectNodeContents(el);
         return [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
       };
-      const find = (values) =>
-        leaves.filter((el) => values.some((v) => compact(el.textContent) === compact(v)));
+      const find = (values) => leaves.filter((el) => values.some((v) => compact(el.textContent) === compact(v)));
       const skus = find([args.sku]);
       const names = find([args.name, args.short]);
       const fullyVisible = (els) =>
         els.length > 0 &&
         els.every((el) => {
           const rects = leafRects(el);
-          return el.getAttribute("data-shortened") !== "true" && rects.length > 0 && rects.every((rect) => !clips(el, rect));
+          return (
+            el.getAttribute("data-shortened") !== "true" && rects.length > 0 && rects.every((rect) => !clips(el, rect))
+          );
         });
       const codes = [...root.querySelectorAll('svg[aria-label="Scan QR"]')].map((svg) => {
         const wrapper = svg.parentElement;
@@ -93,14 +94,20 @@ for (const smallCodes of [false, true]) {
       localStorage.setItem("babin_sticker_settings", JSON.stringify({ codeOnSmallLabels: enabled }));
     }, smallCodes);
     await page.goto("/");
-    await page.locator("nav").getByRole("button", { name: /Import/ }).click();
+    await page
+      .locator("nav")
+      .getByRole("button", { name: /Import/ })
+      .click();
     await page
       .getByLabel(/Or paste rows from a spreadsheet/)
       .fill(`Item Name\tShort Name\tSKU\tCategory\n${NAME}\t${SHORT}\t${SKU}\tLens`);
     await page.getByRole("button", { name: /Use pasted rows/ }).click();
     await page.getByRole("button", { name: /Analyze & Preview/ }).click();
     await page.getByRole("button", { name: /Confirm Safe Merge/ }).click();
-    await page.locator("tr", { hasText: SKU }).getByRole("button", { name: /Design/ }).click();
+    await page
+      .locator("tr", { hasText: SKU })
+      .getByRole("button", { name: /Design/ })
+      .click();
     await page.getByLabel("QR mode").selectOption("sku-only");
 
     const report = [];
