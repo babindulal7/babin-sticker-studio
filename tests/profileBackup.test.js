@@ -389,4 +389,44 @@ describe("saved product design backup", () => {
       "Invalid saved product designs."
     );
   });
+
+  it("includes versioned layout drafts in backup, merge, and corrupt-storage preservation", async () => {
+    const validDrafts = {
+      schema: "babin.layout-drafts.v1",
+      designs: [
+        {
+          id: "draft-win-06",
+          name: "Win 06 Layout",
+          versions: [
+            {
+              version: 1,
+              savedAt: "2026-12-15T12:00:00.000Z",
+              elements: [
+                { id: "logo", x: 4, y: 4, w: 15, h: 10, locked: false },
+                { id: "name", x: 21, y: 4, w: 24, h: 7, locked: false },
+                { id: "sku", x: 21, y: 12, w: 24, h: 6, locked: false },
+                { id: "caption", x: 4, y: 21, w: 41, h: 5, locked: false },
+                { id: "code", x: 48, y: 5, w: 19, h: 19, locked: true },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const mem = memoryStore({ [STORE_KEYS.layoutDrafts]: validDrafts });
+    const backup = await collectProfileBackup(mem.load, mem.loadChecked);
+    expect(backup.layoutDrafts.designs).toHaveLength(1);
+    expect(profileBackupErrors(backup)).toEqual([]);
+
+    const target = memoryStore();
+    const res = await applyProfileBackup({ layoutDrafts: validDrafts }, "replace", target);
+    expect(res.written).toContain("layout drafts");
+    expect(JSON.parse(target.data[STORE_KEYS.layoutDrafts]).designs).toHaveLength(1);
+
+    const corruptTarget = memoryStore();
+    corruptTarget.loadChecked = async () => ({ ok: false, value: null, error: "corrupt storage" });
+    const skippedRes = await applyProfileBackup({ layoutDrafts: validDrafts }, "merge", corruptTarget);
+    expect(skippedRes.skipped).toContain("layout drafts");
+    expect(corruptTarget.data[STORE_KEYS.layoutDrafts]).toBeUndefined();
+  });
 });

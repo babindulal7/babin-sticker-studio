@@ -69,11 +69,13 @@ describe("LibraryView: table", () => {
     expect(out).toMatch(/ui-status--amber[^>]*>(?:(?!<\/span>).)*<svg/s);
   });
 
-  it("shows In queue for queued items and disables their add button with the word Added", () => {
+  it("shows In queue for queued items without disabling repeat add-to-queue", () => {
     const out = html(<LibraryView {...libraryProps({ queuedKeys: new Set(["t-2"]) })} />);
     expect(out).toContain("In queue");
     expect(out).toContain("Added");
     expect(out).toContain("Add to queue");
+    const queuedBtn = out.match(/<button[^>]*data-testid="queue-item"[^>]*>Added<\/button>/)?.[0] || "";
+    expect(queuedBtn).not.toContain("disabled");
   });
 
   it("keeps the queue, add and design hooks the e2e suite uses", () => {

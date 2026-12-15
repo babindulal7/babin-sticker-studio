@@ -1108,6 +1108,16 @@ export default function App() {
               onAddSmartToQueue={handleSmartQueue}
               onAddManualBatch={handleAddManualBatch}
               onDirectPrintItem={handleDirectPrintItem}
+              onUpdateProductUrl={(targetItem, url) => {
+                if (!targetItem?.id) return;
+                setItems((prev) =>
+                  prev.map((it) => (it.id === targetItem.id ? { ...it, product_url: url, public_url: url } : it))
+                );
+                if (designerItem?.id === targetItem.id) {
+                  setDesignerItem((prev) => (prev ? { ...prev, product_url: url, public_url: url } : prev));
+                }
+                showToast(url ? "Saved product URL updated." : "Saved product URL cleared.");
+              }}
               showToast={showToast}
               isMobile={isMobile}
               isPhone={isPhone}
