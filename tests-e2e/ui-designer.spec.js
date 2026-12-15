@@ -100,14 +100,14 @@ test("on a phone the preview draws the label above the controls, not a sliver", 
   expect(facts.sticker.height).toBeGreaterThanOrEqual(40);
 });
 
-test("the preview has no buttons and sits left of the controls above 767 px", async ({ page }) => {
+test("the preview has no buttons and sits right of the controls above 767 px", async ({ page }) => {
   await openDesigner(page);
   const preview = page.getByTestId("designer-preview");
   const controls = page.getByTestId("designer-controls");
   await expect(preview.getByRole("button")).toHaveCount(0);
   const a = await controls.boundingBox();
   const b = await preview.boundingBox();
-  expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
+  expect(a.x + a.width).toBeLessThanOrEqual(b.x + 1);
 });
 
 test("quantity accepts a typed two-digit number without snapping back to one", async ({ page }) => {

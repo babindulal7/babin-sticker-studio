@@ -75,10 +75,21 @@ export const DESIGNER_CSS = `
 .dsg-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .dsg-actions--solo{grid-template-columns:minmax(0,1fr)}
 }
+/* Product / location / other source controls use the same tokens as the Skin shell. */
+.dsg-source-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:0;padding:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md)}
+.dsg-source-tabs>.ui-choice{position:relative;min-width:0;min-height:var(--hit);padding:8px 5px;justify-content:center;text-align:center;white-space:normal;font-size:12px;line-height:1.25}
+.dsg-source-tabs>.ui-choice>span{min-width:0;overflow-wrap:anywhere}
+.dsg-source-tabs>.ui-choice[aria-pressed="true"]{background:var(--surface);border-color:var(--border-hover);font-weight:700}
+.dsg-source-tabs>.ui-choice[aria-pressed="true"]::after{display:none}
+.dsg-source-tabs>.ui-choice:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 /* Designer inspector widths and chrome. Scoped to .dsg-workspace so the shared Print grid in workspace.js is unchanged. */
 .dsg-workspace .ui-actionbar-info{margin:0}
+@media(min-width:768px){
+.studio-workspace.dsg-workspace{grid-template-columns:clamp(320px,28vw,400px) minmax(0,1fr);grid-template-areas:"controls preview"}
+.dsg-workspace>.studio-controls{border-left:0;border-right:1px solid var(--border)}
+}
 @media(min-width:768px) and (max-width:1279px){
-.studio-workspace.dsg-workspace{grid-template-columns:minmax(0,1fr) minmax(340px,38%)}
+.studio-workspace.dsg-workspace{grid-template-columns:minmax(300px,40%) minmax(0,1fr)}
 .dsg-colour{padding:8px 8px 8px 10px;gap:6px}
 }
 @media(max-width:767px){

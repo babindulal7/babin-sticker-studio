@@ -1,0 +1,22 @@
+# Sticker Studio UI improvement scope
+
+Design source: existing Skin tokens and components; keep light-gray workspace as default. Owner preference: Designer controls left, artwork right on desktop/tablet; preview above controls on phone. This change applies only to Designer, not shared Print workspace.
+
+## Current candidate
+- Consistent source switcher for Products, Rack & Shelf, and Other Stickers, selected state and wrapped labels.
+- Left inspector and right preview at 768 px and above; preserve mobile preview above controls and fixed print actions.
+- Preserve existing keyboard/focus behavior, current data, printing geometry and existing responsive tests.
+
+## Parallel integration
+PR #80 owns the global sidebar collapse, adjustable Library widths/density, size chip wrapping and layout persistence. Reconcile its UI-only delta with #81 before release, retaining #77 updater gates independently. Do not blindly merge overlapping CSS/tests.
+
+## Next UI work
+1. Library: fast searchable equipment, adjustable row heights and column widths; SKU column narrower, size selector larger and multi-size chips fully visible; quantity and serial editing in place. Sticky bulk controls and warning-only duplicate printing.
+2. Designer: smart automatic/assisted/manual modes; organized content, size, layers and appearance sections; canvas zoom, fit, actual size and guides; select/resize/move text, SKU, logo and QR; versioned per-size templates and undo/redo. Keep mandatory logo and actual identity.
+3. Rack & Shelf: searchable saved rack/shelf/bin designs, location hierarchy and bulk numbering; no location creation from sample labels.
+4. Other Stickers: categories for operations, transport, technical and branding; use real validated destinations for public marketing links and keep internal labels separate.
+5. Print Queue: sticky Print action, multi-size grouped queue, counts, paper and waste estimate, clear warnings and print history.
+6. Settings: organize Branding, Printing, Templates, Backup and Updates. Shared UI tokens, accessible states, light/dark modes.
+7. Acceptance: compare with Skin design reference, inspect every screen at 320, 390, 768, 1024, 1440, 1920 px, native Mac and Windows; verify no clipped text or controls, keyboard operation and actual preview/print parity. Fix current #81 failing unit/QR/format and browser gates before release.
+
+No production changes, merges, installation, spending or reduction of security/print gates.

@@ -541,14 +541,14 @@ export function DesignerView({
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
           <section className="dsg-section">
             <h2 className="dsg-title">Sticker designer</h2>
-            <div className="dsg-row" role="group" aria-label="Sticker designer tabs" style={{ flexWrap: "wrap" }}>
+            <div className="dsg-source-tabs" role="group" aria-label="Sticker designer tabs">
               <button
                 type="button"
                 className="ui-choice"
                 aria-pressed={!manualMode}
                 onClick={() => setManualMode(false)}
               >
-                Products
+                <span>Products</span>
               </button>
               <button
                 type="button"
@@ -556,16 +556,16 @@ export function DesignerView({
                 aria-pressed={manualMode && manualSection === "location"}
                 onClick={() => openManualSection("location")}
               >
-                Rack &amp; Shelf
+                <span>Rack &amp; Shelf</span>
               </button>
               <button
                 type="button"
                 className="ui-choice"
-                aria-label="Other stickers (Manual label)"
+                aria-label="Other Stickers"
                 aria-pressed={manualMode && manualSection === "other"}
                 onClick={() => openManualSection("other")}
               >
-                Other Stickers
+                <span>Other Stickers</span>
               </button>
             </div>
             {manualMode && (
