@@ -89,3 +89,85 @@ export function customGeometryFor({ shape = "rect", w, h, radius = 0 } = {}) {
     return { ok: false, errors: [error.message], id: null, geometry: null };
   }
 }
+
+export const CUSTOM_DESCRIPTOR_VERSION = 2;
+
+/**
+ * Versioned custom template descriptor & capability contract for Windows UI and warehouse formats.
+ * Preserves 40x40 standard preset (tsq) and never silently substitutes 60x60 or another preset.
+ */
+export function customTemplateDescriptor(size = {}) {
+  const checked = customGeometryFor(size);
+  if (!checked.ok) {
+    return {
+      version: CUSTOM_DESCRIPTOR_VERSION,
+      ok: false,
+      errors: checked.errors,
+      descriptor: null,
+    };
+  }
+  const g = checked.geometry;
+  const warnings = [];
+  if (g.shape === "rounded" && g.radius > 0) {
+    warnings.push("Rounded-corner cutter paths remain candidate-only until physical acceptance.");
+  }
+  if (g.shape === "circle" || g.shape === "oval") {
+    warnings.push("Curved safe area uses inscribed bounds so QR corners stay inside the label.");
+  }
+  return {
+    version: CUSTOM_DESCRIPTOR_VERSION,
+    ok: true,
+    errors: [],
+    descriptor: {
+      version: CUSTOM_DESCRIPTOR_VERSION,
+      id: g.id,
+      shape: g.shape,
+      w: g.w,
+      h: g.h,
+      radius: g.radius,
+      bleed: g.bleed,
+      safe: g.safe,
+      printableCandidate: true,
+      productionApproved: false,
+      warehouseCapable: g.w >= 60 && g.h >= 30,
+      warnings,
+    },
+  };
+}
+
+/**
+ * Verify all four corners of every layer stay strictly inside the custom shape's safe area
+ * (including circle/oval curves and rounded-rectangle corners).
+ */
+export function customGeometryWithinBounds(layers, descriptor) {
+  if (!Array.isArray(layers) || !descriptor || !Number.isFinite(descriptor.w) || !Number.isFinite(descriptor.h)) {
+    return false;
+  }
+  const { w, h, safe, shape = "rect" } = descriptor;
+  const cx = w / 2;
+  const cy = h / 2;
+  const rx = Math.max(0.5, cx - safe);
+  const ry = Math.max(0.5, cy - safe);
+
+  return layers.every((layer) => {
+    if (!layer || ![layer.x, layer.y, layer.w, layer.h].every(Number.isFinite) || layer.w <= 0 || layer.h <= 0) {
+      return false;
+    }
+    const corners = [
+      [layer.x, layer.y],
+      [layer.x + layer.w, layer.y],
+      [layer.x, layer.y + layer.h],
+      [layer.x + layer.w, layer.y + layer.h],
+    ];
+    if (shape === "circle" || shape === "oval") {
+      return corners.every(([px, py]) => {
+        const dx = (px - cx) / rx;
+        const dy = (py - cy) / ry;
+        return dx * dx + dy * dy <= 1 + 1e-6;
+      });
+    }
+    return corners.every(
+      ([px, py]) => px >= safe - 1e-6 && px <= w - safe + 1e-6 && py >= safe - 1e-6 && py <= h - safe + 1e-6
+    );
+  });
+}
