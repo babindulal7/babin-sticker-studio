@@ -141,6 +141,20 @@ export function rollPageName(templateId: string): string {
   return `br-${resolveLayoutTemplateId(templateId)}`;
 }
 
+/**
+ * Name of the printed page one row of labels side by side goes on (ST-R03): the label size and the row width,
+ * so a row prints on a page as wide as the roll's row.
+ */
+export function rollRowPageName(templateId: string, rowWidthMm: number): string {
+  return `${rollPageName(templateId)}-row-${Math.round(rowWidthMm * 1000)}`;
+}
+
+/** The @page rule for a row of labels side by side: as wide as the row, as long as the label. */
+export function rollRowPageRule(templateId: string, rowWidthMm: number): string {
+  const t = layoutTemplate(resolveLayoutTemplateId(templateId));
+  return `@page ${rollRowPageName(templateId, rowWidthMm)} { size: ${rowWidthMm}mm ${t.h}mm; margin: 0mm; }`;
+}
+
 /** @page rules for every label size in a roll job. */
 export function rollPageRules(templateIds: string[] = []): string {
   return [...new Set(templateIds.map(resolveLayoutTemplateId))]
@@ -161,6 +175,7 @@ export interface BuildPrintDocumentHtmlOptions {
   autoClose?: boolean;
   suppressWindowPrint?: boolean;
   rollTemplateIds?: string[];
+  rollRowWidthMm?: number | null;
   calibration?: PrinterProfile | null;
 }
 
@@ -182,12 +197,17 @@ export function buildPrintDocumentHtml({
   autoClose = true,
   suppressWindowPrint = false,
   rollTemplateIds = [],
+  rollRowWidthMm = null,
   calibration = null,
 }: BuildPrintDocumentHtmlOptions): string {
   const calibrationCss = printerCalibrationCss(calibration);
   const isRoll = paperSize === "Roll";
   const pageSizeCss = `@page { size: ${paperDims.w}mm ${paperDims.h}mm; margin: 0mm; }${
     isRoll && rollTemplateIds.length ? `\n      ${rollPageRules(rollTemplateIds)}` : ""
+  }${
+    isRoll && rollRowWidthMm && rollTemplateIds.length
+      ? `\n      ${[...new Set(rollTemplateIds.map(resolveLayoutTemplateId))].map((id) => rollRowPageRule(id, rollRowWidthMm)).join("\n      ")}`
+      : ""
   }`;
 
   const safeTitle = escapeHtml(title || `Print Stickers - ${brandName}`);

@@ -20,6 +20,8 @@ const shown = (value) => (value == null ? "" : String(value));
 
 // The form field that each validation message is about, so the message can name it and mark its input.
 const PROBLEM_FIELDS = [
+  [/labels across the roll|mm row, wider/i, "lanes"],
+  [/side by side, give the gap/i, "laneGapMm"],
   [/name/i, "name"],
   [/margin/i, "marginMm"],
   [/gap/i, "gapMm"],
@@ -36,6 +38,8 @@ const FIELD_LABELS = {
   bleedMm: "Bleed",
   rollWidthMm: "Roll or label width",
   labelLengthMm: "Label length",
+  lanes: "Labels across",
+  laneGapMm: "Gap between labels across",
 };
 function problemFor(message) {
   const hit = PROBLEM_FIELDS.find(([pattern]) => pattern.test(message));
@@ -71,6 +75,8 @@ function StockEditForm({ media, kept, onDraftChange, onSave }) {
           bleedMm: shown(media.bleedMm),
           rollWidthMm: shown(media.rollWidthMm),
           labelLengthMm: shown(media.labelLengthMm),
+          lanes: media.lanes > 1 ? String(media.lanes) : "",
+          laneGapMm: shown(media.laneGapMm),
           dpi: shown(media.dpi),
         }
   );
@@ -99,6 +105,9 @@ function StockEditForm({ media, kept, onDraftChange, onSave }) {
     bleedMm: blankOr(text.bleedMm),
     rollWidthMm: blankOr(text.rollWidthMm),
     labelLengthMm: blankOr(text.labelLengthMm),
+    // Older drafts kept before ST-R03 have no lane fields: blank means one label across.
+    lanes: blankOr(text.lanes ?? ""),
+    laneGapMm: blankOr(text.laneGapMm ?? ""),
     dpi: media.family === "thermal" ? blankOr(text.dpi) : null,
   });
 
@@ -159,6 +168,26 @@ function StockEditForm({ media, kept, onDraftChange, onSave }) {
               placeholder="29"
               error={errorFor("labelLengthMm")}
               onChange={setField("labelLengthMm")}
+            />
+          )}
+          {dieCut && (
+            <NumberField
+              id={idFor("lanes")}
+              text="Labels across the roll"
+              value={text.lanes ?? ""}
+              placeholder="1"
+              error={errorFor("lanes")}
+              onChange={setField("lanes")}
+            />
+          )}
+          {dieCut && Number(text.lanes) > 1 && (
+            <NumberField
+              id={idFor("laneGapMm")}
+              text="Gap between labels across, mm"
+              value={text.laneGapMm ?? ""}
+              placeholder="2"
+              error={errorFor("laneGapMm")}
+              onChange={setField("laneGapMm")}
             />
           )}
           <NumberField

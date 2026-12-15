@@ -26,15 +26,26 @@ function cleanDraft(draft) {
     draft.smart
   )
     fail();
-  const opts = draft.options || {};
-  const options = {
-    theme: oneOf(opts.theme, ["light", "dark", "warning"], "light"),
-    codeType: oneOf(opts.codeType, ["qr", "barcode", "none"], "qr"),
-    logoPlacement: oneOf(opts.logoPlacement, ["auto", "left", "header", "hidden"], "left"),
-    fontScale: oneOf(opts.fontScale, ["auto", "compact", "standard", "large"], "standard"),
+  return {
+    sizes: [...draft.sizes],
+    quantity: draft.quantity,
+    options: cleanDesignOptions(draft.options),
+    numbered: false,
+    smart: false,
   };
-  if (opts.qrConfig && options.codeType === "qr") {
-    const qr = normalizeQrDesignConfig(opts.qrConfig);
+}
+
+/** The appearance of a reusable design, cleaned: only known values, and never an item's own web address. */
+export function cleanDesignOptions(opts = {}) {
+  const raw = opts || {};
+  const options = {
+    theme: oneOf(raw.theme, ["light", "dark", "warning"], "light"),
+    codeType: oneOf(raw.codeType, ["qr", "barcode", "none"], "qr"),
+    logoPlacement: oneOf(raw.logoPlacement, ["auto", "left", "header", "hidden"], "left"),
+    fontScale: oneOf(raw.fontScale, ["auto", "compact", "standard", "large"], "standard"),
+  };
+  if (raw.qrConfig && options.codeType === "qr") {
+    const qr = normalizeQrDesignConfig(raw.qrConfig);
     // URL destinations are maintained on the Library equipment record, never transferred in reusable designs.
     options.qrConfig = {
       ...qr,
@@ -42,17 +53,17 @@ function cleanDraft(draft) {
       customUrl: "",
     };
   }
-  if (opts.editableArtwork != null) {
+  if (raw.editableArtwork != null) {
     try {
-      options.editableArtwork = snapshotArtwork(opts.editableArtwork);
+      options.editableArtwork = snapshotArtwork(raw.editableArtwork);
     } catch {
       fail();
     }
   }
-  if (opts.editableArtworkBySize != null) {
-    if (typeof opts.editableArtworkBySize !== "object" || Array.isArray(opts.editableArtworkBySize)) fail();
+  if (raw.editableArtworkBySize != null) {
+    if (typeof raw.editableArtworkBySize !== "object" || Array.isArray(raw.editableArtworkBySize)) fail();
     const bySize = {};
-    for (const [templateId, elements] of Object.entries(opts.editableArtworkBySize)) {
+    for (const [templateId, elements] of Object.entries(raw.editableArtworkBySize)) {
       if (!artworkTemplateSupported(templateId)) fail();
       try {
         bySize[templateId] = snapshotArtwork(elements);
@@ -62,7 +73,7 @@ function cleanDraft(draft) {
     }
     if (Object.keys(bySize).length > 0) options.editableArtworkBySize = bySize;
   }
-  return { sizes: [...draft.sizes], quantity: draft.quantity, options, numbered: false, smart: false };
+  return options;
 }
 
 export function validateProductDesignStore(raw) {

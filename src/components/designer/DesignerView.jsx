@@ -40,6 +40,8 @@ import { clampZoom, previewShortcut } from "../../utils/previewNavigation.js";
 import { DEFAULT_QR_DESIGN_CONFIG, normalizeQrDesignConfig } from "../../utils/qrIdentity.js";
 import { DEFAULT_LAYOUT_DRAFT } from "../../utils/layoutDraft.js";
 import { artworkItemSupported, artworkTemplateSupported, snapshotArtwork } from "../../utils/layoutArtwork.js";
+import { designMatchesStyle } from "../../utils/styleTemplates.js";
+import { StyleLibraryPanel } from "./StyleLibraryPanel.jsx";
 import { QrSettingsPanel } from "./QrSettingsPanel.jsx";
 import { DesignerLayerEditor } from "./DesignerLayerEditor.jsx";
 import { DesignerLayerOverlay } from "./DesignerLayerOverlay.jsx";
@@ -607,6 +609,27 @@ export function DesignerView({
   };
   const soloAction = mixed || smartSize;
 
+  // ST-C10: a saved style chosen in the Designer. Its published version marks the queued labels, but only
+  // while the sizes and look are still exactly the style's: a change by hand drops the mark.
+  const [appliedStyle, setAppliedStyle] = useState(null);
+  const styleDesign = { sizes: [...selectedSizes], options: appearance };
+  const appliedStyleMatches = Boolean(
+    appliedStyle && !smartSize && designMatchesStyle(styleDesign, { design: appliedStyle.design })
+  );
+  const queueAppearance = appliedStyleMatches ? { ...appearance, styleRef: { ...appliedStyle.ref } } : appearance;
+  const applyStyleDesign = (design, ref) => {
+    savePrefs({
+      ...design.options,
+      qrConfig: design.options.qrConfig || { ...DEFAULT_QR_DESIGN_CONFIG, customUrl: "" },
+    });
+    setSmartSize(false);
+    setReviewedSmart("");
+    setMultiSize(design.sizes.length > 1);
+    setPickedSizes(design.sizes);
+    setTemplateId(design.sizes[0]);
+    setAppliedStyle(ref ? { ref, design } : null);
+  };
+
   const currentDraft = () => ({
     sizes: [...selectedSizes],
     quantity: qty,
@@ -648,15 +671,15 @@ export function DesignerView({
     if (mixed) {
       if (blocked || !onAddSizesToQueue) return;
       const mixedAppearance = selectedSizes.every((id) => artworkTemplateSupported(id))
-        ? appearance
-        : (({ editableArtwork: _ignored, ...rest }) => rest)(appearance);
+        ? queueAppearance
+        : (({ editableArtwork: _ignored, ...rest }) => rest)(queueAppearance);
       const result = onAddSizesToQueue(currentItem, selectedSizes, qty, mixedAppearance, { quiet: true });
       const message = failureMessage(result, "These sticker sizes could not be added to the queue.");
       if (message) setNotice(message);
       return;
     }
     // The App confirms the add (and says when the item was already queued): no second toast here.
-    onAddToQueue(currentItem, templateId, qty, sequenceConfig, appearance);
+    onAddToQueue(currentItem, templateId, qty, sequenceConfig, queueAppearance);
   };
 
   const handleInstantPrint = () => {
@@ -674,7 +697,7 @@ export function DesignerView({
       setNotice(null);
       // Synchronously reserve print window inside click gesture to prevent browser popup blocking
       const reservedWindow = reservePrintWindow();
-      const result = onDirectPrintItem(currentItem, templateId, qty, sequenceConfig, appearance, reservedWindow, {
+      const result = onDirectPrintItem(currentItem, templateId, qty, sequenceConfig, queueAppearance, reservedWindow, {
         quiet: true,
       });
       const message = failureMessage(result, "The stickers could not be sent to the printer.");
@@ -1340,6 +1363,18 @@ export function DesignerView({
               onRedo={redoArtwork}
               onResetLayout={(defaults) => setArtworkForSize(defaults)}
             />
+          )}
+
+          {currentItem && !manualMode && (
+            <section className="dsg-section">
+              <h2 className="dsg-title">Saved styles</h2>
+              <StyleLibraryPanel
+                design={styleDesign}
+                onUse={applyStyleDesign}
+                applied={appliedStyle?.ref ?? null}
+                appliedMatches={appliedStyleMatches}
+              />
+            </section>
           )}
 
           {currentItem && (

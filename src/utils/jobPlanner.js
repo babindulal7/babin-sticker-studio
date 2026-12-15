@@ -23,8 +23,9 @@ import { cutterKeepClear } from "./cutterUtils.js";
 import { checkJobIdentities } from "./assetIdentity.js";
 import { labelBarcodeGeometry, labelCodeType, labelQrGeometry, minBarMm } from "./codeGeometry.js";
 import { normalizeQrDesignConfig, resolveQrPayload, validateQrPrintability } from "./qrIdentity.js";
+import { validStyleRef } from "./styleTemplates.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
-import { checkLabelsForStock } from "./mediaProfiles.js";
+import { checkLabelsForStock, rollLanesOf } from "./mediaProfiles.js";
 import { validateSizeVariants } from "./multiSizeQueue.js";
 import { artworkTemplateSupported, artworkItemSupported, artworkPlan } from "./layoutArtwork.js";
 
@@ -437,6 +438,10 @@ export function planJob(queue = [], opts = {}) {
   // A thermal stock must take every label in the job: a label of another size blocks the job.
   const stockCheck = checkLabelsForStock(labels, media);
   errors.push(...stockCheck.errors);
+  // ST-R03: a die-cut roll with labels side by side prints one row of labels per page. One across is as before.
+  const lanes = isRoll && !customGeometryProof ? rollLanesOf(media) : { count: 1, gapMm: 0 };
+  const laneW = labels.length ? layoutTemplate(labels[0].templateId).w : 0;
+  const rowWidthMm = Math.round((lanes.count * laneW + (lanes.count - 1) * lanes.gapMm) * 1000) / 1000;
   const dims = isRoll ? getPaperDimensions(paperSize, labels[0]?.templateId) : sheetDimensions(paperSize, orientation);
   // A partly used sheet: either a used sheet fed again (its used areas kept clear on page 1), or a
   // trimmed piece (the whole job printed on pieces of that size).
@@ -464,7 +469,19 @@ export function planJob(queue = [], opts = {}) {
   let packMs = 0;
   const bleed = !isRoll && cutter ? cutter.bleed || 0 : 0;
 
-  if (isRoll) {
+  if (isRoll && lanes.count > 1) {
+    // One row per page, filled left to right in queue order. The last row may leave lanes blank.
+    pages = [];
+    for (let i = 0; i < labels.length; i += lanes.count) {
+      pages.push({
+        items: labels.slice(i, i + lanes.count).map((label, lane) => {
+          const t = layoutTemplate(label.templateId);
+          const x = Math.round(lane * (laneW + lanes.gapMm) * 1000) / 1000;
+          return { entry: label, t, x, y: 0, w: t.w, h: t.h, rotated: false };
+        }),
+      });
+    }
+  } else if (isRoll) {
     // One label per page, each page the size of its label.
     pages = labels.map((label) => {
       const t = layoutTemplate(label.templateId);
@@ -523,6 +540,11 @@ export function planJob(queue = [], opts = {}) {
       const fy = a.rotated ? a.t.w : a.t.h;
       if (Math.abs(a.w - fx) > 0.01 || Math.abs(a.h - fy) > 0.01)
         errors.push(`${where} is laid out at the wrong size.`);
+      if (isRoll && lanes.count > 1) {
+        const prev = page.items[ai - 1];
+        if (a.x < -EPS || a.y !== 0 || a.x + a.w > rowWidthMm + EPS || (prev && a.x < prev.x + prev.w - EPS))
+          errors.push(`${where} is outside its place on the row.`);
+      }
       if (!isRoll) {
         if (
           a.x - bleed < -EPS ||
@@ -708,9 +730,12 @@ export function planJob(queue = [], opts = {}) {
   const stats = isRoll
     ? {
         sheets: pages.length,
-        utilization: 1,
-        wasteArea: 0,
-        perPageFill: pages.map(() => 1),
+        // With labels side by side, a blank lane on the last row is the only waste.
+        utilization: pages.length ? pages.reduce((n, p) => n + p.items.length, 0) / (pages.length * lanes.count) : 1,
+        wasteArea: Math.round(
+          pages.reduce((n, p) => n + (lanes.count - p.items.length) * (p.items[0]?.w ?? 0) * (p.items[0]?.h ?? 0), 0)
+        ),
+        perPageFill: pages.map((p) => p.items.length / lanes.count),
         rotated: 0,
         packMs,
       }
@@ -722,6 +747,18 @@ export function planJob(queue = [], opts = {}) {
       const row = expectedMap.get(key) || { sku: p.entry.sku, templateId: p.t.id, count: 0 };
       row.count += 1;
       expectedMap.set(key, row);
+    })
+  );
+  // ST-C10: the saved style versions the labels were made with, so the job records which design it printed.
+  const styleMap = new Map();
+  pages.forEach((page) =>
+    page.items.forEach((p) => {
+      const ref = p.entry.options?.styleRef;
+      if (!validStyleRef(ref)) return;
+      const key = `${ref.id}@${ref.version}`;
+      const row = styleMap.get(key) || { id: ref.id, version: ref.version, name: ref.name, labels: 0 };
+      row.labels += 1;
+      styleMap.set(key, row);
     })
   );
   const createdAt = now.toISOString();
@@ -739,6 +776,8 @@ export function planJob(queue = [], opts = {}) {
           labelLengthMm: media.labelLengthMm ?? null,
           // Only a known resolution is recorded: a stock without one keeps the manifest, and so its geometry hash, as it was.
           ...(Number.isFinite(media.dpi) ? { dpi: media.dpi } : {}),
+          // Only a roll with labels side by side records its lanes, so one-across jobs keep their geometry hash.
+          ...(lanes.count > 1 ? { lanes: lanes.count, laneGapMm: lanes.gapMm } : {}),
         }
       : null,
     paperSize,
@@ -761,6 +800,7 @@ export function planJob(queue = [], opts = {}) {
       })),
     })),
     expected: [...expectedMap.values()],
+    ...(styleMap.size ? { styles: [...styleMap.values()] } : {}),
     reuse: isRoll || !reuse ? null : { mode: reuse.mode, used: usedAreas, pageW, pageH },
     stats: {
       sheets: stats.sheets,
@@ -781,6 +821,8 @@ export function planJob(queue = [], opts = {}) {
     pageH,
     labels,
     pages,
+    // ST-R03: labels across a die-cut roll, the gap between them and the row width. Null for one across and sheets.
+    lanes: lanes.count > 1 ? { count: lanes.count, gapMm: lanes.gapMm, rowWidthMm } : null,
     // An estimate for a roll job (see estimateRollLengthMm); null for a sheet.
     rollLengthMm: isRoll
       ? estimateRollLengthMm(pages, media?.gapMm, media?.geometry === "die_cut" ? media?.labelLengthMm : null)

@@ -373,6 +373,15 @@ describe("building a job bundle", () => {
     expect(check.manifest.geometryHash).toBe(bundleGeometryHash(plan, { cutterOn: true }));
   });
 
+  it("records the saved style versions the labels were made with (ST-C10)", () => {
+    const ref = { id: "style-case", version: 3, name: "Case label" };
+    const styled = planA4([{ ...line(fx3, "t3", 2), options: { theme: "warning", codeType: "qr", styleRef: ref } }]);
+    const b = bundleFor(styled);
+    expect(b.manifest.styles).toEqual([{ ...ref, labels: 2 }]);
+    expect(verifyBundle(b.zip).ok).toBe(true);
+    expect(bundleFor(plan).manifest).not.toHaveProperty("styles");
+  });
+
   it("gives the same bytes every time for the same job and clock", () => {
     expect(sha256Hex(bundleFor(plan).zip)).toBe(sha256Hex(bundleFor(plan).zip));
   });
