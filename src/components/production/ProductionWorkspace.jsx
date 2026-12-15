@@ -36,6 +36,7 @@ import {
   draftText,
   editDraftText,
   moveDraftElement,
+  resizeDraftElement,
   setDraftLock,
 } from "../../utils/layoutDraft.js";
 import { Button, EmptyState, Field, InlineAlert, Skeleton, StatusChip } from "../common/index.js";
@@ -429,7 +430,7 @@ function LayoutEditor() {
   const change = (result) => {
     if (!result.ok) {
       M(
-        "Move refused: keep elements inside safe area, apart from each other and clear of the locked code zone.",
+        "Adjustment refused: keep elements inside safe area, apart from each other and clear of the locked code zone.",
         "error"
       );
       return;
@@ -438,6 +439,7 @@ function LayoutEditor() {
     M("Draft updated.");
   };
   const move = (id, x, y) => change(moveDraftElement(state.present, id, x, y));
+  const resize = (id, width, height) => change(resizeDraftElement(state.present, id, width, height));
   const undo = () =>
     Set((s) =>
       s.past.length
@@ -463,7 +465,7 @@ function LayoutEditor() {
       </div>
       <div className="studio-draft-split">
         <div className="prod-stage">
-          <div ref={canvas} data-testid="draft-layout" className="prod-canvas" style={{ containerType: "size" }}>
+          <div ref={canvas} data-testid="draft-layout" className="prod-canvas" style={{ containerType: "inline-size" }}>
             {state.present.map((e) => (
               <button
                 key={e.id}
@@ -539,7 +541,7 @@ function LayoutEditor() {
                       style={{
                         width: "100%",
                         textAlign: e.align || "center",
-                        fontSize: e.fontMm ? `${(e.fontMm / DRAFT_SIZE.h) * 100}cqh` : undefined,
+                        fontSize: e.fontMm ? `${(e.fontMm / DRAFT_SIZE.w) * 100}cqw` : undefined,
                         overflowWrap: "anywhere",
                       }}
                     >
@@ -656,6 +658,20 @@ function LayoutEditor() {
               value={String(current.y)}
               step=".5"
               onChange={(v) => move(selected, current.x, numeric(v))}
+            />
+          </div>
+          <div className="prod-fields">
+            <NumberField
+              label="Selected width (mm)"
+              value={String(current.w)}
+              step=".5"
+              onChange={(value) => resize(selected, numeric(value), current.h)}
+            />
+            <NumberField
+              label="Selected height (mm)"
+              value={String(current.h)}
+              step=".5"
+              onChange={(value) => resize(selected, current.w, numeric(value))}
             />
           </div>
           {notice.text &&

@@ -22,6 +22,7 @@ import { getPaperDimensions, sheetDimensions, SHEET_ORIENTATIONS } from "./print
 import { cutterKeepClear } from "./cutterUtils.js";
 import { checkJobIdentities } from "./assetIdentity.js";
 import { labelBarcodeGeometry, labelCodeType, labelQrGeometry, minBarMm } from "./codeGeometry.js";
+import { normalizeQrDesignConfig, resolveQrPayload, validateQrPrintability } from "./qrIdentity.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
 import { checkLabelsForStock } from "./mediaProfiles.js";
 import { validateSizeVariants } from "./multiSizeQueue.js";
@@ -576,9 +577,13 @@ export function planJob(queue = [], opts = {}) {
         thinBarcode.set(`${label.templateId}|${label.sku}`, { label, barMm: bar.barMm });
       return;
     }
-    if (code !== "qr") return;
+    const qrConfig = normalizeQrDesignConfig(label.options?.qrConfig);
+    if (code !== "qr" || qrConfig?.showQr === false) return;
     const qrMm = qrSizeMm(label.templateId, { theme: label.options?.theme, hasContents });
-    const qrText = labelQrContent({ ...label.item, sku: label.sku }, label.templateId, { website: settings?.website });
+    const renderedItem = { ...label.item, sku: label.sku };
+    const qrText = qrConfig
+      ? resolveQrPayload({ item: renderedItem, templateId: label.templateId, settings, qrConfig })
+      : labelQrContent(renderedItem, label.templateId, { website: settings?.website });
     const version = qrVersionFor(qrText);
     // The real size of a square, after the blank margin drawn for the quiet zone. The byte-mode estimate is
     // the fallback for text the encoder refuses.
@@ -586,7 +591,22 @@ export function planJob(queue = [], opts = {}) {
       theme: label.options?.theme,
       hasContents,
     });
-    const moduleMm = geometry ? geometry.moduleMm : qrMm / (17 + 4 * version);
+    const configured = qrConfig
+      ? validateQrPrintability({
+          payload: qrText,
+          templateId: label.templateId,
+          theme: label.options?.theme,
+          hasContents,
+          errorCorrectionLevel: qrConfig.errorCorrectionLevel,
+          sizePreset: qrConfig.sizePreset,
+          paperSize: isRoll ? "Roll" : "A4",
+          rollDpi: rollDpi ?? ASSUMED_ROLL_DPI,
+        })
+      : null;
+    const moduleMm = configured?.moduleMm ?? (geometry ? geometry.moduleMm : qrMm / (17 + 4 * version));
+    if (configured && !qrText) {
+      warnings.push(`${label.sku}: configured QR has no valid payload. Review the code before printing.`);
+    }
     if (layoutTemplate(label.templateId).custom && (version > 10 || moduleMm < moduleMin - EPS))
       errors.push("Custom QR is too dense for this paper size. Use a larger label or shorter identifier.");
     if (moduleMm < moduleMin - EPS) smallQr.set(`${label.templateId}|${label.sku}`, { label, moduleMm });

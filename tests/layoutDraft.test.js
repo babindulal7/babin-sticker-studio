@@ -3,6 +3,7 @@ import {
   DEFAULT_LAYOUT_DRAFT,
   validateLayoutDraft,
   moveDraftElement,
+  resizeDraftElement,
   setDraftLock,
   editDraftText,
   draftText,
@@ -60,5 +61,21 @@ describe("editable draft text", () => {
     }
     const locked = setDraftLock(DEFAULT_LAYOUT_DRAFT, "sku", true).elements;
     expect(editDraftText(locked, "sku", { text: "DRAFT-02" }).ok).toBe(false);
+  });
+});
+
+describe("resize layout layers", () => {
+  it("resizes the logo on a half-mm grid without mutating its original position", () => {
+    const result = resizeDraftElement(DEFAULT_LAYOUT_DRAFT, "logo", 14.3, 9.2);
+    expect(result.ok).toBe(true);
+    expect(result.elements[0]).toMatchObject({ x: 4, y: 4, w: 14.5, h: 9 });
+    expect(DEFAULT_LAYOUT_DRAFT[0].w).toBe(15);
+  });
+
+  it("preserves safe edges, separation, and the locked code footprint", () => {
+    expect(resizeDraftElement(DEFAULT_LAYOUT_DRAFT, "logo", 24, 10).ok).toBe(false);
+    expect(resizeDraftElement(DEFAULT_LAYOUT_DRAFT, "caption", 41, 20).ok).toBe(false);
+    expect(resizeDraftElement(DEFAULT_LAYOUT_DRAFT, "code", 20, 20).ok).toBe(false);
+    expect(resizeDraftElement(DEFAULT_LAYOUT_DRAFT, "name", 0.5, 7).ok).toBe(false);
   });
 });

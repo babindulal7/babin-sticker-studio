@@ -86,3 +86,16 @@ export function setDraftLock(elements, id, locked) {
     return { ok: false, elements };
   return { ok: true, elements: elements.map((e) => (e.id === id ? { ...e, locked } : e)) };
 }
+
+/** Resize a draft layer on the same half-mm grid, with the same safe-area and overlap rules as movement. */
+export function resizeDraftElement(elements, id, w, h) {
+  if (!validateLayoutDraft(elements) || !Number.isFinite(w) || !Number.isFinite(h)) {
+    return { ok: false, elements };
+  }
+  const target = elements.find((e) => e.id === id);
+  if (!target || target.locked || id === "code" || w < 2 || h < 2) return { ok: false, elements };
+  const next = elements.map((e) =>
+    e.id === id ? { ...e, w: Math.round(w * 2) / 2, h: Math.round(h * 2) / 2 } : e
+  );
+  return validateLayoutDraft(next) ? { ok: true, elements: next } : { ok: false, elements };
+}
