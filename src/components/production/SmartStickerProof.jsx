@@ -3,7 +3,7 @@ import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { STICKER_FONT_FAMILY } from "../../config/fonts.js";
 import { artworkTextFit } from "../../utils/layoutArtwork.js";
 import { qrModuleCount } from "../../utils/codeGeometry.js";
-import { smartStickerLayout } from "../../utils/smartStickerLayout.js";
+import { brandingNumberAt, smartStickerLayout } from "../../utils/smartStickerLayout.js";
 import { QrCodeSvg } from "../sticker/QrCodeSvg.jsx";
 
 /** Isolated design proof: no queue writes, export, or print authorization. */
@@ -18,6 +18,8 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
   const [qr, setQr] = useState("CAM-001");
   const [text, setText] = useState("");
   const [number, setNumber] = useState("");
+  const [sequence, setSequence] = useState(false);
+  const [sequenceIndex, setSequenceIndex] = useState("0");
   let plan = null;
   let error = "";
   try {
@@ -35,7 +37,7 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
       sku,
       qr,
       text,
-      number,
+      number: mode === "branding" && sequence ? brandingNumberAt(number, Number(sequenceIndex)) : number,
       mode,
     });
   } catch (e) {
@@ -107,6 +109,15 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
           <option value="oval">Oval</option>
         </select>
       </label>
+      <div>
+        {[[20, 10], [40, 40], [50, 20], [100, 40]].map(([w, h]) => (
+          <button key={w + "x" + h} type="button" onClick={() => {
+            setShape("rect");
+            setWidth(String(w));
+            setHeight(String(h));
+          }}>{w} × {h} mm</button>
+        ))}
+      </div>
       <label>
         {shape === "circle" ? "Diameter (mm)" : "Width (mm)"}
         <input type="number" min="10" max="120" step="0.1" value={width} onChange={(e) => setWidth(e.target.value)} />
@@ -131,6 +142,15 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
         <>
           <label>Optional text<input value={text} maxLength={120} onChange={(e) => setText(e.target.value)} /></label>
           <label>Optional number<input value={number} maxLength={80} onChange={(e) => setNumber(e.target.value)} /></label>
+          <label>
+            <input type="checkbox" checked={sequence} onChange={(e) => setSequence(e.target.checked)} /> Sequential numbering preview
+          </label>
+          {sequence && (
+            <label>
+              Sequence offset (0 = first label)
+              <input type="number" min="0" max="499" step="1" value={sequenceIndex} onChange={(e) => setSequenceIndex(e.target.value)} />
+            </label>
+          )}
         </>
       )}
       {error && <p role="status">{error}</p>}
