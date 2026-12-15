@@ -876,7 +876,9 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
   const history = useJobHistory();
   const [tab, Tab] = useState(readStoredTool),
     [scan, Scan] = useState(""),
-    [looked, Look] = useState("");
+    [looked, Look] = useState(""),
+    [batchScan, setBatchScan] = useState(""),
+    [batchLog, setBatchLog] = useState([]);
   useEffect(() => {
     try {
       window.sessionStorage.setItem(TOOL_KEY, tab);
@@ -1050,6 +1052,65 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
                   Open print queue & job history
                 </Button>
               </div>
+              {ready && (
+                <details className="dsg-disclosure" data-testid="batch-scan-verify">
+                  <summary>Batch scan-to-verify</summary>
+                  <div className="prod-stack">
+                    <p className="prod-note">
+                      Scan multiple printed stickers in sequence (press Enter after each scan) to check them against
+                      recorded print history.
+                    </p>
+                    <form
+                      className="prod-find"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const code = batchScan.trim();
+                        if (!code || !lifecycle) return;
+                        const res = findByScan(lifecycle.labels, code, index);
+                        const ok = res.labels.length > 0 && res.status !== "clash";
+                        setBatchLog((prev) => [{ code, ok, status: res.status }, ...prev].slice(0, 100));
+                        setBatchScan("");
+                      }}
+                    >
+                      <div className="prod-field-w">
+                        <Field label="Batch scan input">
+                          <input
+                            className="ui-input"
+                            value={batchScan}
+                            maxLength={118}
+                            placeholder="Scan next sticker..."
+                            onChange={(e) => setBatchScan(e.target.value)}
+                          />
+                        </Field>
+                      </div>
+                      <Button type="submit" variant="secondary" disabled={!batchScan.trim()}>
+                        Check
+                      </Button>
+                      {batchLog.length > 0 && (
+                        <Button type="button" variant="secondary" onClick={() => setBatchLog([])}>
+                          Clear
+                        </Button>
+                      )}
+                    </form>
+                    {batchLog.length > 0 && (
+                      <div className="prod-stack">
+                        <p className="prod-result" role="status">
+                          {batchLog.filter((x) => x.ok).length} matched · {batchLog.filter((x) => !x.ok).length}{" "}
+                          unmatched
+                        </p>
+                        {batchLog.slice(0, 10).map((entry, idx) => (
+                          <div key={`${entry.code}-${idx}`} className="prod-row">
+                            <code className="prod-mono">{entry.code}</code>
+                            <StatusChip tone={entry.ok ? "green" : "amber"}>
+                              {entry.ok ? "Matched" : entry.status.replaceAll("_", " ")}
+                            </StatusChip>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </details>
+              )}
             </section>
           )}
           {tab === "size" && <Dimensions rollDpi={rollDpi} />}

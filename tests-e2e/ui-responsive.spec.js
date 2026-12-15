@@ -18,6 +18,8 @@
 
 import { test, expect } from "@playwright/test";
 
+test.describe.configure({ mode: "parallel" });
+
 const SKU = "CAM-FX3-01";
 // The sample item from the Print Queue spec. The print, job history and verify screens need a queue to show.
 const SEEDED_QUEUE = [
