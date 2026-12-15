@@ -83,6 +83,26 @@ describe("electron/updater", () => {
     expect(mockUpdater.autoInstallOnAppQuit).toBe(false);
   });
 
+  it("does not restore pre-update snapshots in unapproved packaged builds", async () => {
+    mockApp.isPackaged = true;
+    const backupDir = path.join(tmpDir, BACKUP_DIR_NAME);
+    const storePath = path.join(tmpDir, "app-storage.json");
+    await fs.mkdir(backupDir, { recursive: true });
+    await fs.writeFile(path.join(backupDir, "app-storage-pre-update-0.1.0-old.json"), '{"inventory":"old"}', "utf8");
+    await fs.writeFile(storePath, "{damaged", "utf8");
+    const manager = createUpdateManager({
+      app: mockApp,
+      autoUpdater: mockUpdater,
+      platform: "win32",
+      arch: "x64",
+      env: {},
+    });
+    await manager.init();
+    expect(manager.getSnapshot().status).toBe("disabled");
+    expect(manager.getSnapshot().recoveredFromBackup).toBeNull();
+    expect(await fs.readFile(storePath, "utf8")).toBe("{damaged");
+  });
+
   it("checks, downloads, creates a verified pre-update backup, and installs on user confirmation", async () => {
     const storagePath = path.join(tmpDir, "app-storage.json");
     const sampleData = JSON.stringify({ babin_items: [{ sku: "CAM-01", name: "Cinema Camera" }] });
