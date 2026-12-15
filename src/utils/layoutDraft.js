@@ -80,6 +80,18 @@ export function moveDraftElement(elements, id, x, y) {
   const next = elements.map((e) => (e.id === id ? { ...e, x: Math.round(x * 2) / 2, y: Math.round(y * 2) / 2 } : e));
   return validateLayoutDraft(next) ? { ok: true, elements: next } : { ok: false, elements };
 }
+/** Deliberate code-area editing keeps the protected footprint locked, square and at least 19 mm. */
+export function adjustDraftCode(elements, { x, y, side } = {}) {
+  if (!validateLayoutDraft(elements)) return { ok: false, elements };
+  const code = elements.find((element) => element.id === "code");
+  const dimensions = [x ?? code.x, y ?? code.y, side ?? Math.min(code.w, code.h)];
+  if (!dimensions.every(Number.isFinite)) return { ok: false, elements };
+  const [nextX, nextY, nextSide] = dimensions.map((value) => Math.round(value * 2) / 2);
+  const next = elements.map((element) =>
+    element.id === "code" ? { ...element, x: nextX, y: nextY, w: nextSide, h: nextSide } : element
+  );
+  return validateLayoutDraft(next) ? { ok: true, elements: next } : { ok: false, elements };
+}
 export function setDraftLock(elements, id, locked) {
   if (
     !validateLayoutDraft(elements) ||
