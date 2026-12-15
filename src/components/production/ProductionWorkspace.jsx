@@ -730,12 +730,7 @@ function LayoutEditor({ items = [], onQueueArtwork, settings }) {
                   <option value="t2x">51 × 25 mm</option>
                 </select>
               </Field>
-              <LayoutArtwork
-                elements={state.present}
-                item={previewItem}
-                settings={settings}
-                templateId={artworkSize}
-              />
+              <LayoutArtwork elements={state.present} item={previewItem} settings={settings} templateId={artworkSize} />
               {onQueueArtwork && artworkItemSupported(previewItem) && (
                 <Button
                   variant="secondary"
@@ -746,11 +741,17 @@ function LayoutEditor({ items = [], onQueueArtwork, settings }) {
                         M("Review the text size and QR before queuing this artwork.", "error");
                         return;
                       }
-                      const result = onQueueArtwork(previewItem, artworkSize, 1, { enabled: false }, {
-                        theme: "light",
-                        codeType: "qr",
-                        editableArtwork: plan.master,
-                      });
+                      const result = onQueueArtwork(
+                        previewItem,
+                        artworkSize,
+                        1,
+                        { enabled: false },
+                        {
+                          theme: "light",
+                          codeType: "qr",
+                          editableArtwork: plan.master,
+                        }
+                      );
                       if (result !== false) M("Editable artwork added to the print queue.");
                     } catch (error) {
                       M(error.message || "Artwork could not be queued.", "error");

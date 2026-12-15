@@ -51,13 +51,13 @@ export function snapshotArtwork(elements) {
 export function artworkItemSupported(item) {
   return Boolean(
     item?.id &&
-      String(item.sku ?? "").trim() &&
-      String(item.name ?? "").trim() &&
-      !item.manual &&
-      !isOsUnit(item) &&
-      !String(item.serial_number ?? "").trim() &&
-      !String(item.contents ?? "").trim() &&
-      !String(item.cableLength ?? "").trim()
+    String(item.sku ?? "").trim() &&
+    String(item.name ?? "").trim() &&
+    !item.manual &&
+    !isOsUnit(item) &&
+    !String(item.serial_number ?? "").trim() &&
+    !String(item.contents ?? "").trim() &&
+    !String(item.cableLength ?? "").trim()
   );
 }
 
