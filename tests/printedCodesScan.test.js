@@ -15,6 +15,7 @@ import { labelBarcodeGeometry, labelCodeType, labelQrGeometry } from "../src/uti
 import { normalizeQrDesignConfig, resolveQrPayload } from "../src/utils/qrIdentity.js";
 import { normalizeScan } from "../src/utils/scanSession.js";
 import { planJob } from "../src/utils/jobPlanner.js";
+import { presetMediaProfiles } from "../src/utils/mediaProfiles.js";
 import { fakeSvgDocument } from "./helpers/fakeSvgDocument.js";
 import {
   PAPER_LUMINANCE,
@@ -276,6 +277,33 @@ describe("FX-5: every code in a print job scans back to what its manifest says",
       expect(row.scanned?.text).toBe("https://babinrentals.com/products/sony-a7s-iii?sku=CAM-A7S3-01");
     }
     expect(compareWithManifest(plan, rows)).toEqual([]);
+  });
+
+  it("labels side by side on a die-cut roll each scan to their own number (ST-R03)", { timeout: 60000 }, () => {
+    const media = {
+      ...presetMediaProfiles().find((p) => p.id === "media-thermal-62x29-die-cut"),
+      id: "media-two-across",
+      rollWidthMm: 51,
+      labelLengthMm: 25,
+      lanes: 2,
+      laneGapMm: 2,
+    };
+    const queue = ["light", "dark", "warning"].map((theme) =>
+      line(item(`CBL-HDMI-${theme[0].toUpperCase()}01`, "HDMI cable", "Cable"), "t2x", 3, { theme })
+    );
+    const plan = planJob(queue, {
+      paperSize: "Roll",
+      media,
+      now: fixedNow,
+      settings: SETTINGS,
+      items: queue.map((l) => l.item),
+    });
+    expect(plan.errors).toEqual([]);
+    expect(plan.pages).toHaveLength(5);
+    const rows = scanJob(plan, SETTINGS, ROLL_DPI);
+    expect(rows).toHaveLength(9);
+    expect(compareWithManifest(plan, rows)).toEqual([]);
+    expect(new Set(rows.map((r) => r.scanned.text)).size).toBe(9);
   });
 
   it("120 numbered labels in every QR size and colour all scan on a 203 dpi roll", { timeout: 60000 }, () => {

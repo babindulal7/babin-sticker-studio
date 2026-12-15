@@ -17,6 +17,10 @@ export const MARGIN_LIMIT_MM = [0, 20];
 export const GAP_LIMIT_MM = [0, 10];
 export const ROLL_WIDTH_LIMIT_MM = [20, 120];
 export const LABEL_LENGTH_LIMIT_MM = [5, 300];
+// ST-R03: a die-cut roll can carry labels side by side across its width (lanes). One across is the default and
+// prints as before. The gap is the liner between two labels in a row; the whole row must fit the widest roll.
+export const LANES_LIMIT = [1, 6];
+export const LANE_GAP_LIMIT_MM = [0, 10];
 // Print resolution of a thermal roll, in dots per inch, when it is known. Blank means not known.
 export const DPI_LIMIT = [150, 600];
 // The margin and gap a sheet uses when its profile leaves them blank.
@@ -122,6 +126,8 @@ function shapeMedia(raw = {}) {
     geometry: orNull(raw.geometry),
     rollWidthMm: orNull(raw.rollWidthMm),
     labelLengthMm: orNull(raw.labelLengthMm),
+    lanes: raw.lanes == null || raw.lanes === "" ? 1 : raw.lanes,
+    laneGapMm: orNull(raw.laneGapMm),
     dpi: orNull(raw.dpi),
     notes: typeof raw.notes === "string" ? raw.notes.slice(0, NOTES_LIMIT) : "",
     version: Number.isInteger(raw.version) && raw.version > 0 ? raw.version : 1,
@@ -131,8 +137,14 @@ function shapeMedia(raw = {}) {
     p.paper = "Roll";
     p.marginMm = null; // a roll has no margin: labels run across its full width
     p.bleedMm = null;
-    if (p.geometry !== "die_cut") p.labelLengthMm = null;
+    if (p.geometry !== "die_cut") {
+      p.labelLengthMm = null;
+      p.lanes = 1;
+    }
+    if (p.lanes === 1) p.laneGapMm = null;
   } else {
+    p.lanes = 1;
+    p.laneGapMm = null;
     p.geometry = null;
     p.rollWidthMm = null;
     p.labelLengthMm = null;
@@ -142,6 +154,24 @@ function shapeMedia(raw = {}) {
     else p.bleedMm = null;
   }
   return p;
+}
+
+/**
+ * The width of one row across a die-cut roll: every label in the row and the gaps between them, in mm.
+ * One label across is the label's own width.
+ */
+export function rowWidthOf(p) {
+  const lanes = Number.isInteger(p?.lanes) && p.lanes > 1 ? p.lanes : 1;
+  const gap = lanes > 1 && Number.isFinite(p?.laneGapMm) ? p.laneGapMm : 0;
+  return Math.round((lanes * p.rollWidthMm + (lanes - 1) * gap) * 1000) / 1000;
+}
+
+/** How many labels the loaded roll prints across, and the gap between them. One across is { count: 1, gapMm: 0 }. */
+export function rollLanesOf(media) {
+  if (!media || media.family !== "thermal" || media.geometry !== "die_cut") return { count: 1, gapMm: 0 };
+  const count = Number.isInteger(media.lanes) && inRange(media.lanes, LANES_LIMIT) ? media.lanes : 1;
+  if (count === 1) return { count: 1, gapMm: 0 };
+  return { count, gapMm: inRange(media.laneGapMm, LANE_GAP_LIMIT_MM) ? media.laneGapMm : 0 };
 }
 
 /** The shipped stock profiles. Fresh objects each call, so callers may change them. */
@@ -165,6 +195,8 @@ export function describeMedia(p) {
   if (!p) return "";
   if (p.family === "thermal") {
     const dpi = p.dpi != null ? ` ${p.dpi} dpi.` : "";
+    if (p.geometry === "die_cut" && p.lanes > 1)
+      return `Thermal roll, die-cut ${p.rollWidthMm} x ${p.labelLengthMm} mm labels, ${p.lanes} across with ${p.laneGapMm} mm between them.${dpi} Other sizes are held.`;
     if (p.geometry === "die_cut")
       return `Thermal roll, die-cut ${p.rollWidthMm} x ${p.labelLengthMm} mm labels.${dpi} Other sizes are held.`;
     return p.rollWidthMm != null
@@ -208,6 +240,18 @@ export function validateMediaProfile(raw) {
         errors.push("A die-cut roll needs its label width in mm, from 20 to 120.");
       if (!inRange(p.labelLengthMm, LABEL_LENGTH_LIMIT_MM))
         errors.push("A die-cut roll needs its label length in mm, from 5 to 300.");
+      if (!Number.isInteger(p.lanes) || !inRange(p.lanes, LANES_LIMIT)) {
+        errors.push(`Labels across the roll must be a whole number from ${LANES_LIMIT[0]} to ${LANES_LIMIT[1]}.`);
+      } else if (p.lanes > 1) {
+        if (!inRange(p.laneGapMm, LANE_GAP_LIMIT_MM))
+          errors.push(
+            `With labels side by side, give the gap between them in mm, from ${LANE_GAP_LIMIT_MM[0]} to ${LANE_GAP_LIMIT_MM[1]}.`
+          );
+        else if (inRange(p.rollWidthMm, ROLL_WIDTH_LIMIT_MM) && rowWidthOf(p) > ROLL_WIDTH_LIMIT_MM[1])
+          errors.push(
+            `${p.lanes} labels of ${p.rollWidthMm} mm with ${p.laneGapMm} mm between them make a ${rowWidthOf(p)} mm row, wider than the ${ROLL_WIDTH_LIMIT_MM[1]} mm limit.`
+          );
+      }
     } else if (p.rollWidthMm != null && !inRange(p.rollWidthMm, ROLL_WIDTH_LIMIT_MM)) {
       errors.push("Roll width must be from 20 to 120 mm, or blank to accept any label width.");
     }
