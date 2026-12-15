@@ -6,6 +6,7 @@ import {
   getPreRestoreSnapshot,
   mergeBackupData,
   canSafelyRestore,
+  pushRollingSnapshot,
 } from "../src/utils/backupUtils.js";
 
 describe("backupUtils", () => {
