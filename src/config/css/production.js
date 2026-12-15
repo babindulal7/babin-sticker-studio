@@ -70,9 +70,10 @@ export const PRODUCTION_CSS = `
 .prod-marker{position:absolute;width:20px;height:20px;transform:translate(-50%,-50%);border:3px solid var(--red);border-radius:50%;box-shadow:0 0 0 2px var(--paper-bg);pointer-events:none}
 
 /* Layout editor: the canvas comes first in the DOM (focus order = visual order); canvas left, inspector right */
-.studio-draft-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);grid-template-areas:"art controls";gap:16px;align-items:start;min-width:0}
+.studio-draft-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);grid-template-areas:"art controls" "art library";gap:16px;align-items:start;min-width:0}
 .studio-draft-split>div:first-child{grid-area:art;min-width:0}
-.studio-draft-split>div:last-child{grid-area:controls;min-width:0}
+.studio-draft-split>div:nth-child(2){grid-area:controls;min-width:0}
+.prod-draft-library{grid-area:library;min-width:0}
 .prod-stage{min-width:0;padding:16px;border-radius:var(--r-lg);background:var(--preview-bg)}
 .prod-canvas{position:relative;width:100%;max-width:560px;aspect-ratio:70/30;margin-bottom:12px;overflow:hidden;border:1px solid var(--paper-border);background:var(--paper-bg);color:var(--paper-text);box-shadow:var(--shadow-sticker)}
 .prod-canvas-el{position:absolute;box-sizing:border-box;margin:0;padding:1px;overflow:hidden;touch-action:none;border:1px dashed var(--text-2);background:var(--paper-bg);color:var(--paper-text);font-family:inherit;font-size:clamp(7px,1.5vw,12px);line-height:1.2;cursor:move}
@@ -112,19 +113,20 @@ export const PRODUCTION_CSS = `
 .prod-nav-title{display:none}
 .prod-tool{flex:none;width:auto;min-width:var(--hit);min-height:var(--hit-floor);padding:0 12px}
 .studio-production-content{padding:12px}
-.studio-draft-split{grid-template-columns:minmax(0,1fr);grid-template-areas:"art" "controls"}
+.studio-draft-split{grid-template-columns:minmax(0,1fr);grid-template-areas:"library" "art" "controls"}
+.prod-draft-library .prod-rule{border-top:0;padding-top:0;border-bottom:1px solid var(--border);padding-bottom:12px}
 .prod-cal-footer{flex-direction:column-reverse;align-items:stretch}
 .prod-cal-footer-group{flex-direction:column}
 .prod-cal-footer-group .ui-btn{width:100%}
 }
 @media(min-width:768px) and (max-width:1279px){
-.studio-draft-split{grid-template-columns:minmax(0,1fr);grid-template-areas:"art" "controls"}
+.studio-draft-split{grid-template-columns:minmax(0,1fr);grid-template-areas:"art" "controls" "library"}
 }
 /* Ported from the pre-restyle stylesheet: layout for the feature areas these classes belong to. */
 .studio-production-content h1{font-size:18px!important;margin:0 0 8px}
 :where(.studio-production-content h2){font-size:15px;margin:0 0 8px}
 :where(.studio-production-content p){font-size:12px;line-height:1.5}
 .studio-tool-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,280px);gap:12px;align-items:start}.studio-tool-controls{order:2;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;display:grid;gap:10px;font-size:12px}.studio-tool-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.studio-tool-result{min-width:0;background:var(--canvas);border:1px solid var(--border);border-radius:8px;padding:12px;overflow-wrap:anywhere}.studio-tool-result h3{font-size:13px;margin:0 0 8px}.studio-tool-controls fieldset{min-width:0;border:1px solid var(--border);border-radius:6px;margin:0;padding:6px}.studio-tool-controls input,.studio-tool-controls select,.studio-tool-controls textarea{min-width:0;max-width:100%;box-sizing:border-box}.studio-tool-placeholder{padding:24px 12px;border:1px dashed var(--border-hover);border-radius:6px;color:var(--muted);font-size:12px;text-align:center}.studio-tool-result img{max-width:100%}.studio-production-content{overflow-wrap:anywhere}.studio-production-nav button{white-space:normal}.studio-tool-controls label{line-height:1.45}
-@media(max-width:1000px) and (min-width:641px){.studio-production{grid-template-columns:minmax(0,1fr) 155px}.studio-production-content{padding:10px}.studio-tool-split{grid-template-columns:1fr}.studio-draft-split{grid-template-areas:"art" "controls"}}
-@media(max-width:640px){.studio-tool-split{grid-template-columns:1fr}.studio-draft-split{grid-template-areas:"art" "controls"}.studio-tool-controls,.studio-tool-result{padding:10px}}
+@media(max-width:1000px) and (min-width:641px){.studio-production{grid-template-columns:minmax(0,1fr) 155px}.studio-production-content{padding:10px}.studio-tool-split{grid-template-columns:1fr}}
+@media(max-width:640px){.studio-tool-split{grid-template-columns:1fr}.studio-tool-controls,.studio-tool-result{padding:10px}}
 `;

@@ -763,6 +763,8 @@ function LayoutEditor({ items = [], onQueueArtwork, settings }) {
               )}
             </div>
           )}
+        </div>
+        <div className="prod-draft-library">
           <LayoutLibrary
             elements={state.present}
             onLoad={(elements) => {

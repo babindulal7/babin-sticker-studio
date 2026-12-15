@@ -301,9 +301,7 @@ test.describe("next action in the first view", () => {
     });
   }
 
-  // Open item (measured on the lane branch, 2026-12-13): the layout draft's Save new version sits 900 to 1300 px down
-  // the tool at these sizes. Moving it needs an owner decision about the layout order, so it stays a known gap.
-  test.fixme("layout: Save new version is in the first view on a 375 x 667 phone", async ({ page }) => {
+  test("layout: Save new version is in the first view on a 375 x 667 phone", async ({ page }) => {
     await openProduction(page, PHONE_SHORT);
     await tool(page, "Layout draft").click();
     expect(await inFirstView(page.getByRole("button", { name: "Save new version", exact: true }))).toBe(true);
