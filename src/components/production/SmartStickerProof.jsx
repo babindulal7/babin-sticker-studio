@@ -7,8 +7,12 @@ import { brandingNumberAt, smartStickerLayout } from "../../utils/smartStickerLa
 import { QrCodeSvg } from "../sticker/QrCodeSvg.jsx";
 import {
   applySmartOverrides,
+  deleteSmartPreset,
+  exportSmartPresetsJson,
+  importSmartPresetsJson,
   layerAdjustment,
   proofPresetList,
+  saveSmartPreset,
   SMART_PROOF_STORE,
 } from "../../utils/smartStickerEdits.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
@@ -35,6 +39,8 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
   const [shape, setShape] = useState(size.shape);
   const [width, setWidth] = useState(String(size.w));
   const [height, setHeight] = useState(String(size.h));
+  const [radius, setRadius] = useState(String(size.radius || 2));
+  const [fontMm, setFontMm] = useState("5");
   const [logo, setLogo] = useState(true);
   const [name, setName] = useState("Sony FX5");
   const [sku, setSku] = useState("CAM-001");
@@ -47,11 +53,14 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
   const [selected, setSelected] = useState("");
   const [editMessage, setEditMessage] = useState("");
   const [presetName, setPresetName] = useState("");
+  const [loadedPreset, setLoadedPreset] = useState(null);
   const [presets, setPresets] = useState([]);
+  const [importJson, setImportJson] = useState("");
+  const [exportedJson, setExportedJson] = useState("");
   const [saving, setSaving] = useState(false);
   const [libraryReady, setLibraryReady] = useState(false);
   const drag = useRef(null);
-  const settings = { mode, shape, width, height, logo, name, sku, qr, text, number, sequence };
+  const settings = { mode, shape, width, height, radius, fontMm, logo, name, sku, qr, text, number, sequence };
   const key = designKey(settings);
   const overrides = manual.key === key ? manual.overrides : {};
   const insetFor = smartProofInset;
@@ -82,11 +91,12 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
     const w = Number(width);
     const h = shape === "circle" ? w : Number(height);
     if (w < 10 || h < 8 || w > 120 || h > 100) throw Error("Proof range: 10–120 mm wide, 8–100 mm high.");
+    const resolvedRadius = shape === "rounded" ? Number(radius) : 0;
     automatic = smartStickerLayout({
       w,
       h,
       shape,
-      radius: shape === "rounded" ? Math.min(2, w / 2, h / 2) : 0,
+      radius: resolvedRadius,
       inset: insetFor(h),
       logo,
       name,
@@ -119,25 +129,63 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
       setEditMessage(e.message);
     }
   };
-  const savePreset = async () => {
+  const savePreset = async (overwrite = false) => {
     if (!plan || !libraryReady || saving) return;
     setSaving(true);
     try {
       const read = await storeLoadChecked(SMART_PROOF_STORE);
       if (!read.ok) throw Error(read.error);
-      const list = proofPresetList(read.value);
-      const title = presetName.trim();
-      if (!title || list.some((p) => p.title.toLowerCase() === title.toLowerCase()))
-        throw Error("Enter a new, unique design name.");
-      const next = proofPresetList({
-        schema: "babin.smart-proof.v1",
-        presets: [...list, { title, settings, overrides }],
+      const title = overwrite && loadedPreset ? loadedPreset.title : presetName.trim();
+      const store = saveSmartPreset(read.value, {
+        title,
+        settings,
+        overrides,
+        overwrite,
+        expectedVersion: overwrite && loadedPreset ? loadedPreset.version : null,
       });
-      const result = await storeSave(SMART_PROOF_STORE, { schema: "babin.smart-proof.v1", presets: next });
+      const result = await storeSave(SMART_PROOF_STORE, store);
       if (!result.ok) throw Error(result.error);
-      setPresets(next);
-      setPresetName("");
-      setEditMessage("Design preset saved.");
+      setPresets(store.presets);
+      const savedEntry = store.presets.find((p) => p.title.toLowerCase() === title.toLowerCase()) || null;
+      setLoadedPreset(savedEntry ? { title: savedEntry.title, version: savedEntry.version } : null);
+      if (!overwrite) setPresetName("");
+      setEditMessage(overwrite ? `Updated "${title}" (v${savedEntry?.version ?? 1}).` : "Design preset saved.");
+    } catch (e) {
+      setEditMessage(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const removePreset = async (title) => {
+    if (!libraryReady || saving || !title) return;
+    setSaving(true);
+    try {
+      const read = await storeLoadChecked(SMART_PROOF_STORE);
+      if (!read.ok) throw Error(read.error);
+      const store = deleteSmartPreset(read.value, title);
+      const result = await storeSave(SMART_PROOF_STORE, store);
+      if (!result.ok) throw Error(result.error);
+      setPresets(store.presets);
+      if (loadedPreset?.title.toLowerCase() === title.toLowerCase()) setLoadedPreset(null);
+      setEditMessage(`Deleted "${title}".`);
+    } catch (e) {
+      setEditMessage(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const importPresets = async (strategy = "skip") => {
+    if (!libraryReady || saving) return;
+    setSaving(true);
+    try {
+      const read = await storeLoadChecked(SMART_PROOF_STORE);
+      if (!read.ok) throw Error(read.error);
+      const { store, added, skipped } = importSmartPresetsJson(read.value, importJson, { strategy });
+      const result = await storeSave(SMART_PROOF_STORE, store);
+      if (!result.ok) throw Error(result.error);
+      setPresets(store.presets);
+      setImportJson("");
+      setEditMessage(`Imported ${added} design(s), skipped ${skipped}.`);
     } catch (e) {
       setEditMessage(e.message);
     } finally {
@@ -152,6 +200,8 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
     setShape(s.shape);
     setWidth(s.width);
     setHeight(s.height);
+    setRadius(s.radius || "2");
+    setFontMm(s.fontMm || "5");
     setLogo(s.logo);
     setName(s.name);
     setSku(s.sku);
@@ -161,8 +211,9 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
     setSequence(s.sequence);
     setSequenceIndex("0");
     setManual({ key: designKey(s), overrides: p.overrides });
+    setLoadedPreset({ title: p.title, version: p.version ?? 1 });
     setSelected("");
-    setEditMessage("Design preset loaded.");
+    setEditMessage(`Loaded "${p.title}" (v${p.version ?? 1}).`);
   };
   const selectedLayer = plan?.layers.find((layer) => layer.id === selected);
   const minimum = paper === "Roll" ? (3 * 25.4) / (rollDpi > 0 ? rollDpi : 203) : 0.25;
@@ -184,7 +235,11 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
         );
       }
     } else {
-      const fit = artworkTextFit({ ...layer, id: "caption", text: layer.value, fontMm: 5 }, null);
+      const targetFont = Number(fontMm);
+      const fit = artworkTextFit(
+        { ...layer, id: "caption", text: layer.value, fontMm: Number.isFinite(targetFont) ? targetFont : 5 },
+        null
+      );
       if (!fit.fits) warnings.push(layer.id + " does not fit. Increase the label size or shorten the text.");
       child = fit.fits ? (
         <span
@@ -215,7 +270,8 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
             e.preventDefault();
             setSelected(layer.id);
           }
-          const steps = { ArrowLeft: [-0.5, 0], ArrowRight: [0.5, 0], ArrowUp: [0, -0.5], ArrowDown: [0, 0.5] };
+          const step = e.shiftKey ? 2 : 0.5;
+          const steps = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
           if (steps[e.key]) {
             e.preventDefault();
             edit(layer, { x: layer.x + steps[e.key][0], y: layer.y + steps[e.key][1] });
@@ -282,7 +338,24 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
           <option value="oval">Oval</option>
         </select>
       </label>
-      <div>
+      {shape === "rounded" && (
+        <label>
+          Corner radius (mm)
+          <input
+            type="number"
+            min="0.1"
+            max="2"
+            step="0.1"
+            value={radius}
+            onChange={(e) => setRadius(e.target.value)}
+          />
+        </label>
+      )}
+      <label>
+        Font target (mm)
+        <input type="number" min="2" max="12" step="0.5" value={fontMm} onChange={(e) => setFontMm(e.target.value)} />
+      </label>
+      <div className="prod-row">
         {[
           [20, 10],
           [40, 40],
@@ -443,7 +516,7 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
             <option value="">Load a design</option>
             {presets.map((p) => (
               <option key={p.title} value={p.title}>
-                {p.title}
+                {p.title} (v{p.version ?? 1})
               </option>
             ))}
           </select>
@@ -452,11 +525,73 @@ export function SmartStickerProof({ size, paper = "A4", rollDpi = null }) {
           New design name
           <input maxLength={80} value={presetName} onChange={(e) => setPresetName(e.target.value)} />
         </label>
-        <button type="button" disabled={!plan || !libraryReady || saving || !presetName.trim()} onClick={savePreset}>
-          Save as new design
-        </button>
+        <div className="prod-row">
+          <button
+            type="button"
+            disabled={!plan || !libraryReady || saving || !presetName.trim()}
+            onClick={() => savePreset(false)}
+          >
+            Save as new design
+          </button>
+          {loadedPreset && (
+            <>
+              <button type="button" disabled={!plan || !libraryReady || saving} onClick={() => savePreset(true)}>
+                Update {loadedPreset.title}
+              </button>
+              <button type="button" disabled={!libraryReady || saving} onClick={() => removePreset(loadedPreset.title)}>
+                Delete
+              </button>
+            </>
+          )}
+        </div>
+        <div className="prod-row">
+          <button
+            type="button"
+            disabled={!libraryReady || !presets.length}
+            onClick={() => {
+              try {
+                setExportedJson(exportSmartPresetsJson(presets));
+                setEditMessage("Exported smart design JSON.");
+              } catch (e) {
+                setEditMessage(e.message);
+              }
+            }}
+          >
+            Export designs JSON
+          </button>
+          <button
+            type="button"
+            disabled={!libraryReady || saving || !importJson.trim()}
+            onClick={() => importPresets("skip")}
+          >
+            Import (skip duplicates)
+          </button>
+          <button
+            type="button"
+            disabled={!libraryReady || saving || !importJson.trim()}
+            onClick={() => importPresets("rename")}
+          >
+            Import (rename duplicates)
+          </button>
+        </div>
+        {exportedJson && (
+          <label>
+            Exported design library JSON
+            <textarea readOnly rows={4} value={exportedJson} />
+          </label>
+        )}
+        <label>
+          Import design library JSON
+          <textarea
+            rows={3}
+            value={importJson}
+            onChange={(e) => setImportJson(e.target.value)}
+            placeholder="Paste exported babin.smart-proof.v1 JSON"
+          />
+        </label>
         <p className="prod-note">
-          Local preview presets only. Use synthetic equipment identifiers; backup integration is not available yet.
+          Local preview presets only. Use synthetic equipment identifiers; corrupt storage is never silently
+          overwritten.
         </p>
       </div>
       {editMessage && <p role="status">{editMessage}</p>}

@@ -17,12 +17,27 @@ export function smartProofArtwork(settings, overrides = {}, { paper = "A4", roll
     throw Error("Proof dimensions must be 10–120 mm wide and 8–100 mm high.");
   }
   const inset = smartProofInset(h);
+  const maxR = Math.min(2, w / 2, h / 2);
+  const rawRadius =
+    settings.shape === "rounded"
+      ? settings.radius === undefined || settings.radius === null || settings.radius === ""
+        ? maxR
+        : Number(settings.radius)
+      : 0;
+  if (settings.shape === "rounded" && (!Number.isFinite(rawRadius) || rawRadius <= 0 || rawRadius > maxR)) {
+    throw Error("Rounded corner radius must be above 0 up to " + maxR + " mm.");
+  }
+  const fontMm =
+    settings.fontMm === undefined || settings.fontMm === null || settings.fontMm === "" ? 5 : Number(settings.fontMm);
+  if (!Number.isFinite(fontMm) || fontMm < 2 || fontMm > 12) {
+    throw Error("Font size must be 2–12 mm.");
+  }
   const auto = smartStickerLayout({
     ...settings,
     w,
     h,
     inset,
-    radius: settings.shape === "rounded" ? Math.min(2, w / 2, h / 2) : 0,
+    radius: rawRadius,
   });
   const plan = applySmartOverrides(auto, overrides, inset);
   const minimum = minQrModuleMm({ roll: paper === "Roll", dpi: rollDpi });
@@ -35,7 +50,7 @@ export function smartProofArtwork(settings, overrides = {}, { paper = "A4", roll
       return { ...layer, moduleMm };
     }
     if (layer.id === "logo") return layer;
-    const fit = artworkTextFit({ ...layer, id: "caption", text: layer.value, fontMm: 5 }, null);
+    const fit = artworkTextFit({ ...layer, id: "caption", text: layer.value, fontMm }, null);
     if (!fit.fits) errors.push(layer.id + " does not fit at the minimum readable size.");
     return { ...layer, fit };
   });
