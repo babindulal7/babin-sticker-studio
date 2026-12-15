@@ -138,6 +138,7 @@ export function DesignerView({
   batch = [],
   initialSection = "products",
   productDrafts = null,
+  productDesignWarning = "",
   onSaveProductDrafts,
   onQueueProductDrafts,
   onOpenLibrary,
@@ -299,13 +300,15 @@ export function DesignerView({
     const { autoFit: savedAutoFit, zoom: savedZoom, ...choices } = saved;
     const initialDraft = initialSection === "products" && currentItem ? drafts.get(batchKey(currentItem)) : null;
     if (initialDraft) {
-      Object.assign(choices, initialDraft.options);
+      Object.assign(choices, initialDraft.options, {
+        qrConfig: initialDraft.options.qrConfig || { ...DEFAULT_QR_DESIGN_CONFIG, customUrl: "" },
+      });
       setQty(initialDraft.quantity);
       setMultiSize(initialDraft.sizes.length > 1);
       setPickedSizes(initialDraft.sizes);
       setTemplateId(initialDraft.sizes[0]);
     }
-    if (!Object.keys(saved).length) return;
+    if (!Object.keys(saved).length && !initialDraft) return;
     const next = { ...prefsRef.current, ...choices };
     if (savedAutoFit === false && savedZoom !== undefined) {
       next.zoom = savedZoom;
@@ -440,7 +443,10 @@ export function DesignerView({
     rememberCurrentDesign();
     const saved = drafts.get(batchKey(item));
     if (saved) {
-      savePrefs(saved.options);
+      savePrefs({
+        ...saved.options,
+        qrConfig: saved.options.qrConfig || { ...DEFAULT_QR_DESIGN_CONFIG, customUrl: "" },
+      });
       setQty(saved.quantity);
       setMultiSize(saved.sizes.length > 1);
       setPickedSizes(saved.sizes);
@@ -621,9 +627,13 @@ export function DesignerView({
             </Button>
           )}
           {!manualMode && currentItem && (
-            <Button variant="secondary" onClick={rememberCurrentDesign}>
-              Save current design
-            </Button>
+            <>
+              <Button variant="secondary" onClick={rememberCurrentDesign}>
+                Save current design
+              </Button>
+              <p className="ui-help">Ordinary sizes and styles are saved on this device. Numbered and reviewed smart-size jobs remain session-only.</p>
+              {productDesignWarning && <p role="status" className="ui-help">{productDesignWarning}</p>}
+            </>
           )}
           {selectedProducts.length > 1 && !manualMode && (
             <>

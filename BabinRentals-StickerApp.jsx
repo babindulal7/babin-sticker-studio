@@ -7,6 +7,7 @@ import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
 import { appendDesignerBatch, batchKey } from "./src/utils/designerBatch.js";
 import { appendDesignerDrafts } from "./src/utils/designerDrafts.js";
+import { readProductDesigns, serializeProductDesigns } from "./src/utils/productDesignStore.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { STICKER_LOGO } from "./src/config/stickerLogo.js";
@@ -95,6 +96,8 @@ export default function App() {
   const [designerTemplate, setDesignerTemplate] = useState("t3");
   const [designerSection, setDesignerSection] = useState("products");
   const [designerDrafts, setDesignerDrafts] = useState(() => new Map());
+  const [productDesignWarning, setProductDesignWarning] = useState("");
+  const productDesignStorageReady = useRef(false);
 
   // Modals
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -159,13 +162,14 @@ export default function App() {
         storeLoadChecked(STORE_KEYS.designerTemplate),
         storeLoadChecked(STORE_KEYS.designerItemRef),
         storeLoadChecked(STORE_KEYS.theme),
+        storeLoadChecked(STORE_KEYS.productDesigns),
       ]);
 
       if (!alive) return;
 
       // A value that cannot be read is not an empty one. Carrying on would save defaults over it, so nothing
       // is loaded and, with `loaded` still false, nothing is saved.
-      const unreadable = results.find((result) => !result.ok);
+      const unreadable = results.slice(0, 7).find((result) => !result.ok);
       if (unreadable) {
         setLoadError(unreadable.error);
         return;
@@ -229,6 +233,14 @@ export default function App() {
         if (item) setDesignerItem(item);
       }
 
+      // Optional design data must not prevent inventory/printing from opening or overwrite unreadable data.
+      try {
+        if (!results[7].ok) throw Error(results[7].error);
+        setDesignerDrafts(readProductDesigns(results[7].value, restoredItems));
+        productDesignStorageReady.current = true;
+      } catch {
+        setProductDesignWarning("Saved designs could not be read. Existing design data is unchanged; new designs are session-only.");
+      }
       setTheme(initialAppTheme(savedTheme));
       setLoaded(true);
     })();
@@ -240,6 +252,18 @@ export default function App() {
   }, []);
 
   // Save changes to storage
+  useEffect(() => {
+    if (!loaded || !productDesignStorageReady.current) return;
+    try {
+      const value = serializeProductDesigns(designerDrafts, items);
+      persist(STORE_KEYS.productDesigns, value).then((result) => {
+        setProductDesignWarning(result?.ok ? "" : "Product designs could not be saved. Keep the app open and retry saving.");
+      });
+    } catch {
+      setProductDesignWarning("Product designs could not be serialized. Previous saved designs are unchanged.");
+    }
+  }, [designerDrafts, items, loaded, persist, saveNonce]);
+
   useEffect(() => {
     if (!loaded) return;
     persist(STORE_KEYS.items, items);
@@ -969,6 +993,7 @@ export default function App() {
               batch={liveDesignerBatch}
               initialSection={designerSection}
               productDrafts={designerDrafts}
+              productDesignWarning={productDesignWarning}
               onSaveProductDrafts={setDesignerDrafts}
               onQueueProductDrafts={handleQueueDesignerDrafts}
               onOpenLibrary={() => setPage("library")}
