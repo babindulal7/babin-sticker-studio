@@ -16,7 +16,7 @@ const BACKUP_DIR_NAME = "pre-update-backups";
 const MAX_PRE_UPDATE_BACKUPS = 5;
 
 const DEFAULT_PREFERENCES = Object.freeze({
-  checkOnStartup: true,
+  checkOnStartup: false,
   autoDownload: false,
   channel: "stable",
 });
@@ -147,11 +147,18 @@ function createUpdateManager({
   }
 
   function applyFeedAndPolicy() {
-    const feed = resolveUpdateFeedConfig({
+    const resolvedFeed = resolveUpdateFeedConfig({
       isPackaged,
       env,
       channel: preferences.channel,
     });
+    // Do not allow native staging before signed transport and platform-specific
+    // install behavior have been independently verified. Injected mocks remain
+    // available for isolated development tests only.
+    const feed =
+      !injectedAutoUpdater || isPackaged
+        ? { mode: "disabled", reason: "Native update delivery is not yet security-approved." }
+        : resolvedFeed;
     if (!autoUpdater || !supportedTarget) {
       setState({
         supported: false,
