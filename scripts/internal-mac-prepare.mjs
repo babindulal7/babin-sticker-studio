@@ -57,7 +57,7 @@ export async function prepare({ sha, branch, requireIsolation = false }) {
   if (requireIsolation) {
     const guard = run("git", ["rev-parse", "HEAD:electron/packagedMacAcceptance.cjs"], checkout, true);
     const main = await readFile(path.join(checkout, "electron", "main.cjs"), "utf8");
-    if (guard !== "42e17ca6a9ef8de510ac914d8ca1860ee313c00f" || !main.includes("isolatePackagedMacAcceptance(app);")) {
+    if (guard !== "2cd8e24d1242cc00e2a3a1f87c1ed57889538508" || !main.includes("isolatePackagedMacAcceptance(app);")) {
       throw new Error("Candidate does not contain the reviewed packaged test isolation guard.");
     }
   }
