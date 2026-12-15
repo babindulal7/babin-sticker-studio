@@ -421,6 +421,7 @@ const ELEMENT_NAMES = { logo: "Logo", name: "Name", sku: "SKU", caption: "Captio
 
 function LayoutEditor({ items = [], onQueueArtwork, settings }) {
   const [previewKey, setPreviewKey] = useState("");
+  const [artworkSize, setArtworkSize] = useState(ARTWORK_TEMPLATE);
   const itemKey = (item) => JSON.stringify([item.id ?? null, item.sku]);
   const previewItem = items.find((item) => itemKey(item) === previewKey) ?? null;
   const [state, Set] = useState({ past: [], present: DEFAULT_LAYOUT_DRAFT, future: [] });
@@ -469,7 +470,7 @@ function LayoutEditor({ items = [], onQueueArtwork, settings }) {
         <h3 className="ui-card-title">Constrained layout draft</h3>
         <p className="prod-note">
           70 × 30 mm prototype. Select and drag text, SKU or logo, or use arrow keys. Edit sample text and save draft
-          versions. Adjust the protected code area below. Queue eligible 70 × 30 mm equipment designs for print testing.
+          versions. Adjust the master layout below, then choose a supported output size.
         </p>
       </div>
       <Field label="Preview equipment (read only)">
@@ -722,21 +723,33 @@ function LayoutEditor({ items = [], onQueueArtwork, settings }) {
             ))}
           {previewItem && (
             <div className="prod-stack">
-              <LayoutArtwork elements={state.present} item={previewItem} settings={settings} />
+              <Field label="Editable artwork output size">
+                <select className="ui-select" value={artworkSize} onChange={(e) => setArtworkSize(e.target.value)}>
+                  <option value="t3">70 × 30 mm</option>
+                  <option value="t2m">62 × 29 mm</option>
+                  <option value="t2x">51 × 25 mm</option>
+                </select>
+              </Field>
+              <LayoutArtwork
+                elements={state.present}
+                item={previewItem}
+                settings={settings}
+                templateId={artworkSize}
+              />
               {onQueueArtwork && artworkItemSupported(previewItem) && (
                 <Button
                   variant="secondary"
                   onClick={() => {
                     try {
-                      const plan = artworkPlan(state.present, previewItem, settings);
+                      const plan = artworkPlan(state.present, previewItem, settings, artworkSize);
                       if (!plan.payload || !plan.moduleMm || Object.values(plan.text).some((layer) => !layer.fits)) {
                         M("Review the text size and QR before queuing this artwork.", "error");
                         return;
                       }
-                      const result = onQueueArtwork(previewItem, ARTWORK_TEMPLATE, 1, { enabled: false }, {
+                      const result = onQueueArtwork(previewItem, artworkSize, 1, { enabled: false }, {
                         theme: "light",
                         codeType: "qr",
-                        editableArtwork: plan.layers,
+                        editableArtwork: plan.master,
                       });
                       if (result !== false) M("Editable artwork added to the print queue.");
                     } catch (error) {
