@@ -53,9 +53,11 @@ export const LIBRARY_CSS = `
 /* Minimum widths, not preferred ones: the table takes its columns' minimum content, so each floor is set on the content.
    The name input, the category stack and the size strip keep their text readable; the table scrolls sideways for the rest. */
 .lib-table .lib-cell-stack{min-width:108px}
-.lib-table .lib-sku .lib-sku-edit{white-space:nowrap}
-/* Table size chips stay on one line, so a row stays short; the strip scrolls sideways and fades at its end. */
-.lib-table .lib-col-sizes .lib-chips{flex-wrap:nowrap;width:0;min-width:184px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,black calc(100% - 24px),transparent);mask-image:linear-gradient(to right,black calc(100% - 24px),transparent)}
+.lib-table th:nth-child(2),.lib-table .lib-sku{width:145px;max-width:180px;overflow-wrap:anywhere;white-space:normal}
+.lib-table .lib-sku .lib-sku-edit{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.lib-table .lib-sku input{width:100%;min-width:0;max-width:100%}
+/* Give the size controls the available column width and let rows expand rather than clipping interactive chips. */
+.lib-table .lib-col-sizes .lib-chips{flex-wrap:wrap;width:100%;min-width:0;overflow:visible}
 .lib-table .lib-col-sizes .lib-chips>*{flex-shrink:0}
 .lib-sku{font-weight:600;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
 .lib-name{font-weight:600;color:var(--text);overflow-wrap:break-word}
@@ -104,7 +106,7 @@ export const LIBRARY_CSS = `
 
 .lib-cell-stack{display:grid;gap:4px;min-width:0}
 .lib-col-units{width:84px}
-.lib-col-sizes{min-width:200px}
+.lib-col-sizes{width:320px;min-width:240px}
 .lib-alert{flex-shrink:0;padding:8px 24px 0}
 .lib-size-list{display:flex;flex-direction:column}
 .lib-size-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--hit);border-bottom:1px solid var(--border)}
