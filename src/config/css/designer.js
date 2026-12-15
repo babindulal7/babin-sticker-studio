@@ -98,7 +98,12 @@ export const DESIGNER_CSS = `
 .dsg-colour{padding:8px 8px 8px 10px;gap:6px}
 }
 @media(max-width:767px){
-.studio-workspace.dsg-workspace{position:relative;grid-template-rows:44px minmax(160px,42%) minmax(0,1fr);grid-template-areas:"selection" "preview" "controls";overflow:hidden}
+.studio-workspace.dsg-workspace{position:relative;box-sizing:border-box;height:100%;max-height:100%;grid-template-rows:44px minmax(0,46%) minmax(0,1fr);grid-template-areas:"selection" "preview" "controls";overflow:hidden}
+.dsg-workspace>.studio-controls{overflow:hidden}
+.dsg-workspace .studio-controls-scroll{min-height:0;flex:1 1 0}
+.dsg-workspace .studio-preview-scroll{padding:4px 8px}
+.dsg-workspace .ui-actionbar{padding:8px 12px;gap:4px}
+.dsg-workspace .dsg-actions .ui-btn{min-height:44px}
 .dsg-selection{border-right:0;border-bottom:1px solid var(--border);overflow:visible;position:relative;z-index:3}
 .dsg-selection-toggle{display:flex;min-height:44px;width:100%;justify-content:center;border-radius:0}
 .dsg-selection-head,.dsg-selection-list{display:none}
