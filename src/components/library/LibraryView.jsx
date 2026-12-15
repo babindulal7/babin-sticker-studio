@@ -49,7 +49,9 @@ import { batchFromSelection } from "../../utils/designerBatch.js";
 import { LIBRARY_SORTS } from "../../utils/librarySort.js";
 import {
   LIBRARY_COLUMNS,
+  OPTIONAL_LIBRARY_COLUMNS,
   clampLibraryWidth,
+  fitLibraryWidths,
   normalizeLibraryLayout,
   readLibraryLayout,
   writeLibraryLayout,
@@ -289,6 +291,23 @@ export function LibraryView({
     }));
   };
   const resetLayout = () => setLayout(normalizeLibraryLayout(null));
+  const toggleColumn = (column) => {
+    setLayout((prev) => ({
+      ...prev,
+      hidden: prev.hidden.includes(column) ? prev.hidden.filter((key) => key !== column) : [...prev.hidden, column],
+    }));
+  };
+  const fitColumns = () => {
+    const wrapper = scrollRef.current;
+    if (!wrapper) return;
+    const visible = Object.keys(LIBRARY_COLUMNS).filter(
+      (key) => !layout.hidden.includes(key) && (key !== "Category" || window.innerWidth >= 1280)
+    );
+    setLayout((prev) => ({
+      ...prev,
+      widths: { ...prev.widths, ...fitLibraryWidths(wrapper.clientWidth, visible) },
+    }));
+  };
   const tableWidths = Object.fromEntries(
     Object.entries(layout.widths).map(([column, width]) => [`--lib-width-${column.toLowerCase()}`, `${width}px`])
   );
@@ -1026,6 +1045,7 @@ export function LibraryView({
             />
           )}
           {renderSerials(item)}
+          {layout.hidden.includes("Units") && <div className="lib-inline-units">Units: {labelCountFor(item)}</div>}
           <div className="lib-cat-inline">
             <CategoryTypeBadge category={item.category} name={item.name} compact neutral />
           </div>
@@ -1277,7 +1297,13 @@ export function LibraryView({
   } else {
     body = (
       <div className="ui-table-wrap" ref={scrollRef} onScroll={onScroll}>
-        <table className="ui-table lib-table" data-density={layout.density} style={tableWidths}>
+        <table
+          className="ui-table lib-table"
+          data-density={layout.density}
+          data-hide-category={layout.hidden.includes("Category") ? "true" : undefined}
+          data-hide-units={layout.hidden.includes("Units") ? "true" : undefined}
+          style={tableWidths}
+        >
           <caption className="sr-only">Equipment library, {plural(filtered.length, "item", "items")} shown</caption>
           <thead>
             <tr>
@@ -1536,6 +1562,24 @@ export function LibraryView({
                 <option value="comfortable">Comfortable</option>
               </select>
             </label>
+            <Button variant="secondary" size="sm" onClick={fitColumns}>
+              Fit columns
+            </Button>
+            <details className="lib-columns-menu">
+              <summary>Columns</summary>
+              <div>
+                {OPTIONAL_LIBRARY_COLUMNS.map((column) => (
+                  <label key={column}>
+                    <input
+                      type="checkbox"
+                      checked={!layout.hidden.includes(column)}
+                      onChange={() => toggleColumn(column)}
+                    />
+                    {column} column
+                  </label>
+                ))}
+              </div>
+            </details>
             <Button variant="secondary" size="sm" onClick={resetLayout}>
               Reset layout
             </Button>
