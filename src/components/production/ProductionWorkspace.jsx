@@ -743,11 +743,12 @@ function LayoutEditor({ items = [], onQueueArtwork, settings }) {
                         M("Review the text size and QR before queuing this artwork.", "error");
                         return;
                       }
-                      const result = onQueueArtwork(previewItem, artworkSize, 1, { enabled: false }, {
+                      const appearance = {
                         theme: "light",
                         codeType: "qr",
                         editableArtwork: plan.master,
-                      });
+                      };
+                      const result = onQueueArtwork(previewItem, artworkSize, 1, { enabled: false }, appearance);
                       if (result !== false) M("Editable artwork added to the print queue.");
                     } catch (error) {
                       M(error.message || "Artwork could not be queued.", "error");
