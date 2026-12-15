@@ -65,7 +65,8 @@ async function writeEvidence(release, source) {
   if (!target) throw new Error("Unsupported candidate platform.");
   const names = (await readdir(release)).sort();
   const selected = names.filter(
-    (name) => name === target.metadata || target.required.some((ext) => name.endsWith(ext)) || name.endsWith(".blockmap")
+    (name) =>
+      name === target.metadata || target.required.some((ext) => name.endsWith(ext)) || name.endsWith(".blockmap")
   );
   if (!selected.includes(target.metadata)) throw new Error("Missing updater metadata.");
   for (const ext of target.required) {
