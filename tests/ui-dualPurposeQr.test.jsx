@@ -31,6 +31,7 @@ describe("QrSettingsPanel static markup (QR-03)", () => {
     expect(html).not.toContain("https://babinrentals.com/e/7Kp4mN9xQ2aB");
     expect(html).toContain('data-testid="qr-unverified-resolver-alert"');
     expect(html).toContain('data-testid="qr-verify-decode"');
+    expect(html).not.toContain('data-testid="qr-open-product-link"');
     expect(html).toContain("Dual-purpose (Link + SKU)");
     expect(html).toContain("SKU only (Legacy)");
     expect(html).toContain("Website link only");
@@ -55,6 +56,10 @@ describe("QrSettingsPanel static markup (QR-03)", () => {
     );
     expect(html).not.toContain('data-testid="qr-unverified-resolver-alert"');
     expect(html).toContain("https://babinrentals.com/products/synthetic-fx3?sku=CAM-FX3-01");
+    expect(html).toContain('data-testid="qr-open-product-link"');
+    expect(html).toContain('href="https://babinrentals.com/products/synthetic-fx3?sku=CAM-FX3-01"');
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain("not website");
   });
 
   it("shows error for unsafe Custom URL scheme", () => {
