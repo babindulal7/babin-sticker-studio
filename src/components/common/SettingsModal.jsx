@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { version as appVersion } from "../../../package.json";
-import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy } from "lucide-react";
+import { useViewport } from "../../config/useViewport.js";
+import { Upload, RotateCcw, Download, FileUp, Undo2, User, Printer, HardDrive, Copy, RefreshCw } from "lucide-react";
 import { DEFAULT_SETTINGS, STICKER_COLOURS } from "../../config/tokens.js";
 import { DEFAULT_QR_BASE_URL, QR_RESOLVER_STATUS, validateQrBaseUrl } from "../../utils/qrIdentity.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
@@ -21,10 +22,13 @@ import { Input, Select } from "./Input.jsx";
 import { InlineAlert } from "./InlineAlert.jsx";
 import { StatusChip } from "./StatusChip.jsx";
 
+import { SoftwareUpdatePanel } from "./SoftwareUpdatePanel.jsx";
+
 const SETTINGS_TABS = [
   { id: "brand", label: "Brand", icon: User },
   { id: "printing", label: "Printing", icon: Printer },
   { id: "backup", label: "Backup", icon: HardDrive },
+  { id: "updates", label: "Updates", icon: RefreshCw },
 ];
 
 // One clearly named group of settings: a card with a legend, shared by every tab.
@@ -97,8 +101,11 @@ export function SettingsModal({
   allItems = [],
   allQueue = [],
   onRestoreBackup,
+  updater = null,
+  initialTab = "brand",
   isPhone = false,
 }) {
+  const { isCompact } = useViewport();
   const fileInputRef = useRef(null);
   const backupInputRef = useRef(null);
   const tabRefs = useRef([]);
@@ -112,7 +119,13 @@ export function SettingsModal({
   const [backupNote, setBackupNote] = useState(null);
   const [snapshotWarning, setSnapshotWarning] = useState(null);
   const [backupError, setBackupError] = useState(null);
-  const [settingsTab, setSettingsTab] = useState("brand");
+  const [settingsTab, setSettingsTab] = useState(initialTab);
+
+  useEffect(() => {
+    if (isOpen && initialTab) {
+      setSettingsTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
   const [snapshotTimestamp, setSnapshotTimestamp] = useState(null);
   const [showSaved, setShowSaved] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
@@ -164,7 +177,7 @@ export function SettingsModal({
     try {
       ({ backup: profiles, dropped } = await collectProfileBackupWithNotes());
     } catch (_) {
-      setBackupError("The backup was not made: the saved stock profiles and calibration could not be read.");
+      setBackupError("The backup was not made: saved profiles, calibration or product designs could not be read.");
       return false;
     }
     let jobHistory;
@@ -586,9 +599,9 @@ export function SettingsModal({
     <div className="dsg-stack">
       <SettingsSection title="Export backup">
         <p className="ui-help">
-          Creates a backup including settings, items, print queue, stock profiles, printer/cutter calibration, job
-          history, and placement guides. A saved calibration profile that is not valid is left out, and the backup says
-          so.
+          Creates a backup including settings, items, print queue, saved product designs, stock profiles, printer/cutter
+          calibration, job history, and placement guides. A saved calibration profile that is not valid is left out, and
+          the backup says so.
         </p>
         <div className="dsg-row">
           <Button onClick={handleBackupExport} leftIcon={<Download size={16} />}>
@@ -742,6 +755,7 @@ export function SettingsModal({
     brand: renderBrandTab,
     printing: renderPrintingTab,
     backup: renderBackupTab,
+    updates: () => <SoftwareUpdatePanel updater={updater} appVersion={appVersion} />,
   };
 
   return (
@@ -763,7 +777,7 @@ export function SettingsModal({
         <div
           role="tablist"
           aria-label="Settings categories"
-          aria-orientation="vertical"
+          aria-orientation={isCompact ? "horizontal" : "vertical"}
           className="ui-tabs dsg-set-tabs"
           data-testid="settings-controls"
         >

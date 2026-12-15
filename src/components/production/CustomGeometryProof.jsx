@@ -7,6 +7,7 @@ import { rollPageName } from "../../utils/printUtils.js";
 import { PlacedSticker } from "../print/PlacedSticker.jsx";
 import { CutterMarks } from "../print/CutterMarks.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
+import { SmartStickerProof } from "./SmartStickerProof.jsx";
 import { InlineAlert, StatusChip } from "../common/index.js";
 // The mix and cutter-mark choices belong to the parent (Dimensions), which passes them in.
 // A roll is checked at the loaded roll stock's resolution, as the size check above it is.
@@ -36,6 +37,7 @@ export function CustomGeometryProof({ size, paper, mixed = true, cut = false, ro
   return (
     <section className="prod-proof">
       <h4 className="ui-card-title">Shared geometry proof</h4>
+      <SmartStickerProof size={size} paper={paper} rollDpi={rollDpi} />
       <p className="prod-note">
         Illustrative synthetic labels only. No print, cutter download, PDF export or queue action.
       </p>

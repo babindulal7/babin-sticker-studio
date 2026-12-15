@@ -8,7 +8,7 @@
 
 import QRCode from "qrcode";
 import { layoutTemplate, labelQrContent, labelQrValue, qrSizeMm, codeQuietZoneMm } from "../config/tokens.js";
-import { qrMarginModules, qrQuietTarget } from "./codeGeometry.js";
+import { qrMarginModules, qrQuietTarget, sideLogoQrGeometry } from "./codeGeometry.js";
 
 export const QR_SETTINGS_VERSION = 2;
 
@@ -323,33 +323,47 @@ export function normalizeQrDesignConfig(config) {
   };
 }
 
+// Public product labels use only explicitly saved same-shop product links.
+// Permanent tokens are retained for existing stickers and scan resolution.
+export function savedProductQrPayload(item, templateId, { baseUrl = DEFAULT_QR_BASE_URL, includeSku = true } = {}) {
+  const sku = labelQrValue(item?.sku);
+  if (!sku || item?.manual || INTERNAL_ONLY_ENTITY_TYPES.has(item?.entityType)) return sku;
+  const approved = validateQrBaseUrl(baseUrl);
+  if (!approved.ok) return sku;
+  try {
+    const url = new URL(String(item?.qr_url ?? "").trim());
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.origin.toLowerCase() !== approved.origin ||
+      !/^\/products\/[^/]+\/?$/.test(url.pathname)
+    )
+      return sku;
+    url.hash = "";
+    if (includeSku) url.searchParams.set("sku", sku);
+    else url.searchParams.delete("sku");
+    return url.toString();
+  } catch {
+    return sku;
+  }
+}
+
 /**
  * Resolves the exact string payload to encode into a sticker's QR code.
- * - Preserves legacy behavior (RULING 2026-12-13) when `qrConfig` is omitted and item has no `qrToken` or
- *   settings explicitly request legacy mode.
- * - In `dual-purpose` mode with a token, encodes `https://<approvedBaseUrl>/e/<token>`.
+ * The direct product link does not depend on permanent token resolver availability.
  */
-export function resolveQrPayload({ item, templateId, settings = null, qrConfig = null, unitKey = null } = {}) {
+export function resolveQrPayload({ item, templateId, settings = null, qrConfig = null } = {}) {
   const sku = labelQrValue(item?.sku);
+  if (item?.manual === true || INTERNAL_ONLY_ENTITY_TYPES.has(item?.entityType)) return sku;
   const config = qrConfig ? normalizeQrDesignConfig(qrConfig) : null;
   const mode = config?.mode || settings?.qrMode || null;
   const baseUrl = settings?.qrBaseUrl || DEFAULT_QR_BASE_URL;
-  const routePrefix = settings?.qrRoutePrefix || DEFAULT_QR_ROUTE_PREFIX;
-  const allowLocalhost = settings?.qrResolverStatus === QR_RESOLVER_STATUS.staging;
 
-  const unitToken =
-    unitKey != null && item?.unitQrTokens && typeof item.unitQrTokens === "object"
-      ? item.unitQrTokens[String(unitKey)]
-      : null;
-  const token = isValidQrToken(unitToken) ? unitToken : isValidQrToken(item?.qrToken) ? item.qrToken : null;
-
-  if (mode === "sku-only") {
-    return sku;
-  }
+  if (mode === "sku-only") return sku;
 
   if (mode === "website-only") {
-    const checked = validateQrBaseUrl(baseUrl, { allowLocalhost });
-    return checked.ok ? checked.origin : DEFAULT_QR_BASE_URL;
+    return savedProductQrPayload(item, templateId, { baseUrl, includeSku: false });
   }
 
   if (mode === "custom-url") {
@@ -358,15 +372,10 @@ export function resolveQrPayload({ item, templateId, settings = null, qrConfig =
   }
 
   if (mode === "dual-purpose") {
-    if (token) {
-      const url = buildDualPurposeQrUrl(token, { baseUrl, routePrefix, allowLocalhost });
-      if (url) return url;
-    }
-    return item?.sku ? labelQrContent(item, templateId, { website: settings?.website }) : sku;
+    return savedProductQrPayload(item, templateId, { baseUrl });
   }
 
-  // Legacy template / unmigrated call path: if item has a permanent token AND settings did not force legacy,
-  // still preserve exact legacy `labelQrContent` when no v2 qrConfig or qrMode is active.
+  // Preserve the unmigrated template path until its consumers are migrated.
   return item?.sku ? labelQrContent(item, templateId, { website: settings?.website }) : sku;
 }
 
@@ -435,11 +444,16 @@ export function validateQrPrintability({
 
   const modules = qr.modules.size;
   const version = Math.round((modules - 17) / 4);
+  const sideGeometry =
+    sizePreset === "auto"
+      ? sideLogoQrGeometry(t.id, value, { theme, errorCorrectionLevel: ec, paperSize, rollDpi })
+      : null;
   const baseDrawMm = qrSizeMm(t.id, { theme, hasContents });
-  const drawMm = baseDrawMm * mult;
+  const drawMm = sideGeometry?.drawMm ?? baseDrawMm * mult;
   const targetQuietModules = qrQuietTarget(t.h);
   const gapMm = theme !== "dark" && t.id !== "t1" ? codeQuietZoneMm("warning", t.h) : codeQuietZoneMm(theme, t.h);
-  const marginModules = qrMarginModules({ drawMm, gapMm, modules, target: targetQuietModules });
+  const marginModules =
+    sideGeometry?.marginModules ?? qrMarginModules({ drawMm, gapMm, modules, target: targetQuietModules });
   const moduleMm = drawMm > 0 ? drawMm / (modules + 2 * marginModules) : 0;
   const quietMm = gapMm + marginModules * moduleMm;
   const quietModules = moduleMm > 0 ? quietMm / moduleMm : 0;

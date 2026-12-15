@@ -127,6 +127,13 @@ details.ui-card[open]>summary::after{transform:rotate(-135deg)}
 .ui-rowcard{position:relative;box-sizing:border-box;display:flex;align-items:flex-start;gap:12px;min-height:56px;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
 .ui-rowcard[data-selected="true"]{background:var(--tint-blue);border-color:color-mix(in srgb,var(--link) 40%,transparent)}
 .ui-rowcard[data-attn="true"]{border-left:3px solid var(--st-red-bg)}
+/* Display density applies to list cards only, not the print preview or physical labels. */
+.ui-row-density{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-2)}
+[data-row-density="compact"] :is(.prt-row,.imp-job,.prod-label-card){padding:8px;gap:6px}
+[data-row-density="standard"] :is(.prt-row,.imp-job,.prod-label-card){padding:12px;gap:8px}
+[data-row-density="comfortable"] :is(.prt-row,.imp-job,.prod-label-card){padding:16px;gap:12px}
+.prt-queue[data-row-density="compact"]{gap:4px}
+.prt-queue[data-row-density="comfortable"]{gap:12px}
 
 /* ===== table (real <table>; e2e requires <tr> rows on desktop) ===== */
 .ui-table-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--card-shadow)}

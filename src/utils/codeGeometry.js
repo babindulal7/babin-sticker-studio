@@ -11,7 +11,15 @@
 // - Code 128: 10 modules at each end (the barcode standard).
 import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";
-import { codeQuietZoneMm, labelPadMm, layoutTemplate, qrSizeMm, resolveCodeType } from "../config/tokens.js";
+import {
+  codeQuietZoneMm,
+  labelPadMm,
+  layoutTemplate,
+  QR_FRAME_MM,
+  qrOuterMm,
+  qrSizeMm,
+  resolveCodeType,
+} from "../config/tokens.js";
 
 export const QR_ERROR_LEVEL = "M";
 export const QR_QUIET_MODULES = { large: 4, small: 2 };
@@ -76,8 +84,12 @@ function qrGapMm(t, theme) {
 export function labelQrGeometry(
   templateId,
   text,
-  { theme = "light", hasContents = false, errorCorrectionLevel = QR_ERROR_LEVEL } = {}
+  { theme = "light", hasContents = false, errorCorrectionLevel = QR_ERROR_LEVEL, legacy = false } = {}
 ) {
+  if (!legacy) {
+    const adaptive = sideLogoQrGeometry(templateId, text, { theme, errorCorrectionLevel });
+    if (adaptive) return adaptive;
+  }
   const t = layoutTemplate(templateId);
   if (!t) return null;
   const drawMm = qrSizeMm(templateId, { theme, hasContents });
@@ -96,6 +108,46 @@ export function labelQrGeometry(
     quietModules: quietMm / moduleMm,
     targetQuietModules: target,
   };
+}
+
+// First approved three-column layout: ordinary rectangular equipment labels.
+export const SIDE_LOGO_TEMPLATE_IDS = Object.freeze(["t2x", "t2l", "t2m", "t3"]);
+
+/**
+ * Keep the right-hand code near a quarter of the label width when the payload permits it.
+ * Expand to the smallest available scan-safe square instead of blindly shrinking a dense URL.
+ * Geometry is shared by the renderer and QR printability panel.
+ */
+export function sideLogoQrGeometry(templateId, payload, options = {}) {
+  if (!SIDE_LOGO_TEMPLATE_IDS.includes(templateId)) return null;
+  const { theme = "light", errorCorrectionLevel = QR_ERROR_LEVEL, paperSize = "A4", rollDpi = 203 } = options;
+  const t = layoutTemplate(templateId);
+  const modules = qrModuleCount(payload, errorCorrectionLevel);
+  if (!modules) return null;
+  const targetQuietModules = qrQuietTarget(t.h);
+  const gapMm = qrGapMm(t, theme);
+  const inset = gapMm + (theme === "dark" ? 0 : QR_FRAME_MM);
+  const dpi = Number.isFinite(rollDpi) && rollDpi > 0 ? rollDpi : 203;
+  const minModuleMm = paperSize === "Roll" ? Math.round((3 * 25.4 * 1000) / dpi) / 1000 : 0.25;
+  const maxOuterMm = qrOuterMm(templateId);
+  const preferred = Math.min(maxOuterMm, t.w * 0.25);
+  const measure = (outerMm) => {
+    const drawMm = Math.max(0, outerMm - 2 * inset);
+    const marginModules = qrMarginModules({ drawMm, gapMm, modules, target: targetQuietModules });
+    const moduleMm = drawMm / (modules + marginModules * 2);
+    const quietModules = moduleMm > 0 ? (gapMm + marginModules * moduleMm) / moduleMm : 0;
+    return { outerMm, drawMm, modules, marginModules, moduleMm, quietModules, targetQuietModules, minModuleMm };
+  };
+  const safe = (geometry) =>
+    geometry.moduleMm >= minModuleMm - 1e-6 && geometry.quietModules >= targetQuietModules - 1e-6;
+  const first = measure(preferred);
+  if (safe(first)) return { ...first, safe: true };
+  for (let width = preferred + 0.25; width < maxOuterMm; width += 0.25) {
+    const geometry = measure(width);
+    if (safe(geometry)) return { ...geometry, safe: true };
+  }
+  const last = measure(maxOuterMm);
+  return { ...last, safe: safe(last) };
 }
 
 /** The value a barcode holds: printable ASCII only, as Code 128 set B carries it. */

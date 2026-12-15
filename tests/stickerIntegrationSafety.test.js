@@ -32,12 +32,13 @@ describe("integrated shape and identity safety", () => {
     }
   });
 
-  it("blocks a manual code matching another queued equipment label", () => {
+  it("warns about a manual code matching another queued equipment label", () => {
     const labels = [
       { sku: "GEAR-09", item: { name: "Equipment" }, templateId: "t3", entryIndex: 0 },
       { sku: "GEAR-09", item: { manual: true }, templateId: "t3", entryIndex: 1 },
     ];
-    expect(checkJobIdentities(labels).errors.join(" ")).toContain("manual label code");
+    expect(checkJobIdentities(labels).errors).toEqual([]);
+    expect(checkJobIdentities(labels).warnings.join(" ")).toContain("manual label code");
   });
 
   it("still treats repeated ordinary equipment labels as warnings", () => {

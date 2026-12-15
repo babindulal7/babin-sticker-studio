@@ -2,6 +2,7 @@
 // notes, the prints still waiting for the operator's result, and the notice of a reprint in progress. Every change
 // goes through history.recordAll, which refuses anything the history does not accept; the refusal is shown here.
 import React, { useState } from "react";
+import { RowDensityControl, useRowDensity } from "../common/RowDensityControl.jsx";
 import { Download, Printer, StickyNote } from "lucide-react";
 import { labelsForStep } from "../../utils/jobHistory.js";
 import { buildOsHistoryReceipt, receiptUnitChoices } from "../../utils/osHistoryReceipt.js";
@@ -60,6 +61,7 @@ export function JobHistoryPanel({
   reprintBlocked = false,
   onStartReprint,
 }) {
+  const [historyDensity, setHistoryDensity] = useRowDensity("job-history");
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   if (history.status === "loading") return <p className="imp-line imp-line--muted">Loading the job history…</p>;
@@ -75,7 +77,8 @@ export function JobHistoryPanel({
     : view.jobs;
   const shown = showAll ? matching : matching.slice(0, SHOWN_BY_DEFAULT);
   return (
-    <div className="imp-stack">
+    <div className="imp-stack" data-row-density={historyDensity}>
+      <RowDensityControl workspace="Job History" density={historyDensity} onChange={setHistoryDensity} />
       <p className="imp-line imp-line--strong">
         {count(totals.jobs, "job")} · {totals.goodLabels} labels confirmed printed · {totals.spoiledLabels} spoiled ·{" "}
         {totals.awaitingResult} unknown until confirmed

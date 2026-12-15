@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -47,6 +47,15 @@ import {
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import { batchFromSelection } from "../../utils/designerBatch.js";
 import { LIBRARY_SORTS } from "../../utils/librarySort.js";
+import {
+  LIBRARY_COLUMNS,
+  OPTIONAL_LIBRARY_COLUMNS,
+  clampLibraryWidth,
+  fitLibraryWidths,
+  normalizeLibraryLayout,
+  readLibraryLayout,
+  writeLibraryLayout,
+} from "../../utils/libraryLayout.js";
 import {
   editCustomPreferredSize,
   isSizeId,
@@ -257,6 +266,8 @@ export function LibraryView({
   setItems,
   onOpenDesigner,
   onOpenDesignerBatch,
+  onAppendDesignerBatch,
+  onOpenManualDesigner,
   onAddToQueue,
   onAddLibraryBatch,
   showToast,
@@ -270,6 +281,89 @@ export function LibraryView({
   onOpenImport,
 }) {
   const [sort, setSort] = useState({ key: null, dir: "asc" });
+  const [layout, setLayout] = useState(readLibraryLayout);
+  const dragColumn = useRef(null);
+  useEffect(() => {
+    writeLibraryLayout(layout);
+  }, [layout]);
+  const resizeColumn = (column, width) => {
+    setLayout((prev) => ({
+      ...prev,
+      widths: { ...prev.widths, [column]: clampLibraryWidth(column, width) },
+    }));
+  };
+  const resetLayout = () => setLayout(normalizeLibraryLayout(null));
+  const toggleColumn = (column) => {
+    setLayout((prev) => ({
+      ...prev,
+      hidden: prev.hidden.includes(column) ? prev.hidden.filter((key) => key !== column) : [...prev.hidden, column],
+    }));
+  };
+  const fitColumns = () => {
+    const wrapper = scrollRef.current;
+    if (!wrapper) return;
+    const visible = Object.keys(LIBRARY_COLUMNS).filter(
+      (key) => !layout.hidden.includes(key) && (key !== "Category" || window.innerWidth >= 1280)
+    );
+    setLayout((prev) => ({
+      ...prev,
+      widths: { ...prev.widths, ...fitLibraryWidths(wrapper.clientWidth, visible) },
+    }));
+  };
+  const tableWidths = Object.fromEntries(
+    Object.entries(layout.widths).map(([column, width]) => [`--lib-width-${column.toLowerCase()}`, `${width}px`])
+  );
+  const resizeHandle = (column) => (
+    // A focusable separator is an interactive window splitter, with explicit range values and keyboard controls.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- The plugin treats separators as static.
+    <span
+      className="lib-column-resize"
+      role="separator"
+      aria-label={`Resize ${column} column`}
+      aria-orientation="vertical"
+      aria-valuemin={LIBRARY_COLUMNS[column].min}
+      aria-valuemax={LIBRARY_COLUMNS[column].max}
+      aria-valuenow={layout.widths[column]}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus is required for keyboard resizing.
+      tabIndex={0}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.focus();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        dragColumn.current = {
+          column,
+          pointerId: event.pointerId,
+          start: event.clientX,
+          width: event.currentTarget.parentElement.getBoundingClientRect().width,
+        };
+      }}
+      onPointerMove={(event) => {
+        const drag = dragColumn.current;
+        if (drag?.column === column && drag.pointerId === event.pointerId) {
+          resizeColumn(column, drag.width + event.clientX - drag.start);
+        }
+      }}
+      onLostPointerCapture={() => {
+        dragColumn.current = null;
+      }}
+      onDoubleClick={() => resizeColumn(column, LIBRARY_COLUMNS[column].initial)}
+      onKeyDown={(event) => {
+        const width = layout.widths[column];
+        const step = event.shiftKey ? 40 : 10;
+        const next = {
+          ArrowLeft: width - step,
+          ArrowRight: width + step,
+          Home: LIBRARY_COLUMNS[column].min,
+          End: LIBRARY_COLUMNS[column].max,
+        }[event.key];
+        if (next !== undefined) {
+          event.preventDefault();
+          resizeColumn(column, next);
+        }
+      }}
+    />
+  );
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [catsOpen, setCatsOpen] = useState(() => !isPhone); // the category chips can fold away
@@ -296,35 +390,82 @@ export function LibraryView({
   const [sizesError, setSizesError] = useState("");
   // Errors from a size chip or an inline edit. They sit above the table, never in a toast.
   const [rowError, setRowError] = useState("");
+  const [renderLimit, setRenderLimit] = useState(100);
   const scrollRef = useRef(null);
   const scrollPosRef = useRef(null);
   const pendingScrollRef = useRef(0);
   const headerCheckRef = useRef(null);
 
-  const query = search.trim().toLowerCase();
-  const categories = libraryCategories(items);
-  const categoryCount = (category) => items.filter((item) => matchesCategory(item, category)).length;
-  const inCategory = items.filter((item) => matchesCategory(item, catFilter));
-  const filtered = sortItems(
-    inCategory.filter((item) => matchesStatus(item, statusFilter) && matchesSearch(item, query, search, settings)),
-    sort
-  );
-  const tabCounts = {
-    all: inCategory.length,
-    unprinted: inCategory.filter((item) => !item.isPrinted).length,
-    printed: inCategory.filter((item) => item.isPrinted).length,
-    reprint: inCategory.filter((item) => item.needsReprint).length,
-  };
+  const deferredSearch = useDeferredValue(search);
+  const query = deferredSearch.trim().toLowerCase();
+  const categories = useMemo(() => libraryCategories(items), [items]);
+  const categoryCounts = useMemo(() => {
+    const map = new Map();
+    for (const item of items) {
+      const cat = String(item.category ?? "")
+        .trim()
+        .toLowerCase();
+      if (cat) map.set(cat, (map.get(cat) || 0) + 1);
+    }
+    return map;
+  }, [items]);
+  const categoryCount = (category) => categoryCounts.get(category.trim().toLowerCase()) || 0;
 
-  const selectedVisible = filtered.filter((item) => selectedIds.has(keyOf(item)));
+  const inCategory = useMemo(
+    () => (catFilter === "All" ? items : items.filter((item) => matchesCategory(item, catFilter))),
+    [items, catFilter]
+  );
+  const tabCounts = useMemo(() => {
+    let unprinted = 0;
+    let printed = 0;
+    let reprint = 0;
+    for (const item of inCategory) {
+      if (item.isPrinted) printed += 1;
+      else unprinted += 1;
+      if (item.needsReprint) reprint += 1;
+    }
+    return { all: inCategory.length, unprinted, printed, reprint };
+  }, [inCategory]);
+  const filtered = useMemo(
+    () =>
+      sortItems(
+        inCategory.filter(
+          (item) => matchesStatus(item, statusFilter) && matchesSearch(item, query, deferredSearch, settings)
+        ),
+        sort
+      ),
+    [inCategory, statusFilter, query, deferredSearch, settings, sort]
+  );
+  const renderedItems = useMemo(
+    () => (filtered.length > renderLimit ? filtered.slice(0, renderLimit) : filtered),
+    [filtered, renderLimit]
+  );
+
+  useEffect(() => {
+    setRenderLimit(100);
+  }, [catFilter, statusFilter, query, sort]);
+
+  const selectedVisible = useMemo(
+    () => filtered.filter((item) => selectedIds.has(keyOf(item))),
+    [filtered, selectedIds]
+  );
   const selectedCount = selectedVisible.length;
   const allVisibleSelected = filtered.length > 0 && selectedCount === filtered.length;
   const someVisibleSelected = selectedCount > 0 && !allVisibleSelected;
   const hasRows = filtered.length > 0;
 
   // Labels still to print: never printed, or marked worn.
-  const toPrintItems = items.filter((item) => item.needsReprint || !item.isPrinted);
-  const toPrintLabels = toPrintItems.reduce((sum, item) => sum + labelCountFor(item), 0);
+  const { toPrintItems, toPrintLabels } = useMemo(() => {
+    const list = [];
+    let labels = 0;
+    for (const item of items) {
+      if (item.needsReprint || !item.isPrinted) {
+        list.push(item);
+        labels += labelCountFor(item);
+      }
+    }
+    return { toPrintItems: list, toPrintLabels: labels };
+  }, [items]);
 
   const activeFilters = [
     catFilter !== "All" && { key: "cat", label: catFilter, kind: "category", clear: () => setCatFilter("All") },
@@ -338,19 +479,19 @@ export function LibraryView({
   ].filter(Boolean);
 
   // Selection follows the visible rows: when a filter hides a selected item, it is dropped from the selection.
-  const visibleSignature = JSON.stringify(filtered.map(keyOf));
+  const visibleKeySet = useMemo(() => new Set(filtered.map(keyOf)), [filtered]);
   useEffect(() => {
-    const visible = new Set(JSON.parse(visibleSignature));
     setSelectedIds((prev) => {
+      if (prev.size === 0) return prev;
       let changed = false;
       const next = new Set();
       for (const key of prev) {
-        if (visible.has(key)) next.add(key);
+        if (visibleKeySet.has(key)) next.add(key);
         else changed = true;
       }
       return changed ? next : prev;
     });
-  }, [visibleSignature]);
+  }, [visibleKeySet]);
 
   // Restore the saved view once, in an effect. The save below waits for hydrated, so the defaults never overwrite it.
   useEffect(() => {
@@ -432,7 +573,11 @@ export function LibraryView({
   }, [selectedCount, itemModal, confirm, batchTarget]);
 
   const onScroll = (event) => {
-    scrollPosRef.current = event.currentTarget.scrollTop;
+    const el = event.currentTarget;
+    scrollPosRef.current = el.scrollTop;
+    if (renderLimit < filtered.length && el.scrollTop + el.clientHeight >= el.scrollHeight - 400) {
+      setRenderLimit((prev) => Math.min(filtered.length, prev + 100));
+    }
   };
 
   const isQueued = (item) =>
@@ -592,6 +737,12 @@ export function LibraryView({
     if (batch.length === 0) return;
     setSelectedIds(new Set());
     onOpenDesignerBatch(batch, suggestTemplate(batch[0].category, batch[0].name));
+  };
+
+  const handleAppendDesign = () => {
+    const batch = batchFromSelection(items, new Set(selectedVisible.map(keyOf)));
+    if (!batch.length || !onAppendDesignerBatch) return;
+    onAppendDesignerBatch(batch, suggestTemplate(batch[0].category, batch[0].name));
   };
 
   const handleBulkQueue = (openPrint) => {
@@ -910,6 +1061,7 @@ export function LibraryView({
   };
 
   // Phones give the queue action 56 px (the page's main verb there); tables keep the compact 44 px form.
+  // Duplicate-only state never disables adding another copy; clicking an already-queued item warns and adds.
   const queueButton = (item, queued, { tall = false, className } = {}) => (
     <Button
       data-testid="queue-item"
@@ -917,8 +1069,12 @@ export function LibraryView({
       size={tall ? "md" : "sm"}
       tall={tall}
       className={className}
-      disabled={queued}
-      ariaLabel={`Add ${item.name || item.sku || "item"} to print queue`}
+      title={queued ? "Already in print queue — click to add another copy" : undefined}
+      ariaLabel={
+        queued
+          ? `Add ${item.name || item.sku || "item"} again to print queue`
+          : `Add ${item.name || item.sku || "item"} to print queue`
+      }
       leftIcon={queued ? <CheckCircle2 size={16} /> : <Plus size={16} />}
       onClick={() => handleQueueOne(item)}
     >
@@ -956,6 +1112,7 @@ export function LibraryView({
             />
           )}
           {renderSerials(item)}
+          {layout.hidden.includes("Units") && <div className="lib-inline-units">Units: {labelCountFor(item)}</div>}
           <div className="lib-cat-inline">
             <CategoryTypeBadge category={item.category} name={item.name} compact neutral />
           </div>
@@ -1100,6 +1257,7 @@ export function LibraryView({
           {label}
           <Mark size={14} aria-hidden="true" focusable="false" />
         </button>
+        {resizeHandle(label)}
       </th>
     );
   };
@@ -1116,6 +1274,11 @@ export function LibraryView({
         <Button variant="secondary" leftIcon={<Palette size={16} />} onClick={handleBulkDesign}>
           Design {selectedCount} selected
         </Button>
+        {onAppendDesignerBatch && (
+          <Button variant="secondary" leftIcon={<Plus size={16} />} onClick={handleAppendDesign}>
+            Add selected to Designer
+          </Button>
+        )}
         <Button variant="secondary" onClick={() => openSizes(selectedVisible)}>
           Choose sizes for selected
         </Button>
@@ -1200,13 +1363,26 @@ export function LibraryView({
   } else if (isPhone) {
     body = (
       <div className="lib-cards" ref={scrollRef} onScroll={onScroll}>
-        {filtered.map(renderCard)}
+        {renderedItems.map(renderCard)}
+        {filtered.length > renderedItems.length && (
+          <div style={{ padding: "12px 0", textAlign: "center" }}>
+            <Button variant="secondary" onClick={() => setRenderLimit((n) => Math.min(filtered.length, n + 100))}>
+              Show more ({renderedItems.length} of {filtered.length})
+            </Button>
+          </div>
+        )}
       </div>
     );
   } else {
     body = (
       <div className="ui-table-wrap" ref={scrollRef} onScroll={onScroll}>
-        <table className="ui-table lib-table">
+        <table
+          className="ui-table lib-table"
+          data-density={layout.density}
+          data-hide-category={layout.hidden.includes("Category") ? "true" : undefined}
+          data-hide-units={layout.hidden.includes("Units") ? "true" : undefined}
+          style={tableWidths}
+        >
           <caption className="sr-only">Equipment library, {plural(filtered.length, "item", "items")} shown</caption>
           <thead>
             <tr>
@@ -1222,15 +1398,24 @@ export function LibraryView({
               {sortHeading("Units", "lib-col-units")}
               <th scope="col" className="lib-col-sizes">
                 Sizes
+                {resizeHandle("Sizes")}
               </th>
               {sortHeading("Status")}
               <th scope="col" className="lib-col-actions">
                 Actions
+                {resizeHandle("Actions")}
               </th>
             </tr>
           </thead>
-          <tbody>{filtered.map(renderRow)}</tbody>
+          <tbody>{renderedItems.map(renderRow)}</tbody>
         </table>
+        {filtered.length > renderedItems.length && (
+          <div style={{ padding: "12px 0", textAlign: "center" }}>
+            <Button variant="secondary" onClick={() => setRenderLimit((n) => Math.min(filtered.length, n + 100))}>
+              Show more ({renderedItems.length} of {filtered.length})
+            </Button>
+          </div>
+        )}
       </div>
     );
   }
@@ -1392,6 +1577,26 @@ export function LibraryView({
                     Showing {filtered.length} of {plural(items.length, "item", "items")}
                   </p>
                   <div className="lib-actions">
+                    {onOpenManualDesigner && (
+                      <Menu
+                        label="Create sticker"
+                        icon={Plus}
+                        items={[
+                          {
+                            id: "rack-shelf",
+                            label: "Rack & Shelf sticker",
+                            icon: Palette,
+                            onSelect: () => onOpenManualDesigner("location"),
+                          },
+                          {
+                            id: "other-sticker",
+                            label: "Other sticker",
+                            icon: Palette,
+                            onSelect: () => onOpenManualDesigner("other"),
+                          },
+                        ]}
+                      />
+                    )}
                     {onSaveSettings && (
                       <Button variant="secondary" size="sm" onClick={() => setCustomManager(true)}>
                         Custom sizes
@@ -1449,6 +1654,43 @@ export function LibraryView({
           </div>
         )}
 
+        {!isPhone && loaded && hasRows && (
+          <div className="lib-layout-controls" role="group" aria-label="Library table layout">
+            <label>
+              Row density
+              <select
+                className="lib-density-select"
+                value={layout.density}
+                onChange={(event) => setLayout((prev) => ({ ...prev, density: event.target.value }))}
+              >
+                <option value="compact">Compact</option>
+                <option value="standard">Standard</option>
+                <option value="comfortable">Comfortable</option>
+              </select>
+            </label>
+            <Button variant="secondary" size="sm" onClick={fitColumns}>
+              Fit columns
+            </Button>
+            <details className="lib-columns-menu">
+              <summary>Columns</summary>
+              <div>
+                {OPTIONAL_LIBRARY_COLUMNS.map((column) => (
+                  <label key={column}>
+                    <input
+                      type="checkbox"
+                      checked={!layout.hidden.includes(column)}
+                      onChange={() => toggleColumn(column)}
+                    />
+                    {column} column
+                  </label>
+                ))}
+              </div>
+            </details>
+            <Button variant="secondary" size="sm" onClick={resetLayout}>
+              Reset layout
+            </Button>
+          </div>
+        )}
         <div className="lib-scroll">{body}</div>
 
         {selectedCount > 0 && isPhone && <div className="lib-dock">{bulkBar}</div>}

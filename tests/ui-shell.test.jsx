@@ -145,6 +145,7 @@ describe("the collapsible sidebar", () => {
 
   it("offers Expand while the sidebar is collapsed to the rail", () => {
     const html = shell({ navMode: "rail", navCollapsed: true, onToggleNavCollapsed: noop });
+    expect(html).toContain('data-desktop-collapsed="true"');
     expect(html).toContain('aria-label="Expand sidebar"');
     expect(html).toContain('<span class="app-side-foot-text">Expand</span>');
     expect(html).not.toContain('aria-label="Collapse sidebar"');

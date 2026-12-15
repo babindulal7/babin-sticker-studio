@@ -35,8 +35,8 @@ export const sizeCopyInfo = (copy) => {
   return templateId && Number.isInteger(copy) && ordinal >= 1 && ordinal <= 500 ? { templateId, ordinal } : null;
 };
 export function validateSizeVariants(queue) {
-  // A legacy queue can hold one asset at two sizes without the multi-size flag. Its copies would share
-  // physical identities, so it must be explicitly repaired (repairMixedSizeQueue) before it can print.
+  const warnings = new Set();
+  // Local mixed-size queues can print with stable occurrence keys; no forced conversion is needed.
   const sizesByAsset = new Map();
   for (const e of queue) {
     // Numbered lines get their own generated identities, so only unnumbered lines can share a physical copy.
@@ -52,9 +52,9 @@ export function validateSizeVariants(queue) {
   const HIDDEN_TAGS = ["tp", "tq"];
   const isDeliberatePair = (sizes) => sizes.size === 2 && [...sizes].some((id) => HIDDEN_TAGS.includes(id));
   if ([...sizesByAsset.values()].some((sizes) => sizes.size > 1 && !isDeliberatePair(sizes)))
-    throw Error("This queue has one asset at more than one size. Prepare the existing mixed sizes first.");
+    warnings.add("This queue has one asset at more than one size. Each sticker will keep a separate print occurrence.");
   const variants = queue.filter((e) => e?.sizeVariant === true);
-  if (!variants.length) return;
+  if (!variants.length) return [...warnings];
   const variantTags = new Set();
   for (const e of variants) {
     const start = slot(e.templateId),
@@ -82,19 +82,18 @@ export function validateSizeVariants(queue) {
       offset = Number.isInteger(e.copyOffset) && e.copyOffset > 0 ? e.copyOffset : 0;
     for (let i = 0; i < (e.sequenceConfig?.enabled ? count : 1); i++) {
       if (variantTags.has(norm(makeSequencedSku(e.item?.sku, e.sequenceConfig, i + offset))))
-        throw Error(
-          "A multi-size asset also has ordinary or numbered labels in the queue. Remove the conflicting line first."
-        );
+        warnings.add("A multi-size asset also has ordinary or numbered labels in the queue. Review if unintended.");
     }
   }
-  // Distinct variants can share an asset code, never an overlapping physical copy range.
+  // Repeated local size slots are allocated separate occurrences by repeatIdentityMap.
   const used = new Set();
   for (const e of variants)
     for (let i = 0; i < Number(e.qty); i++) {
       const key = JSON.stringify([norm(e.item.sku), e.copyOffset + i]);
-      if (used.has(key)) throw Error("A multi-size sticker copy is already queued.");
+      if (used.has(key)) warnings.add("A multi-size sticker copy is already queued. All requested copies will print.");
       used.add(key);
     }
+  return [...warnings];
 }
 export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, qtyBySize = null, options = {} }) {
   if (isOsUnit(item)) throw Error("Rental OS unit labels keep one authoritative size per unit.");
@@ -117,22 +116,18 @@ export function appendMultiSizeQueue(queue, { item, templateIds, qty = 1, qtyByS
     const refused = serializedCopiesError(item, count);
     if (refused) throw Error(refused);
     const copyOffset = slot(templateId);
-    const existing = next.find(
-      (e) => norm(e.item?.sku) === norm(item.sku) && e.sizeVariant === true && e.templateId === templateId
+    const identical = next.some(
+      (e) =>
+        e.sizeVariant === true &&
+        e.templateId === templateId &&
+        e.item?.id === item.id &&
+        e.item?.sku === item.sku &&
+        e.copyOffset === copyOffset &&
+        Number(e.qty) === count &&
+        JSON.stringify(e.options ?? {}) === JSON.stringify(options)
     );
-    if (existing) {
-      if (
-        existing.item?.id !== item.id ||
-        existing.item?.sku !== item.sku ||
-        existing.copyOffset !== copyOffset ||
-        Number(existing.qty) !== count ||
-        JSON.stringify(existing.options ?? {}) !== JSON.stringify(options)
-      )
-        throw Error(
-          "This asset size is already queued with different settings. Remove that line before adding it again."
-        );
-      continue;
-    }
+    // Keep identical selection retries idempotent, but preserve different requested designs.
+    if (identical) continue;
     const entry = {
       item: { ...item },
       templateId,

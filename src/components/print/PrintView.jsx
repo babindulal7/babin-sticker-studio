@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from "react";
+import { RowDensityControl, useRowDensity } from "../common/RowDensityControl.jsx";
 import {
   Trash2,
   Scissors,
@@ -161,6 +162,7 @@ import {
   renderPrintPdf,
   reservePrintWindow,
   rollPageName,
+  rollRowPageName,
   saveSheetOrientation,
   savedSheetOrientation,
   sheetDimensions,
@@ -216,6 +218,7 @@ export function PrintView({
 }) {
   // ST-20: the header can ask for the job history or the scan check. Their sections are controlled so the request
   // can open them; a request for a section that is not on screen (no valid print job) says so.
+  const [queueDensity, setQueueDensity] = useRowDensity("print-queue");
   const [jobHistoryOpen, setJobHistoryOpen] = useState(false);
   const [scanCheckOpen, setScanCheckOpen] = useState(false);
   const [pendingSection, setPendingSection] = useState(null);
@@ -471,6 +474,9 @@ export function PrintView({
   const landscapeSheet = plan.orientation === "landscape";
   const jobPrinterProfile = landscapeSheet ? null : printerProfile;
   const previewPages = plan.pages;
+  // ST-R03: with labels side by side on the roll, each preview page is one row across it.
+  const rollRows = paperSize === "Roll" && Boolean(plan.lanes);
+  const rollUnit = rollRows ? "row" : "label";
 
   // A failed print attempt describes the inputs it was made with. Once those change, the message is stale.
   useEffect(() => {
@@ -697,7 +703,11 @@ export function PrintView({
     }
   };
   const viewDims =
-    paperSize === "Roll" ? getPaperDimensions("Roll", currentPage?.items?.[0]?.entry?.templateId) : paperDims;
+    paperSize === "Roll"
+      ? rollRows
+        ? { ...getPaperDimensions("Roll", currentPage?.items?.[0]?.entry?.templateId), w: plan.lanes.rowWidthMm }
+        : getPaperDimensions("Roll", currentPage?.items?.[0]?.entry?.templateId)
+      : paperDims;
   const viewFactor = SCREEN_PX_PER_MM * (isPhone ? 0.45 : 1) * (paperSize === "Roll" ? 1.5 : 1);
   // Actual size: a millimetre is ARTWORK_PX_PER_MM (96 dpi) on screen. The preview draws at 3.78 px per mm when the zoom
   // is 1, a roll is drawn 1.5 times larger, and a phone shows the page at 45%, so the zoom for true size is their ratio.
@@ -804,6 +814,7 @@ export function PrintView({
       autoClose: !forPdf,
       suppressWindowPrint: forPdf || isElectron,
       rollTemplateIds: stickerList.map((entry) => entry.templateId),
+      rollRowWidthMm: rollRows ? plan.lanes.rowWidthMm : null,
       calibration: jobPrinterProfile, // ST-04: active printer profile for this paper, or none (none for a landscape sheet)
     });
 
@@ -843,7 +854,7 @@ export function PrintView({
         printEndDrafts(
           plan.jobId,
           recorded.result.revisionId,
-          planCtx.keys,
+          recorded.result.keys,
           res.cancelled ? "print_cancelled" : "print_failed"
         )
       );
@@ -880,6 +891,10 @@ export function PrintView({
     if (dispatchLock.current) return;
     dispatchLock.current = true;
     setExporting(true);
+    if (plan?.previewOnly) {
+      setBundleError("Preview-only plans cannot be exported as production PDFs or bundles.");
+      return;
+    }
     try {
       const html = printDocument({ forPdf: true });
       const sheetEls = Array.from(
@@ -1045,7 +1060,7 @@ export function PrintView({
               <div className="prt-pager">
                 <span className="prt-pager-text" role="status">
                   {paperSize === "Roll"
-                    ? `Label ${activePageIdx + 1} of ${totalPages}`
+                    ? `${rollRows ? "Row" : "Label"} ${activePageIdx + 1} of ${totalPages}`
                     : `Page ${activePageIdx + 1} of ${totalPages}`}
                 </span>
                 <IconButton
@@ -1110,7 +1125,7 @@ export function PrintView({
               </label>
               {totalPages > 1 && (
                 <label className="prt-check-line">
-                  Go to {paperSize === "Roll" ? "label" : "page"}{" "}
+                  Go to {paperSize === "Roll" ? rollUnit : "page"}{" "}
                   <select
                     className="ui-select prt-goto"
                     aria-label="Go to preview page"
@@ -1155,7 +1170,8 @@ export function PrintView({
                 </div>
                 <Menu label="Queue actions" variant="secondary" align="right" items={queueMenuItems} />
               </div>
-              <div className="prt-queue">
+              <div className="prt-queue" data-row-density={queueDensity}>
+                <RowDensityControl workspace="Print Queue" density={queueDensity} onChange={setQueueDensity} />
                 {queueError && (
                   <InlineAlert tone="error" onDismiss={() => setQueueError("")}>
                     {queueError}
@@ -1269,6 +1285,8 @@ export function PrintView({
                                   "standard"
                                 }
                                 settings={settings}
+                                qrConfig={entry.options?.qrConfig || null}
+                                editableArtwork={entry.options?.editableArtwork || null}
                               />
                             </div>
                           )}
@@ -1969,7 +1987,7 @@ export function PrintView({
           >
             {printing
               ? "Preparing print…"
-              : `Print ${stickerList.length} Stickers (${totalPages} ${paperSize === "Roll" ? "Label" : "Page"}${totalPages === 1 ? "" : "s"})`}
+              : `Print ${stickerList.length} Stickers (${totalPages} ${paperSize === "Roll" ? (rollRows ? "Row" : "Label") : "Page"}${totalPages === 1 ? "" : "s"})`}
           </Button>
         </div>
       </aside>
@@ -1991,6 +2009,33 @@ export function PrintView({
         >
           {stickerList.length === 0 ? (
             <p className="prt-stage-empty">No stickers to display</p>
+          ) : rollRows ? (
+            // ST-R03: one row of labels side by side across the roll, drawn like a narrow sheet.
+            <div
+              className="prt-roll"
+              data-testid="roll-row-preview"
+              style={{
+                position: "relative",
+                width: plan.lanes.rowWidthMm * previewScale * 1.5,
+                height: (currentPage?.items?.[0]?.h ?? 0) * previewScale * 1.5,
+              }}
+            >
+              {currentPage?.items?.map((placed, i) => (
+                <PlacedSticker
+                  key={i}
+                  placed={placed}
+                  k={previewScale * 1.5}
+                  entry={{ ...placed.entry, item: { ...placed.entry.item, sku: placed.entry.sku } }}
+                  theme={placed.entry.options?.theme || "light"}
+                  codeType={placed.entry.options?.codeType || "qr"}
+                  logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
+                  fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
+                  showCutMarks={showCutMarks}
+                  outline={false}
+                  settings={settings}
+                />
+              ))}
+            </div>
           ) : paperSize === "Roll" ? (
             // Continuous Roll Single Label Preview: sized by the screen scale, not by a transform
             <div className="prt-roll">
@@ -2005,6 +2050,8 @@ export function PrintView({
                   fontScale={currentPage.items[0].entry.options?.fontScale || settings?.fontScale || "standard"}
                   showCutMarks={showCutMarks}
                   settings={settings}
+                  qrConfig={currentPage.items[0].entry.options?.qrConfig || null}
+                  editableArtwork={currentPage.items[0].entry.options?.editableArtwork || null}
                 />
               )}
             </div>
@@ -2065,6 +2112,41 @@ export function PrintView({
       >
         <div ref={printRef}>
           {previewPages.map((page, pIdx) => {
+            if (rollRows) {
+              const first = page.items[0];
+              if (!first) return null;
+              // One row across the roll. It carries no SKU itself, so the artwork check reads each label in it.
+              return (
+                <div
+                  key={pIdx}
+                  className="roll-label"
+                  data-lanes={plan.lanes.count}
+                  style={{
+                    page: rollRowPageName(first.entry.templateId, plan.lanes.rowWidthMm),
+                    position: "relative",
+                    display: "block",
+                    width: plan.lanes.rowWidthMm * ARTWORK_PX_PER_MM,
+                    height: first.h * ARTWORK_PX_PER_MM,
+                  }}
+                >
+                  {page.items.map((placed, i) => (
+                    <PlacedSticker
+                      key={i}
+                      placed={placed}
+                      k={ARTWORK_PX_PER_MM}
+                      entry={placed.entry}
+                      theme={placed.entry.options?.theme || "light"}
+                      codeType={placed.entry.options?.codeType || "qr"}
+                      logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
+                      fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
+                      showCutMarks={showCutMarks}
+                      outline={false}
+                      settings={settings}
+                    />
+                  ))}
+                </div>
+              );
+            }
             if (paperSize === "Roll") {
               const item = page.items[0];
               if (!item) return null;
@@ -2086,6 +2168,8 @@ export function PrintView({
                     fontScale={item.entry.options?.fontScale || settings?.fontScale || "standard"}
                     showCutMarks={showCutMarks}
                     settings={settings}
+                    qrConfig={item.entry.options?.qrConfig || null}
+                    editableArtwork={item.entry.options?.editableArtwork || null}
                   />
                 </div>
               );
@@ -2139,7 +2223,7 @@ function PreflightPanel({ plan, batch, setBatch, onMarkCopies, media = null }) {
       <div className="prt-verdict">
         {plan.ok ? (
           <StatusChip tone="green" icon={CheckCircle2}>
-            {`Ready: ${plan.counts.placed} label${plan.counts.placed === 1 ? "" : "s"} on ${plan.pages.length} ${plan.paperSize === "Roll" ? "roll label" : "sheet"}${plan.pages.length === 1 ? "" : "s"}`}
+            {`Ready: ${plan.counts.placed} label${plan.counts.placed === 1 ? "" : "s"} on ${plan.pages.length} ${plan.paperSize === "Roll" ? (plan.lanes ? "roll row" : "roll label") : "sheet"}${plan.pages.length === 1 ? "" : "s"}`}
           </StatusChip>
         ) : (
           <StatusChip tone="red" icon={XCircle}>
@@ -2153,6 +2237,12 @@ function PreflightPanel({ plan, batch, setBatch, onMarkCopies, media = null }) {
               {" · "}paper use {Math.round(plan.stats.utilization * 100)}% · waste{" "}
               {Math.round(plan.stats.wasteArea / 100)} cm²
               {plan.stats.rotated ? ` · ${plan.stats.rotated} turned` : ""}
+            </>
+          )}
+          {plan.ok && plan.lanes && (
+            <>
+              {" · "}
+              {plan.lanes.count} labels across, {plan.pages.length} row{plan.pages.length === 1 ? "" : "s"}
             </>
           )}
           {plan.ok && plan.paperSize === "Roll" && plan.rollLengthMm > 0 && (

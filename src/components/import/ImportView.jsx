@@ -18,6 +18,7 @@ import { StatusChip } from "../common/StatusChip.jsx";
 import { OsUnitImport } from "./OsUnitImport.jsx";
 import { LabelCatalogPreview } from "./LabelCatalogPreview.jsx";
 import { ImportLabelPreview } from "./ImportLabelPreview.jsx";
+import { AdjustableImportTable } from "./AdjustableImportTable.jsx";
 import { LegacyMigration } from "./LegacyMigration.jsx";
 import {
   APP_FIELDS,
@@ -572,38 +573,36 @@ export function ImportView({
                 })}
               </div>
             ) : (
-              <div className="ui-table-wrap">
-                <table className="ui-table">
-                  <caption className="sr-only">Map spreadsheet columns to sticker fields</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">App field</th>
-                      <th scope="col">Your spreadsheet column</th>
-                      <th scope="col">Sample value</th>
-                      <th scope="col">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {mapFields.map((f) => {
-                      const column = mapping[f.key] || "";
-                      return (
-                        <tr key={f.key}>
-                          <td>
-                            <FieldName field={f} />
-                          </td>
-                          <td>
-                            <MappingSelect field={f} value={column} headers={headers} onPick={pickMapping} />
-                          </td>
-                          <td className="imp-sample">{sampleCell(rawData, column)}</td>
-                          <td>
-                            <MappingStatus field={f} mapped={Boolean(column)} auto={autoMapping[f.key] === column} />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <AdjustableImportTable
+                tableId="Mapping"
+                caption="Map spreadsheet columns to sticker fields"
+                columns={[
+                  { id: "field", label: "App field", width: 200, min: 150 },
+                  { id: "mapping", label: "Your spreadsheet column", width: 260, min: 200 },
+                  { id: "sample", label: "Sample value", width: 240, min: 150 },
+                  { id: "status", label: "Status", width: 150, min: 120 },
+                ]}
+              >
+                <tbody>
+                  {mapFields.map((f) => {
+                    const column = mapping[f.key] || "";
+                    return (
+                      <tr key={f.key}>
+                        <td>
+                          <FieldName field={f} />
+                        </td>
+                        <td>
+                          <MappingSelect field={f} value={column} headers={headers} onPick={pickMapping} />
+                        </td>
+                        <td className="imp-sample">{sampleCell(rawData, column)}</td>
+                        <td>
+                          <MappingStatus field={f} mapped={Boolean(column)} auto={autoMapping[f.key] === column} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </AdjustableImportTable>
             )}
 
             <div className="ui-actionbar ui-actionbar--page">
@@ -736,118 +735,122 @@ export function ImportView({
             </div>
 
             {isMobile && <p className="ui-help">Scroll sideways to see all columns.</p>}
-            <div className="ui-table-wrap imp-table-scroll">
-              <table className="ui-table imp-table">
-                <caption className="sr-only">Spreadsheet rows and the change each one would make</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">
-                      <label className="imp-check-hit">
-                        <input
-                          type="checkbox"
-                          aria-label="Select all shown rows"
-                          disabled={shownSelectable.length === 0}
-                          checked={allShownSelected}
-                          onChange={(e) => setShownSelected(e.target.checked)}
-                        />
-                      </label>
-                    </th>
-                    <th scope="col">Action</th>
-                    <th scope="col">SKU</th>
-                    <th scope="col">Item Name</th>
-                    <th scope="col" className="imp-opt">
-                      Category
-                    </th>
-                    {copiesMapped && <th scope="col">Copies</th>}
-                    <th scope="col" className="imp-opt">
-                      Print Status
-                    </th>
-                    <th scope="col">Changes / Note</th>
-                    <th scope="col">Label</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shownRows.map(({ row: r, index: i }) => {
-                    const isInvalid = r._changeType === "invalid";
-                    return (
-                      <tr key={`${i}-${r.sku ?? ""}`} data-off={r._selected ? undefined : "true"}>
-                        <td>
-                          <label className="imp-check-hit">
-                            <input
-                              type="checkbox"
-                              aria-label={`Select row ${r.sku || i + 1}`}
-                              disabled={isInvalid}
-                              checked={Boolean(r._selected)}
-                              onChange={(e) => setRowSelected(i, e.target.checked)}
-                            />
-                          </label>
-                        </td>
-                        <td>
-                          <ChangeChip type={r._changeType} />
-                        </td>
-                        <td>
-                          <div className="imp-row">
-                            <span className="imp-sku">{r.sku}</span>
-                            {r.skuGenerated && (
-                              <StatusChip tone="gray" title="This row had no SKU, so the app made one">
-                                New SKU
-                              </StatusChip>
-                            )}
-                            {r._possibleMatchSkus?.length > 0 && (
-                              <StatusChip
-                                tone="amber"
-                                title={`Same name as ${r._possibleMatchSkus.join(", ")} in the library. Tick the row to add it as another item.`}
-                              >
-                                Already in library? ({r._possibleMatchSkus.join(", ")})
-                              </StatusChip>
-                            )}
-                            {r._isDuplicateInFile && (
-                              <StatusChip tone="amber" icon={AlertTriangle}>
-                                Duplicate SKU
-                              </StatusChip>
-                            )}
-                          </div>
-                        </td>
-                        <td>{r.name}</td>
-                        <td className="imp-opt">{r.category}</td>
-                        {/* Copies to print from the spreadsheet; a bad value shows as typed */}
-                        {copiesMapped && (
-                          <td className="imp-num">{isInvalid ? String(r.raw?.[mapping.copies] ?? "") : r._copies}</td>
-                        )}
-                        <td className="imp-opt">
-                          {r.isPrinted ? (
-                            <StatusChip tone="green">Printed</StatusChip>
-                          ) : (
-                            <StatusChip tone="gray">Unprinted</StatusChip>
+            <AdjustableImportTable
+              tableId="Preview"
+              caption="Spreadsheet rows and the change each one would make"
+              className="imp-table"
+              wrapClass="imp-table-scroll"
+              isPhone={isPhone}
+              columns={[
+                {
+                  id: "select",
+                  label: "Selection",
+                  width: 76,
+                  min: 76,
+                  fixed: true,
+                  header: (
+                    <label className="imp-check-hit">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all shown rows"
+                        disabled={shownSelectable.length === 0}
+                        checked={allShownSelected}
+                        onChange={(e) => setShownSelected(e.target.checked)}
+                      />
+                    </label>
+                  ),
+                },
+                { id: "action", label: "Action", width: 140, min: 120 },
+                { id: "sku", label: "SKU", width: 160, min: 120 },
+                { id: "item", label: "Item Name", width: 260, min: 180 },
+                { id: "category", label: "Category", width: 150, min: 120, className: "imp-opt" },
+                ...(copiesMapped ? [{ id: "copies", label: "Copies", width: 100, min: 90 }] : []),
+                { id: "status", label: "Print Status", width: 150, min: 130, className: "imp-opt" },
+                { id: "changes", label: "Changes / Note", width: 300, min: 200 },
+                { id: "label", label: "Label", width: 140, min: 120 },
+              ]}
+            >
+              <tbody>
+                {shownRows.map(({ row: r, index: i }) => {
+                  const isInvalid = r._changeType === "invalid";
+                  return (
+                    <tr key={`${i}-${r.sku ?? ""}`} data-off={r._selected ? undefined : "true"}>
+                      <td>
+                        <label className="imp-check-hit">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select row ${r.sku || i + 1}`}
+                            disabled={isInvalid}
+                            checked={Boolean(r._selected)}
+                            onChange={(e) => setRowSelected(i, e.target.checked)}
+                          />
+                        </label>
+                      </td>
+                      <td>
+                        <ChangeChip type={r._changeType} />
+                      </td>
+                      <td>
+                        <div className="imp-row">
+                          <span className="imp-sku">{r.sku}</span>
+                          {r.skuGenerated && (
+                            <StatusChip tone="gray" title="This row had no SKU, so the app made one">
+                              New SKU
+                            </StatusChip>
                           )}
-                        </td>
-                        <td>
-                          <ChangeNote row={r} />
-                        </td>
-                        {/* Draws the row as the label it would print */}
-                        <td>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            ariaLabel={`Show label for ${r.sku || `row ${i + 1}`}`}
-                            onClick={() => setLabelIndex(i)}
-                          >
-                            Show label
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {shownRows.length === 0 && (
-                    <tr>
-                      <td colSpan={copiesMapped ? 9 : 8} className="ui-help">
-                        No rows match this filter.
+                          {r._possibleMatchSkus?.length > 0 && (
+                            <StatusChip
+                              tone="amber"
+                              title={`Same name as ${r._possibleMatchSkus.join(", ")} in the library. Tick the row to add it as another item.`}
+                            >
+                              Already in library? ({r._possibleMatchSkus.join(", ")})
+                            </StatusChip>
+                          )}
+                          {r._isDuplicateInFile && (
+                            <StatusChip tone="amber" icon={AlertTriangle}>
+                              Duplicate SKU
+                            </StatusChip>
+                          )}
+                        </div>
+                      </td>
+                      <td>{r.name}</td>
+                      <td className="imp-opt">{r.category}</td>
+                      {/* Copies to print from the spreadsheet; a bad value shows as typed */}
+                      {copiesMapped && (
+                        <td className="imp-num">{isInvalid ? String(r.raw?.[mapping.copies] ?? "") : r._copies}</td>
+                      )}
+                      <td className="imp-opt">
+                        {r.isPrinted ? (
+                          <StatusChip tone="green">Printed</StatusChip>
+                        ) : (
+                          <StatusChip tone="gray">Unprinted</StatusChip>
+                        )}
+                      </td>
+                      <td>
+                        <ChangeNote row={r} />
+                      </td>
+                      {/* Draws the row as the label it would print */}
+                      <td>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          ariaLabel={`Show label for ${r.sku || `row ${i + 1}`}`}
+                          onClick={() => setLabelIndex(i)}
+                        >
+                          Show label
+                        </Button>
                       </td>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  );
+                })}
+                {shownRows.length === 0 && (
+                  <tr>
+                    <td colSpan={copiesMapped ? 9 : 8} className="ui-help">
+                      No rows match this filter.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </AdjustableImportTable>
 
             <div className="ui-actionbar ui-actionbar--page">
               <div style={{ marginBottom: 10 }}>

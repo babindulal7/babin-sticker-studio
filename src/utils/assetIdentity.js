@@ -67,8 +67,8 @@ export function checkJobIdentities(labels = [], items = []) {
   const jobKeys = new Set(labels.map((l) => normalizeSku(l.sku)));
   const clashes = libraryClashes(items).filter((c) => jobKeys.has(c.sku));
   clashes.forEach((c) => {
-    errors.push(
-      `SKU ${c.sku} is used by ${c.items.length} items in the library (${c.items.map((i) => `"${i.name}"`).join(", ")}). Give each item its own SKU before printing.`
+    warnings.push(
+      `SKU ${c.sku} is used by ${c.items.length} items in the library (${c.items.map((i) => `"${i.name}"`).join(", ")}). Scans may be ambiguous; review the inventory when convenient.`
     );
   });
 
@@ -115,8 +115,8 @@ export function checkJobIdentities(labels = [], items = []) {
     }
   });
   collisions.forEach((c) => {
-    errors.push(
-      `Numbering "${c.item}" makes ${c.sku}, which is already the SKU of "${c.owner}". Change the start number or the item's SKU.`
+    warnings.push(
+      `Numbering "${c.item}" makes ${c.sku}, which is already the SKU of "${c.owner}". Scans may identify the other item; review the numbering if unintended.`
     );
   });
   const manualSeen = new Set();
@@ -124,8 +124,8 @@ export function checkJobIdentities(labels = [], items = []) {
     const key = normalizeSku(c.sku);
     if (manualSeen.has(key)) return;
     manualSeen.add(key);
-    errors.push(
-      `The manual label code ${c.sku} is already the SKU of "${c.owner}". Give the manual label a code no equipment uses.`
+    warnings.push(
+      `The manual label code ${c.sku} is already the SKU of "${c.owner}". Scans may identify equipment rather than this manual label.`
     );
   });
   if (newCodes.length) {

@@ -57,6 +57,7 @@ export function PlacedSticker({
           outline={outline}
           settings={settings}
           qrConfig={entry?.options?.qrConfig || null}
+          editableArtwork={entry?.options?.editableArtwork || null}
         />
       </div>
     </div>

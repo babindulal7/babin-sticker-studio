@@ -22,9 +22,12 @@ import { getPaperDimensions, sheetDimensions, SHEET_ORIENTATIONS } from "./print
 import { cutterKeepClear } from "./cutterUtils.js";
 import { checkJobIdentities } from "./assetIdentity.js";
 import { labelBarcodeGeometry, labelCodeType, labelQrGeometry, minBarMm } from "./codeGeometry.js";
+import { normalizeQrDesignConfig, resolveQrPayload, validateQrPrintability } from "./qrIdentity.js";
+import { validStyleRef } from "./styleTemplates.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
-import { checkLabelsForStock } from "./mediaProfiles.js";
+import { checkLabelsForStock, rollLanesOf } from "./mediaProfiles.js";
 import { validateSizeVariants } from "./multiSizeQueue.js";
+import { artworkTemplateSupported, artworkItemSupported, artworkPlan } from "./layoutArtwork.js";
 
 // The most labels one job may hold. Bigger queues print in batches of this size, so the app
 // never builds or lays out thousands of labels at once.
@@ -148,12 +151,13 @@ export function batchCount(queue = [], maxLabels = MAX_LABELS_PER_JOB) {
 }
 
 /** Stable history occurrence numbers, independent of packing, pagination and selected rows.
- * Only ordinary copies of the same identified local asset may share a base key, including different sizes.
+ * Local label occurrences remain distinct even when their printed SKU and copy number collide.
  */
 export function repeatIdentityMap(queue = []) {
   const groups = new Map();
   const occurrences = new Map();
   const errors = new Set();
+  const warnings = new Set();
   queue.forEach((entry, entryIndex) => {
     const count = entryCount(entry);
     const seq = entry.sequenceConfig || { enabled: false };
@@ -165,7 +169,10 @@ export function repeatIdentityMap(queue = []) {
       !seq.enabled &&
       entry.numberedOverride !== true;
     const fixed = entry.historyOccurrence;
-    if (fixed != null && (!ordinary || count !== 1 || !Number.isInteger(fixed) || fixed < 2 || fixed > 10000)) {
+    if (
+      fixed != null &&
+      (isOsUnit(entry.item) || count !== 1 || !Number.isInteger(fixed) || fixed < 2 || fixed > 10000)
+    ) {
       errors.add("Invalid repeat history occurrence. Reopen the original job.");
     }
     for (let copy = 0; copy < count; copy++) {
@@ -176,6 +183,7 @@ export function repeatIdentityMap(queue = []) {
         position: `${entryIndex}:${copy}`,
         owner: entry.item?.id,
         ordinary,
+        osUnit: isOsUnit(entry.item),
         fixed,
       });
       groups.set(key, group);
@@ -184,8 +192,13 @@ export function repeatIdentityMap(queue = []) {
   for (const [key, group] of groups) {
     const first = group[0];
     if (group.length > 1 && group.some((g) => !g.ordinary || g.owner !== first.owner)) {
-      errors.add(`Conflicting label identity for ${key}. Use the correct asset or multi-size workflow.`);
-      continue;
+      if (group.some((g) => g.osUnit)) {
+        errors.add(`Conflicting Rental OS identity for ${key}.`);
+        continue;
+      }
+      warnings.add(
+        `Conflicting label identity for ${key}. Separate print occurrences will be retained; scans may be ambiguous.`
+      );
     }
     const used = new Set();
     for (const g of group) {
@@ -203,7 +216,7 @@ export function repeatIdentityMap(queue = []) {
       }
     }
   }
-  return { occurrences, errors: [...errors] };
+  return { occurrences, errors: [...errors], warnings: [...warnings] };
 }
 
 /**
@@ -349,8 +362,10 @@ export function planJob(queue = [], opts = {}) {
   // are authoritative for this file handoff and must not be generated from stock counts.
   try {
     validateOsQueue(queue);
-    validateSizeVariants(queue);
-    errors.push(...repeatIdentityMap(queue).errors);
+    warnings.push(...validateSizeVariants(queue));
+    const repeatIdentity = repeatIdentityMap(queue);
+    errors.push(...repeatIdentity.errors);
+    warnings.push(...repeatIdentity.warnings);
     const osTags = new Set(
       queue.filter((entry) => isOsUnit(entry.item)).map((entry) => String(entry.item.sku).trim().toUpperCase())
     );
@@ -370,6 +385,24 @@ export function planJob(queue = [], opts = {}) {
   }
   for (const entry of queue) {
     const template = layoutTemplate(entry.templateId);
+    if (entry.options?.editableArtwork != null) {
+      if (
+        !artworkTemplateSupported(entry.templateId) ||
+        !artworkItemSupported(entry.item) ||
+        entry.sequenceConfig?.enabled ||
+        entry.options.codeType !== "qr"
+      ) {
+        errors.push(
+          "Editable artwork currently supports ordinary, non-numbered equipment QR labels in supported sizes."
+        );
+      } else {
+        try {
+          artworkPlan(entry.options.editableArtwork, entry.item, settings, entry.templateId);
+        } catch (error) {
+          errors.push(error.message || "Invalid editable artwork.");
+        }
+      }
+    }
     if (cutter && (template.shape === "circle" || template.shape === "oval")) {
       errors.push(
         "Round and oval cutter paths are not verified. Print without cutter marks or use a rectangular size."
@@ -405,6 +438,10 @@ export function planJob(queue = [], opts = {}) {
   // A thermal stock must take every label in the job: a label of another size blocks the job.
   const stockCheck = checkLabelsForStock(labels, media);
   errors.push(...stockCheck.errors);
+  // ST-R03: a die-cut roll with labels side by side prints one row of labels per page. One across is as before.
+  const lanes = isRoll && !customGeometryProof ? rollLanesOf(media) : { count: 1, gapMm: 0 };
+  const laneW = labels.length ? layoutTemplate(labels[0].templateId).w : 0;
+  const rowWidthMm = Math.round((lanes.count * laneW + (lanes.count - 1) * lanes.gapMm) * 1000) / 1000;
   const dims = isRoll ? getPaperDimensions(paperSize, labels[0]?.templateId) : sheetDimensions(paperSize, orientation);
   // A partly used sheet: either a used sheet fed again (its used areas kept clear on page 1), or a
   // trimmed piece (the whole job printed on pieces of that size).
@@ -432,7 +469,19 @@ export function planJob(queue = [], opts = {}) {
   let packMs = 0;
   const bleed = !isRoll && cutter ? cutter.bleed || 0 : 0;
 
-  if (isRoll) {
+  if (isRoll && lanes.count > 1) {
+    // One row per page, filled left to right in queue order. The last row may leave lanes blank.
+    pages = [];
+    for (let i = 0; i < labels.length; i += lanes.count) {
+      pages.push({
+        items: labels.slice(i, i + lanes.count).map((label, lane) => {
+          const t = layoutTemplate(label.templateId);
+          const x = Math.round(lane * (laneW + lanes.gapMm) * 1000) / 1000;
+          return { entry: label, t, x, y: 0, w: t.w, h: t.h, rotated: false };
+        }),
+      });
+    }
+  } else if (isRoll) {
     // One label per page, each page the size of its label.
     pages = labels.map((label) => {
       const t = layoutTemplate(label.templateId);
@@ -491,6 +540,11 @@ export function planJob(queue = [], opts = {}) {
       const fy = a.rotated ? a.t.w : a.t.h;
       if (Math.abs(a.w - fx) > 0.01 || Math.abs(a.h - fy) > 0.01)
         errors.push(`${where} is laid out at the wrong size.`);
+      if (isRoll && lanes.count > 1) {
+        const prev = page.items[ai - 1];
+        if (a.x < -EPS || a.y !== 0 || a.x + a.w > rowWidthMm + EPS || (prev && a.x < prev.x + prev.w - EPS))
+          errors.push(`${where} is outside its place on the row.`);
+      }
       if (!isRoll) {
         if (
           a.x - bleed < -EPS ||
@@ -555,6 +609,19 @@ export function planJob(queue = [], opts = {}) {
   labels.forEach((label) => {
     if (!labelQrValue(label.sku))
       errors.push(`A ${sizeText(layoutTemplate(label.templateId))} label has no SKU, so its code would be empty.`);
+    if (label.options?.editableArtwork != null) {
+      try {
+        const art = artworkPlan(label.options.editableArtwork, label.item, settings, label.templateId);
+        if (!art.payload || art.moduleMm <= 0) errors.push(`${label.sku}: editable QR cannot be encoded.`);
+        else if (art.moduleMm < moduleMin - EPS)
+          smallQr.set(`${label.templateId}|${label.sku}`, { label, moduleMm: art.moduleMm });
+        if (Object.values(art.text).some((layer) => !layer.fits))
+          errors.push(`${label.sku}: editable text does not fit at the minimum readable size. Enlarge the layer.`);
+      } catch {
+        // Queue validation already records invalid artwork.
+      }
+      return;
+    }
     const hasContents = String(label.item?.contents || "").trim().length > 0;
     const placement =
       label.options?.logoPlacement && label.options.logoPlacement !== "auto"
@@ -576,9 +643,13 @@ export function planJob(queue = [], opts = {}) {
         thinBarcode.set(`${label.templateId}|${label.sku}`, { label, barMm: bar.barMm });
       return;
     }
-    if (code !== "qr") return;
+    const qrConfig = normalizeQrDesignConfig(label.options?.qrConfig);
+    if (code !== "qr" || qrConfig?.showQr === false) return;
     const qrMm = qrSizeMm(label.templateId, { theme: label.options?.theme, hasContents });
-    const qrText = labelQrContent({ ...label.item, sku: label.sku }, label.templateId, { website: settings?.website });
+    const renderedItem = { ...label.item, sku: label.sku };
+    const qrText = qrConfig
+      ? resolveQrPayload({ item: renderedItem, templateId: label.templateId, settings, qrConfig })
+      : labelQrContent(renderedItem, label.templateId, { website: settings?.website });
     const version = qrVersionFor(qrText);
     // The real size of a square, after the blank margin drawn for the quiet zone. The byte-mode estimate is
     // the fallback for text the encoder refuses.
@@ -586,7 +657,22 @@ export function planJob(queue = [], opts = {}) {
       theme: label.options?.theme,
       hasContents,
     });
-    const moduleMm = geometry ? geometry.moduleMm : qrMm / (17 + 4 * version);
+    const configured = qrConfig
+      ? validateQrPrintability({
+          payload: qrText,
+          templateId: label.templateId,
+          theme: label.options?.theme,
+          hasContents,
+          errorCorrectionLevel: qrConfig.errorCorrectionLevel,
+          sizePreset: qrConfig.sizePreset,
+          paperSize: isRoll ? "Roll" : "A4",
+          rollDpi: rollDpi ?? ASSUMED_ROLL_DPI,
+        })
+      : null;
+    const moduleMm = configured?.moduleMm ?? (geometry ? geometry.moduleMm : qrMm / (17 + 4 * version));
+    if (configured && !qrText) {
+      warnings.push(`${label.sku}: configured QR has no valid payload. Review the code before printing.`);
+    }
     if (layoutTemplate(label.templateId).custom && (version > 10 || moduleMm < moduleMin - EPS))
       errors.push("Custom QR is too dense for this paper size. Use a larger label or shorter identifier.");
     if (moduleMm < moduleMin - EPS) smallQr.set(`${label.templateId}|${label.sku}`, { label, moduleMm });
@@ -644,9 +730,12 @@ export function planJob(queue = [], opts = {}) {
   const stats = isRoll
     ? {
         sheets: pages.length,
-        utilization: 1,
-        wasteArea: 0,
-        perPageFill: pages.map(() => 1),
+        // With labels side by side, a blank lane on the last row is the only waste.
+        utilization: pages.length ? pages.reduce((n, p) => n + p.items.length, 0) / (pages.length * lanes.count) : 1,
+        wasteArea: Math.round(
+          pages.reduce((n, p) => n + (lanes.count - p.items.length) * (p.items[0]?.w ?? 0) * (p.items[0]?.h ?? 0), 0)
+        ),
+        perPageFill: pages.map((p) => p.items.length / lanes.count),
         rotated: 0,
         packMs,
       }
@@ -658,6 +747,18 @@ export function planJob(queue = [], opts = {}) {
       const row = expectedMap.get(key) || { sku: p.entry.sku, templateId: p.t.id, count: 0 };
       row.count += 1;
       expectedMap.set(key, row);
+    })
+  );
+  // ST-C10: the saved style versions the labels were made with, so the job records which design it printed.
+  const styleMap = new Map();
+  pages.forEach((page) =>
+    page.items.forEach((p) => {
+      const ref = p.entry.options?.styleRef;
+      if (!validStyleRef(ref)) return;
+      const key = `${ref.id}@${ref.version}`;
+      const row = styleMap.get(key) || { id: ref.id, version: ref.version, name: ref.name, labels: 0 };
+      row.labels += 1;
+      styleMap.set(key, row);
     })
   );
   const createdAt = now.toISOString();
@@ -675,6 +776,8 @@ export function planJob(queue = [], opts = {}) {
           labelLengthMm: media.labelLengthMm ?? null,
           // Only a known resolution is recorded: a stock without one keeps the manifest, and so its geometry hash, as it was.
           ...(Number.isFinite(media.dpi) ? { dpi: media.dpi } : {}),
+          // Only a roll with labels side by side records its lanes, so one-across jobs keep their geometry hash.
+          ...(lanes.count > 1 ? { lanes: lanes.count, laneGapMm: lanes.gapMm } : {}),
         }
       : null,
     paperSize,
@@ -697,6 +800,7 @@ export function planJob(queue = [], opts = {}) {
       })),
     })),
     expected: [...expectedMap.values()],
+    ...(styleMap.size ? { styles: [...styleMap.values()] } : {}),
     reuse: isRoll || !reuse ? null : { mode: reuse.mode, used: usedAreas, pageW, pageH },
     stats: {
       sheets: stats.sheets,
@@ -717,6 +821,8 @@ export function planJob(queue = [], opts = {}) {
     pageH,
     labels,
     pages,
+    // ST-R03: labels across a die-cut roll, the gap between them and the row width. Null for one across and sheets.
+    lanes: lanes.count > 1 ? { count: lanes.count, gapMm: lanes.gapMm, rowWidthMm } : null,
     // An estimate for a roll job (see estimateRollLengthMm); null for a sheet.
     rollLengthMm: isRoll
       ? estimateRollLengthMm(pages, media?.gapMm, media?.geometry === "die_cut" ? media?.labelLengthMm : null)

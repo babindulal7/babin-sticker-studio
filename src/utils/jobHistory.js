@@ -311,7 +311,7 @@ function localRepeatAllowed(state, queue, key, oldKey = key) {
   );
 }
 // A suffix must not let an ordinary local label inherit or bypass an authoritative asset's history.
-function repeatOwnerProblem(state, queue, keys) {
+function repeatOwnerProblem(state, queue, keys, allowLocalRepeat = false) {
   const active = [...state.labels.values()].filter(
     (label) => GOOD.has(label.status) || label.status === "spoiled" || label.submitted
   );
@@ -334,6 +334,14 @@ function repeatOwnerProblem(state, queue, keys) {
     for (const old of others) {
       const revision = state.revisions.get(old.submitted?.revisionId ?? old.printedIn);
       const previous = reprintEntriesFor(revision?.queue ?? [], [old.key]).entries[0];
+      if (
+        allowLocalRepeat &&
+        current?.item?.id &&
+        previous?.item?.id &&
+        !isOsUnit(current.item) &&
+        !isOsUnit(previous.item)
+      )
+        continue;
       if (
         !current?.item?.id ||
         current.item.id !== previous?.item?.id ||
@@ -433,7 +441,7 @@ function readyRevision(state, ev) {
     if (label && GOOD.has(label.status) && !(d.allowLocalRepeat === true && localRepeatAllowed(state, d.queue, key)))
       return `${key} is already confirmed printed. Reprint it with a reason instead.`;
   }
-  const repeatOwner = repeatOwnerProblem(state, d.queue, ev.labels);
+  const repeatOwner = repeatOwnerProblem(state, d.queue, ev.labels, d.allowLocalRepeat === true);
   if (repeatOwner) return repeatOwner;
   const alias = sizeAliasProblem(state, d.queue, ev.labels, d.allowLocalRepeat === true);
   if (alias) return alias;
@@ -534,7 +542,7 @@ function submitLabels(state, ev) {
     if (label?.submitted && label.submitted.revisionId !== rev.id)
       return `${key} is waiting for the result of another print.`;
   }
-  const repeatOwner = repeatOwnerProblem(state, rev.queue, ev.labels);
+  const repeatOwner = repeatOwnerProblem(state, rev.queue, ev.labels, ev.data.allowLocalRepeat === true);
   if (repeatOwner) return repeatOwner;
   const alias = sizeAliasProblem(state, rev.queue, ev.labels, ev.data.allowLocalRepeat === true);
   if (alias) return alias;

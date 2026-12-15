@@ -1,7 +1,9 @@
-const { app, BrowserWindow, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, net, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { isolatePackagedMacAcceptance } = require("./packagedMacAcceptance.cjs");
+isolatePackagedMacAcceptance(app);
 const {
   MAIN_WINDOW_WEB_PREFERENCES,
   PRINT_WINDOW_WEB_PREFERENCES,
@@ -15,6 +17,10 @@ const {
   isStalePrintTempFile,
 } = require("./ipcGuards.cjs");
 const { createFileStore } = require("./fileStore.cjs");
+const { createUpdateManager } = require("./updater.cjs");
+const { createUpdateInterlock } = require("./updateInterlock.cjs");
+const updateInterlock = createUpdateInterlock();
+const updateBusy = () => ({ ok: false, error: "An update is preparing to restart. Changes and printing are locked." });
 
 // Saved data lives in the app's data folder (on Windows %APPDATA%\<productName>\app-storage.json,
 // on Mac ~/Library/Application Support/<productName>/app-storage.json).
@@ -64,6 +70,7 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => {
     const decision = windowOpenDecision(url);
     if (decision === "print-window") {
+      if (updateInterlock.isInstalling()) return { action: "deny" };
       return {
         action: "allow",
         overrideBrowserWindowOptions: {
@@ -112,22 +119,76 @@ ipcMain.handle("storage:get", async (event, key) => {
 // Saves run one at a time. Two saves at once (a backup restore saves items, queue and settings
 // together) would each start from the same old store, and the later write would drop the other's change.
 let saveChain = Promise.resolve();
+const flushSaves = () => saveChain.catch(() => {});
+
+const updateManager = createUpdateManager({
+  app,
+  net,
+  BrowserWindow,
+  storeFileName: APP_STORE_FILE,
+  flushSaves,
+});
+
+ipcMain.handle("update:getState", async (event) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("update:getState");
+  return { ok: true, state: updateManager.getSnapshot() };
+});
+
+ipcMain.handle("update:check", async (event) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("update:check");
+  return updateManager.checkForUpdates();
+});
+
+ipcMain.handle("update:download", async (event) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("update:download");
+  return updateManager.downloadUpdate();
+});
+
+ipcMain.handle("update:install", async (event, safetyContext) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("update:install");
+  // Existing secondary print windows can still contain an open system print dialog.
+  if (BrowserWindow.getAllWindows().some((win) => win.webContents !== event.sender)) {
+    return { ok: false, error: "Close other windows before installing an update." };
+  }
+  const unlock = updateInterlock.beginInstall();
+  if (!unlock) return { ok: false, error: "Printing, saving or a failed save must be resolved before updating." };
+  let restarting = false;
+  try {
+    const result = await updateManager.installUpdate(safetyContext);
+    restarting = result.ok === true;
+    return result;
+  } finally {
+    // On success retain the exclusive lock until the installer restarts the process.
+    if (!restarting) unlock();
+  }
+});
+
+ipcMain.handle("update:setPreferences", async (event, prefs) => {
+  if (!isTrustedSender(event, trustedOrigins)) return rejectSender("update:setPreferences");
+  return updateManager.setPreferences(prefs);
+});
 ipcMain.handle("storage:set", (event, key, value) => {
   if (!isTrustedSender(event, trustedOrigins)) return rejectSender("storage:set");
   const problem = checkStorageKey(key) || checkStorageValue(value);
   if (problem) return { ok: false, error: problem };
 
-  const run = saveChain.then(async () => {
-    try {
-      const current = await store.load();
-      await store.write({ ...current, [key]: value });
-      return { ok: true };
-    } catch (err) {
-      // The previous save file is still in place; tell the app so it can warn the user.
-      console.warn("Could not save data:", err);
-      return { ok: false, error: (err && err.message) || "Could not save data" };
-    }
-  });
+  const release = updateInterlock.beginOperation();
+  if (!release) return updateBusy();
+  const run = saveChain
+    .then(async () => {
+      try {
+        const current = await store.load();
+        await store.write({ ...current, [key]: value });
+        updateInterlock.recordSaveResult(key, true);
+        return { ok: true };
+      } catch (err) {
+        // The previous save file is still in place; tell the app so it can warn the user.
+        updateInterlock.recordSaveResult(key, false);
+        console.warn("Could not save data:", err);
+        return { ok: false, error: (err && err.message) || "Could not save data" };
+      }
+    })
+    .finally(release);
   saveChain = run.catch(() => {});
   return run;
 });
@@ -165,6 +226,8 @@ ipcMain.handle("print:html", async (event, payload) => {
     tmpRemoved = true;
     fs.unlink(tmpHtml).catch(() => {});
   };
+  const release = updateInterlock.beginOperation();
+  if (!release) return updateBusy();
   try {
     printWin = new BrowserWindow({
       show: false,
@@ -212,6 +275,8 @@ ipcMain.handle("print:html", async (event, payload) => {
     }
     removeTmp();
     return { ok: false, error: err.message || "Desktop print error" };
+  } finally {
+    release();
   }
 });
 
@@ -231,6 +296,8 @@ ipcMain.handle("print:pdf", async (event, payload) => {
     tmpRemoved = true;
     fs.unlink(tmpHtml).catch(() => {});
   };
+  const release = updateInterlock.beginOperation();
+  if (!release) return updateBusy();
   try {
     pdfWin = new BrowserWindow({
       show: false,
@@ -250,8 +317,12 @@ ipcMain.handle("print:pdf", async (event, payload) => {
   } catch (err) {
     return { ok: false, error: (err && err.message) || "PDF export failed" };
   } finally {
-    if (pdfWin && !pdfWin.isDestroyed()) pdfWin.close();
-    removeTmp();
+    try {
+      if (pdfWin && !pdfWin.isDestroyed()) pdfWin.close();
+      removeTmp();
+    } finally {
+      release();
+    }
   }
 });
 
@@ -293,6 +364,9 @@ if (!hasSingleInstanceLock) {
   app.whenReady().then(() => {
     createWindow();
     removeStalePrintFiles();
+    updateManager.init().catch((err) => {
+      console.warn("Updater init failed:", err?.message || err);
+    });
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });

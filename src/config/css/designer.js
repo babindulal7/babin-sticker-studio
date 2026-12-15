@@ -50,7 +50,7 @@ export const DESIGNER_CSS = `
 /* Settings modal (SettingsModal.jsx) */
 .dsg-set{min-width:0;margin:0;padding:12px 16px 16px;border-radius:var(--r-lg)}
 .dsg-set-legend{padding:0 6px;color:var(--text);font-size:16px;font-weight:600;line-height:1.3}
-.dsg-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;min-width:0}
+.dsg-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;min-width:0}
 .dsg-logo-box{display:grid;place-items:center;flex-shrink:0;width:80px;height:80px;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2)}
 .dsg-logo-img{max-width:100%;max-height:100%;object-fit:contain}
 .dsg-colour-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
@@ -63,7 +63,9 @@ export const DESIGNER_CSS = `
 .dsg-set-tabs.ui-tabs{flex-direction:column;align-items:stretch;gap:2px;overflow:visible;border-bottom:0}
 .dsg-set-tabs.ui-tabs .ui-tab{justify-content:flex-start;border-bottom:0;border-left:2px solid transparent}
 .dsg-set-tabs.ui-tabs .ui-tab[aria-selected="true"]{border-left-color:var(--text)}
-.dsg-set-content{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dsg-set-content{display:flex;flex-direction:column;gap:12px;min-width:0;overflow-wrap:anywhere}
+.dsg-set-content [role="tabpanel"]{min-width:0}
+.dsg-set-tabs .ui-tab{min-width:44px}
 @media(max-width:1279px){
 .dsg-set-split{grid-template-columns:minmax(0,1fr);gap:12px}
 .dsg-set-tabs.ui-tabs{flex-direction:row;align-items:center;gap:4px;overflow-x:auto;border-bottom:1px solid var(--border)}
@@ -71,18 +73,55 @@ export const DESIGNER_CSS = `
 .dsg-set-tabs.ui-tabs .ui-tab[aria-selected="true"]{border-bottom-color:var(--text);border-left-color:transparent}
 }
 @media(max-width:767px){
+/* Four settings categories stay visible on phones instead of overflowing the tab strip. */
+.dsg-set-tabs.ui-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;overflow:visible}
+.dsg-set-tabs.ui-tabs .ui-tab{width:100%;min-width:44px;min-height:44px;justify-content:center;padding:4px 8px;white-space:normal}
+.dsg-set-tabs.ui-tabs .ui-tab svg{flex-shrink:0}
 .dsg-section{padding:12px}
 .dsg-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .dsg-actions--solo{grid-template-columns:minmax(0,1fr)}
 }
+/* Product / location / other source controls use the same tokens as the Skin shell. */
+.dsg-source-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:0;padding:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md)}
+.dsg-source-tabs>.ui-choice{position:relative;min-width:0;min-height:var(--hit);padding:8px 5px;justify-content:center;text-align:center;white-space:normal;font-size:12px;line-height:1.25}
+.dsg-source-tabs>.ui-choice>span{min-width:0;overflow-wrap:anywhere}
+.dsg-source-tabs>.ui-choice[aria-pressed="true"]{background:var(--surface);border-color:var(--border-hover);font-weight:700}
+.dsg-source-tabs>.ui-choice[aria-pressed="true"]::after{display:none}
+.dsg-source-tabs>.ui-choice:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 /* Designer inspector widths and chrome. Scoped to .dsg-workspace so the shared Print grid in workspace.js is unchanged. */
 .dsg-workspace .ui-actionbar-info{margin:0}
+.dsg-selection{grid-area:selection;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--surface);border-right:1px solid var(--border)}
+.dsg-selection-head{display:grid;gap:8px;flex-shrink:0;padding:12px;border-bottom:1px solid var(--border)}
+.dsg-selection-head>.dsg-title{margin:0}
+.dsg-selection-list{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0;padding:8px;overscroll-behavior:contain}
+.dsg-selection-list>.ui-choice{width:100%;flex-shrink:0;text-align:left;overflow-wrap:anywhere;white-space:normal}
+.dsg-selection-toggle{display:none}
+@media(min-width:1280px){
+.studio-workspace.dsg-workspace{grid-template-columns:clamp(190px,19vw,260px) minmax(0,1fr) clamp(320px,27vw,380px);grid-template-areas:"selection preview controls"}
+}
 @media(min-width:768px) and (max-width:1279px){
-.studio-workspace.dsg-workspace{grid-template-columns:minmax(0,1fr) minmax(340px,38%)}
+.studio-workspace.dsg-workspace{grid-template-columns:clamp(140px,17vw,210px) minmax(0,1fr) clamp(270px,32vw,340px);grid-template-rows:minmax(0,1fr);grid-template-areas:"selection preview controls"}
 .dsg-colour{padding:8px 8px 8px 10px;gap:6px}
 }
+@media(min-width:768px) and (max-width:959px){
+.dsg-workspace .dsg-sizes{grid-template-columns:minmax(0,1fr)}
+.dsg-workspace .dsg-size>.dsg-size-chip{max-width:100%}
+}
 @media(max-width:767px){
-.studio-workspace.dsg-workspace{grid-template-rows:minmax(216px,42%) minmax(0,1fr)}
+.studio-workspace.dsg-workspace{position:relative;box-sizing:border-box;height:100%;max-height:100%;grid-template-rows:44px minmax(0,46%) minmax(0,1fr);grid-template-areas:"selection" "preview" "controls";overflow:hidden}
+.dsg-workspace>.studio-controls{overflow:hidden}
+.dsg-workspace .studio-controls-scroll{min-height:0;flex:1 1 0}
+.dsg-workspace .studio-preview-scroll{padding:4px 8px}
+.dsg-workspace .ui-actionbar{padding:8px 12px;gap:4px}
+.dsg-workspace .dsg-actions .ui-btn{min-height:44px}
+.dsg-selection{border-right:0;border-bottom:1px solid var(--border);overflow:visible;position:relative;z-index:3}
+.dsg-selection-toggle{display:flex;min-height:44px;width:100%;justify-content:center;border-radius:0}
+.dsg-selection-head,.dsg-selection-list{display:none}
+.dsg-selection[data-expanded=true]>.dsg-selection-head{position:absolute;top:44px;left:0;right:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;background:var(--surface);max-height:42vh;overflow:auto;box-shadow:var(--shadow-sticker)}
+.dsg-selection[data-expanded=true]>.dsg-selection-list{display:flex;position:absolute;top:calc(44px + 42vh);left:0;right:0;flex-direction:row;max-height:80px;padding:4px 8px;overflow-x:auto;background:var(--surface);box-shadow:var(--shadow-sticker)}
+.dsg-selection-head>.dsg-title{font-size:13px}
+.dsg-selection-head>.ui-input{max-width:100%}
+.dsg-selection-list>.ui-choice{width:180px;min-height:44px;max-height:72px}
 .dsg-preview-tools{padding:6px 12px 0}
 .dsg-preview-tools .ui-field{flex:1 1 100%;flex-direction:row;align-items:center;gap:8px}
 .dsg-preview-tools .ui-label{white-space:nowrap}

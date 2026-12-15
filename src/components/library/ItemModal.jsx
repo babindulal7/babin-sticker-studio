@@ -6,7 +6,12 @@ import { Field } from "../common/Field.jsx";
 import { InlineAlert } from "../common/InlineAlert.jsx";
 import { ConfirmDialog, Modal } from "../common/Modal.jsx";
 import { makeSku, takenSkus } from "../../utils/skuGenerator.js";
-import { buildDualPurposeQrUrl, collectKnownQrTokens, ensureItemQrIdentity } from "../../utils/qrIdentity.js";
+import {
+  buildDualPurposeQrUrl,
+  collectKnownQrTokens,
+  ensureItemQrIdentity,
+  validateCustomQrUrl,
+} from "../../utils/qrIdentity.js";
 import { Select } from "../common/Input.jsx";
 
 const ENTITY_TYPE_OPTIONS = [
@@ -288,6 +293,23 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
             />
             <span>Label is worn or damaged, needs reprint</span>
           </label>
+
+          <Field label="Product website URL" help="Paste the actual public product page URL from the rental website.">
+            <input
+              className="ui-input"
+              type="url"
+              data-testid="item-product-url"
+              value={formData.qr_url || ""}
+              placeholder="https://babinrentals.com/products/..."
+              autoComplete="off"
+              onChange={(e) => setField("qr_url", e.target.value)}
+            />
+          </Field>
+          {formData.qr_url && !validateCustomQrUrl(formData.qr_url).ok && (
+            <InlineAlert tone="warn">
+              Use a valid HTTPS product link. Printing with a SKU is still available.
+            </InlineAlert>
+          )}
 
           <details className="ui-card lib-details" open={labelContentOpen}>
             <summary>Label content</summary>

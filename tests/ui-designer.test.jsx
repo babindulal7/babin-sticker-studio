@@ -201,15 +201,15 @@ describe("SettingsModal", () => {
     expect(html).toBe("");
   });
 
-  it("opens on three tabs, with one tab list and the Brand tab selected", () => {
+  it("opens on four tabs, with one tab list and the Brand tab selected", () => {
     const html = renderToStaticMarkup(
       <SettingsModal isOpen onClose={() => {}} settings={DEFAULT_SETTINGS} onSaveSettings={() => {}} />
     );
     expect(html).toContain('role="dialog"');
     expect(html).toContain('aria-modal="true"');
     expect(html.match(/role="tablist"/g)).toHaveLength(1);
-    expect(html.match(/role="tab"/g)).toHaveLength(3);
-    for (const label of ["Brand", "Printing", "Backup"]) {
+    expect(html.match(/role="tab"/g)).toHaveLength(4);
+    for (const label of ["Brand", "Printing", "Backup", "Updates"]) {
       expect(html).toContain(`>${label}</button>`);
     }
     expect(html).toMatch(/aria-selected="true"[^>]*id="tab-brand"|id="tab-brand"[^>]*aria-selected="true"/);

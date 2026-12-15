@@ -14,7 +14,7 @@ test("designer makes a numbered manual label series without touching the Library
   await nav(page, /Designer/).click();
 
   const controls = page.getByTestId("designer-controls");
-  await controls.getByRole("button", { name: "Manual label" }).click();
+  await controls.getByRole("button", { name: "Other Stickers" }).click();
   const form = controls.getByTestId("manual-label-form");
   await expect(form).toBeVisible();
   const queueButton = page.getByRole("button", { name: /to Print Queue/ });
@@ -68,7 +68,7 @@ test("designer saves a manual label and fills it in again after a reload", async
   await nav(page, /Designer/).click();
 
   const controls = page.getByTestId("designer-controls");
-  await controls.getByRole("button", { name: "Manual label" }).click();
+  await controls.getByRole("button", { name: "Other Stickers" }).click();
   const form = controls.getByTestId("manual-label-form");
   await form.getByLabel("Label text").fill("Rack A, shelf 3");
   await form.getByLabel("Code", { exact: true }).fill("RACK-A-03");
@@ -84,7 +84,7 @@ test("designer saves a manual label and fills it in again after a reload", async
   await page.reload();
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
   await nav(page, /Designer/).click();
-  await controls.getByRole("button", { name: "Manual label" }).click();
+  await controls.getByRole("button", { name: "Other Stickers" }).click();
   await expect(form.getByLabel("Label text")).toHaveValue("");
   await saved.getByRole("button", { name: /Rack A, shelf 3/ }).click();
   await expect(form.getByLabel("Label text")).toHaveValue("Rack A, shelf 3");

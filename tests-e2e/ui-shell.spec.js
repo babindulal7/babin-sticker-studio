@@ -90,7 +90,8 @@ test.describe("layout modes", () => {
     await openApp(page, SIZES.full);
     await page.getByRole("button", { name: "Collapse sidebar" }).click();
     await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
-    expect(Math.round((await page.locator(".app-side").boundingBox()).width)).toBe(108);
+    expect(Math.round((await page.locator(".app-side").boundingBox()).width)).toBe(60);
+    await expect(page.locator(".app")).toHaveAttribute("data-desktop-collapsed", "true");
     await expect(nav(page, /^Library$/)).toHaveAttribute("aria-current", "page");
     await nav(page, /^Designer$/).click();
     await expect(page.locator("#page-title")).toHaveText("Designer");
@@ -115,7 +116,8 @@ test.describe("layout modes", () => {
     await page.reload();
     await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
     await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
-    expect(Math.round((await page.locator("aside.app-side").boundingBox()).width)).toBe(108);
+    expect(Math.round((await page.locator("aside.app-side").boundingBox()).width)).toBe(60);
+    await expect(page.locator(".app")).toHaveAttribute("data-desktop-collapsed", "true");
 
     await page.getByRole("button", { name: "Expand sidebar" }).click();
     await page.reload();
@@ -153,13 +155,17 @@ test.describe("layout modes", () => {
   });
 });
 
-// Settings: the category list is a column from 1280 px and a row of tabs below it. Every category stays reachable, and
-// Software update is read-only and shows the version this build reports.
+// Settings: category tabs form a column on desktop, a row on tablet, and a two-column grid on phones.
+// Every category stays reachable, and browser-mode updates remain read-only.
 const APP_VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 test.describe("settings", () => {
   const SETTINGS_SIZES = {
+    "small phone": { width: 320, height: 568 },
     phone: { width: 375, height: 667 },
+    "wide phone": { width: 390, height: 844 },
+    "phone edge": { width: 767, height: 1024 },
+    "tablet edge": { width: 768, height: 1024 },
     tablet: { width: 820, height: 1180 },
     "desktop short": { width: 1024, height: 768 },
     "rail edge": { width: 1279, height: 800 },
@@ -173,22 +179,58 @@ test.describe("settings", () => {
       const dialog = page.getByRole("dialog", { name: "App & Sticker Settings" });
       await expect(dialog).toBeVisible();
       const tabs = dialog.getByRole("tab");
-      await expect(tabs).toHaveCount(3);
-      const list = await dialog.getByRole("tablist").boundingBox();
-      const boxes = [];
-      for (const tab of await tabs.all()) {
-        const box = await tab.boundingBox();
-        boxes.push(box);
+      await expect(tabs).toHaveCount(4);
+      await expect(dialog.getByRole("tablist", { name: "Settings categories" })).toHaveAttribute(
+        "aria-orientation",
+        size.width >= 1280 ? "vertical" : "horizontal"
+      );
+      await expect(tabs).toHaveText(["Brand", "Printing", "Backup", "Updates"]);
+      // The opening sheet/dialog animates its position. Measure the entire tab strip in one frame
+      // after the finite opening animations and fonts settle, so bounds share the same coordinates.
+      await dialog.evaluate(async (element) => {
+        await document.fonts.ready;
+        const animations = [...element.getAnimations(), ...(element.parentElement?.getAnimations() ?? [])];
+        await Promise.all(
+          animations
+            .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+            .map((animation) => animation.finished.catch(() => undefined))
+        );
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      const { list, boxes } = await dialog.getByRole("tablist").evaluate((element) => {
+        const bounds = (node) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return { x, y, width, height };
+        };
+        return { list: bounds(element), boxes: [...element.querySelectorAll('[role="tab"]')].map(bounds) };
+      });
+      expect(boxes).toHaveLength(4);
+      for (const box of boxes) {
         expect(box.x).toBeGreaterThanOrEqual(list.x - 0.5);
         expect(box.x + box.width).toBeLessThanOrEqual(list.x + list.width + 0.5);
+        expect(box.y).toBeGreaterThanOrEqual(list.y - 0.5);
+        expect(box.y + box.height).toBeLessThanOrEqual(list.y + list.height + 0.5);
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
       }
       if (size.width >= 1280) expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
       else expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
-      expect(await hasNoHorizontalScroll(page)).toBe(true);
+      if (size.width < 768) {
+        expect(boxes[2].y).toBeGreaterThanOrEqual(boxes[0].y + boxes[0].height - 0.5);
+        expect(boxes[3].y).toBeGreaterThanOrEqual(boxes[1].y + boxes[1].height - 0.5);
+        expect(boxes[3].x).toBeGreaterThan(boxes[2].x);
+      }
+      for (const name of ["Brand", "Printing", "Backup", "Updates"]) {
+        const tab = dialog.getByRole("tab", { name, exact: true });
+        await tab.click();
+        await expect(tab).toHaveAttribute("aria-selected", "true");
+        await expect(dialog.getByRole("tabpanel", { name, exact: true })).toBeVisible();
+        await expect(dialog.getByRole("tabpanel")).toHaveCount(1);
+        expect(await hasNoHorizontalScroll(page)).toBe(true);
+      }
     });
   }
 
-  test("Software update is read-only and shows the current application version", async ({ page }) => {
+  test("Backup retains read-only software version information", async ({ page }) => {
     await openApp(page, SIZES.full);
     await page.getByRole("button", { name: "App Settings & Branding" }).click();
     const dialog = page.getByRole("dialog", { name: "App & Sticker Settings" });
@@ -196,6 +238,20 @@ test.describe("settings", () => {
     const update = dialog.getByRole("group", { name: "Software update" });
     await expect(update).toContainText(`Current application version: ${APP_VERSION}`);
     await expect(update.locator("button, input, select, textarea")).toHaveCount(0);
+  });
+
+  test("Updates shows the installed version without desktop update actions in browser mode", async ({ page }) => {
+    await openApp(page, SIZES.full);
+    await page.getByRole("button", { name: "App Settings & Branding" }).click();
+    const dialog = page.getByRole("dialog", { name: "App & Sticker Settings" });
+    await dialog.getByRole("tab", { name: "Updates", exact: true }).click();
+    const panel = dialog.getByTestId("software-update-panel");
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText(`Installed version: v${APP_VERSION}`);
+    await expect(panel).toContainText("Running in browser mode");
+    await expect(panel.getByRole("button", { name: "Check for Updates" })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Download Update" })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Backup & Restart to Install" })).toHaveCount(0);
   });
 });
 

@@ -305,13 +305,16 @@ export function checkArtworkPages(pdfPages, plannedPages, tolerance = PDF_MM_TOL
 
 // ----- Sheets and geometry -----
 
-/** The sheets of a job: index, page id, size in mm and the planned placements. A roll page is its label. */
+/**
+ * The sheets of a job: index, page id, size in mm and the planned placements. A roll page is its label, or with
+ * labels side by side (ST-R03) one row across the roll.
+ */
 export function planSheets(plan) {
   const roll = plan.paperSize === "Roll";
   return plan.pages.map((page, i) => ({
     index: i + 1,
     pageId: page.pageId,
-    widthMm: roll ? page.items[0].t.w : plan.pageW,
+    widthMm: roll ? (plan.lanes?.rowWidthMm ?? page.items[0].t.w) : plan.pageW,
     heightMm: roll ? page.items[0].t.h : plan.pageH,
     page,
     placements: plan.manifest.pages[i].placements,
@@ -555,8 +558,11 @@ export function buildJobBundle({
   profile = null,
   printer = null,
   createdAt = plan?.createdAt,
+  allowPreviewProof = false,
 } = {}) {
   const fail = (errors) => ({ ok: false, errors, zip: null, zipName: null, manifest: null });
+  if (plan?.previewOnly && !allowPreviewProof)
+    return fail(["Preview-only plans cannot be exported as a production job bundle."]);
   if (!plan?.ok) return fail(["The job has problems to fix before it can be exported."]);
   if (!/^[A-Za-z0-9-]{1,64}$/.test(String(plan.jobId || "")))
     return fail(["The job has no valid ID, so its files cannot be named."]);
@@ -623,6 +629,7 @@ export function buildJobBundle({
     },
     counts: plan.manifest.counts,
     skus: plan.manifest.expected,
+    ...(plan.manifest.styles ? { styles: plan.manifest.styles } : {}),
     artwork: {
       file: artworkName,
       tolerance: PDF_MM_TOLERANCE,
@@ -834,7 +841,8 @@ const pxValue = (v) => {
 /**
  * Reads the labels the artwork prints from, sheet by sheet, from the rendered print markup: each placed
  * label carries its SKU and label size, and its position in CSS px, which becomes mm here.
- * sheetEls: the sheet elements in page order (a .page-sheet, or a .roll-label holding one label).
+ * sheetEls: the sheet elements in page order (a .page-sheet, a .roll-label holding one label, or a .roll-label row of
+ * labels side by side, read like a sheet).
  * bleedMm: the bleed the labels were drawn with (their background starts this far before the footprint).
  * Returns one array of { sku, templateId, x, y, w, h } per page. A roll page's label fills the page, so
  * its position and size are null: only its SKU and size are read.

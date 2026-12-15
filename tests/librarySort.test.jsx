@@ -47,10 +47,15 @@ describe("LibraryView: sortable headings", () => {
     expect(out.match(/aria-sort="none"/g)).toHaveLength(5);
   });
 
-  it("leaves the non-sortable headings as plain text", () => {
+  it("keeps non-sortable headings free of sort buttons but allows resizing", () => {
     const out = html(<LibraryView {...libraryProps()} />);
     for (const name of ["Sizes", "Actions"]) {
-      expect(out, name).toContain(`>${name}</th>`);
+      const cell = out.match(
+        new RegExp(`<th[^>]*>${name}<span[^>]*aria-label="Resize ${name} column"[^>]*>.*?</th>`)
+      )?.[0];
+      expect(cell, name).toBeDefined();
+      expect(cell).not.toContain("aria-sort=");
+      expect(cell).not.toContain("<button");
     }
   });
 });

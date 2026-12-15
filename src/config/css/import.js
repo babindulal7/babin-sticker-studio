@@ -149,4 +149,14 @@ export const IMPORT_CSS = `
 .imp-main,.imp-sources{min-width:0}
 .imp-main{display:flex;flex-direction:column;gap:12px}
 @media(min-width:768px){.imp-layout{grid-template-columns:minmax(240px,300px) minmax(0,1fr)}.imp-sources{grid-column:1;grid-row:1}.imp-main{grid-column:2;grid-row:1}}
+/* Import table layout preferences affect display only. */
+.imp-layout-controls{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
+.imp-layout-controls>label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2)}
+.imp-adjustable-table{table-layout:fixed}
+.imp-adjustable-table th{box-sizing:border-box;padding-right:20px;white-space:normal;overflow-wrap:anywhere}
+.imp-adjustable-table td{overflow-wrap:anywhere}
+.imp-adjustable-table .ui-input,.imp-adjustable-table .ui-select{max-width:100%;min-width:0;box-sizing:border-box}
+.imp-adjustable-table[data-density="compact"] td{height:44px;padding-top:4px;padding-bottom:4px}
+.imp-adjustable-table[data-density="standard"] td{height:56px;padding-top:8px;padding-bottom:8px}
+.imp-adjustable-table[data-density="comfortable"] td{height:72px;padding-top:14px;padding-bottom:14px}
 `;

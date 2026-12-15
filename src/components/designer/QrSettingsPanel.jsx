@@ -3,7 +3,6 @@ import QRCode from "qrcode";
 import { CheckCircle2, Copy, ShieldAlert } from "lucide-react";
 import {
   DEFAULT_QR_DESIGN_CONFIG,
-  QR_RESOLVER_STATUS,
   normalizeQrDesignConfig,
   resolveQrPayload,
   validateCustomQrUrl,
@@ -41,10 +40,21 @@ const PLACEMENT_OPTIONS = [
   { value: "left", label: "Left side" },
 ];
 
-export function QrSettingsPanel({ qrConfig, onChange, item, templateId, theme = "light", settings = null }) {
+export function QrSettingsPanel({
+  qrConfig,
+  onChange,
+  item,
+  templateId,
+  theme = "light",
+  settings = null,
+  onUpdateProductUrl = null,
+}) {
   const cfg = useMemo(() => normalizeQrDesignConfig(qrConfig || DEFAULT_QR_DESIGN_CONFIG), [qrConfig]);
   const [verifyResult, setVerifyResult] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [editingUrl, setEditingUrl] = useState(false);
+  const [urlDraft, setUrlDraft] = useState("");
+  const [urlError, setUrlError] = useState("");
 
   const patch = (updates) => {
     setVerifyResult(null);
@@ -74,8 +84,11 @@ export function QrSettingsPanel({ qrConfig, onChange, item, templateId, theme = 
     [payload, templateId, theme, cfg.errorCorrectionLevel, cfg.sizePreset, settings?.paperSize]
   );
 
-  const resolverStatus = settings?.qrResolverStatus || QR_RESOLVER_STATUS.unverified;
   const usesPublicLink = cfg.mode === "dual-purpose" || cfg.mode === "website-only";
+  const savedItemUrl = String(item?.product_url || item?.public_url || "").trim();
+  const linkCandidate = payload !== String(item?.sku ?? "").trim() ? payload : savedItemUrl;
+  const canOpenProductLink = usesPublicLink && !item?.manual && Boolean(linkCandidate);
+  const productLink = canOpenProductLink ? validateCustomQrUrl(linkCandidate) : null;
 
   const handleVerifyDecode = () => {
     if (!payload) {
@@ -152,12 +165,81 @@ export function QrSettingsPanel({ qrConfig, onChange, item, templateId, theme = 
           />
         )}
 
-        {usesPublicLink && resolverStatus !== QR_RESOLVER_STATUS.verified && (
+        {usesPublicLink && payload === String(item?.sku ?? "").trim() && (
           <InlineAlert tone="warn" data-testid="qr-unverified-resolver-alert">
-            {resolverStatus === QR_RESOLVER_STATUS.staging
-              ? "Staging QR link mode active. Verify the live domain resolver before production printing."
-              : "Public QR link resolver is unverified. Use SKU only for immediate production labels until the public domain is approved."}
+            No valid saved product link. This sticker uses the SKU only. You can still print it.
           </InlineAlert>
+        )}
+
+        {!item?.manual && (productLink?.ok || onUpdateProductUrl) && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            {productLink?.ok && (
+              <a
+                href={productLink.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ui-link"
+                data-testid="qr-open-test-link"
+                style={{ fontSize: 12 }}
+              >
+                Open test link
+              </a>
+            )}
+            {onUpdateProductUrl && !editingUrl && (
+              <button
+                type="button"
+                className="ui-link"
+                style={{ fontSize: 12 }}
+                onClick={() => {
+                  setUrlDraft(item?.product_url || item?.public_url || "");
+                  setUrlError("");
+                  setEditingUrl(true);
+                }}
+              >
+                {item?.product_url || item?.public_url ? "Edit saved product URL" : "Set saved product URL"}
+              </button>
+            )}
+          </div>
+        )}
+
+        {editingUrl && onUpdateProductUrl && (
+          <div className="dsg-stack" data-testid="qr-saved-url-editor">
+            <Input
+              label="Saved product HTTPS URL"
+              value={urlDraft}
+              onChange={(v) => {
+                setUrlDraft(v);
+                setUrlError("");
+              }}
+              placeholder="https://babinrentals.com/equipment/..."
+              error={urlError || null}
+            />
+            <div className="dsg-row">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const trimmed = urlDraft.trim();
+                  if (trimmed) {
+                    const check = validateCustomQrUrl(trimmed);
+                    if (!check.ok) {
+                      setUrlError(check.error || "Enter a valid HTTPS URL.");
+                      return;
+                    }
+                    onUpdateProductUrl(item, check.url);
+                  } else {
+                    onUpdateProductUrl(item, "");
+                  }
+                  setEditingUrl(false);
+                }}
+              >
+                Save URL
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setEditingUrl(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
         )}
 
         <Select
@@ -270,6 +352,23 @@ export function QrSettingsPanel({ qrConfig, onChange, item, templateId, theme = 
             Verify QR decode
           </Button>
         </div>
+
+        {productLink?.ok && (
+          <div className="dsg-stack">
+            <a
+              className="ui-link"
+              data-testid="qr-open-product-link"
+              href={productLink.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open product link in browser
+            </a>
+            <small style={{ color: "var(--text-2)" }}>
+              Open the page to check availability. QR decode verifies encoded text, not website availability.
+            </small>
+          </div>
+        )}
 
         {verifyResult && (
           <InlineAlert tone={verifyResult.ok ? "ok" : "error"} data-testid="qr-verify-result">

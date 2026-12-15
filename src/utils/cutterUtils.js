@@ -145,6 +145,11 @@ export function sheetCutPaths(page, { pageW, pageH, corner, profile } = {}) {
   const origin = markCentres(pageW, pageH)[c];
   return page.items
     .map((item) => {
+      const custom = parseCustomTemplate(item.templateId);
+      const shape = item.shape || custom?.shape || "rect";
+      if (shape === "circle" || shape === "oval") {
+        throw Error("Round and oval cutter paths are not verified.");
+      }
       const path = labelCutPath(item, labelRadiusMm(item.templateId, item.labelH ?? item.h), p.overcutMm);
       const units = path.map((pt) => toCutterUnits(pt, origin, c, profile));
       return { units, startX: units[0].X, startY: units[0].Y };
@@ -235,6 +240,11 @@ export function buildSheetCutSvg(page, { pageW, pageH, jobId, pageId, profile } 
   const tagged = Boolean(jobId || pageId || profile);
   const paths = page.items
     .map((p) => {
+      const custom = parseCustomTemplate(p.templateId);
+      const shape = p.shape || custom?.shape || "rect";
+      if (shape === "circle" || shape === "oval") {
+        throw Error("Round and oval cutter paths are not verified.");
+      }
       const pts = labelCutPath(p, labelRadiusMm(p.templateId, p.labelH ?? p.h), 0);
       return `<path d="M${pts.map((pt) => `${f(pt.x)},${f(pt.y)}`).join(" L")} Z" />`;
     })
