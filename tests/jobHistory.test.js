@@ -127,11 +127,14 @@ describe("job history: label keys", () => {
     expect(labelKeysOfPlan(planA4(selected.entries, { cutter: null })).keys).toEqual([found.keys[1]]);
   });
 
-  it("keeps occurrence keys across print batches and refuses distinct owners", () => {
+  it("keeps occurrence keys across batches and warns about distinct local owners", () => {
     const queue = [line(fx3, TEMPLATE, 1), line(fx3, TEMPLATE, 1)];
     const second = planA4(queue, { cutter: null, maxLabels: 1, batch: 1 });
     expect(labelKeysOfPlan(second).keys).toEqual([labelKeyOf(fx3.sku, 1) + ".2"]);
-    expect(planA4([queue[0], { ...queue[1], item: { ...fx3, id: "different" } }]).ok).toBe(false);
+    const conflict = planA4([queue[0], { ...queue[1], item: { ...fx3, id: "different" } }]);
+    expect(conflict.ok).toBe(true);
+    expect(conflict.warnings.join(" ")).toContain("Conflicting label identity");
+    expect(labelKeysOfPlan(conflict).keys).toEqual([labelKeyOf(fx3.sku, 1), labelKeyOf(fx3.sku, 1) + ".2"]);
     // One asset at two sizes as plain lines is a legacy queue, refused until it is repaired into multi-size lines.
     const mixed = [queue[0], { ...queue[1], templateId: "t3" }];
     const mixedPlan = planA4(mixed, { cutter: null });
