@@ -131,7 +131,7 @@ jobs:
         run: |
           set -euo pipefail
           old_version="$(node -p 'require("./package.json").version')"
-          new_version="$(node -e 'const v=require("./package.json").version; if(!/^\\d+\\.\\d+\\.\\d+$/.test(v)) process.exit(1); const [a,b,c]=v.split(".").map(Number); console.log([a,b,c+1].join("."))')"
+          new_version="$(node -e 'const v=require("./package.json").version; if(!/^\d+\.\d+\.\d+$/.test(v)) process.exit(1); const [a,b,c]=v.split(".").map(Number); console.log([a,b,c+1].join("."))')"
           shopt -s nullglob
           old_apps=(release/mac*/*.app)
           test "${#old_apps[@]}" -eq 1
