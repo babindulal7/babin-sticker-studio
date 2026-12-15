@@ -25,3 +25,15 @@ The new acceptance spec exercises each of the 14 presets in both default and ena
 - Preserve QR tokens, SKUs, stock, serials, label dimensions, safety margins and print history. No merges, deployments or live inventory changes without owner approval.
 
 Source review and test authoring only; exact-head CI and physical scan evidence pending.
+
+## Expanded scope: additional sizes and sticker types
+
+The 14 preset IDs are not the complete sticker universe. The browser matrix now derives its preset list from TEMPLATE_IDS and SIZE_GROUPS, so future catalog entries are picked up automatically.
+
+Historical read-only proof sizes: 35 × 18 mm and 60 × 22 mm (legacyGeometryReference.js). Keep original dimensions and do not alias these to changed current presets. Existing legacyGeometryProof.spec.js must pass.
+
+Library custom size options (customTemplate.js, CustomSizeEditor.jsx): rectangle, square (equal-sided rect), rounded rectangle, circle, oval. Current limits: width 45–120 mm, height 25–100 mm, 0.1 mm increments; circles/squares 45–100 mm; rounded corner radius >0 to 2 mm. Custom sizes remain preview-only. The separate Production Dimensions proof supports rectangle/rounded rectangle and validates cable geometry without rendering a cable proof. Do not turn either proof into production printing without explicit acceptance.
+
+Additional label roles to check: equipment product/unit, rack, shelf, case, location, kit, accessory, hidden property, and prep check. These are roles, not necessarily unique dimensions. Include saved manual labels, per-item custom sizes, numbered copies, multi-size batches, and actual saved designs on the owner's Windows and Mac installations. The remote repository cannot enumerate local saved sizes.
+
+Required follow-up matrix: custom boundary rectangles 45×25 and 120×100, narrow/tall 45×100 and 120×25, square/circle 45 and 100 mm, oval 45×25 and 120×100, rounded corners 0.1 and 2 mm, fractional geometry 55.5×26. Each requires identity visibility and QR geometry measurement; existing synthetic proof tests must remain read-only. Include any locally saved sizes via a read-only inventory/backup inspection. No claim of execution or physical acceptance yet.

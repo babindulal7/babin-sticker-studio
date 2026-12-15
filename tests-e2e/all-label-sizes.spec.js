@@ -1,28 +1,15 @@
 // Owner-reported label acceptance: measure actual artwork, not the surrounding Designer UI.
 import { test, expect } from "@playwright/test";
 
-const PRESETS = [
-  ["t1", 32, 10],
-  ["t1l", 45, 15],
-  ["t2", 38, 19],
-  ["t2x", 51, 25],
-  ["t2l", 45, 25],
-  ["t2m", 62, 29],
-  ["t3", 70, 30],
-  ["t4", 100, 45],
-  ["tc", 98, 15],
-  ["tp", 32, 10],
-  ["tq", 51, 25],
-  ["tsq", 40, 40],
-  ["tcr", 30, 30],
-  ["tov", 51, 25],
-];
+import { TEMPLATES, TEMPLATE_IDS, SIZE_GROUPS } from "../src/config/tokens.js";
+
+const PRESETS = TEMPLATE_IDS.map((id) => [id, TEMPLATES[id].w, TEMPLATES[id].h]);
 
 const SKU = "LEN-CH75250-01";
 const NAME = "CHIOPT XTREME 75–250mm T3.2 Cine Zoom";
 const SHORT = "CHIOPT 75–250 T3.2";
 const TEXT_ONLY = new Set(["tp", "tq"]);
-const MAIN_SIZES = new Set(["tc", "t1l", "t2x", "t3", "t4", "tcr", "tsq", "tov"]);
+const MAIN_SIZES = new Set(SIZE_GROUPS.map((group) => group.templateId));
 
 async function inspectArtwork(art, { widthMm, sku, name, short }) {
   return art.evaluate(
@@ -93,7 +80,7 @@ async function inspectArtwork(art, { widthMm, sku, name, short }) {
 }
 
 for (const smallCodes of [false, true]) {
-  test(`all 14 preset label sizes preserve identity and QR geometry (small QR: ${smallCodes})`, async ({
+  test(`all configured preset label sizes preserve identity and QR geometry (small QR: ${smallCodes})`, async ({
     page,
   }, testInfo) => {
     test.setTimeout(180000);
