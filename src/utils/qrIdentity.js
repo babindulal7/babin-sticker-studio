@@ -7,8 +7,17 @@
 // - Origin and route are strictly validated on both generation and scan parsing.
 
 import QRCode from "qrcode";
-import { layoutTemplate, labelQrContent, labelQrValue, qrSizeMm, codeQuietZoneMm } from "../config/tokens.js";
-import { qrMarginModules, qrQuietTarget, sideLogoQrGeometry } from "./codeGeometry.js";
+import {
+  layoutTemplate,
+  labelQrContent,
+  labelQrValue,
+  codeQuietZoneMm,
+  labelPadMm,
+  qrOuterMm,
+  QR_FRAME_MM,
+  isRoundTemplate,
+} from "../config/tokens.js";
+import { SIDE_LOGO_TEMPLATE_IDS, qrGapMm, qrMarginModules, qrQuietTarget, sideLogoQrGeometry } from "./codeGeometry.js";
 
 export const QR_SETTINGS_VERSION = 2;
 
@@ -331,7 +340,8 @@ export function savedProductQrPayload(item, templateId, { baseUrl = DEFAULT_QR_B
   const approved = validateQrBaseUrl(baseUrl);
   if (!approved.ok) return sku;
   try {
-    const url = new URL(String(item?.qr_url ?? "").trim());
+    const rawUrl = item?.qr_url != null ? item.qr_url : (item?.product_url ?? item?.public_url ?? "");
+    const url = new URL(String(rawUrl).trim());
     if (
       url.protocol !== "https:" ||
       url.username ||
@@ -398,6 +408,10 @@ export function validateQrPrintability({
   const ec = QR_ERROR_LEVELS.includes(errorCorrectionLevel) ? errorCorrectionLevel : "M";
   const mult = QR_SIZE_MULTIPLIER[sizePreset] ?? 1;
 
+  const isRoll = paperSize === "Roll";
+  const dpi = Number.isFinite(rollDpi) && rollDpi > 0 ? rollDpi : 203;
+  const minModuleMm = isRoll ? Math.round((3 * 25.4 * 1000) / dpi) / 1000 : 0.25;
+
   if (!value) {
     return {
       ok: false,
@@ -407,7 +421,7 @@ export function validateQrPrintability({
       moduleMm: 0,
       quietModules: 0,
       targetQuietModules: t ? qrQuietTarget(t.h) : 4,
-      minModuleMm: paperSize === "Roll" ? 0.375 : 0.25,
+      minModuleMm,
       issues: ["QR payload is empty or invalid."],
     };
   }
@@ -437,7 +451,7 @@ export function validateQrPrintability({
       moduleMm: 0,
       quietModules: 0,
       targetQuietModules: qrQuietTarget(t.h),
-      minModuleMm: paperSize === "Roll" ? 0.375 : 0.25,
+      minModuleMm,
       issues: ["QR payload is too long to encode at this error-correction level."],
     };
   }
@@ -446,21 +460,25 @@ export function validateQrPrintability({
   const version = Math.round((modules - 17) / 4);
   const sideGeometry =
     sizePreset === "auto"
-      ? sideLogoQrGeometry(t.id, value, { theme, errorCorrectionLevel: ec, paperSize, rollDpi })
+      ? sideLogoQrGeometry(t.id, value, { theme, errorCorrectionLevel: ec, paperSize, rollDpi: dpi })
       : null;
-  const baseDrawMm = qrSizeMm(t.id, { theme, hasContents });
-  const drawMm = sideGeometry?.drawMm ?? baseDrawMm * mult;
+  const effectiveHasContents = t.h >= 45 && hasContents;
+  const usesSizePreset = SIDE_LOGO_TEMPLATE_IDS.includes(t.id)
+    ? sizePreset !== "auto"
+    : !isRoundTemplate(t) && !["t1", "t1l", "t2", "tc", "tsq"].includes(t.id);
+  const pad = labelPadMm(t, effectiveHasContents);
+  const inner = t.h - pad * 2;
+  const baseOuterMm = qrOuterMm(t.id, { hasContents: effectiveHasContents });
+  const outerMm = usesSizePreset && baseOuterMm > 0 ? Math.min(inner, baseOuterMm * mult) : baseOuterMm;
+  const gapMm = qrGapMm(t, theme);
+  const inset = theme !== "dark" && t.id !== "t1" ? gapMm + QR_FRAME_MM : codeQuietZoneMm(theme, t.h);
+  const drawMm = sideGeometry?.drawMm ?? Math.max(0, outerMm - 2 * inset);
   const targetQuietModules = qrQuietTarget(t.h);
-  const gapMm = theme !== "dark" && t.id !== "t1" ? codeQuietZoneMm("warning", t.h) : codeQuietZoneMm(theme, t.h);
   const marginModules =
     sideGeometry?.marginModules ?? qrMarginModules({ drawMm, gapMm, modules, target: targetQuietModules });
   const moduleMm = drawMm > 0 ? drawMm / (modules + 2 * marginModules) : 0;
   const quietMm = gapMm + marginModules * moduleMm;
   const quietModules = moduleMm > 0 ? quietMm / moduleMm : 0;
-
-  const isRoll = paperSize === "Roll";
-  const dpi = Number.isFinite(rollDpi) && rollDpi > 0 ? rollDpi : 203;
-  const minModuleMm = isRoll ? Math.round((3 * 25.4 * 1000) / dpi) / 1000 : 0.25;
 
   const issues = [];
   let level = "ok";
