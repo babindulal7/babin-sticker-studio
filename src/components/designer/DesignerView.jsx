@@ -51,6 +51,8 @@ import { MarketingStickerPanel } from "./MarketingStickerPanel.jsx";
 // Appearance choices survive a trip to another page (sessionStorage, read in an effect). Quantity and the
 // numbering sequence are not stored (DESIGN_PLAN G10).
 const PREFS_KEY = "bsa.ui.designer";
+// A changed design is saved this long after the last change, so a drag does not save on every step.
+const AUTOSAVE_MS = 400;
 const THEME_IDS = STICKER_COLOURS.map((colour) => colour.id);
 const CODE_TYPES = ["qr", "barcode", "none"];
 const LOGO_PLACEMENTS = ["left", "header", "hidden"];
@@ -320,6 +322,9 @@ export function DesignerView({
   const previewPanProps = { ...navigation.panProps, onKeyDown: onPreviewKeyDown };
 
   const mountRestoreRef = useRef({ initialSection, currentItem, drafts, setTemplateId });
+  // True from the render that holds the choices put back on mount. Autosave waits for it, so the restore itself is
+  // never mistaken for a change.
+  const [restored, setRestored] = useState(false);
   // Saved choices: a stored zoom is only put back when the user had turned Auto-fit off.
   useEffect(() => {
     const {
@@ -328,6 +333,7 @@ export function DesignerView({
       drafts: mountDrafts,
       setTemplateId: mountSetTemplateId,
     } = mountRestoreRef.current;
+    setRestored(true);
     const saved = readPrefs();
     const { autoFit: savedAutoFit, zoom: savedZoom, ...choices } = saved;
     const initialDraft = mountSection === "products" && mountItem ? mountDrafts.get(batchKey(mountItem)) : null;
@@ -645,6 +651,58 @@ export function DesignerView({
   const rememberCurrentDesign = () => {
     if (!manualMode && currentItem) updateDrafts(withCurrentDraft());
   };
+
+  // Autosave. A design changed here is saved without pressing "Save current design", so it is not lost when the page
+  // or the app is closed. Opening an item, and the restore on mount, only set the baseline: nothing is written until
+  // the design then changes. Numbered and smart-size jobs stay session-only (the store refuses them), and a draft
+  // the store would refuse is not saved, so one bad value cannot block every other design from saving.
+  const draftsRef = useRef(drafts);
+  useEffect(() => {
+    draftsRef.current = drafts;
+  });
+  const autosaveKey = !manualMode && currentItem ? batchKey(currentItem) : null;
+  const autosaveSignature =
+    autosaveKey == null ? "" : JSON.stringify({ sizes: selectedSizes, quantity: qty, options: draftOptions });
+  const autosaveAllowed =
+    !sequenceConfig.enabled &&
+    !smartSize &&
+    Number.isInteger(qty) &&
+    qty >= 1 &&
+    qty <= 9999 &&
+    selectedSizes.length > 0 &&
+    new Set(selectedSizes).size === selectedSizes.length &&
+    selectedSizes.every((id) => Object.hasOwn(TEMPLATES, id));
+  const autosaveBase = useRef({ key: null, signature: "", restored: false });
+  const autosavePending = useRef(null);
+  // Leaving the Designer inside the wait saves at once. Declared before the autosave effect, so on unmount it runs
+  // while the pending save is still set.
+  useEffect(() => () => autosavePending.current?.(), []);
+  useEffect(() => {
+    autosavePending.current = null;
+    if (autosaveKey == null) {
+      autosaveBase.current = { key: null, signature: "", restored };
+      return undefined;
+    }
+    const base = autosaveBase.current;
+    if (base.key !== autosaveKey || base.restored !== restored) {
+      autosaveBase.current = { key: autosaveKey, signature: autosaveSignature, restored };
+      return undefined;
+    }
+    if (!autosaveAllowed || base.signature === autosaveSignature) return undefined;
+    const draft = { sizes: [...selectedSizes], quantity: qty, options: draftOptions, numbered: false, smart: false };
+    const save = () => {
+      autosavePending.current = null;
+      autosaveBase.current = { key: autosaveKey, signature: autosaveSignature, restored };
+      const next = new Map(draftsRef.current);
+      next.set(autosaveKey, draft);
+      updateDrafts(next);
+    };
+    autosavePending.current = save;
+    const timer = setTimeout(save, AUTOSAVE_MS);
+    return () => clearTimeout(timer);
+    // The signature stands for the sizes, quantity and options, so those objects are not listed themselves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autosaveKey, autosaveSignature, autosaveAllowed, restored]);
   const applyDesignToSelection = () => {
     if (!currentItem || manualMode || smartSize || sequenceConfig.enabled) return;
     const next = withCurrentDraft();
@@ -805,8 +863,8 @@ export function DesignerView({
                 Save current design
               </Button>
               <p className="ui-help">
-                Ordinary sizes and styles are saved on this device. Numbered and reviewed smart-size jobs remain
-                session-only.
+                Changes to a design are saved on this device as you make them. Numbered and reviewed smart-size jobs
+                remain session-only.
               </p>
               {productDesignWarning && (
                 <p role="status" className="ui-help">
