@@ -708,8 +708,8 @@ export function SettingsModal({
               )}
             </ul>
             <p className="ui-help">
-              Before applying, a safety snapshot of your current data is saved. If that snapshot cannot be saved,
-              Replace still goes ahead after you confirm, and a note says it cannot be rolled back.
+              Before applying, a complete safety snapshot of your current data is saved. If that snapshot cannot be
+              saved, Replace all data is blocked and no inventory is changed.
             </p>
           </InlineAlert>
         )}

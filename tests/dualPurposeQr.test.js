@@ -207,6 +207,15 @@ describe("QR-02 / QR-07: Scan resolution, ambiguity, offline, and typed entities
     expect(offline.url).toBe("https://babinrentals.com/e/6Kq2yW7xM8fG");
   });
 
+  it("returns malformed_url instead of throwing URIError on invalid percent-encoding", () => {
+    for (const badUrl of ["https://babinrentals.com/items/%E0%A4%A", "https://babinrentals.com/items/%ZZ"]) {
+      const parsed = parseQrPayload(badUrl);
+      expect(parsed.valid).toBe(false);
+      expect(parsed.kind).toBe("malformed_url");
+      expect(() => resolveScannedPayload(badUrl, { items })).not.toThrow();
+    }
+  });
+
   it("protects rack/shelf/location internal details on public scans while allowing staff scans", () => {
     const staffScan = resolveScannedPayload("https://babinrentals.com/e/4Hn8wT5vK6dE", { items, role: "staff" });
     expect(staffScan.status).toBe("resolved");

@@ -277,6 +277,7 @@ export function LibraryView({
   queuedKeys = NO_QUEUED_KEYS,
   queue = [],
   settings = null,
+  retiredTokens = [],
   onSaveSettings,
   onOpenImport,
 }) {
@@ -789,10 +790,16 @@ export function LibraryView({
     setConfirm(null);
   };
 
-  const exportRows = (kind) => {
-    const done = kind === "excel" ? exportItemsToExcel(filtered) : exportItemsToCsv(filtered);
-    if (done)
-      showToast(`Exported ${plural(filtered.length, "item", "items")} to ${kind === "excel" ? XLSX_NAME : CSV_NAME}`);
+  const exportRows = async (kind) => {
+    try {
+      const done = kind === "excel" ? await exportItemsToExcel(filtered) : await exportItemsToCsv(filtered);
+      if (done === true) {
+        setRowError("");
+        showToast(`Exported ${plural(filtered.length, "item", "items")} to ${kind === "excel" ? XLSX_NAME : CSV_NAME}`);
+      }
+    } catch (err) {
+      setRowError(err?.message || `Could not export to ${kind === "excel" ? "Excel" : "CSV"}.`);
+    }
   };
 
   const openAdd = () => setItemModal({ item: null });
@@ -817,9 +824,11 @@ export function LibraryView({
     }, 0);
   };
 
+  const effectiveRetiredTokens = retiredTokens.length ? retiredTokens : settings?.retiredQrTokens || [];
+
   const handleAssignBulkQrTokens = () => {
     try {
-      const { items: nextItems, changed } = ensureBulkQrIdentities(items);
+      const { items: nextItems, changed } = ensureBulkQrIdentities(items, effectiveRetiredTokens);
       if (!changed) {
         showToast("All items already have permanent QR links.");
         return;
@@ -1848,6 +1857,7 @@ export function LibraryView({
           isOpen
           onClose={() => setScanOpen(false)}
           items={items}
+          retiredTokens={effectiveRetiredTokens}
           settings={settings}
           onViewEquipment={(item) => onOpenDesigner?.(item)}
           showToast={showToast}

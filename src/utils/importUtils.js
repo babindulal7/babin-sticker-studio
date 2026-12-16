@@ -309,10 +309,10 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
       });
 
       if (hasChanges) {
-        updateCount++;
+        if (isFirstOccurrence) updateCount++;
         merged._changeType = "update";
         merged._fieldChanges = fieldChanges;
-      } else {
+      } else if (isFirstOccurrence) {
         unchangedCount++;
       }
 

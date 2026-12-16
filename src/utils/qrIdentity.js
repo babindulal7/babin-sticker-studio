@@ -618,10 +618,22 @@ export function parseQrPayload(
       }
       const itemPathMatch = parsed.pathname.match(/^\/items\/([^/]+)\/?$/i);
       if (itemPathMatch) {
+        let decodedSku;
+        try {
+          decodedSku = decodeURIComponent(itemPathMatch[1]);
+        } catch {
+          return {
+            valid: false,
+            kind: "malformed_url",
+            raw: cleaned,
+            url: parsed.toString(),
+            error: "Malformed percent-encoding in QR path.",
+          };
+        }
         return {
           valid: true,
           kind: "legacy_url",
-          sku: stripControlChars(decodeURIComponent(itemPathMatch[1])),
+          sku: stripControlChars(decodedSku),
           url: parsed.toString(),
           raw: cleaned,
         };
