@@ -70,8 +70,35 @@ describe("printer profiles", () => {
       }).length
     ).toBe(1);
     expect(validatePrinterProfile(null)).toEqual(["The printer profile is missing."]);
+    expect(validatePrinterProfile({ ...base, version: "1</style><script>alert(1)</script>" }).length).toBe(1);
+    expect(validatePrinterProfile({ ...base, version: 0 }).length).toBe(1);
+    expect(validatePrinterProfile({ ...base, version: 1.5 }).length).toBe(1);
     expect(normalizePrinterProfile({ kind: "a4", scaleX: 5 })).toBe(null);
+    expect(normalizePrinterProfile({ kind: "a4", version: "</style><img src=x onerror=alert(1)>" })).toBe(null);
     expect(normalizePrinterProfile({ kind: "a4", offsetX: 1.5 }).offsetX).toBe(1.5);
+  });
+
+  it("neutralizes style/HTML breakout characters in printerCalibrationCss comments", () => {
+    const evilName = {
+      ...defaultPrinterProfile("a4"),
+      scaleX: 1.01,
+      name: "</style><script>window.__xss=1</script>*/",
+      version: 2,
+    };
+    const css = printerCalibrationCss(evilName);
+    const commentLine = css.split("\n").find((l) => l.includes("printer calibration:")) || "";
+    expect(css).not.toContain("<");
+    expect(css).not.toContain(">");
+    expect(css).not.toContain("</style>");
+    expect(commentLine.match(/\*\//g)).toHaveLength(1);
+    expect(commentLine).toContain("v2 */");
+    expect(css).toContain("transform:");
+    expect(() =>
+      printerCalibrationCss({
+        ...evilName,
+        version: "</style><img src=x onerror=alert(1)>",
+      })
+    ).toThrow(/whole number/);
   });
 
   it("reads typed numbers, with a comma decimal too", () => {
