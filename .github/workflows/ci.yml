@@ -458,13 +458,22 @@ jobs:
       - name: Run unit tests with coverage
         run: npm run test:coverage
 
+      # The report is evidence, not a test: when GitHub's artifact storage is full the upload fails
+      # even though every test passed. Keep the check's result the tests' result, and say so loudly.
       - name: Upload coverage report
+        id: upload-coverage
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: coverage/
           retention-days: 7
+
+      - name: Warn that the coverage report was not saved
+        if: always() && steps.upload-coverage.outcome == 'failure'
+        shell: bash
+        run: echo "::warning title=Coverage report not saved::The tests passed or failed as shown above, but the coverage report could not be uploaded (for example, GitHub artifact storage is full)."
 
   browser-acceptance:
     name: Browser acceptance (Chromium)
@@ -579,14 +588,23 @@ jobs:
             git worktree remove --force $beforeDir
           }
 
+      # Like the coverage report, an upload failure here (such as full artifact storage) is not a test
+      # failure. The warning below makes a missing evidence upload visible on the run.
       - name: Upload Skin screenshot evidence
+        id: upload-skin-evidence
         if: always() && runner.os == 'Windows'
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: skin-evidence
           path: skin-evidence/
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Warn that the Skin screenshot evidence was not saved
+        if: always() && runner.os == 'Windows' && steps.upload-skin-evidence.outcome == 'failure'
+        shell: powershell
+        run: Write-Output "::warning title=Skin screenshot evidence not saved::The screenshots were taken, but they could not be uploaded (for example, GitHub artifact storage is full)."
 
       - name: Upload Playwright report on failure
         if: failure()
