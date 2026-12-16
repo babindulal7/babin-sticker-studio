@@ -607,13 +607,13 @@ export function SettingsModal({
         Measure a printed test sheet and a cut test once, and save the correction. Printing and cutting use it from then
         on. Nothing changes until you save, and each save keeps the previous version.
       </p>
-      <details className="dsg-disclosure" data-testid="settings-printer-calibration">
+      <details className="dsg-disclosure" data-testid="settings-printer-calibration" open>
         <summary>Printer calibration (offset &amp; scale)</summary>
         <SettingsSection title="Printer calibration">
           <CalibrationPanel settings={currentSettings} showToast={showToast} paperSize={currentSettings.paperSize} />
         </SettingsSection>
       </details>
-      <details className="dsg-disclosure" data-testid="settings-cutter-calibration">
+      <details className="dsg-disclosure" data-testid="settings-cutter-calibration" open>
         <summary>Cutter calibration (vinyl sheet alignment)</summary>
         <SettingsSection title="Cutter calibration">
           <CutterCalibration showToast={showToast} isPhone={isPhone} />

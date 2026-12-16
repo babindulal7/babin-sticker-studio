@@ -74,6 +74,23 @@ function AppStyles() {
 export default function App() {
   // The desktop sidebar can collapse to the icon rail. The choice is remembered, and only the desktop band shows it.
   const [navCollapsed, setNavCollapsed] = useState(readNavCollapsed);
+
+  // The heavy views load on first use. Warm their chunks once the first screen is up, so opening one does not
+  // wait for a download. A failed warm-up is harmless: the view still loads when it is opened.
+  useEffect(() => {
+    const warm = () => {
+      import("./src/components/print/PrintView.jsx").catch(() => {});
+      import("./src/components/production/ProductionWorkspace.jsx").catch(() => {});
+      import("./src/components/import/ImportView.jsx").catch(() => {});
+      import("./src/components/common/SettingsModal.jsx").catch(() => {});
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 2000 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(warm, 300);
+    return () => window.clearTimeout(id);
+  }, []);
   const { isPhone, isCompact, navMode } = useViewport(navCollapsed);
   const toggleNavCollapsed = useCallback(() => setNavCollapsed((collapsed) => !collapsed), []);
   useEffect(() => {
