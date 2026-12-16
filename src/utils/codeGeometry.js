@@ -217,6 +217,11 @@ export const SCANNABLE_BAR_MM = minBarMm({ roll: true, dpi: 203 });
 export function labelCodeType({ templateId, requested, settings, sku, hasContents = false, logoHidden = false }) {
   const code = resolveCodeType({ templateId, requested, settings });
   if (code !== "barcode") return code;
+  // Code 128 carries printable ASCII only. A SKU with anything else (accents, an en dash, Greek) would be
+  // printed as a barcode of a different value, the SKU with those characters dropped, so it prints a QR of the
+  // whole SKU instead. An empty SKU has nothing to encode, so it gets a QR too rather than an empty barcode.
+  const text = String(sku ?? "").trim();
+  if (!text || barcodeValue(text) !== text) return "qr";
   return barcodeTooThin(templateId, sku, { hasContents, logoHidden }) ? "qr" : code;
 }
 
