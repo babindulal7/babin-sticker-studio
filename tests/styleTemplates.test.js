@@ -17,7 +17,12 @@ import {
   validStyleRef,
   designMatchesStyle,
   mergeStyleLibraries,
+  setStyleFavorite,
+  setDefaultStyle,
+  findStyles,
+  styleUpdatedAt,
 } from "../src/utils/styleTemplates.js";
+import { styleThumbnailBoxes } from "../src/components/designer/StyleLibraryPanel.jsx";
 import { planJob } from "../src/utils/jobPlanner.js";
 import { collectProfileBackup, applyProfileBackup, profileBackupErrors } from "../src/utils/profileBackup.js";
 import { STORE_KEYS } from "../src/config/tokens.js";
@@ -39,7 +44,7 @@ function oneStyle() {
 
 describe("saved label styles", () => {
   it("starts empty and rejects damaged or unknown data", () => {
-    expect(readStyleLibrary(null)).toEqual({ schema: STYLE_TEMPLATES_SCHEMA, styles: [] });
+    expect(readStyleLibrary(null)).toEqual({ schema: STYLE_TEMPLATES_SCHEMA, styles: [], defaultStyleId: null });
     expect(() => readStyleLibrary({ schema: "other", styles: [] })).toThrow();
     const lib = oneStyle();
     const broken = structuredClone(lib);
@@ -311,5 +316,161 @@ describe("jobs printed with a style", () => {
     expect(reprint.manifest.styles).toEqual([{ id: "style-case", version: 1, name: "Case label", labels: 1 }]);
     expect(reprint.pages[0].items[0].entry.options.theme).toBe("warning");
     expect(lib.styles[0].versions[0].design.options.theme).toBe("warning");
+  });
+});
+
+// ST-C07: finding a saved style, favourites and the default.
+function threeStyles() {
+  let lib = createStyle(null, { id: "style-case", name: "Case label", design: yellowQr, now: t0 });
+  lib = publishStyleVersion(lib, { id: "style-case", version: 1, now: later(1) });
+  lib = createStyle(lib, { id: "style-rack", name: "Rack shelf", design: blackBar, now: later(2) });
+  lib = publishStyleVersion(lib, { id: "style-rack", version: 1, now: later(3) });
+  lib = createStyle(lib, {
+    id: "style-dot",
+    name: "Lens dot",
+    design: { sizes: ["tcr"], options: { theme: "light", codeType: "none" } },
+    now: later(4),
+  });
+  return lib;
+}
+const names = (list) => list.map((s) => s.name);
+
+describe("finding saved styles", () => {
+  it("reads older saved styles that have no favourite or default", () => {
+    const lib = readStyleLibrary(JSON.parse(JSON.stringify(oneStyle())));
+    expect(lib.defaultStyleId).toBeNull();
+    expect(lib.styles[0].favorite).toBe(false);
+    const old = JSON.parse(JSON.stringify(oneStyle()));
+    delete old.defaultStyleId;
+    delete old.styles[0].favorite;
+    expect(readStyleLibrary(old).styles[0].favorite).toBe(false);
+  });
+
+  it("finds by name, size, colour and code, every word must match", () => {
+    const lib = threeStyles();
+    expect(names(findStyles(lib, { query: "rack" }))).toEqual(["Rack shelf"]);
+    expect(names(findStyles(lib, { query: "51x25" }))).toEqual(["Case label"]);
+    expect(names(findStyles(lib, { query: "51 × 25" }))).toEqual(["Case label"]);
+    expect(names(findStyles(lib, { query: "100x45" }))).toEqual(["Rack shelf"]);
+    expect(names(findStyles(lib, { query: "yellow" }))).toEqual(["Case label"]);
+    expect(names(findStyles(lib, { query: "barcode black" }))).toEqual(["Rack shelf"]);
+    expect(names(findStyles(lib, { query: "barcode yellow" }))).toEqual([]);
+    expect(names(findStyles(lib, { query: "circle" }))).toEqual(["Lens dot"]);
+  });
+
+  it("lists the default first, then favourites, then the most recently changed", () => {
+    let lib = threeStyles();
+    expect(names(findStyles(lib))).toEqual(["Lens dot", "Rack shelf", "Case label"]);
+    lib = setStyleFavorite(lib, { id: "style-case", favorite: true });
+    expect(names(findStyles(lib))).toEqual(["Case label", "Lens dot", "Rack shelf"]);
+    lib = setDefaultStyle(lib, { id: "style-rack" });
+    expect(names(findStyles(lib))).toEqual(["Rack shelf", "Case label", "Lens dot"]);
+    expect(styleUpdatedAt(lib.styles.find((s) => s.id === "style-rack"))).toBe(later(3).toISOString());
+  });
+
+  it("leaves archived styles out unless asked, and then puts them last", () => {
+    let lib = setStyleFavorite(threeStyles(), { id: "style-case", favorite: true });
+    lib = archiveStyle(lib, { id: "style-case", now: later(9) });
+    expect(names(findStyles(lib))).toEqual(["Lens dot", "Rack shelf"]);
+    expect(names(findStyles(lib, { includeArchived: true }))).toEqual(["Lens dot", "Rack shelf", "Case label"]);
+  });
+
+  it("changes no version when a style is marked a favourite or the default", () => {
+    const before = threeStyles();
+    let lib = setStyleFavorite(before, { id: "style-rack", favorite: true });
+    lib = setDefaultStyle(lib, { id: "style-rack" });
+    expect(lib.styles.map((s) => s.versions)).toEqual(before.styles.map((s) => s.versions));
+    expect(lib.styles.map((s) => s.current)).toEqual(before.styles.map((s) => s.current));
+    lib = setStyleFavorite(lib, { id: "style-rack", favorite: false });
+    expect(lib.styles.find((s) => s.id === "style-rack").favorite).toBe(false);
+  });
+
+  it("makes only a published, unarchived style the default, and archiving clears it", () => {
+    let lib = threeStyles();
+    expect(() => setDefaultStyle(lib, { id: "style-dot" })).toThrow(/Publish a version/);
+    expect(() => setDefaultStyle(lib, { id: "style-none" })).toThrow(/no longer saved/);
+    lib = setDefaultStyle(lib, { id: "style-case" });
+    expect(lib.defaultStyleId).toBe("style-case");
+    lib = archiveStyle(lib, { id: "style-case", now: later(9) });
+    expect(lib.defaultStyleId).toBeNull();
+    expect(() => setDefaultStyle(lib, { id: "style-case" })).toThrow(/Restore the style/);
+    lib = setDefaultStyle(setDefaultStyle(threeStyles(), { id: "style-rack" }), { id: null });
+    expect(lib.defaultStyleId).toBeNull();
+  });
+
+  it("refuses saved data whose default is missing, archived or unpublished", () => {
+    const lib = JSON.parse(JSON.stringify(threeStyles()));
+    expect(() => readStyleLibrary({ ...lib, defaultStyleId: "style-gone" })).toThrow();
+    expect(() => readStyleLibrary({ ...lib, defaultStyleId: "style-dot" })).toThrow();
+    expect(() => readStyleLibrary({ ...lib, styles: lib.styles.map((s) => ({ ...s, favorite: "yes" })) })).toThrow();
+  });
+
+  it("keeps this computer's favourites and default when a backup is restored", () => {
+    const backup = setDefaultStyle(setStyleFavorite(threeStyles(), { id: "style-rack", favorite: true }), {
+      id: "style-rack",
+    });
+    let mine = setStyleFavorite(threeStyles(), { id: "style-case", favorite: true });
+    mine = setDefaultStyle(mine, { id: "style-case" });
+    const merged = mergeStyleLibraries(mine, backup);
+    expect(merged.defaultStyleId).toBe("style-case");
+    expect(merged.styles.find((s) => s.id === "style-rack").favorite).toBe(false);
+    expect(merged.styles.find((s) => s.id === "style-case").favorite).toBe(true);
+  });
+
+  it("takes the backup's default and favourites only for what this computer has not chosen", () => {
+    const backup = setDefaultStyle(setStyleFavorite(threeStyles(), { id: "style-rack", favorite: true }), {
+      id: "style-rack",
+    });
+    const merged = mergeStyleLibraries(null, backup);
+    expect(merged.defaultStyleId).toBe("style-rack");
+    expect(merged.styles.find((s) => s.id === "style-rack").favorite).toBe(true);
+    const archivedHere = archiveStyle(threeStyles(), { id: "style-rack", now: later(9) });
+    expect(mergeStyleLibraries(archivedHere, backup).defaultStyleId).toBeNull();
+  });
+
+  it("keeps favourites and the default through a profile backup", async () => {
+    const lib = setDefaultStyle(setStyleFavorite(threeStyles(), { id: "style-case", favorite: true }), {
+      id: "style-case",
+    });
+    const data = { [STORE_KEYS.styleTemplates]: JSON.stringify(lib) };
+    const read = (key) => (key in data ? JSON.parse(data[key]) : null);
+    const mem = {
+      load: async (key) => read(key),
+      loadChecked: async (key) => ({ ok: true, value: read(key), error: null }),
+      save: async (key, value) => {
+        data[key] = JSON.stringify(value);
+        return { ok: true };
+      },
+    };
+    const backup = await collectProfileBackup(mem.load, mem.loadChecked);
+    expect(profileBackupErrors(backup)).toEqual([]);
+    delete data[STORE_KEYS.styleTemplates];
+    await applyProfileBackup({ styleTemplates: backup.styleTemplates }, "replace", mem);
+    const target = { get: (k) => read(k) };
+    const restored = readStyleLibrary(target.get(STORE_KEYS.styleTemplates));
+    expect(restored.defaultStyleId).toBe("style-case");
+    expect(restored.styles.find((s) => s.id === "style-case").favorite).toBe(true);
+  });
+});
+
+describe("style previews", () => {
+  it("draws each size to scale against the others and fits the box", () => {
+    const { boxes, more } = styleThumbnailBoxes(["t3", "t4"], { width: 64, height: 36, gap: 3 });
+    expect(more).toBe(0);
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0].w / boxes[0].h).toBeCloseTo(70 / 30, 5);
+    expect(boxes[1].w / boxes[0].w).toBeCloseTo(100 / 70, 5);
+    const right = boxes[1].x + boxes[1].w;
+    expect(right).toBeLessThanOrEqual(64 + 1e-9);
+    for (const b of boxes) expect(b.h).toBeLessThanOrEqual(36 + 1e-9);
+  });
+
+  it("draws round labels round and counts sizes past the limit", () => {
+    expect(styleThumbnailBoxes(["tcr"]).boxes[0].round).toBe(true);
+    expect(styleThumbnailBoxes(["tov"]).boxes[0].round).toBe(true);
+    expect(styleThumbnailBoxes(["t3"]).boxes[0].round).toBe(false);
+    const many = styleThumbnailBoxes(["t2", "t2x", "t3", "t4", "tsq", "tcr"]);
+    expect(many.boxes).toHaveLength(4);
+    expect(many.more).toBe(2);
   });
 });

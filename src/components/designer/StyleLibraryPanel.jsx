@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useState } from "react";
+import React, { useEffect, useId, useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 import { STORE_KEYS, layoutTemplate } from "../../config/tokens.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import {
@@ -6,15 +7,20 @@ import {
   createStyle,
   currentStyleVersion,
   duplicateStyle,
+  findStyles,
   latestStyleVersion,
   newStyleId,
   publishStyleVersion,
   readStyleLibrary,
   restoreStyle,
   saveStyleDraft,
+  setDefaultStyle,
+  setStyleFavorite,
   styleRefOf,
+  styleUpdatedAt,
 } from "../../utils/styleTemplates.js";
 import { Button, Field, InlineAlert } from "../common/index.js";
+import { STICKER_THEMES } from "../sticker/StickerRender.jsx";
 
 const sizeList = (sizes) =>
   sizes
@@ -33,6 +39,72 @@ export function describeStyleDesign(design) {
   return `${sizeList(design.sizes)}; ${COLOUR[o.theme] ?? o.theme}, ${CODE[o.codeType] ?? o.codeType}`;
 }
 
+/**
+ * ST-C07: the boxes of a style's small preview. Each label size is drawn to scale against the others, side by
+ * side, fitted into a width x height box. At most `max` sizes are drawn; `more` counts the rest.
+ */
+export function styleThumbnailBoxes(sizes, { width = 64, height = 36, gap = 3, max = 4 } = {}) {
+  const dims = sizes
+    .map((id) => layoutTemplate(id))
+    .filter(Boolean)
+    .slice(0, max)
+    .map((t) => ({ w: t.w, h: t.h, round: t.shape === "circle" || t.shape === "oval" }));
+  if (!dims.length) return { boxes: [], more: 0 };
+  const totalW = dims.reduce((a, d) => a + d.w, 0);
+  const maxH = Math.max(...dims.map((d) => d.h));
+  const k = Math.min((width - gap * (dims.length - 1)) / totalW, height / maxH);
+  let x = 0;
+  const boxes = dims.map((d) => {
+    const w = d.w * k;
+    const h = d.h * k;
+    const box = { x, y: (height - h) / 2, w, h, round: d.round };
+    x += w + gap;
+    return box;
+  });
+  return { boxes, more: Math.max(0, sizes.length - dims.length) };
+}
+
+function StyleThumbnail({ design }) {
+  const { boxes, more } = styleThumbnailBoxes(design.sizes);
+  const theme = STICKER_THEMES[design.options.theme] ?? STICKER_THEMES.light;
+  return (
+    <span className="dsg-style-thumb" aria-hidden="true">
+      <svg width="64" height="36" viewBox="0 0 64 36" focusable="false">
+        {boxes.map((b, i) =>
+          b.round ? (
+            <ellipse
+              key={i}
+              cx={b.x + b.w / 2}
+              cy={b.y + b.h / 2}
+              rx={Math.max(0.5, b.w / 2 - 0.5)}
+              ry={Math.max(0.5, b.h / 2 - 0.5)}
+              fill={theme.bg}
+              stroke={theme.border}
+              strokeWidth="1"
+            />
+          ) : (
+            <rect
+              key={i}
+              x={b.x + 0.5}
+              y={b.y + 0.5}
+              width={Math.max(1, b.w - 1)}
+              height={Math.max(1, b.h - 1)}
+              rx="1.5"
+              fill={theme.bg}
+              stroke={theme.border}
+              strokeWidth="1"
+            />
+          )
+        )}
+      </svg>
+      {more > 0 && <span className="dsg-style-thumb-more">+{more}</span>}
+    </span>
+  );
+}
+
+const dateOf = (iso) =>
+  iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
+
 function versionLabel(style, v) {
   const state = v.publishedAt ? (style.current === v.version ? "published, current" : "published") : "draft";
   return `Version ${v.version} (${state})`;
@@ -50,6 +122,8 @@ export function StyleLibraryPanel({ design, onUse, applied = null, appliedMatche
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState({ tone: "ok", text: "" });
+  const [query, setQuery] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
   const nameId = useId();
   const say = (text, tone = "ok") => setStatus({ text, tone });
 
@@ -61,7 +135,16 @@ export function StyleLibraryPanel({ design, onUse, applied = null, appliedMatche
   useEffect(() => {
     let alive = true;
     read()
-      .then((x) => alive && setLib(x))
+      .then((x) => {
+        if (!alive) return;
+        setLib(x);
+        // The default style starts chosen in the list. Nothing is applied until "Use this version".
+        const d = x.styles.find((st) => st.id === x.defaultStyleId);
+        if (d) {
+          setSelected(d.id);
+          setVersion((currentStyleVersion(d) ?? latestStyleVersion(d))?.version ?? 0);
+        }
+      })
       .catch((e) => alive && say(e.message, "error"));
     return () => {
       alive = false;
@@ -154,6 +237,26 @@ export function StyleLibraryPanel({ design, onUse, applied = null, appliedMatche
       };
     });
 
+  const toggleFavorite = () =>
+    transact(async (disk) => ({
+      next: setStyleFavorite(disk, { id: chosen.id, favorite: !chosen.favorite }),
+      select: chosen.id,
+      pick: version,
+      message: chosen.favorite ? "Taken off your favourites." : "Added to your favourites. Favourites come first.",
+    }));
+  const toggleDefault = () =>
+    transact(async (disk) => {
+      const isDefault = disk.defaultStyleId === chosen.id;
+      return {
+        next: setDefaultStyle(disk, { id: isDefault ? null : chosen.id }),
+        select: chosen.id,
+        pick: version,
+        message: isDefault
+          ? "No style is the default now."
+          : `${chosen.name} is the default. It starts chosen here; it is used only when you press Use this version.`,
+      };
+    });
+
   const use = () => {
     if (!chosen || !chosenVersion) return;
     const ref = chosenVersion.publishedAt ? styleRefOf(chosen, chosenVersion) : null;
@@ -165,9 +268,13 @@ export function StyleLibraryPanel({ design, onUse, applied = null, appliedMatche
     );
   };
 
-  const active = lib?.styles.filter((s) => !s.archivedAt) ?? [];
-  const archived = lib?.styles.filter((s) => s.archivedAt) ?? [];
+  const found = useMemo(
+    () => (lib ? findStyles(lib, { query, includeArchived: showArchived }) : []),
+    [lib, query, showArchived]
+  );
+  const archivedCount = lib?.styles.filter((s) => s.archivedAt).length ?? 0;
   const isCurrent = chosen && chosen.current === version;
+  const isDefault = Boolean(chosen && lib?.defaultStyleId === chosen.id);
 
   return (
     <div className="dsg-stack">
@@ -175,33 +282,68 @@ export function StyleLibraryPanel({ design, onUse, applied = null, appliedMatche
         Save these sizes and this look under a name. Publish a version to make it the one in use. Old jobs keep the
         version they printed with.
       </p>
-      {lib && (
-        <Field label="Saved style">
-          <select
-            aria-label="Saved style"
-            className="ui-select"
-            value={selected}
-            disabled={busy}
-            onChange={(e) => choose(e.target.value)}
-          >
-            <option value="">Choose a style</option>
-            {active.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-                {s.current ? ` (version ${s.current})` : " (no published version)"}
-              </option>
-            ))}
-            {archived.length > 0 && (
-              <optgroup label="Archived">
-                {archived.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} (archived)
-                  </option>
-                ))}
-              </optgroup>
+      {lib && lib.styles.length > 0 && (
+        <>
+          <div className="ui-search">
+            <Search size={16} aria-hidden="true" focusable="false" />
+            <input
+              className="ui-input"
+              type="search"
+              aria-label="Find a saved style"
+              placeholder="Name, size such as 50x25, colour or code"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query && (
+              <button
+                type="button"
+                className="ui-search-clear"
+                aria-label="Clear the search"
+                onClick={() => setQuery("")}
+              >
+                <X size={16} aria-hidden="true" focusable="false" />
+              </button>
             )}
-          </select>
-        </Field>
+          </div>
+          {archivedCount > 0 && (
+            <label className="ui-check">
+              <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+              Show archived styles ({archivedCount})
+            </label>
+          )}
+          <div className="dsg-stack" role="group" aria-label="Saved styles found" data-testid="style-finder">
+            {found.length === 0 && <p className="ui-help">No saved style matches that search.</p>}
+            {found.map((st) => {
+              const v = currentStyleVersion(st) ?? latestStyleVersion(st);
+              const marks = [
+                lib.defaultStyleId === st.id ? "Default" : null,
+                st.favorite ? "Favourite" : null,
+                st.archivedAt ? "Archived" : null,
+              ].filter(Boolean);
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  className="ui-choice"
+                  aria-pressed={selected === st.id}
+                  disabled={busy}
+                  onClick={() => choose(st.id)}
+                >
+                  <StyleThumbnail design={v.design} />
+                  <span>
+                    {st.name}
+                    {marks.length > 0 && ` · ${marks.join(" · ")}`}
+                    <span className="ui-choice-sub">
+                      {describeStyleDesign(v.design)}
+                      {st.current ? ` · version ${st.current}` : " · no published version"} · updated{" "}
+                      {dateOf(styleUpdatedAt(st))}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
       {chosen && (
         <>
@@ -238,6 +380,14 @@ export function StyleLibraryPanel({ design, onUse, applied = null, appliedMatche
             <Button variant="secondary" disabled={busy || !chosenVersion} onClick={duplicate}>
               Duplicate
             </Button>
+            <Button variant="secondary" disabled={busy} onClick={toggleFavorite}>
+              {chosen.favorite ? "Remove from favourites" : "Add to favourites"}
+            </Button>
+            {(isDefault || (!chosen.archivedAt && chosen.current != null)) && (
+              <Button variant="secondary" disabled={busy} onClick={toggleDefault}>
+                {isDefault ? "Stop using as default" : "Make default"}
+              </Button>
+            )}
             {chosen.archivedAt ? (
               <Button variant="secondary" disabled={busy} onClick={restore}>
                 Restore

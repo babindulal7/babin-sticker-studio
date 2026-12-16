@@ -11,6 +11,9 @@
 // - Labels queued with a style carry its id and version (styleRef). The job's manifest lists them and the
 //   job history keeps the queue as it was, so an old job keeps the version it printed with after the
 //   style changes.
+// - ST-C07: a style can be a favourite, and one style can be the default. Both are this computer's own
+//   choices: they change no version, and a restored backup never changes them for styles already here.
+//   findStyles() searches and sorts the list for the Designer's style finder.
 // Everything is local to this computer. There are no user accounts, so nothing here says who published.
 import { TEMPLATES } from "../config/tokens.js";
 import { cleanDesignOptions } from "./productDesignStore.js";
@@ -70,7 +73,8 @@ function cleanStyle(s) {
     !Array.isArray(s.versions) ||
     !s.versions.length ||
     s.versions.length > MAX_STYLE_VERSIONS ||
-    (s.archivedAt != null && !timeOk(s.archivedAt))
+    (s.archivedAt != null && !timeOk(s.archivedAt)) ||
+    (s.favorite != null && typeof s.favorite !== "boolean")
   )
     fail();
   const versions = s.versions.map(cleanVersion);
@@ -84,13 +88,14 @@ function cleanStyle(s) {
     name: s.name,
     current,
     archivedAt: s.archivedAt == null ? null : iso(s.archivedAt),
+    favorite: s.favorite === true,
     versions,
   };
 }
 
 /** Reads a saved style library. Nothing saved gives an empty one. Throws on anything damaged or unknown. */
 export function readStyleLibrary(raw) {
-  if (raw == null) return { schema: STYLE_TEMPLATES_SCHEMA, styles: [] };
+  if (raw == null) return { schema: STYLE_TEMPLATES_SCHEMA, styles: [], defaultStyleId: null };
   if (
     !plain(raw) ||
     raw.schema !== STYLE_TEMPLATES_SCHEMA ||
@@ -108,7 +113,13 @@ export function readStyleLibrary(raw) {
     names.add(style.name.toLowerCase());
     return style;
   });
-  return { schema: STYLE_TEMPLATES_SCHEMA, styles };
+  // The default must be a style in use: saved here, not archived, with a published version.
+  const defaultStyleId = raw.defaultStyleId ?? null;
+  if (defaultStyleId !== null) {
+    const pointed = styles.find((s) => s.id === defaultStyleId);
+    if (!pointed || pointed.archivedAt || pointed.current == null) fail();
+  }
+  return { schema: STYLE_TEMPLATES_SCHEMA, styles, defaultStyleId };
 }
 
 const replaceStyle = (lib, style) => ({
@@ -116,6 +127,7 @@ const replaceStyle = (lib, style) => ({
   styles: lib.styles.some((s) => s.id === style.id)
     ? lib.styles.map((s) => (s.id === style.id ? style : s))
     : [...lib.styles, style],
+  defaultStyleId: lib.defaultStyleId ?? null,
 });
 
 function styleOf(lib, id) {
@@ -142,6 +154,7 @@ export function createStyle(raw, { id, name, design, now = new Date() }) {
     name,
     current: null,
     archivedAt: null,
+    favorite: false,
     versions: [{ version: 1, savedAt: now.toISOString(), publishedAt: null, design: cleanStyleDesign(design) }],
   };
   return readStyleLibrary(replaceStyle(lib, style));
@@ -188,7 +201,10 @@ export function archiveStyle(raw, { id, now = new Date() }) {
   const lib = readStyleLibrary(raw);
   const style = styleOf(lib, id);
   if (style.archivedAt) return lib;
-  return readStyleLibrary(replaceStyle(lib, { ...style, archivedAt: now.toISOString() }));
+  const next = replaceStyle(lib, { ...style, archivedAt: now.toISOString() });
+  // An archived style cannot stay the default.
+  if (next.defaultStyleId === id) next.defaultStyleId = null;
+  return readStyleLibrary(next);
 }
 
 /** Brings an archived style back. */
@@ -204,6 +220,74 @@ export function duplicateStyle(raw, { id, version, newId, name, now = new Date()
   const source = styleOf(lib, id).versions.find((v) => v.version === version);
   if (!source) fail("That version is not saved.");
   return createStyle(lib, { id: newId, name, design: source.design, now });
+}
+
+/** Marks a style as a favourite, or takes the mark off. Favourites come first in the style finder. */
+export function setStyleFavorite(raw, { id, favorite }) {
+  const lib = readStyleLibrary(raw);
+  const style = styleOf(lib, id);
+  return readStyleLibrary(replaceStyle(lib, { ...style, favorite: favorite === true }));
+}
+
+/**
+ * Makes a style the default: the one the style finder has chosen when the Designer opens. It only chooses
+ * the style in the list; nothing is applied to a label until "Use this version" is pressed. null clears it.
+ */
+export function setDefaultStyle(raw, { id }) {
+  const lib = readStyleLibrary(raw);
+  if (id == null) return readStyleLibrary({ ...lib, defaultStyleId: null });
+  const style = styleOf(lib, id);
+  if (style.archivedAt) fail("Restore the style before making it the default.");
+  if (style.current == null) fail("Publish a version before making the style the default.");
+  return readStyleLibrary({ ...lib, defaultStyleId: id });
+}
+
+/** When the style last changed: its newest save or publish. */
+export function styleUpdatedAt(style) {
+  let latest = null;
+  for (const v of style?.versions ?? []) {
+    for (const t of [v.savedAt, v.publishedAt]) if (t && (!latest || t > latest)) latest = t;
+  }
+  return latest;
+}
+
+const COLOUR_WORDS = { light: "white", dark: "black", warning: "yellow" };
+const CODE_WORDS = { qr: "qr code", barcode: "barcode", none: "no code" };
+
+/** The words a style can be found by: its name, sizes, colour and code, from its current or latest version. */
+export function styleSearchText(style) {
+  const v = currentStyleVersion(style) ?? latestStyleVersion(style);
+  const o = v?.design.options ?? {};
+  const sizes = (v?.design.sizes ?? []).map((id) => {
+    const t = TEMPLATES[id];
+    return t ? `${t.w}x${t.h} ${t.size ?? ""} ${t.shape ?? ""} ${t.name ?? ""}` : id;
+  });
+  return [style.name, ...sizes, COLOUR_WORDS[o.theme] ?? "", CODE_WORDS[o.codeType] ?? ""].join(" ").toLowerCase();
+}
+
+/**
+ * The style finder's list. Every word of the query must match the name, a size (such as 50x25), the colour
+ * or the code. Archived styles come only when asked for. Order: the default, then favourites, then the most
+ * recently changed, then by name.
+ */
+export function findStyles(raw, { query = "", includeArchived = false } = {}) {
+  const lib = readStyleLibrary(raw);
+  const words = String(query).toLowerCase().replace(/×/g, "x").split(/\s+/).filter(Boolean);
+  const rank = (s) => (s.id === lib.defaultStyleId ? 0 : s.favorite ? 1 : 2);
+  return lib.styles
+    .filter((s) => includeArchived || !s.archivedAt)
+    .filter((s) => {
+      const text = styleSearchText(s).replace(/×/g, "x");
+      return words.every((w) => text.includes(w));
+    })
+    .sort((a, b) => {
+      if (Boolean(a.archivedAt) !== Boolean(b.archivedAt)) return a.archivedAt ? 1 : -1;
+      if (rank(a) !== rank(b)) return rank(a) - rank(b);
+      const ta = styleUpdatedAt(a) ?? "";
+      const tb = styleUpdatedAt(b) ?? "";
+      if (ta !== tb) return ta < tb ? 1 : -1;
+      return a.name.localeCompare(b.name);
+    });
 }
 
 /** The version a style uses now (its published current version), or null when nothing is published yet. */
@@ -281,7 +365,9 @@ function sortKeys(v) {
  * Joins a backup's styles with this computer's. A style only one side has is added. Where both have it, the
  * versions must agree as far as both go; the longer history is kept, a version published on either side stays
  * published,
- * and this computer's current version and archive state stay. A disagreement changes nothing and throws.
+ * and this computer's current version, archive state and favourite mark stay. A style only the backup has keeps
+ * its favourite mark. The backup's default is used only when this computer has none and that style is usable.
+ * A disagreement changes nothing and throws.
  */
 export function mergeStyleLibraries(local, incoming) {
   const a = readStyleLibrary(local);
@@ -312,5 +398,10 @@ export function mergeStyleLibraries(local, incoming) {
     merged[index] = { ...ours, versions, current: ours.current ?? theirs.current };
   }
   if (merged.length > MAX_STYLES) fail(`At most ${MAX_STYLES} styles can be saved.`);
-  return readStyleLibrary({ schema: STYLE_TEMPLATES_SCHEMA, styles: merged });
+  let defaultStyleId = a.defaultStyleId;
+  if (!defaultStyleId && b.defaultStyleId) {
+    const theirs = merged.find((s) => s.id === b.defaultStyleId);
+    if (theirs && !theirs.archivedAt && theirs.current != null) defaultStyleId = theirs.id;
+  }
+  return readStyleLibrary({ schema: STYLE_TEMPLATES_SCHEMA, styles: merged, defaultStyleId });
 }
