@@ -258,4 +258,12 @@ describe("labels against the loaded stock", () => {
       groups: [],
     });
   });
+
+  it("throws when saving stock profiles reports { ok: false }", async () => {
+    const store = normalizeMediaStore(null);
+    await expect(saveMediaProfiles(store, async () => ({ ok: false, error: "QuotaExceededError" }))).rejects.toThrow(
+      /QuotaExceededError/
+    );
+    await expect(saveMediaProfiles(store, async () => ({ ok: true }))).resolves.toMatchObject({ schema: MEDIA_SCHEMA });
+  });
 });

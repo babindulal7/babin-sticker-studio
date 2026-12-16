@@ -3,6 +3,7 @@ import {
   normalizeSku,
   analyzeImport,
   mergeImportedItems,
+  rowsToImport,
   autoMapHeaders,
   normalizeQuantity,
 } from "../src/utils/importUtils.js";
@@ -286,5 +287,20 @@ describe("Babin Rentals OS inventory export", () => {
     });
     const [item] = mergeImportedItems({ existingItems: [], preparedRows: analysis.preparedRows });
     expect(item).toMatchObject({ name: "Sony FX3", sku: "CAM-FX3-01", quantity: "2" });
+  });
+
+  it("counts only the first occurrence in updateCount and unchangedCount for duplicate existing SKUs", () => {
+    const existing = [{ id: "1", sku: "CAM-01", name: "Old Name", category: "Camera" }];
+    const analysis = analyzeImport({
+      rawData: [
+        { name: "New Name 1", sku: "CAM-01" },
+        { name: "New Name 2", sku: " cam-01 " },
+      ],
+      mapping: { name: "name", sku: "sku" },
+      existingItems: existing,
+    });
+    expect(analysis.summary.updateCount).toBe(1);
+    expect(analysis.summary.unchangedCount).toBe(0);
+    expect(rowsToImport(analysis.preparedRows)).toHaveLength(1);
   });
 });
