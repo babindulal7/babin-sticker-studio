@@ -867,6 +867,27 @@ export function StickerRender({
     );
   }
 
+  // The category word shrinks to the room beside the badge and the logo, down to CATEGORY_WORD_MIN_MM. Below
+  // that it is left out rather than cut off by the label edge; the badge still shows the category. The logo
+  // keeps its size either way.
+  const CATEGORY_WORD_MIN_MM = 1.8;
+  const categoryWordMm = (roomMm) => {
+    if (!categoryText || roomMm <= 0) return null;
+    // The word is drawn with 0.08em letter-spacing, which adds to each character's advance width.
+    const em = emWidth(categoryText) + 0.08 * [...categoryText].length;
+    const size = Math.min(footMm, (roomMm - 0.6) / em);
+    // A footer already under the minimum keeps its own size, as the footer does, rather than losing the word.
+    return size >= Math.min(CATEGORY_WORD_MIN_MM, footMm) ? size : null;
+  };
+  const badgeRoomMm = manual ? 0 : badgeMm + 0.9;
+  const sideWordMm = categoryWordMm(textW - badgeRoomMm);
+  const topLogoH = logoMm * fitH;
+  const topLogoW =
+    placement === "hidden"
+      ? 0
+      : Math.min(textW, (topLogoH - logoInsetFor(topLogoH)) * LOGO_ASPECT + logoInsetFor(topLogoH));
+  const topWordMm = categoryWordMm(textW - (topLogoW ? topLogoW + 1 : 0) - badgeRoomMm);
+
   if (sideLogo) {
     return frame(
       <>
@@ -884,8 +905,8 @@ export function StickerRender({
                   gap: px(0.9),
                 }}
               >
-                {t.h >= 29 && (
-                  <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>
+                {t.h >= 29 && sideWordMm && (
+                  <div style={text(sideWordMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>
                 )}
                 {!manual && <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />}
               </div>
@@ -940,8 +961,8 @@ export function StickerRender({
               categoryText && (
                 <div style={{ display: "flex", alignItems: "center", gap: px(0.9), flexShrink: 0 }}>
                   {!manual && <TypeBadge type={typeKey} size={px(badgeMm)} ink={colors.fg} paper={colors.bg} />}
-                  {t.h >= 29 && (
-                    <div style={text(footMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>
+                  {t.h >= 29 && topWordMm && (
+                    <div style={text(topWordMm, { fontWeight: 800, letterSpacing: "0.08em" })}>{categoryText}</div>
                   )}
                 </div>
               )
