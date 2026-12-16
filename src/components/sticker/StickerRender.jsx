@@ -27,6 +27,7 @@ import {
 } from "../../utils/codeGeometry.js";
 import { normalizeQrDesignConfig, resolveQrPayload } from "../../utils/qrIdentity.js";
 import { TypeBadge } from "./TypeBadge.jsx";
+import { dataUrlImageAspect } from "../../utils/imageAspect.js";
 import { LayoutArtwork } from "../production/LayoutArtwork.jsx";
 import { artworkTemplateSupported } from "../../utils/layoutArtwork.js";
 
@@ -882,10 +883,14 @@ export function StickerRender({
   const badgeRoomMm = manual ? 0 : badgeMm + 0.9;
   const sideWordMm = categoryWordMm(textW - badgeRoomMm);
   const topLogoH = logoMm * fitH;
+  // The top-row logo is as wide as its own proportions give, up to the text width. A custom logo's proportions are
+  // read from its header, so a wide one takes the room it really takes; the built-in logo's are the fallback.
+  const topLogoAspect =
+    (settings?.customLogo && !customLogoFailed ? dataUrlImageAspect(settings.customLogo) : null) ?? LOGO_ASPECT;
   const topLogoW =
     placement === "hidden"
       ? 0
-      : Math.min(textW, (topLogoH - logoInsetFor(topLogoH)) * LOGO_ASPECT + logoInsetFor(topLogoH));
+      : Math.min(textW, (topLogoH - logoInsetFor(topLogoH)) * topLogoAspect + logoInsetFor(topLogoH));
   const topWordMm = categoryWordMm(textW - (topLogoW ? topLogoW + 1 : 0) - badgeRoomMm);
 
   if (sideLogo) {

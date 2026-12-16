@@ -1,4 +1,4 @@
-// The category word beside a label's badge shrinks to the room the logo and badge leave. Below CATEGORY_WORD_MIN_MM
+﻿// The category word beside a label's badge shrinks to the room the logo and badge leave. Below CATEGORY_WORD_MIN_MM
 // (1.8 mm) it is left out rather than drawn small or cut off by the label edge. The logo keeps the height it had.
 import { describe, it, expect } from "vitest";
 import React from "react";
@@ -132,5 +132,32 @@ describe("category word beside the badge and logo", () => {
         expect(stylePx(img, "height"), `${templateId} ${item.category ?? item.badge}`).toBeCloseTo(expected, 6);
       }
     }
+  });
+});
+
+// A custom logo's room comes from its header, so a wide logo leaves no room for the word and a square one does.
+function pngLogo(width, height) {
+  const bytes = Buffer.alloc(33);
+  Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(bytes, 0);
+  bytes.writeUInt32BE(13, 8);
+  bytes.write("IHDR", 12);
+  bytes.writeUInt32BE(width, 16);
+  bytes.writeUInt32BE(height, 20);
+  return `data:image/png;base64,${bytes.toString("base64")}`;
+}
+
+describe("category word beside a custom logo", () => {
+  const base = { templateId: "t3", codeType: "barcode", item: { ...ITEM, category: "Camera" } };
+
+  it("is left out when a 20 to 1 custom logo takes the whole top row", () => {
+    const markup = render({ ...base, settings: { ...DEFAULT_SETTINGS, customLogo: pngLogo(2000, 100) } });
+    expect(wordStyle(markup, "CAMERA")).toBeNull();
+  });
+
+  it("is kept, at a readable size, beside a square custom logo", () => {
+    const markup = render({ ...base, settings: { ...DEFAULT_SETTINGS, customLogo: pngLogo(400, 400) } });
+    const style = wordStyle(markup, "CAMERA");
+    expect(style).not.toBeNull();
+    expect(fontSizePx(style)).toBeGreaterThanOrEqual(CATEGORY_WORD_MIN_PX - 1e-9);
   });
 });
