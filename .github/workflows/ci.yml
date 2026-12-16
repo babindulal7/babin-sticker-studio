@@ -618,7 +618,7 @@ jobs:
   # request #64 from the integration branch in this repository, so forks never reach it.
   mac-full-ci:
     name: Full CI (dedicated macOS ARM64)
-    if: github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213'
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (!github.event.pull_request.draft || startsWith(github.head_ref, 'integration/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'feat/v1-1-improvements')
     runs-on: [self-hosted, macOS, ARM64, sticker-full-ci]
     timeout-minutes: 90
     steps:
