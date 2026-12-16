@@ -9,6 +9,8 @@ export const DESIGNER_CSS = `
 .dsg-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
 .dsg-item-name{margin:0;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .dsg-item-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px;color:var(--text-2);font-size:13px;line-height:1.4}
+.dsg-style-thumb{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}
+.dsg-style-thumb-more{color:var(--text-2);font-size:12px;font-variant-numeric:tabular-nums}
 .dsg-count{margin:0;color:var(--text-2);font-size:13px;font-variant-numeric:tabular-nums}
 .dsg-list{display:grid;gap:8px;max-height:min(360px,50dvh);padding:2px;overflow-y:auto;overscroll-behavior:contain}
 .dsg-disclosure{min-width:0}
