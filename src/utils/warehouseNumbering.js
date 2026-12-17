@@ -1,5 +1,5 @@
 import { normalizeSku } from "./importUtils.js";
-import { MANUAL_LIMITS, manualLabelProblems } from "./manualLabels.js";
+import { manualLabelProblems } from "./manualLabels.js";
 
 export const MAX_WAREHOUSE_BATCH = 100;
 
@@ -18,8 +18,7 @@ export function buildWarehouseBatch(config = {}, { items = [], savedLabels = [] 
   const shelf = cleanPart(config.shelf, 24);
   const bin = cleanPart(config.bin, 24);
   const prefix = cleanPart(config.prefix || "LOC-", 30);
-  // The same limits as a manual label, so a badge or title that is accepted here prints as one.
-  const badge = cleanPart(config.badge || "RACK", MANUAL_LIMITS.badgeChars);
+  const badge = cleanPart(config.badge || "RACK", 18);
   const titlePrefix = cleanPart(config.titlePrefix, 40);
   const start = Number(config.start ?? 1);
   const end = Number(config.end ?? 1);
@@ -49,8 +48,7 @@ export function buildWarehouseBatch(config = {}, { items = [], savedLabels = [] 
     const seq = String(n).padStart(padding, "0");
     const code = `${prefix}${seq}`;
     const baseTitle = titlePrefix || hierarchyParts.join(" · ") || "LOCATION";
-    // The base is cut to leave room for the number, so the number stays on the title and within the limit.
-    const title = `${baseTitle.slice(0, MANUAL_LIMITS.titleChars - seq.length - 1).trimEnd()} ${seq}`;
+    const title = `${baseTitle} ${seq}`.trim();
     const problems = manualLabelProblems({ title, code, badge }, { qty: 1, items });
     if (problems.length) {
       errors.push(`${code}: ${problems[0]}`);

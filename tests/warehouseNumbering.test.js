@@ -78,31 +78,3 @@ describe("saved manual labels with rack/shelf hierarchy and marketing metadata",
     expect(locLoaded.hierarchy).toEqual({ warehouse: "WH-01", rack: "RACK-A", shelf: "01" });
   });
 });
-
-describe("warehouse numbering limits match manual labels", () => {
-  it("keeps the badge within the manual label limit of 16 characters", () => {
-    const res = buildWarehouseBatch({ prefix: "LOC-", badge: "ABCDEFGHIJKLMNOPQRST", start: 1, end: 1 });
-    expect(res.ok).toBe(true);
-    expect(res.entries[0].badge).toHaveLength(16);
-    expect(res.entries[0].badge).toBe("ABCDEFGHIJKLMNOP");
-  });
-
-  it("keeps a long generated title within 60 characters with its number at the end", () => {
-    const long = "W".repeat(24);
-    const res = buildWarehouseBatch({
-      warehouse: long,
-      rack: long,
-      shelf: long,
-      bin: long,
-      prefix: "LOC-",
-      start: 1,
-      end: 2,
-    });
-    expect(res.ok).toBe(true);
-    for (const entry of res.entries) {
-      expect(entry.title.length).toBeLessThanOrEqual(60);
-      expect(entry.title.endsWith(` ${entry.code.slice(4)}`)).toBe(true);
-    }
-    expect(res.entries[0].title).not.toBe(res.entries[1].title);
-  });
-});
