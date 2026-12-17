@@ -44,10 +44,13 @@ export function queueImportedCopies(queue = [], preparedRows = [], items = [], s
       `The copies add ${total} labels, and one batch holds at most ${QUEUE_LABEL_LIMIT}. Lower the copies, or untick the copies option.`
     );
   }
+  // Nothing to queue: the library is not read at all, as before.
+  if (!rows.length) return { queue, added: 0 };
   // One index of the library by SKU: a scan of every item for every row made a 5,000-row import take seconds.
-  // The first item with a SKU wins, as with a find.
+  // The first item with a SKU wins, as with a find. An empty entry is skipped rather than read.
   const itemBySku = new Map();
   for (const i of items) {
+    if (!i) continue;
     const key = normalizeSku(i.sku);
     if (!itemBySku.has(key)) itemBySku.set(key, i);
   }

@@ -268,3 +268,18 @@ describe("the import's own label total", () => {
     expect(queue).toHaveLength(20);
   });
 });
+
+describe("queueing copies against the library", () => {
+  it("returns at once when no row has copies, even if the library list holds an empty entry", () => {
+    expect(queueImportedCopies([], [], [null])).toEqual({ queue: [], added: 0 });
+  });
+
+  it("queues a row against the first library item that has its SKU", () => {
+    const first = { id: "first", sku: "DUP-1", name: "First tag", category: "Lens", quantity: 1 };
+    const second = { id: "second", sku: "DUP-1", name: "Second tag", category: "Lens", quantity: 1 };
+    const rows = [{ sku: "DUP-1", _selected: true, _changeType: "update", _copies: 2 }];
+    const { queue, added } = queueImportedCopies([], rows, [first, second]);
+    expect(added).toBe(2);
+    expect(queue.map((line) => line.item.id)).toEqual(["first"]);
+  });
+});
