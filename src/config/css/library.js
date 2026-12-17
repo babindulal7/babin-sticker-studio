@@ -185,7 +185,6 @@ export const LIBRARY_CSS = `
    the header-only fold. */
 @media(min-width:768px){
 .lib[data-filters="collapsed"]{grid-template-columns:60px minmax(0,1fr)}
-.lib.lib-panel-hidden[data-filters="collapsed"]{grid-template-columns:0 minmax(0,1fr)}
 .lib[data-filters="collapsed"] .lib-controls{padding:8px 6px}
 .lib[data-filters="collapsed"] .lib-filter-toggle{flex-direction:column;justify-content:center;gap:6px;width:100%;min-height:64px;padding:8px 0}
 .lib[data-filters="collapsed"] .lib-filter-icon{display:none}

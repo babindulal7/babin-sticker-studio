@@ -374,8 +374,13 @@ export function LibraryView({
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [catsOpen, setCatsOpen] = useState(() => !isPhone); // the category chips can fold away
-  // Phones start with the filter card folded, as the categories do, so the first card and its queue action are on the first screen. A saved choice still wins.
-  const [filtersOpen, setFiltersOpen] = useState(() => !isPhone);
+  // Phones and tablets (1024 px and narrower) start with the filter card folded, so the first card and its queue action,
+  // or the table, get the room. A saved choice still wins.
+  const [filtersOpen, setFiltersOpen] = useState(() => {
+    if (isPhone) return false;
+    // Server rendering has no window; there the card starts open, as it always has.
+    return typeof window === "undefined" || window.innerWidth > 1024;
+  });
   const [customManager, setCustomManager] = useState(false); // the reusable custom sizes list, kept in the settings
   const [presetEditor, setPresetEditor] = useState(null); // null, or { id } where id is null for a new reusable size
   const [customEdit, setCustomEdit] = useState(null); // null, or { item, id } where id is null for a new custom size
@@ -1436,7 +1441,7 @@ export function LibraryView({
   }
 
   return (
-    <div className={filtersOpen ? "lib" : "lib lib-panel-hidden"} data-filters={filtersOpen ? "open" : "collapsed"}>
+    <div className="lib" data-filters={filtersOpen ? "open" : "collapsed"}>
       <datalist id="library-category-options">
         {categories
           .filter((c) => c !== "All")
@@ -1459,7 +1464,8 @@ export function LibraryView({
             onClick={() => setFiltersOpen((open) => !open)}
           >
             <SlidersHorizontal className="lib-filter-icon" size={18} aria-hidden="true" focusable="false" />
-            <span className="lib-filter-title">Filters</span>
+            {/* Folded on tablet and desktop, the title is screen-reader text only; on phones it stays visible. */}
+            <span className={!filtersOpen && !isPhone ? "lib-filter-title sr-only" : "lib-filter-title"}>Filters</span>
             {activeFilters.length > 0 && (
               <>
                 <span className="lib-filter-count" aria-hidden="true">
