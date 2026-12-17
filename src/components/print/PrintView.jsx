@@ -888,13 +888,13 @@ export function PrintView({
       setBundleError("Print contents not ready yet, please wait a moment.");
       return;
     }
-    if (dispatchLock.current) return;
-    dispatchLock.current = true;
-    setExporting(true);
     if (plan?.previewOnly) {
       setBundleError("Preview-only plans cannot be exported as production PDFs or bundles.");
       return;
     }
+    if (dispatchLock.current) return;
+    dispatchLock.current = true;
+    setExporting(true);
     try {
       const html = printDocument({ forPdf: true });
       const sheetEls = Array.from(
@@ -1245,7 +1245,7 @@ export function PrintView({
                 ) : (
                   (selection ? selection.entries.map((entry, idx) => ({ entry, idx })) : sortedQueue).map(
                     ({ entry, idx }) => {
-                      const rowKey = queueKeys[idx];
+                      const rowKey = selection ? `selection-${idx}` : queueKeys[idx];
                       const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
                       const qty = parseInt(entry.qty, 10) || 1;
                       const osUnit = isOsUnit(entry.item);
@@ -2139,7 +2139,7 @@ export function PrintView({
                       codeType={placed.entry.options?.codeType || "qr"}
                       logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
                       fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
-                      showCutMarks={showCutMarks}
+                      showCutMarks={showCutMarks && paperSize !== "Roll"}
                       outline={false}
                       settings={settings}
                     />
@@ -2166,7 +2166,7 @@ export function PrintView({
                     codeType={item.entry.options?.codeType || "qr"}
                     logoPlacement={item.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
                     fontScale={item.entry.options?.fontScale || settings?.fontScale || "standard"}
-                    showCutMarks={showCutMarks}
+                    showCutMarks={showCutMarks && paperSize !== "Roll"}
                     settings={settings}
                     qrConfig={item.entry.options?.qrConfig || null}
                     editableArtwork={item.entry.options?.editableArtwork || null}
