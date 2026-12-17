@@ -226,7 +226,7 @@ export default function App() {
             sku: "CAM-FX3-01",
             name: "Sony FX3 Cinema Line Camera Kit",
             category: "Camera",
-            qr_url: "",
+            qr_url: "https://babinrentals.com/products/cam-fx3-01",
             isPrinted: true,
           },
           {
@@ -234,7 +234,7 @@ export default function App() {
             sku: "LNS-SIG-2470",
             name: "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
             category: "Lens",
-            qr_url: "",
+            qr_url: "https://babinrentals.com/products/lns-sig-2470",
             isPrinted: false,
           },
           {
@@ -242,7 +242,7 @@ export default function App() {
             sku: "LGT-APU-MC8",
             name: "Aputure MC Pro RGB LED 8-Light Kit",
             category: "Lighting",
-            qr_url: "",
+            qr_url: "https://babinrentals.com/products/lgt-apu-mc8",
             isPrinted: false,
           },
         ]);
@@ -1139,15 +1139,11 @@ export default function App() {
               onDirectPrintItem={handleDirectPrintItem}
               onUpdateProductUrl={(targetItem, url) => {
                 if (!targetItem?.id) return;
-                setItems((prev) =>
-                  prev.map((it) =>
-                    it.id === targetItem.id ? { ...it, qr_url: url, product_url: url, public_url: url } : it
-                  )
-                );
+                // qr_url is the field the sticker QR reads; product_url/public_url stay in step for older saves.
+                const saved = { qr_url: url, product_url: url, public_url: url };
+                setItems((prev) => prev.map((it) => (it.id === targetItem.id ? { ...it, ...saved } : it)));
                 if (designerItem?.id === targetItem.id) {
-                  setDesignerItem((prev) =>
-                    prev ? { ...prev, qr_url: url, product_url: url, public_url: url } : prev
-                  );
+                  setDesignerItem((prev) => (prev ? { ...prev, ...saved } : prev));
                 }
                 showToast(url ? "Saved product URL updated." : "Saved product URL cleared.");
               }}
