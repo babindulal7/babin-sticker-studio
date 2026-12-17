@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Palette, Plus, Printer, Search, Star, X, ZoomIn, ZoomOut } from "lucide-react";
 import {
@@ -937,7 +937,7 @@ export function DesignerView({
           aria-expanded={selectionExpanded}
           onClick={() => setSelectionExpanded((value) => !value)}
         >
-          Selected products ({selectedProducts.length}) Â· {selectionExpanded ? "Hide" : "Show"}
+          Selected products ({selectedProducts.length}) · {selectionExpanded ? "Hide" : "Show"}
         </button>
         <div className="dsg-selection-head">
           <h2 className="dsg-title">Selected products</h2>
@@ -1097,7 +1097,7 @@ export function DesignerView({
                   <div className="dsg-stack" data-testid="manual-preset-guidance">
                     <p className="ui-help">{activeManualPreset.description}</p>
                     <p className="ui-help">
-                      Example: {activeManualPreset.exampleTitle} Â· {activeManualPreset.exampleCode}
+                      Example: {activeManualPreset.exampleTitle} · {activeManualPreset.exampleCode}
                     </p>
                     <p className="ui-help">Suggested size: {TEMPLATES[activeManualPreset.templateId].name}</p>
                   </div>
@@ -1141,7 +1141,7 @@ export function DesignerView({
                     onApplyToSticker={(m) => {
                       const title = [m.message, m.contact]
                         .filter(Boolean)
-                        .join(" Â· ")
+                        .join(" · ")
                         .slice(0, MANUAL_LIMITS.titleChars);
                       setManualFields((prev) => ({
                         ...prev,
@@ -1335,7 +1335,7 @@ export function DesignerView({
                     {SIZE_GROUPS.map((g) =>
                       renderSizeCard(
                         g.templateId,
-                        `${g.label} Â· ${TEMPLATES[g.templateId].w}Ã—${TEMPLATES[g.templateId].h} mm`,
+                        `${g.label} · ${TEMPLATES[g.templateId].w}×${TEMPLATES[g.templateId].h} mm`,
                         suggestedId === g.templateId
                       )
                     )}
@@ -1351,7 +1351,7 @@ export function DesignerView({
                         if (id) chooseSize(id);
                       }}
                       options={[
-                        { value: "", label: "More sizesâ€¦" },
+                        { value: "", label: "More sizes…" },
                         ...MORE_TEMPLATE_IDS.map((id) => ({
                           value: id,
                           label: `${TEMPLATES[id].name} (${TEMPLATES[id].size})`,
@@ -1377,7 +1377,7 @@ export function DesignerView({
                         {MORE_TEMPLATE_IDS.map((id) =>
                           renderSizeCard(
                             id,
-                            `${TEMPLATES[id].name} Â· ${TEMPLATES[id].w}Ã—${TEMPLATES[id].h} mm`,
+                            `${TEMPLATES[id].name} · ${TEMPLATES[id].w}×${TEMPLATES[id].h} mm`,
                             suggestedId === id
                           )
                         )}
@@ -1387,7 +1387,7 @@ export function DesignerView({
                 </div>
                 {mixed && !smartSize && (
                   <p role="status" className="ui-help">
-                    {selectedSizes.length} sizes selected Â· {totalQty} stickers ({qty} per size). Preview includes all
+                    {selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview includes all
                     selected sizes. Mixed sizes use the print queue; use A4/Letter or separate thermal stock.
                   </p>
                 )}
@@ -1590,7 +1590,7 @@ export function DesignerView({
                         <>
                           {" "}
                           <span className="dsg-seq">
-                            {makeSequencedSku(currentItem.sku, sequenceConfig, 0)} â†’{" "}
+                            {makeSequencedSku(currentItem.sku, sequenceConfig, 0)} →{" "}
                             {makeSequencedSku(currentItem.sku, sequenceConfig, qty - 1)}
                           </span>
                         </>
@@ -1634,7 +1634,7 @@ export function DesignerView({
                         {smartRows.map((row) => (
                           <div key={row.templateId} className="dsg-smart-row">
                             <span>
-                              {TEMPLATES[row.templateId].name} Â· {row.w} Ã— {row.h} mm
+                              {TEMPLATES[row.templateId].name} · {row.w} × {row.h} mm
                             </span>
                             <strong>{row.qty} copies</strong>
                           </div>
@@ -1693,9 +1693,7 @@ export function DesignerView({
                   <input type="checkbox" checked={showCutMarks} onChange={(e) => setShowCutMarks(e.target.checked)} />
                   <span>Cut marks</span>
                 </label>
-                <p className="ui-help">
-                  Drag the preview to pan. Focus it, then + or âˆ’ to zoom, F to fit, 0 to reset.
-                </p>
+                <p className="ui-help">Drag the preview to pan. Focus it, then + or − to zoom, F to fit, 0 to reset.</p>
               </div>
             </section>
           )}
@@ -1704,7 +1702,7 @@ export function DesignerView({
         {currentItem && (
           <div className="ui-actionbar" data-testid="designer-action-bar">
             <p className="ui-actionbar-info" aria-live="polite">
-              {selectedSizes.length} {selectedSizes.length === 1 ? "size" : "sizes"} Â· {totalQty}{" "}
+              {selectedSizes.length} {selectedSizes.length === 1 ? "size" : "sizes"} · {totalQty}{" "}
               {totalQty === 1 ? "sticker" : "stickers"}
             </p>
             {blockReason && (
@@ -1756,7 +1754,7 @@ export function DesignerView({
         <div className="studio-preview-head">
           <span>Live preview</span>
           <span>
-            {previewSizesWord} Â· {colourName}
+            {previewSizesWord} · {colourName}
           </span>
         </div>
         <div className="dsg-preview-tools">
@@ -1806,14 +1804,14 @@ export function DesignerView({
                 return (
                   <div key={id} className="dsg-piece">
                     <p className="dsg-caption">
-                      {t.name} Â· {t.w} Ã— {t.h} mm{copies ? ` Â· ${copies} copies` : ""}
-                      {barcodeSwapped ? " Â· QR code: a barcode would be too thin to scan here" : ""}
+                      {t.name} · {t.w} × {t.h} mm{copies ? ` · ${copies} copies` : ""}
+                      {barcodeSwapped ? " · QR code: a barcode would be too thin to scan here" : ""}
                     </p>
                     <div
                       className="dsg-sticker"
                       style={{ position: "relative" }}
                       role="img"
-                      aria-label={`${currentItem.name}, ${t.w} Ã— ${t.h} mm, ${colourWord}, ${CODE_WORDS[code] || "no code"}, SKU ${currentItem.sku}`}
+                      aria-label={`${currentItem.name}, ${t.w} × ${t.h} mm, ${colourWord}, ${CODE_WORDS[code] || "no code"}, SKU ${currentItem.sku}`}
                     >
                       <StickerRender
                         templateId={id}
