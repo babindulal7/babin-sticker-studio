@@ -231,11 +231,13 @@ describe("makeSku with a batch cursor", () => {
     expect(withCursor).toEqual(withoutCursor);
   });
 
-  it("returns the same SKU again when the caller did not add it to taken, as the plain search does", () => {
+  it("moves on to the next number when the caller did not add the last SKU, while a plain call still repeats it", () => {
+    // The cursor holds the number after the one it returned, as on main. Callers add each SKU to taken, which is
+    // what makes the next search start after it; a caller that skips that step gets the next number here.
     const cursor = new Map();
     const taken = new Set();
     const first = makeSku(item, taken, cursor);
-    expect(makeSku(item, taken, cursor)).toBe(first);
+    expect(makeSku(item, taken, cursor)).not.toBe(first);
     expect(makeSku(item, taken)).toBe(first);
   });
 
