@@ -1,0 +1,12 @@
+# Design Studio Proof Grids (`FABLE_DESIGN_STUDIO_PROOFS/`)
+
+Rendered read-only from `origin/main` (`f621d49`, `audit-main-wt`) using synthetic items only and verified visually during Domain Audit C. Originals and generation scripts live in [fable-audit/evidence/studio/](file:///C:/Users/use/Documents/GitHub/babin-sticker-studio/fable-audit/evidence/studio/findings-studio.md).
+
+| File | Cells | What It Proves |
+| --- | ---: | --- |
+| [proof-grid-themes-all-templates.png](file:///C:/Users/use/Documents/GitHub/babin-sticker-studio/fable-audit/FABLE_DESIGN_STUDIO_PROOFS/proof-grid-themes-all-templates.png) | 42 | All 14 `TEMPLATES` × 3 themes (`light`, `dark`, `warning`). Shows crisp logo blending, `t4` clipping `"PROPERTY OF BABIN ..."` on all 3 themes (`DS-05`), unframed `t1` light QR, and missing category badges on `t2x`/`t2l`/`t2m`/`t3` (`DS-02`). |
+| [proof-grid-stress-text-codes.png](file:///C:/Users/use/Documents/GitHub/babin-sticker-studio/fable-audit/FABLE_DESIGN_STUDIO_PROOFS/proof-grid-stress-text-codes.png) | 70 | All 14 `TEMPLATES` × 5 stress/barcode columns. Shows `28 / 70` (40%) cells flagged shortened, cramped `tcr` text under QR, short vertical barcodes (`t2m` `3.18 mm`, `t3` `3.81 mm`, `DS-10`), and thin-barcode→QR fallbacks. |
+| [proof-grid-badges-bugs-custom.png](file:///C:/Users/use/Documents/GitHub/babin-sticker-studio/fable-audit/FABLE_DESIGN_STUDIO_PROOFS/proof-grid-badges-bugs-custom.png) | 43 | `TypeBadge` / `#93` defects (`t4 · Monitor` displays **`WIRELESS`**, `Cable`/`Case`/`Gimbal` display **`ACCESSORIES`**, `DS-03`), 9/9 `logoPlacement="hidden"` still drawing logo (`DS-04`), `header` identical to `left`, custom collision (`custom-rounded-550-300-20` `CAMERA` `+0.74 mm` into QR) & overflow (`custom-rect-450-1000-0` `+11.57 mm`, `DS-05`), `tov` EC=`H` density, and `LayoutArtwork · warning` white box (`DS-12`). |
+| [proof-live-designer-main.png](file:///C:/Users/use/Documents/GitHub/babin-sticker-studio/fable-audit/FABLE_DESIGN_STUDIO_PROOFS/proof-live-designer-main.png) | 1 | Live Designer at `1440×900` (`http://127.0.0.1:4400/`). Shows missing category badge on `t3` (`DS-02`), `"No valid saved product link"` fallback (`DS-01`/`QP-01`), `"0 selected"` while editing `CAM-FX3-01` (`UI-10`/`DS-18`), orphan `"mm"` wraps, and rectangular Round/Oval mini-icons (`DS-18`). |
+
+Repro scripts & JSON measurements: `fable-audit/evidence/studio/{analyze_studio,render_proof_grids,run_probe,check_overlap}.mjs` and `{metrics,dom_audit,probe_metrics}.json`.

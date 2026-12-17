@@ -1,0 +1,7004 @@
+[
+ {
+  "name": "t1-dark",
+  "pageOriginPx": [
+   467,
+   15
+  ],
+  "pxPerMm": 18.881,
+  "codes": 150,
+  "jsqrDecoded": 144,
+  "zxingDecoded": 144,
+  "eitherDecoded": 144,
+  "wrongPayload": 0,
+  "codesWithWrongModules": 41,
+  "codesMissingLastRow": 40,
+  "codesMissingLastCol": 35,
+  "codesMissingFirstRow": 35,
+  "codesMissingFirstCol": 30,
+  "rotated": 0,
+  "rows": [
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false,
+    "saved": true
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 16.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.734,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 16.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.734,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 16.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.734,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 16.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.734,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 16.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.734,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 16.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.734,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false,
+    "saved": true
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 28,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.234,
+    "bottomFrac": 0.188,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 28,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.234,
+    "bottomFrac": 0.188,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 28,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.234,
+    "bottomFrac": 0.188,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 28,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.234,
+    "bottomFrac": 0.188,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 28,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.234,
+    "bottomFrac": 0.188,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 28,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.234,
+    "bottomFrac": 0.188,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 39.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.703,
+    "bottomFrac": 0.656,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 39.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.703,
+    "bottomFrac": 0.656,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 39.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.703,
+    "bottomFrac": 0.656,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 39.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.703,
+    "bottomFrac": 0.656,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 39.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.703,
+    "bottomFrac": 0.656,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 39.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.703,
+    "bottomFrac": 0.656,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 51,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.172,
+    "bottomFrac": 0.125,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 51,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.172,
+    "bottomFrac": 0.125,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 51,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.172,
+    "bottomFrac": 0.125,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 51,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.172,
+    "bottomFrac": 0.125,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 51,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.172,
+    "bottomFrac": 0.125,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 51,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.172,
+    "bottomFrac": 0.125,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 62.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.641,
+    "bottomFrac": 0.594,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 62.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.641,
+    "bottomFrac": 0.594,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 62.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.641,
+    "bottomFrac": 0.594,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 62.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.641,
+    "bottomFrac": 0.594,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 62.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.641,
+    "bottomFrac": 0.594,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 62.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.641,
+    "bottomFrac": 0.594,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 74,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.094,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 74,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.094,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 74,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.094,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 74,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.094,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 74,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.094,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 74,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.094,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 85.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 1,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 85.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 85.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 85.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 85.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 85.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 97,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 97,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 97,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 97,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 97,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 97,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 108.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.484,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 108.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.484,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 108.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.484,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 108.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.484,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 108.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.484,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 108.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.484,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 120,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 120,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 120,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 120,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 120,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 120,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 131.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 131.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 131.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 131.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 131.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 131.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 142.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 142.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 142.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 142.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 142.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 142.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 154.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 154.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 154.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 154.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 154.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 154.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 166,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.766,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 166,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.766,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 166,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.766,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 166,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.766,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 166,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.766,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 166,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.766,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 177.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.281,
+    "bottomFrac": 0.234,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 177.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.281,
+    "bottomFrac": 0.234,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 177.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.281,
+    "bottomFrac": 0.234,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 177.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.281,
+    "bottomFrac": 0.234,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 177.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.281,
+    "bottomFrac": 0.234,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 177.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.281,
+    "bottomFrac": 0.234,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 189,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.734,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 189,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.734,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 189,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.734,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 189,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.734,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 189,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.734,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 189,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.734,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 200.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 200.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 200.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 200.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 200.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 200.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 212,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 51,
+     "lastRow": 12,
+     "firstRow": 0,
+     "lastCol": 1,
+     "firstCol": 1
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 212,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 50,
+     "lastRow": 12,
+     "firstRow": 0,
+     "lastCol": 1,
+     "firstCol": 1
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 212,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 50,
+     "lastRow": 12,
+     "firstRow": 0,
+     "lastCol": 1,
+     "firstCol": 1
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 212,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 50,
+     "lastRow": 12,
+     "firstRow": 0,
+     "lastCol": 1,
+     "firstCol": 1
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 212,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 50,
+     "lastRow": 12,
+     "firstRow": 0,
+     "lastCol": 1,
+     "firstCol": 1
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 212,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 235,
+     "lastRow": 12,
+     "firstRow": 7,
+     "lastCol": 12,
+     "firstCol": 15
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 223.49,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.125,
+    "bottomFrac": 0.078,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 223.49,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.125,
+    "bottomFrac": 0.078,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 223.49,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.125,
+    "bottomFrac": 0.078,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 223.49,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.125,
+    "bottomFrac": 0.078,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 223.49,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.125,
+    "bottomFrac": 0.078,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 223.49,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.125,
+    "bottomFrac": 0.078,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 235,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 168,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 9,
+     "firstCol": 4
+    },
+    "topFrac": 0.594,
+    "bottomFrac": 0.547,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 235,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 170,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 9,
+     "firstCol": 4
+    },
+    "topFrac": 0.594,
+    "bottomFrac": 0.547,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 235,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 170,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 9,
+     "firstCol": 4
+    },
+    "topFrac": 0.594,
+    "bottomFrac": 0.547,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 235,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 170,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 9,
+     "firstCol": 4
+    },
+    "topFrac": 0.594,
+    "bottomFrac": 0.547,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 235,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 170,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 9,
+     "firstCol": 4
+    },
+    "topFrac": 0.594,
+    "bottomFrac": 0.547,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 235,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 251,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 15,
+     "firstCol": 15
+    },
+    "topFrac": 0.594,
+    "bottomFrac": 0.547,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 246.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.063,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 246.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.063,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 246.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.063,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 246.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.063,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 246.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.063,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 246.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.063,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 258,
+    "jsqr": null,
+    "zxing": null,
+    "wrong": {
+     "total": 207,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 10,
+     "firstCol": 5
+    },
+    "topFrac": 0.531,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 258,
+    "jsqr": null,
+    "zxing": null,
+    "wrong": {
+     "total": 208,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 10,
+     "firstCol": 5
+    },
+    "topFrac": 0.531,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 258,
+    "jsqr": null,
+    "zxing": null,
+    "wrong": {
+     "total": 208,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 10,
+     "firstCol": 5
+    },
+    "topFrac": 0.531,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 258,
+    "jsqr": null,
+    "zxing": null,
+    "wrong": {
+     "total": 208,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 10,
+     "firstCol": 5
+    },
+    "topFrac": 0.531,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 258,
+    "jsqr": null,
+    "zxing": null,
+    "wrong": {
+     "total": 208,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 10,
+     "firstCol": 5
+    },
+    "topFrac": 0.531,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 258,
+    "jsqr": null,
+    "zxing": null,
+    "wrong": {
+     "total": 282,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 17,
+     "firstCol": 15
+    },
+    "topFrac": 0.531,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 269.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0,
+    "bottomFrac": 0.953,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 269.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0,
+    "bottomFrac": 0.953,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 269.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0,
+    "bottomFrac": 0.953,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 269.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0,
+    "bottomFrac": 0.953,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 269.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0,
+    "bottomFrac": 0.953,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 269.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0,
+    "bottomFrac": 0.953,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 281,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 281,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 281,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 281,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 281,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 281,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   }
+  ]
+ },
+ {
+  "name": "t1-warning",
+  "pageOriginPx": [
+   467,
+   15
+  ],
+  "pxPerMm": 18.881,
+  "codes": 150,
+  "jsqrDecoded": 144,
+  "zxingDecoded": 144,
+  "eitherDecoded": 144,
+  "wrongPayload": 0,
+  "codesWithWrongModules": 41,
+  "codesMissingLastRow": 40,
+  "codesMissingLastCol": 35,
+  "codesMissingFirstRow": 35,
+  "codesMissingFirstCol": 30,
+  "rotated": 0,
+  "rows": [
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false,
+    "saved": true
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 16.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.734,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 16.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.734,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 16.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.734,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 16.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.734,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 16.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.734,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 16.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.734,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false,
+    "saved": true
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 28,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.234,
+    "bottomFrac": 0.188,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 28,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.234,
+    "bottomFrac": 0.188,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 28,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.234,
+    "bottomFrac": 0.188,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 28,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.234,
+    "bottomFrac": 0.188,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 28,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.234,
+    "bottomFrac": 0.188,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 28,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.234,
+    "bottomFrac": 0.188,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 39.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.703,
+    "bottomFrac": 0.656,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 39.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.703,
+    "bottomFrac": 0.656,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 39.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.703,
+    "bottomFrac": 0.656,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 39.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.703,
+    "bottomFrac": 0.656,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 39.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.703,
+    "bottomFrac": 0.656,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 39.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.703,
+    "bottomFrac": 0.656,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 51,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.172,
+    "bottomFrac": 0.125,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 51,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.172,
+    "bottomFrac": 0.125,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 51,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.172,
+    "bottomFrac": 0.125,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 51,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.172,
+    "bottomFrac": 0.125,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 51,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.172,
+    "bottomFrac": 0.125,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 51,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.172,
+    "bottomFrac": 0.125,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 62.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.641,
+    "bottomFrac": 0.594,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 62.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.641,
+    "bottomFrac": 0.594,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 62.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.641,
+    "bottomFrac": 0.594,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 62.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.641,
+    "bottomFrac": 0.594,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 62.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.641,
+    "bottomFrac": 0.594,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 62.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.641,
+    "bottomFrac": 0.594,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 74,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.094,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 74,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.094,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 74,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.094,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 74,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.094,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 74,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.094,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 74,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.094,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 85.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 1,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 85.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 85.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 85.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 85.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 85.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 97,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 97,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 97,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 97,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 97,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 97,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 108.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.484,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 108.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.484,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 108.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.484,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 108.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.484,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 108.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.484,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 108.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.484,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 120,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 120,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 120,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 120,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 120,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 120,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 131.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 131.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 131.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 131.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 131.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 131.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 142.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 142.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 142.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 142.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 142.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 142.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 154.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 154.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 154.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 154.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 154.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 154.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 166,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.766,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 166,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.766,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 166,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.766,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 166,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.766,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 166,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.766,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 166,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.766,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 177.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.281,
+    "bottomFrac": 0.234,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 177.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.281,
+    "bottomFrac": 0.234,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 177.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.281,
+    "bottomFrac": 0.234,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 177.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.281,
+    "bottomFrac": 0.234,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 177.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.281,
+    "bottomFrac": 0.234,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 177.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.281,
+    "bottomFrac": 0.234,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 189,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.734,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 189,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.734,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 189,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.734,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 189,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.734,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 189,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.734,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 189,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.734,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 200.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 200.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 200.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 200.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 200.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 200.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 212,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 51,
+     "lastRow": 12,
+     "firstRow": 0,
+     "lastCol": 1,
+     "firstCol": 1
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 212,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 50,
+     "lastRow": 12,
+     "firstRow": 0,
+     "lastCol": 1,
+     "firstCol": 1
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 212,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 50,
+     "lastRow": 12,
+     "firstRow": 0,
+     "lastCol": 1,
+     "firstCol": 1
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 212,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 50,
+     "lastRow": 12,
+     "firstRow": 0,
+     "lastCol": 1,
+     "firstCol": 1
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 212,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 50,
+     "lastRow": 12,
+     "firstRow": 0,
+     "lastCol": 1,
+     "firstCol": 1
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 212,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 235,
+     "lastRow": 12,
+     "firstRow": 7,
+     "lastCol": 12,
+     "firstCol": 15
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 223.49,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.125,
+    "bottomFrac": 0.078,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 223.49,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.125,
+    "bottomFrac": 0.078,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 223.49,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.125,
+    "bottomFrac": 0.078,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 223.49,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.125,
+    "bottomFrac": 0.078,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 223.49,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.125,
+    "bottomFrac": 0.078,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 223.49,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.125,
+    "bottomFrac": 0.078,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 235,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 168,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 9,
+     "firstCol": 4
+    },
+    "topFrac": 0.594,
+    "bottomFrac": 0.547,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 235,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 170,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 9,
+     "firstCol": 4
+    },
+    "topFrac": 0.594,
+    "bottomFrac": 0.547,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 235,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 170,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 9,
+     "firstCol": 4
+    },
+    "topFrac": 0.594,
+    "bottomFrac": 0.547,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 235,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 170,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 9,
+     "firstCol": 4
+    },
+    "topFrac": 0.594,
+    "bottomFrac": 0.547,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 235,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 170,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 9,
+     "firstCol": 4
+    },
+    "topFrac": 0.594,
+    "bottomFrac": 0.547,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 235,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 251,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 15,
+     "firstCol": 15
+    },
+    "topFrac": 0.594,
+    "bottomFrac": 0.547,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 246.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.063,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 246.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.063,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 246.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.063,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 246.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.063,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 246.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.063,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 246.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.063,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 258,
+    "jsqr": null,
+    "zxing": null,
+    "wrong": {
+     "total": 207,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 10,
+     "firstCol": 5
+    },
+    "topFrac": 0.531,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 258,
+    "jsqr": null,
+    "zxing": null,
+    "wrong": {
+     "total": 208,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 10,
+     "firstCol": 5
+    },
+    "topFrac": 0.531,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 258,
+    "jsqr": null,
+    "zxing": null,
+    "wrong": {
+     "total": 208,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 10,
+     "firstCol": 5
+    },
+    "topFrac": 0.531,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 258,
+    "jsqr": null,
+    "zxing": null,
+    "wrong": {
+     "total": 208,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 10,
+     "firstCol": 5
+    },
+    "topFrac": 0.531,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 258,
+    "jsqr": null,
+    "zxing": null,
+    "wrong": {
+     "total": 208,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 10,
+     "firstCol": 5
+    },
+    "topFrac": 0.531,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 258,
+    "jsqr": null,
+    "zxing": null,
+    "wrong": {
+     "total": 282,
+     "lastRow": 12,
+     "firstRow": 18,
+     "lastCol": 17,
+     "firstCol": 15
+    },
+    "topFrac": 0.531,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 269.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0,
+    "bottomFrac": 0.953,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 269.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0,
+    "bottomFrac": 0.953,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 269.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0,
+    "bottomFrac": 0.953,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 269.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0,
+    "bottomFrac": 0.953,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 269.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0,
+    "bottomFrac": 0.953,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 269.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0,
+    "bottomFrac": 0.953,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 281,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.469,
+    "rightFrac": 0.422,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 38.5,
+    "labelY": 281,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.078,
+    "rightFrac": 0.031,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 72,
+    "labelY": 281,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.688,
+    "rightFrac": 0.641,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 105.5,
+    "labelY": 281,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.313,
+    "rightFrac": 0.266,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 139,
+    "labelY": 281,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.922,
+    "rightFrac": 0.875,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 172.5,
+    "labelY": 281,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 204,
+     "lastRow": 10,
+     "firstRow": 7,
+     "lastCol": 10,
+     "firstCol": 15
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.531,
+    "rightFrac": 0.484,
+    "rot": false
+   }
+  ]
+ },
+ {
+  "name": "t2-light",
+  "pageOriginPx": [
+   467,
+   15
+  ],
+  "pxPerMm": 18.881,
+  "codes": 65,
+  "jsqrDecoded": 65,
+  "zxingDecoded": 65,
+  "eitherDecoded": 65,
+  "wrongPayload": 0,
+  "codesWithWrongModules": 0,
+  "codesMissingLastRow": 0,
+  "codesMissingLastCol": 0,
+  "codesMissingFirstRow": 0,
+  "codesMissingFirstCol": 0,
+  "rotated": 0,
+  "rows": [
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.531,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.531,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.531,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.531,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.531,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 25.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.516,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 25.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.516,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 25.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.516,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 25.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.516,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 25.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.516,
+    "bottomFrac": 0.016,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 46,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.984,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 46,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.984,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 46,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.984,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 46,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.984,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 46,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.984,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 66.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.469,
+    "bottomFrac": 0.969,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 66.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.469,
+    "bottomFrac": 0.969,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 66.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.469,
+    "bottomFrac": 0.969,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 66.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.469,
+    "bottomFrac": 0.969,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 66.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.469,
+    "bottomFrac": 0.969,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 87,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.453,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 87,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.453,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 87,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.453,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 87,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.453,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 87,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.953,
+    "bottomFrac": 0.453,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 107.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.922,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 107.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.922,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 107.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.922,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 107.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.922,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 107.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.422,
+    "bottomFrac": 0.922,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 128,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.906,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 128,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.906,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 128,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.906,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 128,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.906,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 128,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.906,
+    "bottomFrac": 0.406,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 148.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.391,
+    "bottomFrac": 0.891,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 148.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.391,
+    "bottomFrac": 0.891,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 148.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.391,
+    "bottomFrac": 0.891,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 148.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.391,
+    "bottomFrac": 0.891,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 148.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.391,
+    "bottomFrac": 0.891,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 169,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 169,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 169,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 169,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 169,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 189.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.844,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 189.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.844,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 189.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.844,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 189.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.844,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 189.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.844,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 210,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.828,
+    "bottomFrac": 0.328,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 210,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.828,
+    "bottomFrac": 0.328,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 210,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.828,
+    "bottomFrac": 0.328,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 210,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.828,
+    "bottomFrac": 0.328,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 210,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.828,
+    "bottomFrac": 0.328,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 230.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.813,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 230.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.813,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 230.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.813,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 230.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.813,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 230.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.313,
+    "bottomFrac": 0.813,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 250.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.281,
+    "leftFrac": 0.813,
+    "rightFrac": 0.313,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 44.5,
+    "labelY": 250.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.281,
+    "leftFrac": 0.109,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 84,
+    "labelY": 250.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.281,
+    "leftFrac": 0.391,
+    "rightFrac": 0.891,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 123.5,
+    "labelY": 250.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.281,
+    "leftFrac": 0.688,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 163,
+    "labelY": 250.99,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.781,
+    "bottomFrac": 0.281,
+    "leftFrac": 0.969,
+    "rightFrac": 0.469,
+    "rot": false
+   }
+  ]
+ }
+]

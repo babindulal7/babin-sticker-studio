@@ -1,0 +1,63 @@
+{
+  "br_items": [
+    {
+      "id": "leg-1",
+      "sku": "LEG-001",
+      "name": "Legacy Camera",
+      "category": "Camera",
+      "quantity": 1,
+      "isPrinted": true,
+      "preferredStickerSizes": [
+        "t5"
+      ]
+    },
+    {
+      "id": "leg-2",
+      "sku": "LEG-002",
+      "name": "Legacy Bad Qty",
+      "category": "Camera",
+      "quantity": 501
+    },
+    {
+      "id": "leg-3",
+      "sku": "LEG-003",
+      "name": "Legacy Dup",
+      "category": "Lens",
+      "quantity": 1
+    },
+    {
+      "id": "leg-4",
+      "sku": "leg-003",
+      "name": "Legacy Dup Lower",
+      "category": "Lens",
+      "quantity": 1
+    },
+    {
+      "id": "os-unit:x",
+      "sku": "OS-1",
+      "name": "Spoof OS",
+      "category": "Camera",
+      "quantity": 1
+    }
+  ],
+  "br_queue": [
+    {
+      "itemId": "leg-1",
+      "item": {
+        "id": "leg-1",
+        "sku": "LEG-001"
+      },
+      "templateId": "t5",
+      "qty": 2
+    },
+    {
+      "itemId": "leg-1",
+      "item": {
+        "id": "leg-1",
+        "sku": "LEG-001"
+      },
+      "templateId": "t5",
+      "qty": 8
+    }
+  ]
+}

@@ -1,0 +1,497 @@
+{
+ "verifyAfterJobHistory": {
+  "note": "The scan check appears once a print job with labels is queued.",
+  "noteTop": -1882,
+  "panelTop": 65,
+  "panelBottom": 793,
+  "noteVisibleInPanel": false,
+  "scrollTop": 2052,
+  "toast": null,
+  "liveRegionRole": "status"
+ },
+ "paperSize": {
+  "printPageNow": "Roll",
+  "settingsAfterPrintPageChange": "A4",
+  "previewHead": "Print preview\nThermal roll · 0 labels",
+  "printPageAfterLeavingAndReturning": "A4",
+  "printPageAfterReload": "A4",
+  "settingsButtons": [
+   "Close dialog",
+   "5\nSave or reset",
+   "4\nSave or reset",
+   "Close"
+  ],
+  "settingsStoredBeforeClose": "Letter",
+  "hasSaveButton": true,
+  "settingsStoredAfter": "Letter",
+  "dialogStillOpen": 1,
+  "printPageAfterSettingsChange": "A4"
+ },
+ "inlineFocus": {
+  "before": {
+   "border": "rgba(0, 0, 0, 0) 1px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "outline": "none 3px",
+   "cls": "library-inline-field"
+  },
+  "after": {
+   "el": "Name of CAM-FX3-01",
+   "border": "rgb(36, 86, 214) 1px",
+   "bg": "rgb(241, 242, 244)",
+   "outline": "none 3px",
+   "boxShadow": "none",
+   "focusVisible": true
+  }
+ },
+ "resizerKeyboard": {
+  "before": 145,
+  "afterTwoArrowRight": 165,
+  "role": "separator",
+  "ariaValueNow": "165",
+  "ring": "solid 2px"
+ },
+ "library-1024x768": {
+  "wrap": {
+   "clientW": 626,
+   "scrollW": 1239
+  },
+  "ths": [
+   {
+    "t": "Select all 3 shown",
+    "w": 60,
+    "shown": true
+   },
+   {
+    "t": "SKU",
+    "w": 145,
+    "shown": true
+   },
+   {
+    "t": "Item",
+    "w": 250,
+    "shown": true
+   },
+   {
+    "t": "Category",
+    "w": 0,
+    "shown": false
+   },
+   {
+    "t": "Units",
+    "w": 84,
+    "shown": true
+   },
+   {
+    "t": "Sizes",
+    "w": 320,
+    "shown": true
+   },
+   {
+    "t": "Status",
+    "w": 140,
+    "shown": true
+   },
+   {
+    "t": "Actions",
+    "w": 240,
+    "shown": true
+   }
+  ],
+  "editButton": {
+   "x": 0,
+   "w": 0
+  },
+  "lastButtons": [
+   {
+    "n": "Design",
+    "x": 0,
+    "w": 0
+   },
+   {
+    "n": "Add Sony FX3 Cinema Line Cam",
+    "x": 1470,
+    "w": 134
+   },
+   {
+    "n": "Sizes",
+    "x": 0,
+    "w": 0
+   },
+   {
+    "n": "Edit Sony FX3 Cinema Line Ca",
+    "x": 0,
+    "w": 0
+   },
+   {
+    "n": "More actions for Sony FX3 Ci",
+    "x": 1511,
+    "w": 93
+   }
+  ],
+  "rowH": 211
+ },
+ "library-820x1180": {
+  "wrap": {
+   "clientW": 422,
+   "scrollW": 1239
+  },
+  "ths": [
+   {
+    "t": "Select all 3 shown",
+    "w": 60,
+    "shown": true
+   },
+   {
+    "t": "SKU",
+    "w": 145,
+    "shown": true
+   },
+   {
+    "t": "Item",
+    "w": 250,
+    "shown": true
+   },
+   {
+    "t": "Category",
+    "w": 0,
+    "shown": false
+   },
+   {
+    "t": "Units",
+    "w": 84,
+    "shown": true
+   },
+   {
+    "t": "Sizes",
+    "w": 320,
+    "shown": true
+   },
+   {
+    "t": "Status",
+    "w": 140,
+    "shown": true
+   },
+   {
+    "t": "Actions",
+    "w": 240,
+    "shown": true
+   }
+  ],
+  "editButton": {
+   "x": 0,
+   "w": 0
+  },
+  "lastButtons": [
+   {
+    "n": "Design",
+    "x": 0,
+    "w": 0
+   },
+   {
+    "n": "Add Sony FX3 Cinema Line Cam",
+    "x": 1470,
+    "w": 134
+   },
+   {
+    "n": "Sizes",
+    "x": 0,
+    "w": 0
+   },
+   {
+    "n": "Edit Sony FX3 Cinema Line Ca",
+    "x": 0,
+    "w": 0
+   },
+   {
+    "n": "More actions for Sony FX3 Ci",
+    "x": 1511,
+    "w": 93
+   }
+  ],
+  "rowH": 211
+ },
+ "longtext-1440x900": {
+  "library": {
+   "docX": 0,
+   "mainX": 0
+  },
+  "designer": {
+   "subtitle": {
+    "clientW": 713,
+    "scrollW": 924,
+    "hasTitleAttr": false
+   },
+   "heads": [
+    {
+     "t": "Sticker designer",
+     "clientW": 337,
+     "scrollW": 337,
+     "h": 21
+    },
+    {
+     "t": "Synthetic Extremely Long Equipment Name ",
+     "clientW": 337,
+     "scrollW": 337,
+     "h": 83
+    },
+    {
+     "t": "Sticker size",
+     "clientW": 337,
+     "scrollW": 337,
+     "h": 21
+    },
+    {
+     "t": "Cable · 98×15 mm",
+     "clientW": 86,
+     "scrollW": 86,
+     "h": 34
+    }
+   ],
+   "docX": 0,
+   "controlsX": 0,
+   "addInView": true
+  },
+  "toast": {
+   "rect": {
+    "x": 608,
+    "y": 780,
+    "w": 440,
+    "h": 104
+   },
+   "text": "Added 1 sticker(s) of \"Synthetic Extremely Long Equipment Name With Accessories Cage Rails Matte Box Wireless Follow Focus Bundle And Spare Batteries Kit Number One\" to print queue",
+   "coversButtons": [],
+   "pointerEvents": "none"
+  },
+  "print": {
+   "docX": 0,
+   "controlsX": 0,
+   "rowCount": 1,
+   "firstRow": {
+    "h": 354,
+    "w": 328,
+    "scrollW": 326,
+    "text": "Synthetic Extremely Long Equipment Name With Accessories Cage Rails Matte Box Wireless Follow Focus Bundle And Spare Batteries Kit Number One SYN-VERY-LONG-SKU-"
+   },
+   "title": "1 label in 1 entry"
+  }
+ },
+ "longtext-390x844": {
+  "library": {
+   "docX": 0,
+   "mainX": 0
+  },
+  "designer": {
+   "subtitle": {
+    "clientW": 0,
+    "scrollW": 0,
+    "hasTitleAttr": false
+   },
+   "heads": [
+    {
+     "t": "Sticker designer",
+     "clientW": 356,
+     "scrollW": 356,
+     "h": 21
+    },
+    {
+     "t": "Synthetic Extremely Long Equipment Name ",
+     "clientW": 356,
+     "scrollW": 356,
+     "h": 83
+    },
+    {
+     "t": "Sticker size",
+     "clientW": 356,
+     "scrollW": 356,
+     "h": 21
+    },
+    {
+     "t": "Cable · 98×15 mm",
+     "clientW": 95,
+     "scrollW": 95,
+     "h": 34
+    }
+   ],
+   "docX": 0,
+   "controlsX": 0,
+   "addInView": true
+  },
+  "toast": {
+   "rect": {
+    "x": 12,
+    "y": 625,
+    "w": 366,
+    "h": 145
+   },
+   "text": "Added 1 sticker(s) of \"Synthetic Extremely Long Equipment Name With Accessories Cage Rails Matte Box Wireless Follow Focus Bundle And Spare Batteries Kit Number One\" to print queue",
+   "coversButtons": [
+    "Previous equipment record",
+    "Next equipment record",
+    "Add 1 to Print Queue",
+    "Print Now (1)"
+   ],
+   "pointerEvents": "none"
+  },
+  "print": {
+   "docX": 0,
+   "controlsX": 0,
+   "rowCount": 1,
+   "firstRow": {
+    "h": 340,
+    "w": 346,
+    "scrollW": 344,
+    "text": "Synthetic Extremely Long Equipment Name With Accessories Cage Rails Matte Box Wireless Follow Focus Bundle And Spare Batteries Kit Number One SYN-VERY-LONG-SKU-"
+   },
+   "title": "1 label in 1 entry"
+  }
+ },
+ "print-with-queue-1440x900": {
+  "grid": "835.203px 388.797px",
+  "preview": {
+   "w": 835,
+   "h": 835
+  },
+  "controls": {
+   "clientH": 659,
+   "scrollH": 6311,
+   "w": 378,
+   "pages": 9.58
+  },
+  "heads": [
+   "Job status@25",
+   "Print Queue (13 Labels)@749",
+   "Print a selection@4710",
+   "Choose individual labels on this p@4905",
+   "Sheet setup@4988",
+   "Paper & stock@5034",
+   "Edit this stock profile@5325",
+   "Layout@5502",
+   "Used areas@5834",
+   "Vinyl cutter@5905",
+   "Outputs@6088",
+   "Job history@6196",
+   "Scan check after printing@6254"
+  ],
+  "printBtn": {
+   "text": "Print 13 Stickers (1 Page)",
+   "disabled": false,
+   "y": 832,
+   "inView": true,
+   "insideScroller": false
+  },
+  "subtitle": "13 labels in 13 entries",
+  "navBadge": "13"
+ },
+ "print-with-queue-1920x1080": {
+  "grid": "1284px 420px",
+  "preview": {
+   "w": 1284,
+   "h": 1015
+  },
+  "controls": {
+   "clientH": 839,
+   "scrollH": 6100,
+   "w": 409,
+   "pages": 7.27
+  },
+  "heads": [
+   "Job status@25",
+   "Print Queue (13 Labels)@732",
+   "Print a selection@4518",
+   "Choose individual labels on this p@4713",
+   "Sheet setup@4796",
+   "Paper & stock@4841",
+   "Edit this stock profile@5133",
+   "Layout@5291",
+   "Used areas@5623",
+   "Vinyl cutter@5694",
+   "Outputs@5877",
+   "Job history@5985",
+   "Scan check after printing@6043"
+  ],
+  "printBtn": {
+   "text": "Print 13 Stickers (1 Page)",
+   "disabled": false,
+   "y": 1012,
+   "inView": true,
+   "insideScroller": false
+  },
+  "subtitle": "13 labels in 13 entries",
+  "navBadge": "13"
+ },
+ "print-with-queue-390x844": {
+  "grid": "390px",
+  "preview": {
+   "w": 390,
+   "h": 218
+  },
+  "controls": {
+   "clientH": 333,
+   "scrollH": 6275,
+   "w": 380,
+   "pages": 18.84
+  },
+  "heads": [
+   "Job status@21",
+   "Print Queue (13 Labels)@745",
+   "Print a selection@4610",
+   "Choose individual labels on this p@4821",
+   "Sheet setup@4908",
+   "Paper & stock@4954",
+   "Edit this stock profile@5257",
+   "Layout@5442",
+   "Used areas@5789",
+   "Vinyl cutter@5864",
+   "Outputs@6052",
+   "Job history@6164",
+   "Scan check after printing@6222"
+  ],
+  "printBtn": {
+   "text": "Print 13 Stickers (1 Page)",
+   "disabled": false,
+   "y": 717,
+   "inView": true,
+   "insideScroller": false
+  },
+  "subtitle": "13 labels in 13 entries",
+  "navBadge": "13"
+ },
+ "short-1280x600": {
+  "Library": {
+   "prim": [
+    {
+     "t": "Add item",
+     "inView": true
+    }
+   ],
+   "tableVisibleH": 361,
+   "controlsVisibleH": null,
+   "navScroll": "483/483",
+   "appY": 0
+  },
+  "Designer": {
+   "prim": [
+    {
+     "t": "Add 1 to Print Queue",
+     "inView": true
+    }
+   ],
+   "tableVisibleH": null,
+   "controlsVisibleH": 384,
+   "navScroll": "483/483",
+   "appY": 0
+  },
+  "Print Queue": {
+   "prim": [
+    {
+     "t": "Print 0 Stickers (1 Page)",
+     "inView": true
+    }
+   ],
+   "tableVisibleH": null,
+   "controlsVisibleH": 436,
+   "navScroll": "483/483",
+   "appY": 0
+  }
+ }
+}

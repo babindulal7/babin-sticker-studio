@@ -1,0 +1,33 @@
+{
+  "import5000": [],
+  "quota18000": {
+    "uploadToPreviewMs": 10648,
+    "previewDomRows": 18000,
+    "confirmMs": 4074,
+    "toasts": [],
+    "saveStatus": "Not saved",
+    "alerts": [
+      "Changes are not being saved Your last saved copy is still in place. Try again"
+    ],
+    "libraryHeader": "Library\n\n18003 items\n\nNot saved\nQuick Scan\n/",
+    "storageTotalChars": 1652,
+    "itemsCharsStored": 522,
+    "itemsStoredCount": 3,
+    "afterTryAgain": {
+      "saveStatus": "Not saved",
+      "alerts": [
+        "Changes are not being saved Your last saved copy is still in place. Try again"
+      ]
+    },
+    "afterReload": {
+      "title": "Library",
+      "itemsStoredCount": 3,
+      "text": "Showing 3 of 3 items\n\nCreate sticker\nCustom sizes\nScan QR\nExport\nMore\nAdd item\nRow density\nCompact\nStandard\nComfortable\n",
+      "alerts": []
+    },
+    "console": [
+      "warning: LocalStorage save error: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'babin_sticker_items' exceeded the quota.\n    at Wr (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:17:13708)\n    at http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1719:56159\n    at http://127",
+      "warning: LocalStorage save error: QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'babin_sticker_items' exceeded the quota.\n    at Wr (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:17:13708)\n    at http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1719:56159\n    at http://127"
+    ]
+  }
+}

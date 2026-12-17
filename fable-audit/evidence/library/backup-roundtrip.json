@@ -1,0 +1,228 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-16T17:24:30.998Z",
+  "settings": {
+    "brand": "Babin Rentals",
+    "phone": "9712052571",
+    "website": "babinrentals.com",
+    "propertyText": "PROPERTY OF BABIN RENTALS",
+    "customLogo": null,
+    "defaultTheme": "light",
+    "defaultCodeType": "qr",
+    "logoPlacement": "left",
+    "codeOnSmallLabels": false,
+    "fontScale": "standard",
+    "showPhone": true,
+    "showCategoryBadge": true,
+    "showCutMarks": false,
+    "paperSize": "A4",
+    "showIfFound": true,
+    "cutterBleedMm": 1,
+    "cutterGapMm": 2,
+    "qrBaseUrl": "https://babinrentals.com",
+    "qrRoutePrefix": "/e/",
+    "qrResolverStatus": "unverified"
+  },
+  "items": [
+    {
+      "id": "i1",
+      "sku": "00123",
+      "name": "क्यामेरा Café 🎥",
+      "category": "Camera",
+      "quantity": "1",
+      "serial_number": "000456",
+      "qr_url": "https://shop.example/items/00123",
+      "qrToken": "7Kp4mN9xQ2aB",
+      "isPrinted": true,
+      "notes": "=1+1 \"quoted\"\nline2",
+      "needsReprint": true,
+      "preferredTemplates": [
+        "t3"
+      ]
+    },
+    {
+      "id": "i2",
+      "sku": "cam-a7s3",
+      "name": "Sony A7S III",
+      "category": "Drones",
+      "quantity": "3",
+      "isPrinted": false
+    }
+  ],
+  "queue": [],
+  "manualLabels": {
+    "version": 1,
+    "labels": []
+  },
+  "productDesigns": {
+    "version": 1,
+    "rows": []
+  },
+  "layoutDrafts": {
+    "schema": "babin.layout-drafts.v1",
+    "designs": []
+  },
+  "mediaProfiles": {
+    "schema": 1,
+    "active": {},
+    "profiles": [
+      {
+        "id": "media-inkjet-a4",
+        "name": "Inkjet sticker sheet, A4",
+        "family": "inkjet",
+        "paper": "A4",
+        "marginMm": 5,
+        "gapMm": 1.5,
+        "bleedMm": null,
+        "geometry": null,
+        "rollWidthMm": null,
+        "labelLengthMm": null,
+        "lanes": 1,
+        "laneGapMm": null,
+        "dpi": null,
+        "notes": "Inkjet sticker sheet for the A4 printer.",
+        "version": 1,
+        "updatedAt": null
+      },
+      {
+        "id": "media-inkjet-a3",
+        "name": "Inkjet sticker sheet, A3",
+        "family": "inkjet",
+        "paper": "A3",
+        "marginMm": 5,
+        "gapMm": 1.5,
+        "bleedMm": null,
+        "geometry": null,
+        "rollWidthMm": null,
+        "labelLengthMm": null,
+        "lanes": 1,
+        "laneGapMm": null,
+        "dpi": null,
+        "notes": "Requires an A3-capable printer. Print a calibration sheet at actual size first.",
+        "version": 1,
+        "updatedAt": null
+      },
+      {
+        "id": "media-inkjet-letter",
+        "name": "Inkjet sticker sheet, US Letter",
+        "family": "inkjet",
+        "paper": "Letter",
+        "marginMm": 5,
+        "gapMm": 1.5,
+        "bleedMm": null,
+        "geometry": null,
+        "rollWidthMm": null,
+        "labelLengthMm": null,
+        "lanes": 1,
+        "laneGapMm": null,
+        "dpi": null,
+        "notes": "",
+        "version": 1,
+        "updatedAt": null
+      },
+      {
+        "id": "media-vinyl-a4",
+        "name": "Vinyl print-and-cut, A4",
+        "family": "vinyl",
+        "paper": "A4",
+        "marginMm": null,
+        "gapMm": null,
+        "bleedMm": null,
+        "geometry": null,
+        "rollWidthMm": null,
+        "labelLengthMm": null,
+        "lanes": 1,
+        "laneGapMm": null,
+        "dpi": null,
+        "notes": "Print-and-cut sheet with cutter marks. Bleed and gap come from Settings until a value is set here.",
+        "version": 1,
+        "updatedAt": null
+      },
+      {
+        "id": "media-vinyl-a3",
+        "name": "Vinyl print-and-cut, A3",
+        "family": "vinyl",
+        "paper": "A3",
+        "marginMm": null,
+        "gapMm": null,
+        "bleedMm": null,
+        "geometry": null,
+        "rollWidthMm": null,
+        "labelLengthMm": null,
+        "lanes": 1,
+        "laneGapMm": null,
+        "dpi": null,
+        "notes": "Requires A3-capable printer and cutter. Verify registration and cut geometry on scrap stock.",
+        "version": 1,
+        "updatedAt": null
+      },
+      {
+        "id": "media-vinyl-letter",
+        "name": "Vinyl print-and-cut, US Letter",
+        "family": "vinyl",
+        "paper": "Letter",
+        "marginMm": null,
+        "gapMm": null,
+        "bleedMm": null,
+        "geometry": null,
+        "rollWidthMm": null,
+        "labelLengthMm": null,
+        "lanes": 1,
+        "laneGapMm": null,
+        "dpi": null,
+        "notes": "Print-and-cut sheet with cutter marks. Bleed and gap come from Settings until a value is set here.",
+        "version": 1,
+        "updatedAt": null
+      },
+      {
+        "id": "media-thermal-continuous",
+        "name": "Thermal roll, continuous",
+        "family": "thermal",
+        "paper": "Roll",
+        "marginMm": null,
+        "gapMm": null,
+        "bleedMm": null,
+        "geometry": "continuous",
+        "rollWidthMm": null,
+        "labelLengthMm": null,
+        "lanes": 1,
+        "laneGapMm": null,
+        "dpi": null,
+        "notes": "Labels run on one after another. Any label width is accepted until a roll width is set.",
+        "version": 1,
+        "updatedAt": null
+      },
+      {
+        "id": "media-thermal-62x29-die-cut",
+        "name": "Thermal roll 62 x 29 mm, die-cut",
+        "family": "thermal",
+        "paper": "Roll",
+        "marginMm": null,
+        "gapMm": null,
+        "bleedMm": null,
+        "geometry": "die_cut",
+        "rollWidthMm": 62,
+        "labelLengthMm": 29,
+        "lanes": 1,
+        "laneGapMm": null,
+        "dpi": null,
+        "notes": "Pre-cut 62 x 29 mm labels. Other sizes are held until their own stock is chosen.",
+        "version": 1,
+        "updatedAt": null
+      }
+    ]
+  },
+  "printerCalibration": {
+    "schema": 1,
+    "active": {},
+    "profiles": []
+  },
+  "cutterCalibration": {
+    "schema": 1,
+    "profile": null
+  },
+  "jobHistory": {
+    "version": 1,
+    "events": []
+  }
+}

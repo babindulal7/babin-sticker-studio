@@ -1,0 +1,575 @@
+{
+  "prod700": {
+    "appNav": "bar",
+    "gridCols": "545px 155px",
+    "gridAreas": "\"tools\" \"content\"",
+    "navRect": {
+      "x": 0,
+      "y": 57,
+      "w": 545,
+      "h": 81
+    },
+    "contentRect": {
+      "x": 0,
+      "y": 138,
+      "w": 545,
+      "h": 603
+    }
+  },
+  "contrast_light": {
+    "lib": [
+      {
+        "key": "btn-primary",
+        "text": "Add item",
+        "fg": "rgb(255,255,255)",
+        "bg": "rgb(24,26,31)",
+        "fontSize": "14px",
+        "ratio": 17.41,
+        "passAA": true
+      },
+      {
+        "key": "btn-secondary",
+        "text": "Create sticker",
+        "fg": "rgb(23,25,29)",
+        "bg": "rgb(255,255,255)",
+        "fontSize": "14px",
+        "ratio": 17.6,
+        "passAA": true
+      },
+      {
+        "key": "btn-ghost",
+        "text": "",
+        "fg": "rgb(84,92,103)",
+        "bg": "rgb(255,255,255)",
+        "fontSize": "14px",
+        "ratio": 6.77,
+        "passAA": true
+      },
+      {
+        "key": "status-gray",
+        "text": "Saved 09:58 PM",
+        "fg": "rgb(84,92,103)",
+        "bg": "rgb(241,242,244)",
+        "fontSize": "13px",
+        "ratio": 6.04,
+        "passAA": true
+      },
+      {
+        "key": "status-green",
+        "text": "Printed",
+        "fg": "rgb(23,112,61)",
+        "bg": "rgb(230,244,235)",
+        "fontSize": "13px",
+        "ratio": 5.41,
+        "passAA": true
+      },
+      {
+        "key": "status-blue",
+        "text": "In queue",
+        "fg": "rgb(36,86,214)",
+        "bg": "rgb(231,240,252)",
+        "fontSize": "13px",
+        "ratio": 5.41,
+        "passAA": true
+      },
+      {
+        "key": "nav-active",
+        "text": "Library\n18",
+        "fg": "rgb(23,25,29)",
+        "bg": "rgb(241,242,244)",
+        "fontSize": "15px",
+        "ratio": 15.71,
+        "passAA": true
+      },
+      {
+        "key": "nav-inactive",
+        "text": "Designer",
+        "fg": "rgb(84,92,103)",
+        "bg": "rgb(255,255,255)",
+        "fontSize": "15px",
+        "ratio": 6.77,
+        "passAA": true
+      }
+    ],
+    "redBtn": {
+      "text": "51×25 ★",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(200, 20, 27)",
+      "cls": "library-size-chip"
+    },
+    "prod": [
+      {
+        "key": "btn-primary",
+        "text": "Open print queue & job history",
+        "fg": "rgb(255,255,255)",
+        "bg": "rgb(24,26,31)",
+        "fontSize": "14px",
+        "ratio": 17.41,
+        "passAA": true
+      },
+      {
+        "key": "btn-ghost",
+        "text": "",
+        "fg": "rgb(84,92,103)",
+        "bg": "rgb(255,255,255)",
+        "fontSize": "14px",
+        "ratio": 6.77,
+        "passAA": true
+      },
+      {
+        "key": "status-gray",
+        "text": "Saved 09:58 PM",
+        "fg": "rgb(84,92,103)",
+        "bg": "rgb(241,242,244)",
+        "fontSize": "13px",
+        "ratio": 6.04,
+        "passAA": true
+      },
+      {
+        "key": "status-green",
+        "text": "Verified",
+        "fg": "rgb(23,112,61)",
+        "bg": "rgb(230,244,235)",
+        "fontSize": "13px",
+        "ratio": 5.41,
+        "passAA": true
+      },
+      {
+        "key": "status-amber",
+        "text": "Awaiting reprint",
+        "fg": "rgb(138,90,0)",
+        "bg": "rgb(253,243,220)",
+        "fontSize": "13px",
+        "ratio": 5.37,
+        "passAA": true
+      },
+      {
+        "key": "status-red",
+        "text": "Print failed",
+        "fg": "rgb(185,50,50)",
+        "bg": "rgb(252,234,235)",
+        "fontSize": "13px",
+        "ratio": 5.08,
+        "passAA": true
+      },
+      {
+        "key": "nav-active",
+        "text": "Production",
+        "fg": "rgb(23,25,29)",
+        "bg": "rgb(241,242,244)",
+        "fontSize": "15px",
+        "ratio": 15.71,
+        "passAA": true
+      },
+      {
+        "key": "nav-inactive",
+        "text": "Library\n18",
+        "fg": "rgb(84,92,103)",
+        "bg": "rgb(255,255,255)",
+        "fontSize": "15px",
+        "ratio": 6.77,
+        "passAA": true
+      }
+    ],
+    "layout": [
+      {
+        "key": "btn-secondary",
+        "text": "Lock selected",
+        "fg": "rgb(23,25,29)",
+        "bg": "rgb(255,255,255)",
+        "fontSize": "14px",
+        "ratio": 17.6,
+        "passAA": true
+      },
+      {
+        "key": "btn-ghost",
+        "text": "",
+        "fg": "rgb(84,92,103)",
+        "bg": "rgb(255,255,255)",
+        "fontSize": "14px",
+        "ratio": 6.77,
+        "passAA": true
+      },
+      {
+        "key": "btn-disabled",
+        "text": "Undo",
+        "fg": "rgb(84,92,103)",
+        "bg": "rgb(230,232,236)",
+        "fontSize": "14px",
+        "ratio": 5.52,
+        "passAA": true
+      },
+      {
+        "key": "status-gray",
+        "text": "Saved 09:58 PM",
+        "fg": "rgb(84,92,103)",
+        "bg": "rgb(241,242,244)",
+        "fontSize": "13px",
+        "ratio": 6.04,
+        "passAA": true
+      },
+      {
+        "key": "nav-active",
+        "text": "Production",
+        "fg": "rgb(23,25,29)",
+        "bg": "rgb(241,242,244)",
+        "fontSize": "15px",
+        "ratio": 15.71,
+        "passAA": true
+      },
+      {
+        "key": "nav-inactive",
+        "text": "Library\n18",
+        "fg": "rgb(84,92,103)",
+        "bg": "rgb(255,255,255)",
+        "fontSize": "15px",
+        "ratio": 6.77,
+        "passAA": true
+      }
+    ]
+  },
+  "contrast_dark": {
+    "lib": [
+      {
+        "key": "btn-primary",
+        "text": "Add item",
+        "fg": "rgb(17,18,21)",
+        "bg": "rgb(243,244,246)",
+        "fontSize": "14px",
+        "ratio": 17.02,
+        "passAA": true
+      },
+      {
+        "key": "btn-secondary",
+        "text": "Create sticker",
+        "fg": "rgb(247,248,250)",
+        "bg": "rgb(23,25,29)",
+        "fontSize": "14px",
+        "ratio": 16.56,
+        "passAA": true
+      },
+      {
+        "key": "btn-ghost",
+        "text": "",
+        "fg": "rgb(247,248,250)",
+        "bg": "rgb(35,38,44)",
+        "fontSize": "14px",
+        "ratio": 14.27,
+        "passAA": true
+      },
+      {
+        "key": "status-gray",
+        "text": "Saved 09:58 PM",
+        "fg": "rgb(176,183,194)",
+        "bg": "rgb(35,38,44)",
+        "fontSize": "13px",
+        "ratio": 7.51,
+        "passAA": true
+      },
+      {
+        "key": "status-green",
+        "text": "Printed",
+        "fg": "rgb(79,191,127)",
+        "bg": "rgb(22,38,27)",
+        "fontSize": "13px",
+        "ratio": 6.85,
+        "passAA": true
+      },
+      {
+        "key": "status-blue",
+        "text": "In queue",
+        "fg": "rgb(141,183,255)",
+        "bg": "rgb(23,34,47)",
+        "fontSize": "13px",
+        "ratio": 7.92,
+        "passAA": true
+      },
+      {
+        "key": "nav-active",
+        "text": "Library\n18",
+        "fg": "rgb(247,248,250)",
+        "bg": "rgb(35,38,44)",
+        "fontSize": "15px",
+        "ratio": 14.27,
+        "passAA": true
+      },
+      {
+        "key": "nav-inactive",
+        "text": "Designer",
+        "fg": "rgb(176,183,194)",
+        "bg": "rgb(23,25,29)",
+        "fontSize": "15px",
+        "ratio": 8.71,
+        "passAA": true
+      }
+    ],
+    "redBtn": {
+      "text": "51×25 ★",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(215, 25, 32)",
+      "cls": "library-size-chip"
+    },
+    "prod": [
+      {
+        "key": "btn-primary",
+        "text": "Open print queue & job history",
+        "fg": "rgb(17,18,21)",
+        "bg": "rgb(243,244,246)",
+        "fontSize": "14px",
+        "ratio": 17.02,
+        "passAA": true
+      },
+      {
+        "key": "btn-ghost",
+        "text": "",
+        "fg": "rgb(176,183,194)",
+        "bg": "rgb(23,25,29)",
+        "fontSize": "14px",
+        "ratio": 8.71,
+        "passAA": true
+      },
+      {
+        "key": "status-gray",
+        "text": "Saved 09:58 PM",
+        "fg": "rgb(176,183,194)",
+        "bg": "rgb(35,38,44)",
+        "fontSize": "13px",
+        "ratio": 7.51,
+        "passAA": true
+      },
+      {
+        "key": "status-green",
+        "text": "Verified",
+        "fg": "rgb(79,191,127)",
+        "bg": "rgb(22,38,27)",
+        "fontSize": "13px",
+        "ratio": 6.85,
+        "passAA": true
+      },
+      {
+        "key": "status-amber",
+        "text": "Awaiting reprint",
+        "fg": "rgb(245,197,66)",
+        "bg": "rgb(42,29,11)",
+        "fontSize": "13px",
+        "ratio": 10.12,
+        "passAA": true
+      },
+      {
+        "key": "status-red",
+        "text": "Print failed",
+        "fg": "rgb(240,138,138)",
+        "bg": "rgb(43,22,24)",
+        "fontSize": "13px",
+        "ratio": 7.08,
+        "passAA": true
+      },
+      {
+        "key": "nav-active",
+        "text": "Production",
+        "fg": "rgb(247,248,250)",
+        "bg": "rgb(35,38,44)",
+        "fontSize": "15px",
+        "ratio": 14.27,
+        "passAA": true
+      },
+      {
+        "key": "nav-inactive",
+        "text": "Library\n18",
+        "fg": "rgb(176,183,194)",
+        "bg": "rgb(23,25,29)",
+        "fontSize": "15px",
+        "ratio": 8.71,
+        "passAA": true
+      }
+    ],
+    "layout": [
+      {
+        "key": "btn-secondary",
+        "text": "Lock selected",
+        "fg": "rgb(247,248,250)",
+        "bg": "rgb(23,25,29)",
+        "fontSize": "14px",
+        "ratio": 16.56,
+        "passAA": true
+      },
+      {
+        "key": "btn-ghost",
+        "text": "",
+        "fg": "rgb(176,183,194)",
+        "bg": "rgb(23,25,29)",
+        "fontSize": "14px",
+        "ratio": 8.71,
+        "passAA": true
+      },
+      {
+        "key": "btn-disabled",
+        "text": "Undo",
+        "fg": "rgb(176,183,194)",
+        "bg": "rgb(46,50,58)",
+        "fontSize": "14px",
+        "ratio": 6.37,
+        "passAA": true
+      },
+      {
+        "key": "status-gray",
+        "text": "Saved 09:58 PM",
+        "fg": "rgb(176,183,194)",
+        "bg": "rgb(35,38,44)",
+        "fontSize": "13px",
+        "ratio": 7.51,
+        "passAA": true
+      },
+      {
+        "key": "nav-active",
+        "text": "Production",
+        "fg": "rgb(247,248,250)",
+        "bg": "rgb(35,38,44)",
+        "fontSize": "15px",
+        "ratio": 14.27,
+        "passAA": true
+      },
+      {
+        "key": "nav-inactive",
+        "text": "Library\n18",
+        "fg": "rgb(176,183,194)",
+        "bg": "rgb(23,25,29)",
+        "fontSize": "15px",
+        "ratio": 8.71,
+        "passAA": true
+      }
+    ]
+  },
+  "designer768": {
+    "panelW": 140,
+    "btns": [
+      {
+        "text": "Selected products (0) · Show",
+        "w": 0,
+        "scrollW": 0,
+        "clientW": 0,
+        "overflow": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Add from Library",
+        "w": 115,
+        "scrollW": 126,
+        "clientW": 113,
+        "overflow": true,
+        "whiteSpace": "nowrap"
+      },
+      {
+        "text": "Save current design",
+        "w": 115,
+        "scrollW": 124,
+        "clientW": 113,
+        "overflow": true,
+        "whiteSpace": "nowrap"
+      }
+    ]
+  },
+  "freshLoad_main": {
+    "failed": [],
+    "errs": [],
+    "httpErr": []
+  },
+  "freshLoad_pr92": {
+    "failed": [],
+    "errs": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "httpErr": []
+  },
+  "misc": {
+    "afterQuickScanClick": "Quick Scan",
+    "afterAddItemEsc": "Add item",
+    "afterQrScanEsc": "Scan QR",
+    "libInfo": {
+      "headers": [
+        "Select all 18 shown",
+        "SKU",
+        "Item",
+        "Category",
+        "Units",
+        "Sizes",
+        "Status",
+        "Actions"
+      ]
+    },
+    "settingsSmallTargets": {
+      "Brand": [],
+      "Printing": [],
+      "Backup": [],
+      "Updates": []
+    }
+  },
+  "moreSheetFocusRestore": "More",
+  "barIconAlignment": [
+    {
+      "label": "Library\n18",
+      "btn": {
+        "x": 4,
+        "y": 786,
+        "w": 76,
+        "h": 58
+      },
+      "svgCenterOffsetX": 0,
+      "svgTopOffset": 11,
+      "lblTopOffset": 33,
+      "alignItems": "center"
+    },
+    {
+      "label": "Designer",
+      "btn": {
+        "x": 80,
+        "y": 786,
+        "w": 76,
+        "h": 58
+      },
+      "svgCenterOffsetX": 0,
+      "svgTopOffset": 11,
+      "lblTopOffset": 33,
+      "alignItems": "center"
+    },
+    {
+      "label": "Print Queue",
+      "btn": {
+        "x": 157,
+        "y": 786,
+        "w": 76,
+        "h": 58
+      },
+      "svgCenterOffsetX": 0,
+      "svgTopOffset": 11,
+      "lblTopOffset": 33,
+      "alignItems": "center"
+    },
+    {
+      "label": "Verify",
+      "btn": {
+        "x": 233,
+        "y": 786,
+        "w": 76,
+        "h": 58
+      },
+      "svgCenterOffsetX": 0,
+      "svgTopOffset": 11,
+      "lblTopOffset": 33,
+      "alignItems": "center"
+    },
+    {
+      "label": "More",
+      "btn": {
+        "x": 310,
+        "y": 786,
+        "w": 76,
+        "h": 58
+      },
+      "svgCenterOffsetX": -26,
+      "svgTopOffset": 11,
+      "lblTopOffset": 33,
+      "alignItems": "normal"
+    }
+  ]
+}

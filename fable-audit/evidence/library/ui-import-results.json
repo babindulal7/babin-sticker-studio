@@ -1,0 +1,4323 @@
+{
+  "01-leading-zeros.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Sony FX3 Body · Canon RF 50mm",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Camera · Lens",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. 00123 · 007",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1 · 2",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. 000456 · 0",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (3 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows3",
+        "New Items+3",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "00123",
+            "Sony FX3 Body",
+            "Camera",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "007",
+            "Canon RF 50mm",
+            "Lens",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "0000",
+            "Aputure 600d",
+            "Lighting",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (3 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 3 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "Sony FX3 Body",
+        "shortName": "",
+        "category": "Camera",
+        "subcategory": "",
+        "sku": "00123",
+        "quantity": "1",
+        "serial_number": "000456",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "6vtu5tZLd49D",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Canon RF 50mm",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "007",
+        "quantity": "2",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "ZzyyMzJCTvLQ",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Aputure 600d",
+        "shortName": "",
+        "category": "Lighting",
+        "subcategory": "",
+        "sku": "0000",
+        "quantity": "1",
+        "serial_number": "0",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "r1wdNBY3Q2aJ",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "9Cy8jBGqnc1C",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "6RhztD2VLQhW",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "UJvL5DJzFAqF",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": [
+      "error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  "02-sku-case.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Rode NTG5 upper · Rode NTG5 lower",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Audio",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. MIC-ntg5 · mic-NTG5",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (3 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows3",
+        "New Items+1",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [
+        "Duplicate SKUs Detected (3 duplicate rows)Multiple rows share the same SKU. To prevent accidental overwrites, only the first occurrence will be imported; subsequent duplicate rows are unselected by default.I acknowledge duplicate SKUs exist and confirm the current row selections."
+      ],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "MIC-ntg5Duplicate SKU",
+            "Rode NTG5 upper",
+            "Audio",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": false,
+          "disabled": false,
+          "cells": [
+            "New",
+            "mic-NTG5Duplicate SKU",
+            "Rode NTG5 lower",
+            "Audio",
+            "Unprinted",
+            "Duplicate in file (unselected)"
+          ]
+        },
+        {
+          "checked": false,
+          "disabled": false,
+          "cells": [
+            "New",
+            "MIC-NTG5Duplicate SKU",
+            "Rode NTG5 exact",
+            "Audio",
+            "Unprinted",
+            "Duplicate in file (unselected)"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (1 items)",
+      "confirmDisabled": true,
+      "reason": "Acknowledge duplicate SKUs above to continue."
+    },
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "Rode NTG5 upper",
+        "shortName": "",
+        "category": "Audio",
+        "subcategory": "",
+        "sku": "MIC-ntg5",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "VY1WwwUkWmNG",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "Q2aLFmU4d8y2",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "6rvUzhEc51oN",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "K5xinx6Xp5km",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "03-unicode.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. क्यामेरा सोनी एफएक्स३ · Café Lumière Fresnel Ñ",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Camera · Lighting",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. NP-001 · NP-002",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. नेपाली नोट · Zoë's kit",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (3 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows3",
+        "New Items+3",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "NP-001",
+            "क्यामेरा सोनी एफएक्स३",
+            "Camera",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "NP-002",
+            "Café Lumière Fresnel Ñ",
+            "Lighting",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "NP-003",
+            "Gimbal 🎥🔥 DJI RS3",
+            "Other",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (3 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 3 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "क्यामेरा सोनी एफएक्स३",
+        "shortName": "",
+        "category": "Camera",
+        "subcategory": "",
+        "sku": "NP-001",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "नेपाली नोट",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "4Eu2ZhHFyMCx",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Café Lumière Fresnel Ñ",
+        "shortName": "",
+        "category": "Lighting",
+        "subcategory": "",
+        "sku": "NP-002",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "Zoë's kit",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "MUwVsZp7pRZZ",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Gimbal 🎥🔥 DJI RS3",
+        "shortName": "",
+        "category": "Other",
+        "subcategory": "",
+        "sku": "NP-003",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "emoji 👍",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "Uwn78LjMUyVm",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "Z77dLTdSgyaN",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "aqsRwS7snDG5",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "gGuZJ8vhiis4",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "04-quoted.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Lens, Sigma 24-70mm \"Art\" · Tilta Cage & Rods <b>bold</b>",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Lens · Grip",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. Q-001 · Q-002",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. line one\nline two · R&D; a, b",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (2 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows2",
+        "New Items+2",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "Q-001",
+            "Lens, Sigma 24-70mm \"Art\"",
+            "Lens",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "Q-002",
+            "Tilta Cage & Rods <b>bold</b>",
+            "Grip",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (2 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 2 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "Lens, Sigma 24-70mm \"Art\"",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "Q-001",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "line one\nline two",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "cwkjTgBoGiLh",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Tilta Cage & Rods <b>bold</b>",
+        "shortName": "",
+        "category": "Grip",
+        "subcategory": "",
+        "sku": "Q-002",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "R&D; a, b",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "RghFdEeQZo2i",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "15AfzxvFvfgT",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "Gaag1CudB82X",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "pfgg2RxUMuir",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "05-formula.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. =HYPERLINK(\"http://evil.example\",\"click… · +1 Diopter 138mm",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Camera · Lens",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. F-001 · F-002",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. =1+1 · +cmd|calc",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (5 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows5",
+        "New Items+5",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "F-001",
+            "=HYPERLINK(\"http://evil.example\",\"click\")",
+            "Camera",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "F-002",
+            "+1 Diopter 138mm",
+            "Lens",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "F-003",
+            "-6dB XLR Pad",
+            "Audio",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "F-004",
+            "@SUM(A1:A9)",
+            "Other",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "=F5",
+            "Normal Monitor",
+            "Monitor",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (5 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 5 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "=HYPERLINK(\"http://evil.example\",\"click\")",
+        "shortName": "",
+        "category": "Camera",
+        "subcategory": "",
+        "sku": "F-001",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "=1+1",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "Epx5MePay1Dp",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "+1 Diopter 138mm",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "F-002",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "+cmd|calc",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "YbvQvo6viJw6",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "-6dB XLR Pad",
+        "shortName": "",
+        "category": "Audio",
+        "subcategory": "",
+        "sku": "F-003",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "-2+3",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "7raqYnzrJVrz",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "@SUM(A1:A9)",
+        "shortName": "",
+        "category": "Other",
+        "subcategory": "",
+        "sku": "F-004",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "@x",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "MbkWCjJJ3YGW",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Normal Monitor",
+        "shortName": "",
+        "category": "Monitor",
+        "subcategory": "",
+        "sku": "=F5",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "PYHhMpsS7kcm",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "KyLX53wcKRmP",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "yzuAoaFifu2x",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "SwuRgZfve49D",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "06-missing-required.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. No SKU Battery · Only Name Light",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Camera · Battery",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. M-001",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no name",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (5 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows5",
+        "New Items+2",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped3"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": false,
+          "disabled": true,
+          "cells": [
+            "Invalid",
+            "M-001",
+            "[Unnamed Item]",
+            "Camera",
+            "Unprinted",
+            "Row 1: Missing Item Name"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "BAT-SKU-01New SKU",
+            "No SKU Battery",
+            "Battery",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": false,
+          "disabled": true,
+          "cells": [
+            "Invalid",
+            "ITEM-003",
+            "[Unnamed Item]",
+            "Other",
+            "Unprinted",
+            "Row 3: Missing Item Name"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "LGT-NAME-01New SKU",
+            "Only Name Light",
+            "Lighting",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": false,
+          "disabled": true,
+          "cells": [
+            "Invalid",
+            "ITEM-005",
+            "[Unnamed Item]",
+            "Other",
+            "Unprinted",
+            "Row 5: Missing Item Name"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (2 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 2 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "No SKU Battery",
+        "shortName": "",
+        "category": "Battery",
+        "subcategory": "",
+        "sku": "BAT-SKU-01",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "skuGenerated": true,
+        "qrToken": "CFvxSff8Gc3a",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Only Name Light",
+        "shortName": "",
+        "category": "Lighting",
+        "subcategory": "",
+        "sku": "LGT-NAME-01",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "skuGenerated": true,
+        "qrToken": "NzuimbCgQAxQ",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "rubdJneh7Hnk",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "C7WGa7oAFbiR",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "Qr6werru7RCp",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "07-quantities.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Bat zero · Bat neg",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Battery",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. QT-0 · QT-NEG",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 0 · -5",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (8 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows8",
+        "New Items+8",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "QT-0",
+            "Bat zero",
+            "Battery",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "QT-NEG",
+            "Bat neg",
+            "Battery",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "QT-HUGE",
+            "Bat huge",
+            "Battery",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "QT-TXT",
+            "Bat text",
+            "Battery",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "QT-FRAC",
+            "Bat frac",
+            "Battery",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "QT-SCI",
+            "Bat sci",
+            "Battery",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "QT-OK",
+            "Bat ok",
+            "Battery",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "QT-K",
+            "Bat thousand",
+            "Battery",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (8 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 8 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "Bat zero",
+        "shortName": "",
+        "category": "Battery",
+        "subcategory": "",
+        "sku": "QT-0",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "qWhhGvCbzC7G",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Bat neg",
+        "shortName": "",
+        "category": "Battery",
+        "subcategory": "",
+        "sku": "QT-NEG",
+        "quantity": "-5",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "sjhoAiG9q9NP",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Bat huge",
+        "shortName": "",
+        "category": "Battery",
+        "subcategory": "",
+        "sku": "QT-HUGE",
+        "quantity": "100000000000000000000",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "W5t49merQrJ7",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Bat text",
+        "shortName": "",
+        "category": "Battery",
+        "subcategory": "",
+        "sku": "QT-TXT",
+        "quantity": "abc",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "yceAijVGKPPq",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Bat frac",
+        "shortName": "",
+        "category": "Battery",
+        "subcategory": "",
+        "sku": "QT-FRAC",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "3jaC1CKebm3Q",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Bat sci",
+        "shortName": "",
+        "category": "Battery",
+        "subcategory": "",
+        "sku": "QT-SCI",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "tVwSSJVYw3sN",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Bat ok",
+        "shortName": "",
+        "category": "Battery",
+        "subcategory": "",
+        "sku": "QT-OK",
+        "quantity": "4",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "9k4bXdTsjBQP",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Bat thousand",
+        "shortName": "",
+        "category": "Battery",
+        "subcategory": "",
+        "sku": "QT-K",
+        "quantity": "1000",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "shSXKBAVsjsX",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "V4Ly5Pg7pxNJ",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "iXTa6uQJi1pF",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "aAbsauuiEip7",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": [
+      "error: RangeError: Invalid array length\n    at Array.from (<anonymous>)\n    at Nd (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1711:650)\n    at aq (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1711:921)\n    at ka (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1713:26420)\n    at fi (http://127.0.0.1:4",
+      "error: ErrorBoundary caught: RangeError: Invalid array length\n    at Array.from (<anonymous>)\n    at Nd (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1711:650)\n    at aq (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1711:921)\n    at ka (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1713:26420)\n    at "
+    ]
+  },
+  "08-dups-in-file.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. SmallHD 702 A · SmallHD 702 B",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Monitor · Camera",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. DUP-1 · CAM-FX3-01",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. first · second",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (4 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows4",
+        "New Items+1",
+        "Updates2",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [
+        "Duplicate SKUs Detected (4 duplicate rows)Multiple rows share the same SKU. To prevent accidental overwrites, only the first occurrence will be imported; subsequent duplicate rows are unselected by default.I acknowledge duplicate SKUs exist and confirm the current row selections."
+      ],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "DUP-1Duplicate SKU",
+            "SmallHD 702 A",
+            "Monitor",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": false,
+          "disabled": false,
+          "cells": [
+            "New",
+            "DUP-1Duplicate SKU",
+            "SmallHD 702 B",
+            "Monitor",
+            "Unprinted",
+            "Duplicate in file (unselected)"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "Update",
+            "CAM-FX3-01Duplicate SKU",
+            "Sony FX3 changed",
+            "Camera",
+            "Printed",
+            "name: Sony FX3 Cinema Line Camera Kit → Sony FX3 changedquantity: \"\" → 1notes: \"\" → vs library"
+          ]
+        },
+        {
+          "checked": false,
+          "disabled": false,
+          "cells": [
+            "Update",
+            "cam-fx3-01Duplicate SKU",
+            "Sony FX3 changed again",
+            "Camera",
+            "Printed",
+            "Duplicate in file (unselected)"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (2 items)",
+      "confirmDisabled": true,
+      "reason": "Acknowledge duplicate SKUs above to continue."
+    },
+    "toasts": [
+      "Successfully processed 2 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "SmallHD 702 A",
+        "shortName": "",
+        "category": "Monitor",
+        "subcategory": "",
+        "sku": "DUP-1",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "first",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "rnRUQpTDTW9K",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 changed",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "LTPS25ArUvtv",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "GZgwvd1RJugA",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "6UMiMFtxe7pA",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "09-sku-serials.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Sony FX6",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Camera",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. CAM-FX6",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. SN-1001 · SN-1002",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (3 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows3",
+        "New Items+1",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [
+        "Duplicate SKUs Detected (3 duplicate rows)Multiple rows share the same SKU. To prevent accidental overwrites, only the first occurrence will be imported; subsequent duplicate rows are unselected by default.I acknowledge duplicate SKUs exist and confirm the current row selections."
+      ],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "CAM-FX6Duplicate SKU",
+            "Sony FX6",
+            "Camera",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": false,
+          "disabled": false,
+          "cells": [
+            "New",
+            "CAM-FX6Duplicate SKU",
+            "Sony FX6",
+            "Camera",
+            "Unprinted",
+            "Duplicate in file (unselected)"
+          ]
+        },
+        {
+          "checked": false,
+          "disabled": false,
+          "cells": [
+            "New",
+            "CAM-FX6Duplicate SKU",
+            "Sony FX6",
+            "Camera",
+            "Unprinted",
+            "Duplicate in file (unselected)"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (1 items)",
+      "confirmDisabled": true,
+      "reason": "Acknowledge duplicate SKUs above to continue."
+    },
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "Sony FX6",
+        "shortName": "",
+        "category": "Camera",
+        "subcategory": "",
+        "sku": "CAM-FX6",
+        "quantity": "1",
+        "serial_number": "SN-1001",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "AtxPLkCRFBiU",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "1g4RSAcfPgLP",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "TsoiqHQ8cMvE",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "QzHQSmJDvfRG",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "10-urls.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. URL ok · URL http",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Cable",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. U-OK · U-HTTP",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. https://shop.example/items/u-ok · http://shop.example/u",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. PHNjcmlwdD4=",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (7 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows7",
+        "New Items+7",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "U-OK",
+            "URL ok",
+            "Cable",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "U-HTTP",
+            "URL http",
+            "Cable",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "U-JS",
+            "URL js",
+            "Cable",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "U-BAD",
+            "URL bad",
+            "Cable",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "U-LONG",
+            "URL long",
+            "Cable",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "U-DATA",
+            "URL data",
+            "Cable",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "U-CRED",
+            "URL creds",
+            "Cable",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (7 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 7 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "URL ok",
+        "shortName": "",
+        "category": "Cable",
+        "subcategory": "",
+        "sku": "U-OK",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "https://shop.example/items/u-ok",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "DGVJSiobtpmt",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "URL http",
+        "shortName": "",
+        "category": "Cable",
+        "subcategory": "",
+        "sku": "U-HTTP",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "u6reYNX2CKEp",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "URL js",
+        "shortName": "",
+        "category": "Cable",
+        "subcategory": "",
+        "sku": "U-JS",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "uYex8K81HYMQ",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "URL bad",
+        "shortName": "",
+        "category": "Cable",
+        "subcategory": "",
+        "sku": "U-BAD",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "S6eH1jFPV695",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "URL long",
+        "shortName": "",
+        "category": "Cable",
+        "subcategory": "",
+        "sku": "U-LONG",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "https://shop.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…(4021 chars)",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "maoHykjLo81q",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "URL data",
+        "shortName": "",
+        "category": "Cable",
+        "subcategory": "",
+        "sku": "U-DATA",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "PHNjcmlwdD4=",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "uZCeq93wEeh6",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "URL creds",
+        "shortName": "",
+        "category": "Cable",
+        "subcategory": "",
+        "sku": "U-CRED",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "CqJZw1SEVbxP",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "NCfdkC6d4xbu",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "7p9kJ2TGZo96",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "HUUBjmQYyoGR",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "11-bom.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. BOM Light",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Lighting",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. BOM-1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (1 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows1",
+        "New Items+1",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "BOM-1",
+            "BOM Light",
+            "Lighting",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (1 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "BOM Light",
+        "shortName": "",
+        "category": "Lighting",
+        "subcategory": "",
+        "sku": "BOM-1",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "uBKk36Dvjw3p",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "gr46SazSk7FZ",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "JR2PFxk4awdc",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "sYPjdZHT3U2h",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "12-crlf.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. CRLF Light · CRLF Light 2",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Lighting",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. CR-1 · CR-2",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (2 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows2",
+        "New Items+2",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "CR-1",
+            "CRLF Light",
+            "Lighting",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "CR-2",
+            "CRLF Light 2",
+            "Lighting",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (2 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 2 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "CRLF Light",
+        "shortName": "",
+        "category": "Lighting",
+        "subcategory": "",
+        "sku": "CR-1",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "Dq46QNBpxz5z",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "CRLF Light 2",
+        "shortName": "",
+        "category": "Lighting",
+        "subcategory": "",
+        "sku": "CR-2",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "RvanP2eAikcK",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "B1vhrq7a94BY",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "6LDFM3Uo2isx",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "c3pawkxcx4zD",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "13-semicolon.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Semi Light",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Lighting",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. SC-1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. 00077",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (1 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows1",
+        "New Items+1",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "SC-1",
+            "Semi Light",
+            "Lighting",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (1 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "Semi Light",
+        "shortName": "",
+        "category": "Lighting",
+        "subcategory": "",
+        "sku": "SC-1",
+        "quantity": "1",
+        "serial_number": "00077",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "3NGWYS5BhxeG",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "pgXTBW2x1QNw",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "QQcucTTQKNj3",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "Zg2XtPMZFM9K",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "14-tab.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Tab Light",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Lighting",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. TB-1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. 00088",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (1 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows1",
+        "New Items+1",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "TB-1",
+            "Tab Light",
+            "Lighting",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (1 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "Tab Light",
+        "shortName": "",
+        "category": "Lighting",
+        "subcategory": "",
+        "sku": "TB-1",
+        "quantity": "1",
+        "serial_number": "00088",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "ocupDjaVvBLZ",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "fDp3BtwPdSm8",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "H6ggoUeEWckz",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "Y4bDLSEAk81M",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "15-empty.csv": {
+    "fileError": "This file was not importedCSV file contains no data rows.Choose another file",
+    "stage": "upload",
+    "bodyHint": "Import equipment data\n\nUpload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects existing items: unique IDs, print history, and custom notes are strictly preserved.\n\nThis file was not imported\nCSV file contains no data rows.\nChoose another file\n\nDrop CSV or Excel spreadsheet here\n\nChoose file\nDownload CSV template\n\nor choose a file from this computer (.csv",
+    "console": []
+  },
+  "16-header-only.csv": {
+    "fileError": "This file was not importedCSV file contains no data rows.Choose another file",
+    "stage": "upload",
+    "bodyHint": "Import equipment data\n\nUpload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects existing items: unique IDs, print history, and custom notes are strictly preserved.\n\nThis file was not imported\nCSV file contains no data rows.\nChoose another file\n\nDrop CSV or Excel spreadsheet here\n\nChoose file\nDownload CSV template\n\nor choose a file from this computer (.csv",
+    "console": []
+  },
+  "17-cp1252.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Caf� Lumi�re Fresnel",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Lighting",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. ANSI-1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. r�sum�",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (1 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows1",
+        "New Items+1",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "ANSI-1",
+            "Caf� Lumi�re Fresnel",
+            "Lighting",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (1 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "Caf� Lumi�re Fresnel",
+        "shortName": "",
+        "category": "Lighting",
+        "subcategory": "",
+        "sku": "ANSI-1",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "r�sum�",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "67xenGCZdTEo",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "MSqcGbd9xJsX",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "tDSduUgFkWTH",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "gvF6pueWpwa3",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "18-utf16le.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. UTF16 क्यामेरा",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Camera",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. U16-1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (1 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows1",
+        "New Items+1",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "U16-1",
+            "UTF16 क्यामेरा",
+            "Camera",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (1 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "UTF16 क्यामेरा",
+        "shortName": "",
+        "category": "Camera",
+        "subcategory": "",
+        "sku": "U16-1",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "ZFYvgUWF2NQG",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "YixWnyRBp2tB",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "etjbSizArC3z",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "oQcrFy24SUb6",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "19-unterminated-quote.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Broken Lens,BQ-1,Lens,1,,,\nNext Light,B…",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (1 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows1",
+        "New Items+1",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "LGT-BQ1-01New SKU",
+            "Broken Lens,BQ-1,Lens,1,,,\nNext Light,BQ-2,Lighting,1,,,\nThird Cam,BQ-3,Camera,1,,,",
+            "Lighting",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (1 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "Broken Lens,BQ-1,Lens,1,,,\nNext Light,BQ-2,Lighting,1,,,\nThird Cam,BQ-3,Camera,1,,,",
+        "shortName": "",
+        "category": "Lighting",
+        "subcategory": "",
+        "sku": "LGT-BQ1-01",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "skuGenerated": true,
+        "qrToken": "YG297k6XPyHa",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "4EicbegNdScf",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "DeVBBLwZA11V",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "cCMnULWBRxeg",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "20-ragged.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Ragged A · Ragged B",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Lens",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. RG-1 · RG-2",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. note",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (2 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows2",
+        "New Items+2",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "RG-1",
+            "Ragged A",
+            "Lens",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "RG-2",
+            "Ragged B",
+            "Other",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (2 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 2 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "Ragged A",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "RG-1",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "note",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "Ub5dWAUbcyMu",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Ragged B",
+        "shortName": "",
+        "category": "Other",
+        "subcategory": "",
+        "sku": "RG-2",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "Fsbq98QTWzwT",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "LE8LUUoeb4bH",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "e5fyYHajmLKR",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "88WAQDkrDpeh",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "21-alt-headers.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 6 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "",
+        "sample": "—",
+        "status": "Required"
+      },
+      {
+        "field": "Category",
+        "value": "",
+        "sample": "—",
+        "status": "Required"
+      },
+      {
+        "field": "QR URL",
+        "value": "Link",
+        "sample": "e.g. https://shop.example/alt-1",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": "Match Item Name to continue.",
+    "analyzeLabel": "Analyze & Preview (1 rows)",
+    "analyzeDisabled": true,
+    "stage": "map-blocked",
+    "console": []
+  },
+  "22-copies.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 4 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Copies ok · Copies zero",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Lens",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. CP-1 · CP-2",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Copies to print",
+        "value": "Copies",
+        "sample": "e.g. 3 · 0",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (7 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows7",
+        "New Items+3",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped4"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "CP-1",
+            "Copies ok",
+            "Lens",
+            "3",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": false,
+          "disabled": true,
+          "cells": [
+            "Invalid",
+            "CP-2",
+            "Copies zero",
+            "Lens",
+            "0",
+            "Unprinted",
+            "Row 2: Copies must be a whole number from 1 to 500, not \"0\"."
+          ]
+        },
+        {
+          "checked": false,
+          "disabled": true,
+          "cells": [
+            "Invalid",
+            "CP-3",
+            "Copies neg",
+            "Lens",
+            "-2",
+            "Unprinted",
+            "Row 3: Copies must be a whole number from 1 to 500, not \"-2\"."
+          ]
+        },
+        {
+          "checked": false,
+          "disabled": true,
+          "cells": [
+            "Invalid",
+            "CP-4",
+            "Copies huge",
+            "Lens",
+            "99999",
+            "Unprinted",
+            "Row 4: Copies must be a whole number from 1 to 500, not \"99999\"."
+          ]
+        },
+        {
+          "checked": false,
+          "disabled": true,
+          "cells": [
+            "Invalid",
+            "CP-5",
+            "Copies text",
+            "Lens",
+            "two",
+            "Unprinted",
+            "Row 5: Copies must be a whole number from 1 to 500, not \"two\"."
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "CP-6",
+            "Copies blank",
+            "Lens",
+            "1",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "CP-7",
+            "Copies 500",
+            "Lens",
+            "500",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (3 items)",
+      "confirmDisabled": false,
+      "copiesOpt": "Also add the copies to the print queue: 504 label(s) for 3 item(s). Each prints at its saved size, or its suggested size when none is saved."
+    },
+    "toasts": [
+      "Successfully processed 3 equipment item(s). Added 504 label(s) to the print queue. Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "Copies ok",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "CP-1",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "128iYUGGuemE",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Copies blank",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "CP-6",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "SaY4aus2bx5m",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Copies 500",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "CP-7",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "d5UBuEnVocHT",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "4sLsQJtLNia9",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "ZWcpjj2kRQVb",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "Hqp9KQgJCPYS",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [
+      {
+        "sku": "CP-1",
+        "qty": 3,
+        "tpl": "t2x"
+      },
+      {
+        "sku": "CP-6",
+        "qty": 1,
+        "tpl": "t2x"
+      },
+      {
+        "sku": "CP-7",
+        "qty": 500,
+        "tpl": "t2x"
+      }
+    ],
+    "stage": "done",
+    "console": []
+  },
+  "23-reimport-samples.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 2 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Sony FX3 Cinema Line Camera Kit · Sigma 24-70mm f/2.8 DG DN Art Lens (Son…",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "",
+        "sample": "—",
+        "status": "Required"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. CAM-FX3-01 · LNS-SIG-2470",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (3 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows3",
+        "New Items+0",
+        "Updates0",
+        "Unchanged3",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "Unchanged",
+            "CAM-FX3-01",
+            "Sony FX3 Cinema Line Camera Kit",
+            "Camera",
+            "Printed",
+            "Identity & data identical"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "Unchanged",
+            "LNS-SIG-2470",
+            "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+            "Lens",
+            "Unprinted",
+            "Identity & data identical"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "Unchanged",
+            "LGT-APU-MC8",
+            "Aputure MC Pro RGB LED 8-Light Kit",
+            "Lighting",
+            "Unprinted",
+            "Identity & data identical"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (3 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 3 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "daei5oxjPWaT",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "mKKauq6ZdzmN",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "8KjwTuWM37VT",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "24-reimport-rename.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 4 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. RENAMED FX3",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Lens",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. cam-fx3-01",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (1 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows1",
+        "New Items+0",
+        "Updates1",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "Update",
+            "cam-fx3-01",
+            "RENAMED FX3",
+            "Lens",
+            "Printed",
+            "name: Sony FX3 Cinema Line Camera Kit → RENAMED FX3category: Camera → Lenssku: CAM-FX3-01 → cam-fx3-01"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (1 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [],
+    "samplesAfter": [
+      {
+        "sku": "cam-fx3-01",
+        "name": "RENAMED FX3",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "pcosuXTi43fm",
+        "isPrinted": true,
+        "category": "Lens"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "PNqppiSDZrR2",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "MrNQmUAvb7LG",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "25-long-values.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL…",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Lens",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. LONG-9999999999999999999999999999999999…",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (1 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows1",
+        "New Items+1",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "LONG-999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+            "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+            "Lens",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (1 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL…(600 chars)",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "LONG-999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "cZi8Zy8frXEH",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "wmUz2NrSRDxF",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "j4veK1tGQ4Wv",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "4EZ9yy4oPupY",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "26-no-name-col.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 2 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "",
+        "sample": "—",
+        "status": "Required"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Lens",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. X-1",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": "Match Item Name to continue.",
+    "analyzeLabel": "Analyze & Preview (1 rows)",
+    "analyzeDisabled": true,
+    "stage": "map-blocked",
+    "console": []
+  },
+  "27-whitespace.csv": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 7 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. Padded Lens · Tab\tInside",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Lens",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. PAD-1 · PAD 2",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "QR URL",
+        "value": "QR URL",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Notes",
+        "value": "Notes",
+        "sample": "e.g. no values yet",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (2 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows2",
+        "New Items+2",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "PAD-1",
+            "Padded Lens",
+            "Lens",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "PAD 2",
+            "Tab\tInside",
+            "Lens",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (2 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 2 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "Padded Lens",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "PAD-1",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "pMxyCyjo8arP",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "Tab\tInside",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "PAD 2",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "i1gnbkPzhAAb",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "3zQmTZiS2bwy",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "NjxwkgV1TPA2",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "oCaY6A5bWgiq",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "30-inventory.xlsx": {
+    "fileError": null,
+    "lede": "Match your spreadsheet columns to sticker fields. Detected from 5 spreadsheet columns.",
+    "map": [
+      {
+        "field": "Item Name",
+        "value": "Item Name",
+        "sample": "e.g. XLSX text zero · XLSX numeric sku",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Category",
+        "value": "Category",
+        "sample": "e.g. Camera · Lens",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "SKU / Item Code",
+        "value": "SKU",
+        "sample": "e.g. 00123 · 123",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Quantity",
+        "value": "Quantity",
+        "sample": "e.g. 1 · 2",
+        "status": "Auto-matched"
+      },
+      {
+        "field": "Serial Number",
+        "value": "Serial Number",
+        "sample": "e.g. 000456 · 456",
+        "status": "Auto-matched"
+      }
+    ],
+    "mapReason": null,
+    "analyzeLabel": "Analyze & Preview (6 rows)",
+    "analyzeDisabled": false,
+    "preview": {
+      "tiles": [
+        "Total Rows6",
+        "New Items+6",
+        "Updates0",
+        "Unchanged0",
+        "Invalid / Skipped0"
+      ],
+      "alerts": [],
+      "rows": [
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "00123",
+            "XLSX text zero",
+            "Camera",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "123",
+            "XLSX numeric sku",
+            "Lens",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "007",
+            "XLSX numfmt sku",
+            "Lens",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "1.23457E+14",
+            "XLSX big number",
+            "Lens",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "X-F",
+            "=1+1",
+            "Lens",
+            "Unprinted",
+            "Will add to library"
+          ]
+        },
+        {
+          "checked": true,
+          "disabled": false,
+          "cells": [
+            "New",
+            "X-D",
+            "XLSX date cell",
+            "Lens",
+            "Unprinted",
+            "Will add to library"
+          ]
+        }
+      ],
+      "confirm": "Confirm Safe Merge (6 items)",
+      "confirmDisabled": false
+    },
+    "toasts": [
+      "Successfully processed 6 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "confirmError": null,
+    "itemsAfter": [
+      {
+        "name": "XLSX text zero",
+        "shortName": "",
+        "category": "Camera",
+        "subcategory": "",
+        "sku": "00123",
+        "quantity": "1",
+        "serial_number": "000456",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "wSkgm9qJAS6h",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "XLSX numeric sku",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "123",
+        "quantity": "2",
+        "serial_number": "456",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "3d7ALSzkMdXT",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "XLSX numfmt sku",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "007",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "qGxLcJKrPyyr",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "XLSX big number",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "1.23457E+14",
+        "quantity": "1",
+        "serial_number": "1.23457E+15",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "d6x7N9UQp74j",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "=1+1",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "X-F",
+        "quantity": "1",
+        "serial_number": "",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "Fx42fhHQDchM",
+        "entityType": "equipment_unit"
+      },
+      {
+        "name": "XLSX date cell",
+        "shortName": "",
+        "category": "Lens",
+        "subcategory": "",
+        "sku": "X-D",
+        "quantity": "1",
+        "serial_number": "1/5/26",
+        "cableLength": "",
+        "qr_url": "",
+        "department": "",
+        "notes": "",
+        "software_id": "",
+        "status": "",
+        "isPrinted": false,
+        "qrToken": "3jHLQ8hT1tNN",
+        "entityType": "equipment_unit"
+      }
+    ],
+    "samplesAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+        "qrToken": "ZP478npcPuRy",
+        "isPrinted": true,
+        "category": "Camera"
+      },
+      {
+        "sku": "LNS-SIG-2470",
+        "name": "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
+        "qr_url": "https://babinrentals.com/items/LNS-SIG-2470",
+        "qrToken": "tGknugfhqjjR",
+        "isPrinted": false,
+        "category": "Lens"
+      },
+      {
+        "sku": "LGT-APU-MC8",
+        "name": "Aputure MC Pro RGB LED 8-Light Kit",
+        "qr_url": "https://babinrentals.com/items/LGT-APU-MC8",
+        "qrToken": "vpFGJ518MHgp",
+        "isPrinted": false,
+        "category": "Lighting"
+      }
+    ],
+    "queueAfter": [],
+    "stage": "done",
+    "console": []
+  },
+  "31-empty.xlsx": {
+    "fileError": "This file was not importedExcel sheet contains no data rows.Choose another file",
+    "stage": "upload",
+    "bodyHint": "Import equipment data\n\nUpload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects existing items: unique IDs, print history, and custom notes are strictly preserved.\n\nThis file was not imported\nExcel sheet contains no data rows.\nChoose another file\n\nDrop CSV or Excel spreadsheet here\n\nChoose file\nDownload CSV template\n\nor choose a file from this computer (.",
+    "console": []
+  },
+  "32-not-a-spreadsheet.txt": {
+    "fileError": "This file was not importedUnsupported file type. Use CSV or Excel (.xlsx, .xls).Choose another file",
+    "stage": "upload",
+    "bodyHint": "Import equipment data\n\nUpload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects existing items: unique IDs, print history, and custom notes are strictly preserved.\n\nThis file was not imported\nUnsupported file type. Use CSV or Excel (.xlsx, .xls).\nChoose another file\n\nDrop CSV or Excel spreadsheet here\n\nChoose file\nDownload CSV template\n\nor choose a file f",
+    "console": []
+  },
+  "33-fake.xlsx": {
+    "fileError": "This file was not importedExcel sheet contains no data rows.Choose another file",
+    "stage": "upload",
+    "bodyHint": "Import equipment data\n\nUpload your Booqable inventory export, asset tracker CSV, or Excel spreadsheet. The studio protects existing items: unique IDs, print history, and custom notes are strictly preserved.\n\nThis file was not imported\nExcel sheet contains no data rows.\nChoose another file\n\nDrop CSV or Excel spreadsheet here\n\nChoose file\nDownload CSV template\n\nor choose a file from this computer (.",
+    "console": []
+  }
+}

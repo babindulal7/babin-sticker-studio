@@ -1,0 +1,1491 @@
+{
+  "generatedAt": "2026-12-16T16:09:17.130Z",
+  "templateCount": 14,
+  "sizeGroupCount": 8,
+  "moreTemplateIds": [
+    "t1",
+    "t2",
+    "t2l",
+    "t2m",
+    "tp",
+    "tq"
+  ],
+  "stickerSizeMd": {
+    "totalRows": 241,
+    "sizeCounts": {
+      "large": 48,
+      "medium": 79,
+      "small": 29,
+      "micro": 69,
+      "incomplete_or_missing": 16
+    },
+    "incompleteCount": 16,
+    "sampleIncomplete": [
+      "Sigma 35mm F1.4 AF E mount",
+      "Sigma 28-105mm F2.8 lens AF F2.8",
+      "Samyang VAF lens F1.8 AF",
+      "Samyang VAF lens F1.8 AF",
+      "Samyang VAF lens F1.8 AF",
+      "Samyang Vaf 45mm lens F1.8 AF"
+    ],
+    "typeDistribution": {
+      "Lens": 65,
+      "Grip": 24,
+      "Wireless": 16,
+      "Accessories": 54,
+      "Camera": 14,
+      "Lighting": 14,
+      "Battery / Power": 48,
+      "Audio": 4,
+      "Monitor": 2
+    },
+    "suggestDistribution": {
+      "t2x": 59,
+      "t4": 21,
+      "tc": 24,
+      "t1": 48,
+      "t3": 38,
+      "t2": 51
+    },
+    "monitorNameMismatchesCount": 12,
+    "sampleMonitorMismatches": [
+      {
+        "name": "Desview S14-HDR 14″ Director Monitor Kit (Wireless Video + V-Mount Battery)",
+        "expected": "Monitor",
+        "actual": "Wireless"
+      },
+      {
+        "name": "Desview S14-HDR 14″ Director Monitor Kit (Wireless Video + V-Mount Battery)",
+        "expected": "Monitor",
+        "actual": "Wireless"
+      },
+      {
+        "name": "PortKeys 8″ Monitor with Wireless Video Transmitter",
+        "expected": "Monitor",
+        "actual": "Wireless"
+      },
+      {
+        "name": "Viltrox DC-550 PRO 5.5\" Touchscreen HD Monitor",
+        "expected": "Monitor",
+        "actual": "Wireless"
+      },
+      {
+        "name": "Viltrox DC-550 PRO 5.5\" Touchscreen HD Monitor",
+        "expected": "Monitor",
+        "actual": "Wireless"
+      }
+    ]
+  },
+  "categoryResolution": [
+    {
+      "input": "Camera",
+      "getEquipmentType": "Camera",
+      "suggestTemplate": "t3"
+    },
+    {
+      "input": "Lens",
+      "getEquipmentType": "Lens",
+      "suggestTemplate": "t2x"
+    },
+    {
+      "input": "Lighting",
+      "getEquipmentType": "Lighting",
+      "suggestTemplate": "t3"
+    },
+    {
+      "input": "Light",
+      "getEquipmentType": "Lighting",
+      "suggestTemplate": "t3"
+    },
+    {
+      "input": "Grip",
+      "getEquipmentType": "Grip",
+      "suggestTemplate": "t4"
+    },
+    {
+      "input": "Tripod",
+      "getEquipmentType": "Grip",
+      "suggestTemplate": "t4"
+    },
+    {
+      "input": "Audio",
+      "getEquipmentType": "Audio",
+      "suggestTemplate": "t2"
+    },
+    {
+      "input": "Wireless",
+      "getEquipmentType": "Wireless",
+      "suggestTemplate": "tc"
+    },
+    {
+      "input": "Wireless Video",
+      "getEquipmentType": "Wireless",
+      "suggestTemplate": "tc"
+    },
+    {
+      "input": "Battery / Power",
+      "getEquipmentType": "Battery / Power",
+      "suggestTemplate": "t2"
+    },
+    {
+      "input": "Battery",
+      "getEquipmentType": "Battery / Power",
+      "suggestTemplate": "t2"
+    },
+    {
+      "input": "V-Mount Battery",
+      "getEquipmentType": "Battery / Power",
+      "suggestTemplate": "t2"
+    },
+    {
+      "input": "Monitor",
+      "getEquipmentType": "Wireless",
+      "suggestTemplate": "t3"
+    },
+    {
+      "input": "Accessories",
+      "getEquipmentType": "Accessories",
+      "suggestTemplate": "t1"
+    },
+    {
+      "input": "Cable",
+      "getEquipmentType": "Accessories",
+      "suggestTemplate": "tc"
+    },
+    {
+      "input": "Cables & Connectivity",
+      "getEquipmentType": "Accessories",
+      "suggestTemplate": "tc"
+    },
+    {
+      "input": "Cables",
+      "getEquipmentType": "Accessories",
+      "suggestTemplate": "tc"
+    },
+    {
+      "input": "Adapter",
+      "getEquipmentType": "Accessories",
+      "suggestTemplate": "t1"
+    },
+    {
+      "input": "Case",
+      "getEquipmentType": "Accessories",
+      "suggestTemplate": "t1"
+    },
+    {
+      "input": "Gimbal",
+      "getEquipmentType": "Accessories",
+      "suggestTemplate": "t1"
+    },
+    {
+      "input": "Other",
+      "getEquipmentType": "Other",
+      "suggestTemplate": "t3"
+    }
+  ],
+  "monitorNameResolution": [
+    {
+      "category": "Monitor",
+      "name": "Atomos Ninja V+ Kit",
+      "actual": "Wireless"
+    },
+    {
+      "category": "Monitor",
+      "name": "Desview S14-HDR 14″ Director Monitor",
+      "actual": "Wireless"
+    },
+    {
+      "category": "",
+      "name": "Feelworld 5.5-inch Monitor",
+      "actual": "Wireless"
+    },
+    {
+      "category": "Monitor",
+      "name": "PortKeys 8″ Monitor",
+      "actual": "Wireless"
+    }
+  ],
+  "SCANNABLE_BAR_MM": 0.25,
+  "templateMetrics": [
+    {
+      "id": "t1",
+      "name": "Micro Tag",
+      "w": 32,
+      "h": 10,
+      "shape": "rect",
+      "bleed": 1,
+      "safe": 1,
+      "studioOnly": false,
+      "selectableForOs": false,
+      "sideLogoLayout": false,
+      "qrOuterMm": 8.2,
+      "qrSizeLightMm": 8.2,
+      "qrSizeDarkMm": 6.6,
+      "qrStdLight": {
+        "modules": 21,
+        "margin": 0,
+        "moduleMm": 0.39,
+        "quietModules": 2.3,
+        "outerMm": 8.2
+      },
+      "qrStdDark": {
+        "moduleMm": 0.314,
+        "quietModules": 2.55
+      },
+      "qrStdWarn": {
+        "moduleMm": 0.314,
+        "quietModules": 2.86
+      },
+      "qrUrlLight": {
+        "modules": 37,
+        "margin": 0,
+        "moduleMm": 0.222,
+        "quietModules": 4.06,
+        "outerMm": 8.2
+      },
+      "qrUrlHLight": {
+        "modules": 49,
+        "margin": 0,
+        "moduleMm": 0.167,
+        "quietModules": 5.38
+      },
+      "qrStdRollModuleMm": 0.328,
+      "qrUrlRollModuleMm": 0.2,
+      "barShortMm": 0.317,
+      "barStdMm": 0.176,
+      "barLongMm": 0.091,
+      "barcodeStdResolvesTo": "qr",
+      "barcodeLongResolvesTo": "qr",
+      "defaultCodeOnSmallOff": "none",
+      "smartChoices": [
+        "t1"
+      ]
+    },
+    {
+      "id": "t1l",
+      "name": "Mini Equipment",
+      "w": 45,
+      "h": 15,
+      "shape": "rect",
+      "bleed": 1.2,
+      "safe": 1.4,
+      "studioOnly": false,
+      "selectableForOs": false,
+      "sideLogoLayout": false,
+      "qrOuterMm": 12,
+      "qrSizeLightMm": 9.8,
+      "qrSizeDarkMm": 10.4,
+      "qrStdLight": {
+        "modules": 21,
+        "margin": 1,
+        "moduleMm": 0.426,
+        "quietModules": 2.88,
+        "outerMm": 12
+      },
+      "qrStdDark": {
+        "moduleMm": 0.452,
+        "quietModules": 2.77
+      },
+      "qrStdWarn": {
+        "moduleMm": 0.426,
+        "quietModules": 2.88
+      },
+      "qrUrlLight": {
+        "modules": 37,
+        "margin": 0,
+        "moduleMm": 0.265,
+        "quietModules": 3.02,
+        "outerMm": 12
+      },
+      "qrUrlHLight": {
+        "modules": 49,
+        "margin": 0,
+        "moduleMm": 0.2,
+        "quietModules": 4
+      },
+      "qrStdRollModuleMm": 0.426,
+      "qrUrlRollModuleMm": 0.265,
+      "barShortMm": 0.265,
+      "barStdMm": 0.168,
+      "barLongMm": 0.087,
+      "barcodeStdResolvesTo": "qr",
+      "barcodeLongResolvesTo": "qr",
+      "defaultCodeOnSmallOff": "none",
+      "smartChoices": [
+        "t1l",
+        "t1"
+      ]
+    },
+    {
+      "id": "t2",
+      "name": "Compact Tag",
+      "w": 38,
+      "h": 19,
+      "shape": "rect",
+      "bleed": 1.2,
+      "safe": 1.5,
+      "studioOnly": false,
+      "selectableForOs": false,
+      "sideLogoLayout": false,
+      "qrOuterMm": 14.44,
+      "qrSizeLightMm": 11.44,
+      "qrSizeDarkMm": 12.04,
+      "qrStdLight": {
+        "modules": 21,
+        "margin": 0,
+        "moduleMm": 0.545,
+        "quietModules": 2.2,
+        "outerMm": 14.44
+      },
+      "qrStdDark": {
+        "moduleMm": 0.573,
+        "quietModules": 2.09
+      },
+      "qrStdWarn": {
+        "moduleMm": 0.545,
+        "quietModules": 2.2
+      },
+      "qrUrlLight": {
+        "modules": 37,
+        "margin": 0,
+        "moduleMm": 0.309,
+        "quietModules": 3.88,
+        "outerMm": 14.44
+      },
+      "qrUrlHLight": {
+        "modules": 49,
+        "margin": 0,
+        "moduleMm": 0.233,
+        "quietModules": 5.14
+      },
+      "qrStdRollModuleMm": 0.545,
+      "qrUrlRollModuleMm": 0.309,
+      "barShortMm": 0.317,
+      "barStdMm": 0.212,
+      "barLongMm": 0.11,
+      "barcodeStdResolvesTo": "qr",
+      "barcodeLongResolvesTo": "qr",
+      "defaultCodeOnSmallOff": "none",
+      "smartChoices": [
+        "t2",
+        "t1"
+      ]
+    },
+    {
+      "id": "t2x",
+      "name": "Equipment Tag",
+      "w": 51,
+      "h": 25,
+      "shape": "rect",
+      "bleed": 1.4,
+      "safe": 2,
+      "studioOnly": false,
+      "selectableForOs": true,
+      "sideLogoLayout": true,
+      "qrOuterMm": 20,
+      "qrSizeLightMm": 17,
+      "qrSizeDarkMm": 17.6,
+      "qrStdLight": {
+        "modules": 21,
+        "margin": 2,
+        "moduleMm": 0.39,
+        "quietModules": 5.08,
+        "outerMm": 12.75,
+        "safe": true
+      },
+      "qrStdDark": {
+        "moduleMm": 0.414,
+        "quietModules": 4.9
+      },
+      "qrStdWarn": {
+        "moduleMm": 0.39,
+        "quietModules": 5.08
+      },
+      "qrUrlLight": {
+        "modules": 37,
+        "margin": 0,
+        "moduleMm": 0.264,
+        "quietModules": 4.55,
+        "outerMm": 12.75,
+        "safe": true
+      },
+      "qrUrlHLight": {
+        "modules": 49,
+        "margin": 0,
+        "moduleMm": 0.25,
+        "quietModules": 4.8
+      },
+      "qrStdRollModuleMm": 0.39,
+      "qrUrlRollModuleMm": 0.378,
+      "barShortMm": 0.317,
+      "barStdMm": 0.279,
+      "barLongMm": 0.144,
+      "barcodeStdResolvesTo": "barcode",
+      "barcodeLongResolvesTo": "qr",
+      "defaultCodeOnSmallOff": "qr",
+      "smartChoices": [
+        "t2x",
+        "t2",
+        "t1"
+      ]
+    },
+    {
+      "id": "t2l",
+      "name": "Medium Square",
+      "w": 45,
+      "h": 25,
+      "shape": "rect",
+      "bleed": 1.4,
+      "safe": 1.8,
+      "studioOnly": false,
+      "selectableForOs": true,
+      "sideLogoLayout": true,
+      "qrOuterMm": 17.1,
+      "qrSizeLightMm": 14.100000000000001,
+      "qrSizeDarkMm": 14.700000000000001,
+      "qrStdLight": {
+        "modules": 21,
+        "margin": 1,
+        "moduleMm": 0.359,
+        "quietModules": 4.35,
+        "outerMm": 11.25,
+        "safe": true
+      },
+      "qrStdDark": {
+        "moduleMm": 0.385,
+        "quietModules": 4.12
+      },
+      "qrStdWarn": {
+        "moduleMm": 0.359,
+        "quietModules": 4.35
+      },
+      "qrUrlLight": {
+        "modules": 37,
+        "margin": 0,
+        "moduleMm": 0.25,
+        "quietModules": 4.8,
+        "outerMm": 12.25,
+        "safe": true
+      },
+      "qrUrlHLight": {
+        "modules": 49,
+        "margin": 0,
+        "moduleMm": 0.25,
+        "quietModules": 4.8
+      },
+      "qrStdRollModuleMm": 0.38,
+      "qrUrlRollModuleMm": 0.362,
+      "barShortMm": 0.317,
+      "barStdMm": 0.242,
+      "barLongMm": 0.125,
+      "barcodeStdResolvesTo": "qr",
+      "barcodeLongResolvesTo": "qr",
+      "defaultCodeOnSmallOff": "qr",
+      "smartChoices": []
+    },
+    {
+      "id": "tc",
+      "name": "Cable Wrap Flag",
+      "w": 98,
+      "h": 15,
+      "shape": "rect",
+      "bleed": 1.2,
+      "safe": 1.6,
+      "studioOnly": false,
+      "selectableForOs": false,
+      "sideLogoLayout": false,
+      "qrOuterMm": 12,
+      "qrSizeLightMm": 9.8,
+      "qrSizeDarkMm": 10.4,
+      "qrStdLight": {
+        "modules": 21,
+        "margin": 1,
+        "moduleMm": 0.426,
+        "quietModules": 2.88,
+        "outerMm": 12
+      },
+      "qrStdDark": {
+        "moduleMm": 0.452,
+        "quietModules": 2.77
+      },
+      "qrStdWarn": {
+        "moduleMm": 0.426,
+        "quietModules": 2.88
+      },
+      "qrUrlLight": {
+        "modules": 37,
+        "margin": 0,
+        "moduleMm": 0.265,
+        "quietModules": 3.02,
+        "outerMm": 12
+      },
+      "qrUrlHLight": {
+        "modules": 49,
+        "margin": 0,
+        "moduleMm": 0.2,
+        "quietModules": 4
+      },
+      "qrStdRollModuleMm": 0.426,
+      "qrUrlRollModuleMm": 0.265,
+      "barShortMm": 0.265,
+      "barStdMm": 0.245,
+      "barLongMm": 0.127,
+      "barcodeStdResolvesTo": "qr",
+      "barcodeLongResolvesTo": "qr",
+      "defaultCodeOnSmallOff": "none",
+      "smartChoices": []
+    },
+    {
+      "id": "t2m",
+      "name": "Standard Roll",
+      "w": 62,
+      "h": 29,
+      "shape": "rect",
+      "bleed": 1.5,
+      "safe": 2,
+      "studioOnly": false,
+      "selectableForOs": true,
+      "sideLogoLayout": true,
+      "qrOuterMm": 24,
+      "qrSizeLightMm": 21,
+      "qrSizeDarkMm": 21.6,
+      "qrStdLight": {
+        "modules": 21,
+        "margin": 2,
+        "moduleMm": 0.5,
+        "quietModules": 4.4,
+        "outerMm": 15.5,
+        "safe": true
+      },
+      "qrStdDark": {
+        "moduleMm": 0.524,
+        "quietModules": 4.29
+      },
+      "qrStdWarn": {
+        "moduleMm": 0.5,
+        "quietModules": 4.4
+      },
+      "qrUrlLight": {
+        "modules": 37,
+        "margin": 1,
+        "moduleMm": 0.321,
+        "quietModules": 4.74,
+        "outerMm": 15.5,
+        "safe": true
+      },
+      "qrUrlHLight": {
+        "modules": 49,
+        "margin": 0,
+        "moduleMm": 0.255,
+        "quietModules": 4.7
+      },
+      "qrStdRollModuleMm": 0.5,
+      "qrUrlRollModuleMm": 0.378,
+      "barShortMm": 0.317,
+      "barStdMm": 0.317,
+      "barLongMm": 0.179,
+      "barcodeStdResolvesTo": "barcode",
+      "barcodeLongResolvesTo": "qr",
+      "defaultCodeOnSmallOff": "qr",
+      "smartChoices": [
+        "t2m",
+        "t2x",
+        "t2",
+        "t1"
+      ]
+    },
+    {
+      "id": "t3",
+      "name": "Studio Flagship",
+      "w": 70,
+      "h": 30,
+      "shape": "rect",
+      "bleed": 2,
+      "safe": 2.5,
+      "studioOnly": false,
+      "selectableForOs": true,
+      "sideLogoLayout": true,
+      "qrOuterMm": 25,
+      "qrSizeLightMm": 22,
+      "qrSizeDarkMm": 22.6,
+      "qrStdLight": {
+        "modules": 21,
+        "margin": 2,
+        "moduleMm": 0.58,
+        "quietModules": 4.07,
+        "outerMm": 17.5,
+        "safe": true
+      },
+      "qrStdDark": {
+        "moduleMm": 0.559,
+        "quietModules": 5.15
+      },
+      "qrStdWarn": {
+        "moduleMm": 0.58,
+        "quietModules": 4.07
+      },
+      "qrUrlLight": {
+        "modules": 37,
+        "margin": 1,
+        "moduleMm": 0.372,
+        "quietModules": 4.23,
+        "outerMm": 17.5,
+        "safe": true
+      },
+      "qrUrlHLight": {
+        "modules": 49,
+        "margin": 0,
+        "moduleMm": 0.296,
+        "quietModules": 4.06
+      },
+      "qrStdRollModuleMm": 0.58,
+      "qrUrlRollModuleMm": 0.378,
+      "barShortMm": 0.317,
+      "barStdMm": 0.317,
+      "barLongMm": 0.204,
+      "barcodeStdResolvesTo": "barcode",
+      "barcodeLongResolvesTo": "qr",
+      "defaultCodeOnSmallOff": "qr",
+      "smartChoices": [
+        "t3",
+        "t2m",
+        "t2x",
+        "t2",
+        "t1"
+      ]
+    },
+    {
+      "id": "t4",
+      "name": "Flight Case / Gear",
+      "w": 100,
+      "h": 45,
+      "shape": "rect",
+      "bleed": 3,
+      "safe": 4,
+      "studioOnly": false,
+      "selectableForOs": true,
+      "sideLogoLayout": false,
+      "qrOuterMm": 37,
+      "qrSizeLightMm": 34,
+      "qrSizeDarkMm": 34.6,
+      "qrStdLight": {
+        "modules": 21,
+        "margin": 4,
+        "moduleMm": 1.172,
+        "quietModules": 5.02,
+        "outerMm": 37
+      },
+      "qrStdDark": {
+        "moduleMm": 1.193,
+        "quietModules": 5.01
+      },
+      "qrStdWarn": {
+        "moduleMm": 1.172,
+        "quietModules": 5.02
+      },
+      "qrUrlLight": {
+        "modules": 37,
+        "margin": 3,
+        "moduleMm": 0.791,
+        "quietModules": 4.52,
+        "outerMm": 37
+      },
+      "qrUrlHLight": {
+        "modules": 49,
+        "margin": 3,
+        "moduleMm": 0.618,
+        "quietModules": 4.94
+      },
+      "qrStdRollModuleMm": 1.172,
+      "qrUrlRollModuleMm": 0.791,
+      "barShortMm": 0.265,
+      "barStdMm": 0.265,
+      "barLongMm": 0.173,
+      "barcodeStdResolvesTo": "barcode",
+      "barcodeLongResolvesTo": "qr",
+      "defaultCodeOnSmallOff": "qr",
+      "smartChoices": [
+        "t4",
+        "t3",
+        "t2m",
+        "t2x",
+        "t2",
+        "t1"
+      ]
+    },
+    {
+      "id": "tp",
+      "name": "Hidden Property Tag",
+      "w": 32,
+      "h": 10,
+      "shape": "rect",
+      "bleed": 1,
+      "safe": 1,
+      "studioOnly": false,
+      "selectableForOs": false,
+      "sideLogoLayout": false,
+      "qrOuterMm": 0,
+      "qrSizeLightMm": 0,
+      "qrSizeDarkMm": 0,
+      "qrStdLight": null,
+      "qrStdDark": null,
+      "qrStdWarn": null,
+      "qrUrlLight": null,
+      "qrUrlHLight": null,
+      "qrStdRollModuleMm": 0,
+      "qrUrlRollModuleMm": 0,
+      "barShortMm": 0.317,
+      "barStdMm": 0.176,
+      "barLongMm": 0.091,
+      "barcodeStdResolvesTo": "none",
+      "barcodeLongResolvesTo": "none",
+      "defaultCodeOnSmallOff": "none",
+      "smartChoices": []
+    },
+    {
+      "id": "tq",
+      "name": "Prep Check Tag",
+      "w": 51,
+      "h": 25,
+      "shape": "rect",
+      "bleed": 1.4,
+      "safe": 2,
+      "studioOnly": false,
+      "selectableForOs": false,
+      "sideLogoLayout": false,
+      "qrOuterMm": 0,
+      "qrSizeLightMm": 0,
+      "qrSizeDarkMm": 0,
+      "qrStdLight": null,
+      "qrStdDark": null,
+      "qrStdWarn": null,
+      "qrUrlLight": null,
+      "qrUrlHLight": null,
+      "qrStdRollModuleMm": 0,
+      "qrUrlRollModuleMm": 0,
+      "barShortMm": 0.317,
+      "barStdMm": 0.279,
+      "barLongMm": 0.144,
+      "barcodeStdResolvesTo": "none",
+      "barcodeLongResolvesTo": "none",
+      "defaultCodeOnSmallOff": "none",
+      "smartChoices": []
+    },
+    {
+      "id": "tsq",
+      "name": "Square 40 mm",
+      "w": 40,
+      "h": 40,
+      "shape": "rect",
+      "bleed": 1.5,
+      "safe": 2,
+      "studioOnly": true,
+      "selectableForOs": false,
+      "sideLogoLayout": false,
+      "qrOuterMm": 17.6,
+      "qrSizeLightMm": 14.600000000000001,
+      "qrSizeDarkMm": 15.200000000000001,
+      "qrStdLight": {
+        "modules": 21,
+        "margin": 2,
+        "moduleMm": 0.584,
+        "quietModules": 4.05,
+        "outerMm": 17.6
+      },
+      "qrStdDark": {
+        "moduleMm": 0.563,
+        "quietModules": 5.13
+      },
+      "qrStdWarn": {
+        "moduleMm": 0.584,
+        "quietModules": 4.05
+      },
+      "qrUrlLight": {
+        "modules": 37,
+        "margin": 1,
+        "moduleMm": 0.374,
+        "quietModules": 4.21,
+        "outerMm": 17.6
+      },
+      "qrUrlHLight": {
+        "modules": 49,
+        "margin": 0,
+        "moduleMm": 0.298,
+        "quietModules": 4.03
+      },
+      "qrStdRollModuleMm": 0.584,
+      "qrUrlRollModuleMm": 0.374,
+      "barShortMm": 0.317,
+      "barStdMm": 0.194,
+      "barLongMm": 0.1,
+      "barcodeStdResolvesTo": "qr",
+      "barcodeLongResolvesTo": "qr",
+      "defaultCodeOnSmallOff": "qr",
+      "smartChoices": []
+    },
+    {
+      "id": "tcr",
+      "name": "Round 30 mm",
+      "w": 30,
+      "h": 30,
+      "shape": "circle",
+      "bleed": 1.2,
+      "safe": 1.8,
+      "studioOnly": true,
+      "selectableForOs": false,
+      "sideLogoLayout": false,
+      "qrOuterMm": 16.8,
+      "qrSizeLightMm": 13.8,
+      "qrSizeDarkMm": 14.4,
+      "qrStdLight": {
+        "modules": 21,
+        "margin": 2,
+        "moduleMm": 0.552,
+        "quietModules": 4.17,
+        "outerMm": 16.8
+      },
+      "qrStdDark": {
+        "moduleMm": 0.576,
+        "quietModules": 4.08
+      },
+      "qrStdWarn": {
+        "moduleMm": 0.552,
+        "quietModules": 4.17
+      },
+      "qrUrlLight": {
+        "modules": 37,
+        "margin": 1,
+        "moduleMm": 0.354,
+        "quietModules": 4.39,
+        "outerMm": 16.8
+      },
+      "qrUrlHLight": {
+        "modules": 49,
+        "margin": 0,
+        "moduleMm": 0.282,
+        "quietModules": 4.26
+      },
+      "qrStdRollModuleMm": 0.552,
+      "qrUrlRollModuleMm": 0.354,
+      "barShortMm": 0.284,
+      "barStdMm": 0.152,
+      "barLongMm": 0.078,
+      "barcodeStdResolvesTo": "qr",
+      "barcodeLongResolvesTo": "qr",
+      "defaultCodeOnSmallOff": "qr",
+      "smartChoices": []
+    },
+    {
+      "id": "tov",
+      "name": "Oval 51 x 25 mm",
+      "w": 51,
+      "h": 25,
+      "shape": "oval",
+      "bleed": 1.2,
+      "safe": 1.8,
+      "studioOnly": true,
+      "selectableForOs": false,
+      "sideLogoLayout": false,
+      "qrOuterMm": 14.000000000000002,
+      "qrSizeLightMm": 11.000000000000002,
+      "qrSizeDarkMm": 11.600000000000001,
+      "qrStdLight": {
+        "modules": 21,
+        "margin": 2,
+        "moduleMm": 0.44,
+        "quietModules": 4.73,
+        "outerMm": 14.000000000000002
+      },
+      "qrStdDark": {
+        "moduleMm": 0.464,
+        "quietModules": 4.59
+      },
+      "qrStdWarn": {
+        "moduleMm": 0.44,
+        "quietModules": 4.73
+      },
+      "qrUrlLight": {
+        "modules": 37,
+        "margin": 0,
+        "moduleMm": 0.297,
+        "quietModules": 4.04,
+        "outerMm": 14.000000000000002
+      },
+      "qrUrlHLight": {
+        "modules": 49,
+        "margin": 0,
+        "moduleMm": 0.224,
+        "quietModules": 5.35
+      },
+      "qrStdRollModuleMm": 0.44,
+      "qrUrlRollModuleMm": 0.297,
+      "barShortMm": 0.317,
+      "barStdMm": 0.279,
+      "barLongMm": 0.144,
+      "barcodeStdResolvesTo": "qr",
+      "barcodeLongResolvesTo": "qr",
+      "defaultCodeOnSmallOff": "qr",
+      "smartChoices": []
+    }
+  ],
+  "smartPlans": {
+    "t4": {
+      "1": [
+        "t4:1"
+      ],
+      "7": [
+        "t4:7"
+      ],
+      "8": [
+        "t4:7",
+        "t3:1"
+      ],
+      "14": [
+        "t4:7",
+        "t3:7"
+      ],
+      "15": [
+        "t4:7",
+        "t3:7",
+        "t2m:1"
+      ],
+      "20": [
+        "t4:7",
+        "t3:7",
+        "t2m:6"
+      ],
+      "500": [
+        "t4:7",
+        "t3:7",
+        "t2m:486"
+      ]
+    },
+    "t3": {
+      "1": [
+        "t3:1"
+      ],
+      "7": [
+        "t3:7"
+      ],
+      "8": [
+        "t3:7",
+        "t2m:1"
+      ],
+      "14": [
+        "t3:7",
+        "t2m:7"
+      ],
+      "15": [
+        "t3:7",
+        "t2m:7",
+        "t2x:1"
+      ],
+      "20": [
+        "t3:7",
+        "t2m:7",
+        "t2x:6"
+      ],
+      "500": [
+        "t3:7",
+        "t2m:7",
+        "t2x:486"
+      ]
+    },
+    "t2m": {
+      "1": [
+        "t2m:1"
+      ],
+      "7": [
+        "t2m:7"
+      ],
+      "8": [
+        "t2m:7",
+        "t2x:1"
+      ],
+      "14": [
+        "t2m:7",
+        "t2x:7"
+      ],
+      "15": [
+        "t2m:7",
+        "t2x:7",
+        "t2:1"
+      ],
+      "20": [
+        "t2m:7",
+        "t2x:7",
+        "t2:6"
+      ],
+      "500": [
+        "t2m:7",
+        "t2x:7",
+        "t2:486"
+      ]
+    },
+    "t2x": {
+      "1": [
+        "t2x:1"
+      ],
+      "7": [
+        "t2x:7"
+      ],
+      "8": [
+        "t2x:7",
+        "t2:1"
+      ],
+      "14": [
+        "t2x:7",
+        "t2:7"
+      ],
+      "15": [
+        "t2x:7",
+        "t2:7",
+        "t1:1"
+      ],
+      "20": [
+        "t2x:7",
+        "t2:7",
+        "t1:6"
+      ],
+      "500": [
+        "t2x:7",
+        "t2:7",
+        "t1:486"
+      ]
+    },
+    "t2": {
+      "1": [
+        "t2:1"
+      ],
+      "7": [
+        "t2:7"
+      ],
+      "8": [
+        "t2:7",
+        "t1:1"
+      ],
+      "14": [
+        "t2:7",
+        "t1:7"
+      ],
+      "15": [
+        "t2:7",
+        "t1:8"
+      ],
+      "20": [
+        "t2:7",
+        "t1:13"
+      ],
+      "500": [
+        "t2:7",
+        "t1:493"
+      ]
+    },
+    "t1l": {
+      "1": [
+        "t1l:1"
+      ],
+      "7": [
+        "t1l:7"
+      ],
+      "8": [
+        "t1l:7",
+        "t1:1"
+      ],
+      "14": [
+        "t1l:7",
+        "t1:7"
+      ],
+      "15": [
+        "t1l:7",
+        "t1:8"
+      ],
+      "20": [
+        "t1l:7",
+        "t1:13"
+      ],
+      "500": [
+        "t1l:7",
+        "t1:493"
+      ]
+    },
+    "t1": {
+      "1": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "7": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "8": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "14": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "15": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "20": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "500": "ERR: Choose an ordinary starting size with a smaller supported preset."
+    },
+    "tsq": {
+      "1": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "7": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "8": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "14": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "15": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "20": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "500": "ERR: Choose an ordinary starting size with a smaller supported preset."
+    },
+    "tcr": {
+      "1": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "7": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "8": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "14": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "15": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "20": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "500": "ERR: Choose an ordinary starting size with a smaller supported preset."
+    },
+    "tov": {
+      "1": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "7": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "8": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "14": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "15": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "20": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "500": "ERR: Choose an ordinary starting size with a smaller supported preset."
+    },
+    "tc": {
+      "1": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "7": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "8": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "14": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "15": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "20": "ERR: Choose an ordinary starting size with a smaller supported preset.",
+      "500": "ERR: Choose an ordinary starting size with a smaller supported preset."
+    }
+  },
+  "logoConstants": {
+    "LOGO_MIN_MM": 6,
+    "LOGO_MIN_W": 8.212,
+    "LOGO_KEEP_MM": 3,
+    "LOGO_KEEP_W": 3.737,
+    "insetAt3": 1.6,
+    "insetAt6": 1.8,
+    "insetAt10": 2.6,
+    "t4CaseSideLogo": {
+      "inner": 37,
+      "maxW": 19.32,
+      "h": 13.8,
+      "w": 19.3,
+      "inset": 3.36
+    }
+  },
+  "cutoffCasesA6755f9": [
+    {
+      "id": "t2m",
+      "w": 62,
+      "h": 29,
+      "code": "qr",
+      "catWord": "BATTERY / POWER",
+      "textW": 31.8,
+      "origLogoW": 12.87,
+      "origLogoH": 9.28,
+      "newLogoW": 6.62,
+      "newLogoH": 4.89,
+      "newWordMm": 1.8,
+      "capMm": 18.88,
+      "branch": "floor-logo"
+    },
+    {
+      "id": "custom-40x30",
+      "w": 40,
+      "h": 30,
+      "code": "qr",
+      "catWord": "CAMERA",
+      "textW": 16.2,
+      "origLogoW": 13.33,
+      "origLogoH": 9.6,
+      "newLogoW": 3.74,
+      "newLogoH": 3,
+      "newWordMm": 1.8,
+      "capMm": 6.16,
+      "branch": "LOGO_KEEP_MM_3mm_floor"
+    },
+    {
+      "id": "custom-40x30",
+      "w": 40,
+      "h": 30,
+      "code": "qr",
+      "catWord": "LIGHTING",
+      "textW": 16.2,
+      "origLogoW": 13.33,
+      "origLogoH": 9.6,
+      "newLogoW": 3.74,
+      "newLogoH": 3,
+      "newWordMm": 1.8,
+      "capMm": 6.16,
+      "branch": "LOGO_KEEP_MM_3mm_floor"
+    },
+    {
+      "id": "custom-40x30",
+      "w": 40,
+      "h": 30,
+      "code": "qr",
+      "catWord": "ACCESSORIES",
+      "textW": 16.2,
+      "origLogoW": 13.33,
+      "origLogoH": 9.6,
+      "newLogoW": 3.74,
+      "newLogoH": 3,
+      "newWordMm": 1.8,
+      "capMm": 6.16,
+      "branch": "LOGO_KEEP_MM_3mm_floor"
+    },
+    {
+      "id": "custom-40x30",
+      "w": 40,
+      "h": 30,
+      "code": "qr",
+      "catWord": "BATTERY / POWER",
+      "textW": 16.2,
+      "origLogoW": 13.33,
+      "origLogoH": 9.6,
+      "newLogoW": 3.74,
+      "newLogoH": 3,
+      "newWordMm": 1.8,
+      "capMm": 6.16,
+      "branch": "LOGO_KEEP_MM_3mm_floor"
+    },
+    {
+      "id": "custom-40x30",
+      "w": 40,
+      "h": 30,
+      "code": "barcode",
+      "catWord": "BATTERY / POWER",
+      "textW": 35,
+      "origLogoW": 8.64,
+      "origLogoH": 6.3,
+      "newLogoW": 8.21,
+      "newLogoH": 6,
+      "newWordMm": 1.95,
+      "capMm": 20.49,
+      "branch": "shrink-word"
+    },
+    {
+      "id": "custom-45x30",
+      "w": 45,
+      "h": 30,
+      "code": "qr",
+      "catWord": "CAMERA",
+      "textW": 19,
+      "origLogoW": 13.33,
+      "origLogoH": 9.6,
+      "newLogoW": 4.23,
+      "newLogoH": 3.32,
+      "newWordMm": 1.8,
+      "capMm": 8.47,
+      "branch": "floor-logo"
+    },
+    {
+      "id": "custom-45x30",
+      "w": 45,
+      "h": 30,
+      "code": "qr",
+      "catWord": "LIGHTING",
+      "textW": 19,
+      "origLogoW": 13.33,
+      "origLogoH": 9.6,
+      "newLogoW": 3.74,
+      "newLogoH": 3,
+      "newWordMm": 1.8,
+      "capMm": 8.96,
+      "branch": "LOGO_KEEP_MM_3mm_floor"
+    },
+    {
+      "id": "custom-45x30",
+      "w": 45,
+      "h": 30,
+      "code": "qr",
+      "catWord": "ACCESSORIES",
+      "textW": 19,
+      "origLogoW": 13.33,
+      "origLogoH": 9.6,
+      "newLogoW": 3.74,
+      "newLogoH": 3,
+      "newWordMm": 1.8,
+      "capMm": 8.96,
+      "branch": "LOGO_KEEP_MM_3mm_floor"
+    },
+    {
+      "id": "custom-45x30",
+      "w": 45,
+      "h": 30,
+      "code": "qr",
+      "catWord": "BATTERY / POWER",
+      "textW": 19,
+      "origLogoW": 13.33,
+      "origLogoH": 9.6,
+      "newLogoW": 3.74,
+      "newLogoH": 3,
+      "newWordMm": 1.8,
+      "capMm": 8.96,
+      "branch": "LOGO_KEEP_MM_3mm_floor"
+    },
+    {
+      "id": "custom-45x40",
+      "w": 45,
+      "h": 40,
+      "code": "qr",
+      "catWord": "CAMERA",
+      "textW": 16,
+      "origLogoW": 16,
+      "origLogoH": 12.8,
+      "newLogoW": 3.74,
+      "newLogoH": 3,
+      "newWordMm": 1.8,
+      "capMm": 5.96,
+      "branch": "LOGO_KEEP_MM_3mm_floor"
+    },
+    {
+      "id": "custom-45x40",
+      "w": 45,
+      "h": 40,
+      "code": "qr",
+      "catWord": "LIGHTING",
+      "textW": 16,
+      "origLogoW": 16,
+      "origLogoH": 12.8,
+      "newLogoW": 3.74,
+      "newLogoH": 3,
+      "newWordMm": 1.8,
+      "capMm": 5.96,
+      "branch": "LOGO_KEEP_MM_3mm_floor"
+    },
+    {
+      "id": "custom-45x40",
+      "w": 45,
+      "h": 40,
+      "code": "qr",
+      "catWord": "ACCESSORIES",
+      "textW": 16,
+      "origLogoW": 16,
+      "origLogoH": 12.8,
+      "newLogoW": 3.74,
+      "newLogoH": 3,
+      "newWordMm": 1.8,
+      "capMm": 5.96,
+      "branch": "LOGO_KEEP_MM_3mm_floor"
+    },
+    {
+      "id": "custom-45x40",
+      "w": 45,
+      "h": 40,
+      "code": "qr",
+      "catWord": "BATTERY / POWER",
+      "textW": 16,
+      "origLogoW": 16,
+      "origLogoH": 12.8,
+      "newLogoW": 3.74,
+      "newLogoH": 3,
+      "newWordMm": 1.8,
+      "capMm": 5.96,
+      "branch": "LOGO_KEEP_MM_3mm_floor"
+    },
+    {
+      "id": "custom-45x40",
+      "w": 45,
+      "h": 40,
+      "code": "barcode",
+      "catWord": "ACCESSORIES",
+      "textW": 37,
+      "origLogoW": 11.62,
+      "origLogoH": 8.4,
+      "newLogoW": 8.21,
+      "newLogoH": 6,
+      "newWordMm": 2.86,
+      "capMm": 22.49,
+      "branch": "shrink-word"
+    },
+    {
+      "id": "custom-45x40",
+      "w": 45,
+      "h": 40,
+      "code": "barcode",
+      "catWord": "BATTERY / POWER",
+      "textW": 37,
+      "origLogoW": 11.62,
+      "origLogoH": 8.4,
+      "newLogoW": 8.21,
+      "newLogoH": 6,
+      "newWordMm": 2.14,
+      "capMm": 22.49,
+      "branch": "shrink-word"
+    }
+  ],
+  "negSideLogoCheckMain": [],
+  "urlChecks": {
+    "seedItemLabelShopLink": "",
+    "seedItemSavedProductQrPayload": "CAM-FX3-01",
+    "designerUpdatedSavedProductQrPayload": "LNS-SIG-2470",
+    "designerUpdatedResolveQrPayload": "LNS-SIG-2470",
+    "validShopItemResolved": "https://babinrentals.com/products/sony-fx3a-camera-kit?sku=CAM-FX3-01",
+    "manualWithCustomUrlResolve": "MKT-01"
+  },
+  "warehouseMismatch": {
+    "badge18": {
+      "ok": false,
+      "error": "LOC-01: Keep the corner word to 16 characters."
+    },
+    "longTitle": {
+      "ok": false,
+      "error": "LOC-01: Keep the label text to 60 characters."
+    },
+    "manualLimits": {
+      "titleChars": 60,
+      "badgeChars": 16,
+      "codeChars": 32,
+      "labels": 500
+    }
+  },
+  "legacyComparison": [
+    {
+      "oldId": "t1",
+      "legacySize": "32×10",
+      "currentSize": "32×10",
+      "matches": true
+    },
+    {
+      "oldId": "t1l",
+      "legacySize": "45×15",
+      "currentSize": "45×15",
+      "matches": true
+    },
+    {
+      "oldId": "t2",
+      "legacySize": "35×18",
+      "currentSize": "38×19",
+      "matches": false
+    },
+    {
+      "oldId": "t2l",
+      "legacySize": "45×25",
+      "currentSize": "45×25",
+      "matches": true
+    },
+    {
+      "oldId": "tc",
+      "legacySize": "98×15",
+      "currentSize": "98×15",
+      "matches": true
+    },
+    {
+      "oldId": "t2m",
+      "legacySize": "60×22",
+      "currentSize": "62×29",
+      "matches": false
+    },
+    {
+      "oldId": "t3",
+      "legacySize": "70×30",
+      "currentSize": "70×30",
+      "matches": true
+    },
+    {
+      "oldId": "t4",
+      "legacySize": "100×45",
+      "currentSize": "100×45",
+      "matches": true
+    }
+  ]
+}
