@@ -201,3 +201,45 @@ describe("fillMissingSkus in one batch", () => {
     expect(out).toEqual(["CAM-FX3-01", "CAM-FX6-01", "CAM-FX3-02", "CAM-FX6-02"]);
   });
 });
+
+describe("makeSku with a batch cursor", () => {
+  const item = { name: "Sony FX3 Camera Body", category: "Camera" };
+
+  it("gives the same SKUs with the cursor as the plain search, when each SKU is added to taken", () => {
+    const plain = new Set(["CAM-FX3-02", "CAM-FX3-05"]);
+    const cursored = new Set(["CAM-FX3-02", "CAM-FX3-05"]);
+    const cursor = new Map();
+    const withoutCursor = [];
+    const withCursor = [];
+    for (let i = 0; i < 120; i++) {
+      const a = makeSku(item, plain);
+      plain.add(a);
+      withoutCursor.push(a);
+      const b = makeSku(item, cursored, cursor);
+      cursored.add(b);
+      withCursor.push(b);
+    }
+    expect(withCursor).toEqual(withoutCursor);
+  });
+
+  it("returns the same SKU again when the caller did not add it to taken, as the plain search does", () => {
+    const cursor = new Map();
+    const taken = new Set();
+    const first = makeSku(item, taken, cursor);
+    expect(makeSku(item, taken, cursor)).toBe(first);
+    expect(makeSku(item, taken)).toBe(first);
+  });
+
+  it("numbers the blank rows of a 150-row import in order, without repeats", () => {
+    const rows = Array.from({ length: 150 }, () => ({ Name: "Sony FX3 Camera Body", SKU: "", Category: "Camera" }));
+    const analysis = analyzeImport({
+      rawData: rows,
+      mapping: { name: "Name", sku: "SKU", category: "Category" },
+      existingItems: [],
+    });
+    const skus = analysis.preparedRows.map((row) => row.sku);
+    expect(skus[0]).toBe("CAM-FX3-01");
+    expect(skus[149]).toBe("CAM-FX3-150");
+    expect(new Set(skus).size).toBe(150);
+  });
+});

@@ -94,10 +94,17 @@ function freeSkuFrom(base, width, taken, from) {
 /**
  * A new SKU for an item, unique against `taken` (a Set of normalised SKUs). The number counts up from 01
  * (001 when there is no model part) until the SKU is free. The new SKU is not added to `taken`.
+ *
+ * `cursor` (optional Map, one per batch) makes a long batch cheap. It keeps, for each base, the number the last
+ * call returned, and the next search starts at that number. Every number below it was taken when it was found,
+ * and taken SKUs are not freed within a batch. Starting at that number rather than after it also means a SKU
+ * the caller did not add to `taken` comes back again, as it does with no cursor.
  */
-export function makeSku(item = {}, taken = new Set()) {
+export function makeSku(item = {}, taken = new Set(), cursor = null) {
   const { base, width } = skuPattern(item);
-  return freeSkuFrom(base, width, taken, 1).sku;
+  const { sku, n } = freeSkuFrom(base, width, taken, cursor?.get(base) ?? 1);
+  cursor?.set(base, n);
+  return sku;
 }
 
 /**
@@ -107,15 +114,11 @@ export function makeSku(item = {}, taken = new Set()) {
  */
 export function fillMissingSkus(items = [], existingItems = []) {
   const taken = takenSkus([...existingItems, ...items]);
-  // Within one batch a SKU is never freed, so every number below the last one made for a base stays taken.
-  // Each search starts after that number; without this, a long batch rescans from 01 for every item.
-  const nextNumber = new Map();
+  const cursor = new Map();
   return items.map((item) => {
     if (normalizeSku(item?.sku)) return item;
-    const { base, width } = skuPattern(item);
-    const { sku, n } = freeSkuFrom(base, width, taken, nextNumber.get(base) ?? 1);
+    const sku = makeSku(item, taken, cursor);
     taken.add(normalizeSku(sku));
-    nextNumber.set(base, n + 1);
     return { ...item, sku, skuGenerated: true };
   });
 }
