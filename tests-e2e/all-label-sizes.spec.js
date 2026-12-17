@@ -9,12 +9,15 @@ const SKU = "LEN-CH75250-01";
 const NAME = "CHIOPT XTREME 75–250mm T3.2 Cine Zoom";
 const SHORT = "CHIOPT 75–250 T3.2";
 const TEXT_ONLY = new Set(["tp", "tq"]);
-const MAIN_SIZES = new Set(SIZE_GROUPS.map((group) => group.templateId));
-// Owner-approved small sizes that cannot hold this name, or a full-size code. The print plan warns about each one
-// (tests/ownerApprovedSizes.test.jsx). The checks below expect exactly these, so a layout that improves must leave the list.
-const NAME_CUT_SHORT = new Set(["tsq20", "tsq25", "t3020"]);
+// Owner decision: these presets are kept although the long name does not fit them. The label marks the name as cut short
+// and the Designer's report names it, so these sizes are not required to show a full name.
+const CUT_SHORT_SIZES = new Set(["tsq20", "tsq25", "t3020"]);
+// The 20 mm square also prints its code below 0.25 mm per dot. The print plan warns about it
+// (tests/ownerApprovedSizes.test.jsx); every other size must reach the minimum.
 const MIN_MODULE_MM = 0.25;
 const SMALL_MODULE_MM = { tsq20: 0.22 };
+const withoutSpaces = (s) => s.replace(/\s+/g, "");
+const MAIN_SIZES = new Set(SIZE_GROUPS.map((group) => group.templateId));
 
 async function inspectArtwork(art, { widthMm, sku, name, short }) {
   return art.evaluate(
@@ -130,10 +133,17 @@ for (const smallCodes of [false, true]) {
       report.push({ id, w, h, ...facts });
       await testInfo.attach(`label-${id}`, { body: await art.screenshot(), contentType: "image/png" });
       expect.soft(facts.skuVisible, `${id}: full SKU visible`).toBe(true);
-      if (!TEXT_ONLY.has(id)) {
+      if (CUT_SHORT_SIZES.has(id)) {
+        // The name is marked cut short on the label (not shown in full), and the Designer's report names the cut text.
         expect
-          .soft(facts.nameVisible, `${id}: complete full or short equipment name visible`)
-          .toBe(!NAME_CUT_SHORT.has(id));
+          .soft(
+            facts.shortened.some((text) => [NAME, SHORT].map(withoutSpaces).includes(withoutSpaces(text))),
+            `${id}: name marked cut short on the label`
+          )
+          .toBe(true);
+        await expect.soft(page.getByTestId("shortened-report")).toContainText("Cut short on this label");
+      } else if (!TEXT_ONLY.has(id)) {
+        expect.soft(facts.nameVisible, `${id}: complete full or short equipment name visible`).toBe(true);
       }
       const expectsQr = !TEXT_ONLY.has(id) && (h > 19 || smallCodes);
       expect.soft(facts.codes.length, `${id}: expected QR presence`).toBe(expectsQr ? 1 : 0);
