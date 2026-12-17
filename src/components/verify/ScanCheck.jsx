@@ -1,11 +1,10 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useId, useRef, useState } from "react";
 import { Download } from "lucide-react";
 import { TEMPLATES } from "../../config/tokens.js";
 import { Button } from "../common/Button.jsx";
 import { Field } from "../common/Field.jsx";
 import { InlineAlert } from "../common/InlineAlert.jsx";
 import { StatusChip } from "../common/StatusChip.jsx";
-import { isDialogOpen } from "../../utils/navigation.js";
 import {
   createScanSession,
   recordScan,
@@ -64,24 +63,6 @@ export function ScanCheck({ manifest }) {
   const [clearArmed, setClearArmed] = useState(false);
   const inputRef = useRef(null);
   const messageId = useId();
-
-  // The check mounts inside <details id="scan-check">. When that opens, the scan box takes focus so a scanner
-  // user can read straight away.
-  useEffect(() => {
-    const details = inputRef.current?.closest("details");
-    if (!details) return undefined;
-    // An app dialog on screen keeps the focus: typing and a scanner's Enter must not reach the page behind it.
-    // The header's Verify request focuses the scan box once the dialog closes.
-    const focusWhenOpen = () => {
-      if (!details.open) return;
-      requestAnimationFrame(() => {
-        if (isDialogOpen(document)) return;
-        inputRef.current?.focus();
-      });
-    };
-    details.addEventListener("toggle", focusWhenOpen);
-    return () => details.removeEventListener("toggle", focusWhenOpen);
-  }, []);
 
   const sizeName = (id) => TEMPLATES[id]?.name ?? id ?? "";
   const rows = sessionRows(session);

@@ -2,12 +2,18 @@ import { test, expect } from "@playwright/test";
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
+// Import is an action on the Library page now, not a navigation destination.
+const openImport = async (page) => {
+  await nav(page, /^Library$/).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+};
+
 // A Copies column sets how many labels each imported row prints. The copies join the print queue in the same step as the
 // import, at each item's saved size. A bad copies value stops only its own row, and the preview says why.
 test("a Copies column adds each imported row's copies to the print queue", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-  await nav(page, /Import/).click();
+  await openImport(page);
 
   await page
     .getByLabel("Or paste rows from a spreadsheet")
@@ -38,7 +44,7 @@ test("a Copies column adds each imported row's copies to the print queue", async
 test("untick the copies option and the import adds nothing to the print queue", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-  await nav(page, /Import/).click();
+  await openImport(page);
 
   await page
     .getByLabel("Or paste rows from a spreadsheet")
@@ -59,7 +65,7 @@ test("an item the Library already queued at the same copies is not refused by a 
   const sheet = "Item Name\tSKU\tCategory\tCopies\nLibrary Tag\tCP-020\tLens\t\n";
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page.getByLabel("Or paste rows from a spreadsheet").fill(sheet);
   await page.getByRole("button", { name: "Use pasted rows", exact: true }).click();
   await page.getByRole("button", { name: /Analyze & Preview/ }).click();
@@ -70,7 +76,7 @@ test("an item the Library already queued at the same copies is not refused by a 
   await nav(page, /Library/).click();
   await page.locator("tr", { hasText: "CP-020" }).getByTestId("queue-item").click();
 
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page.getByLabel("Or paste rows from a spreadsheet").fill(sheet);
   await page.getByRole("button", { name: "Use pasted rows", exact: true }).click();
   await page.getByRole("button", { name: /Analyze & Preview/ }).click();

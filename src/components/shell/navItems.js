@@ -1,51 +1,31 @@
-import { Boxes, History, LayoutDashboard, Palette, Printer, ScanLine, UploadCloud } from "lucide-react";
-import { PRINT_SECTIONS, shortcutHint } from "../../utils/navigation.js";
+import { Boxes, LayoutDashboard, Palette, Printer } from "lucide-react";
+import { shortcutHint } from "../../utils/navigation.js";
 
-// The seven destinations (DESIGN_PLAN C2), in the order they appear in the sidebar, the rail and the DOM.
-// Plain data: the shell turns it into buttons.
-//   id       the page id, or a print-page section id (Job history, Verify) when `section` is set
+// The four top-level destinations, in the order they appear in the sidebar, the rail, the phone bar and the DOM.
+// Plain data: the shell turns it into buttons. Import is an action on the Library page, and Job history and Verify
+// are tabs of the Print Queue page, so none of them is an entry here.
+//   id       the page id
 //   label    the visible text AND the accessible name (the count never goes into the name)
 //   shortLabel  the visible text on the phone bottom bar, where `label` would be cut off (the name stays `label`)
 //   icon     a lucide component
-//   title    tooltip text; defaults to the label (the Alt+N hint is appended by navTitle)
-//   child    drawn indented under Print Queue on the sidebar
-//   bar      false: not a tab on the phone bottom bar, listed in the More sheet instead
-//   section  opens the print page with that section expanded instead of switching page
 //   count    which count badge it carries ("library" or "print"), see the counts the shell is given
 //   tone     "brand" draws the badge in brand red
 export const NAV_ITEMS = Object.freeze([
   { id: "library", label: "Library", icon: Boxes, count: "library" },
   { id: "designer", label: "Designer", icon: Palette },
   { id: "print", label: "Print Queue", shortLabel: "Print", icon: Printer, count: "print", tone: "brand" },
-  {
-    id: PRINT_SECTIONS.JOB_HISTORY,
-    label: "Job history",
-    icon: History,
-    title: "Job history on the print page (Print Queue)",
-    child: true,
-    section: true,
-    bar: false,
-  },
-  {
-    id: PRINT_SECTIONS.SCAN_CHECK,
-    label: "Verify",
-    icon: ScanLine,
-    title: "Scan check after printing (Print Queue)",
-    child: true,
-    section: true,
-  },
-  { id: "import", label: "Import", icon: UploadCloud, bar: false },
-  { id: "production", label: "Production", icon: LayoutDashboard, bar: false },
+  { id: "production", label: "Production", icon: LayoutDashboard },
 ]);
 
-/** The destinations the phone bar lists in its More sheet. */
-export const MORE_ITEMS = Object.freeze(NAV_ITEMS.filter((item) => item.bar === false));
+/** The menu entry a page belongs to. Import is opened from the Library, so it keeps Library marked. */
+export function menuPage(page) {
+  return page === "import" ? "library" : page;
+}
 
-/** The header tooltip: the entry's own description, plus its keyboard shortcut when it has one. */
+/** The menu tooltip: the entry's name, plus its keyboard shortcut when it has one. */
 export function navTitle(item) {
   const hint = shortcutHint(item.id);
-  const base = item.title || item.label;
-  return hint ? `${base} (${hint})` : base;
+  return hint ? `${item.label} (${hint})` : item.label;
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -82,7 +62,7 @@ export function pageHeading(page, ctx = {}) {
     case "import":
       return { title, subtitle: "Spreadsheet, OS unit labels or label catalog" };
     case "production":
-      return { title, subtitle: "Verify, dimensions, costs, placement and layout" };
+      return { title, subtitle: "Totals, dimensions, costs, placement and layout" };
     default:
       return { title, subtitle: "" };
   }

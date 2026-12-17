@@ -96,7 +96,7 @@ const SURFACES = [
     owner: "shell (SX-07 has no lane in this run's list)",
     root: ".app",
     primaryName: "Choose file",
-    open: (page) => goTo(page, "Import"),
+    open: (page) => openImportFromLibrary(page),
     primary: (page) => page.getByRole("button", { name: "Choose file", exact: true }),
   },
   {
@@ -107,8 +107,8 @@ const SURFACES = [
     seedQueue: true,
     primaryName: "Print N Stickers (print page; Job history has no primary of its own)",
     open: async (page) => {
-      await goTo(page, "Job history");
-      await expect(page.locator("details#job-history")).toHaveJSProperty("open", true);
+      await openPrintTab(page, "Job history");
+      await expect(page.locator("#job-history")).toBeVisible();
     },
     primary: (page) => page.getByTestId("primary-print-button"),
   },
@@ -120,10 +120,10 @@ const SURFACES = [
     seedQueue: true,
     primaryName: "Record",
     open: async (page) => {
-      await goTo(page, "Verify");
-      await expect(page.locator("details#scan-check")).toHaveJSProperty("open", true);
+      await openPrintTab(page, "Verify");
+      await expect(page.locator("#scan-check")).toBeVisible();
     },
-    primary: (page) => page.locator("details#scan-check").getByRole("button", { name: "Record", exact: true }),
+    primary: (page) => page.locator("#scan-check").getByRole("button", { name: "Record", exact: true }),
   },
   {
     id: "settings",
@@ -154,15 +154,21 @@ async function openDesignerFromLibrary(page) {
   await expect(page.getByTestId("designer-controls")).toBeVisible();
 }
 
-// Opens a page by its navigation name. On the phone bar, Job history, Import and Production live in the More sheet.
+// Opens a destination by its navigation name. The phone bar shows the same four destinations as the sidebar.
 async function goTo(page, name) {
-  const direct = page.locator("nav").getByRole("button", { name, exact: true });
-  if (await direct.first().isVisible()) {
-    await direct.first().click();
-    return;
-  }
-  await page.locator("nav").getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
+  await page.locator("nav").getByRole("button", { name, exact: true }).click();
+}
+
+// Opens one of the Print Queue tabs: the page first, then the tab.
+async function openPrintTab(page, name) {
+  await goTo(page, "Print Queue");
+  await page.getByRole("tab", { name, exact: true }).click();
+}
+
+// Import is an action on the Library page, not a destination.
+async function openImportFromLibrary(page) {
+  await goTo(page, "Library");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
 }
 
 // Runs in the page (addInitScript): seeds one queue entry in browser storage before the app reads it.

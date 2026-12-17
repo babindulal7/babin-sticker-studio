@@ -22,20 +22,21 @@ const FILES = [
   "production/PlacementEditor.jsx",
   "production/LayoutLibrary.jsx",
   "production/CustomGeometryProof.jsx",
+  "verify/LabelLookup.jsx",
   "calibration/CalibrationPanel.jsx",
   "calibration/CutterCalibration.jsx",
 ];
 const read = (f) => fs.readFileSync(new URL(`../${SRC}${f}`, import.meta.url), "utf8");
 
 describe("Production workspace markup", () => {
-  it("shows the page title as h2 (the shell owns h1) and the six tools, one selected", () => {
+  it("shows the page title as h2 (the shell owns h1) and the five tools, one selected", () => {
     const out = html(<ProductionWorkspace items={[]} />);
     expect(out).toContain('data-testid="production-workspace"');
     expect(out).toContain('data-testid="production-controls"');
     expect(out).toContain("<h2");
     expect(out).toContain("Production workspace");
     expect(out).not.toContain("<h1");
-    for (const name of ["Overview", "Verify / lookup", "Dimensions", "Costs", "Placement", "Layout draft"]) {
+    for (const name of ["Overview", "Dimensions", "Costs", "Placement", "Layout draft"]) {
       expect(out).toContain(`>${name}</button>`);
     }
     expect(out.match(/aria-current="true"/g)).toHaveLength(1);
@@ -52,18 +53,10 @@ describe("Production workspace markup", () => {
     expect(html(<ProductionWorkspace items={[]} />)).not.toContain("Row density");
   });
 
-  it("keeps the row density control on Verify", () => {
-    globalThis.window = { sessionStorage: { getItem: () => "verify", setItem() {} } };
-    try {
-      expect(html(<ProductionWorkspace items={[]} />)).toContain("Row density");
-    } finally {
-      delete globalThis.window;
-    }
-  });
-
   it("sizes Find label at the standard height, not as a tall primary verb", () => {
-    const source = read("production/ProductionWorkspace.jsx");
-    const at = source.indexOf("Find label");
+    const source = read("verify/LabelLookup.jsx");
+    const at = source.indexOf("Find label\n");
+    expect(at).toBeGreaterThan(0);
     const tag = source.slice(source.lastIndexOf("<Button", at), at);
     expect(tag).not.toMatch(/\btall\b/);
   });

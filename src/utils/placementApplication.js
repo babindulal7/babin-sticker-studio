@@ -26,7 +26,7 @@ export function placementApplicationDrafts(view, { guide, key, printedAt, confir
   if (!t || t.w > g.widthMm || t.h > g.heightMm) return refuse("Printed preset does not fit the measured clear area.");
   const scans = (view.scans ?? []).filter((s) => s.key === key && s.printedAt === printedAt && s.revisionId === rev.id);
   if (!scans.length || !scans[scans.length - 1].ok)
-    return refuse("Record a successful current-sticker scan in Verify / lookup first.");
+    return refuse("Record a successful scan of this sticker first: Print Queue, Verify, Find a printed label.");
   return {
     drafts: [
       {
