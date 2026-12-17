@@ -8,6 +8,7 @@ import { LayoutLibrary } from "../src/components/production/LayoutLibrary.jsx";
 import { CustomGeometryProof } from "../src/components/production/CustomGeometryProof.jsx";
 import { CalibrationPanel } from "../src/components/calibration/CalibrationPanel.jsx";
 import { CutterCalibration } from "../src/components/calibration/CutterCalibration.jsx";
+import { PRODUCTION_CSS } from "../src/config/css/production.js";
 
 // Static-markup checks for the Production and Calibration restyle (DESIGN_PLAN D5). Behaviour is covered
 // by the Playwright flows in tests-e2e/ui-production.spec.js. These tests pin the contracts the other
@@ -45,6 +46,31 @@ describe("Production workspace markup", () => {
     const out = html(<ProductionWorkspace items={[]} />);
     expect(out).toContain('role="status"');
     expect(out).not.toContain('role="alert"');
+  });
+
+  it("offers row density only on Verify, the one tool whose rows it changes", () => {
+    expect(html(<ProductionWorkspace items={[]} />)).not.toContain("Row density");
+  });
+
+  it("keeps the row density control on Verify", () => {
+    globalThis.window = { sessionStorage: { getItem: () => "verify", setItem() {} } };
+    try {
+      expect(html(<ProductionWorkspace items={[]} />)).toContain("Row density");
+    } finally {
+      delete globalThis.window;
+    }
+  });
+
+  it("sizes Find label at the standard height, not as a tall primary verb", () => {
+    const source = read("production/ProductionWorkspace.jsx");
+    const at = source.indexOf("Find label");
+    const tag = source.slice(source.lastIndexOf("<Button", at), at);
+    expect(tag).not.toMatch(/\btall\b/);
+  });
+
+  it("draws the active tool's marker on a square left edge", () => {
+    const rule = PRODUCTION_CSS.match(/\.prod-tool\[aria-current="true"\]\{([^}]*)\}/);
+    expect(rule?.[1]).toMatch(/border-radius:0 var\(--r-md\) var\(--r-md\) 0/);
   });
 
   it("never mounts a second <nav> inside the view", () => {

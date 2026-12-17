@@ -6,6 +6,7 @@ import {
   legacyTemplateIds,
   previewLegacyMigration,
   MAX_LEGACY_BYTES,
+  canImportLegacy,
 } from "../../utils/legacyMigration.js";
 import { createPreRestoreSnapshot } from "../../utils/backupUtils.js";
 import { storeLoadChecked } from "../../utils/storage.js";
@@ -61,7 +62,7 @@ export function LegacyMigration({ items, queue, setItems, setQueue, settings, sh
     Ack(false);
   };
   const save = async () => {
-    if (lock.current || !preview || !ack || (!preview.addedItems && !preview.addedLines)) return;
+    if (lock.current || !canImportLegacy(preview, ack)) return;
     lock.current = true;
     Busy(true);
     ErrorText("");
@@ -200,7 +201,7 @@ export function LegacyMigration({ items, queue, setItems, setQueue, settings, sh
             <input type="checkbox" checked={ack} disabled={busy} onChange={(e) => Ack(e.target.checked)} /> I reviewed
             the new records, measured sizes and held rows. Old printed flags are not proof of printing.
           </label>
-          <Button variant="secondary" disabled={busy || !ack || !preview.addedItems} onClick={save}>
+          <Button variant="secondary" disabled={busy || !canImportLegacy(preview, ack)} onClick={save}>
             {busy ? "Saving safety snapshot…" : "Import reviewed legacy records"}
           </Button>
         </div>

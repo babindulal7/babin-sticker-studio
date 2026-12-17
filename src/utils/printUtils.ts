@@ -3,6 +3,30 @@ import { FONT_FACE_CSS } from "../config/fonts.js";
 import { printerCalibrationCss } from "./calibration.js";
 import type { PrinterProfile } from "./calibration.js";
 
+// The primary print button's label. An empty queue has nothing to count, so it does not read "0 Stickers (1 Page)".
+export function printButtonLabel({
+  count,
+  totalPages,
+  paperSize,
+  rollRows,
+}: {
+  count: number;
+  totalPages: number;
+  paperSize: string;
+  rollRows?: boolean;
+}): string {
+  if (count === 0) return "Print stickers";
+  const unit = paperSize === "Roll" ? (rollRows ? "Row" : "Label") : "Page";
+  return `Print ${count} Stickers (${totalPages} ${unit}${totalPages === 1 ? "" : "s"})`;
+}
+
+// The empty Outputs panel. A queue that already has labels is not waiting for labels, so the browser's limit is named.
+export function outputsEmptyHint(count: number): string {
+  return count > 0
+    ? "Job bundles and cut files are not available in the browser. Use the desktop app to save them."
+    : "Job bundles and cut files appear here once the queue has labels.";
+}
+
 /**
  * Escapes unsafe characters for HTML embedding
  */

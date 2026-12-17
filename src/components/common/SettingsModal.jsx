@@ -88,7 +88,7 @@ function NumberSetting({ label, value, min, max, step, onCommit }) {
 }
 
 /**
- * App & sticker settings: three tabs (Brand, Printing, Backup). Calibration sits at the end of Printing.
+ * App & sticker settings: four tabs (Brand, Printing, Backup, Updates). Calibration sits at the end of Printing.
  * Settings save as they change.
  * Props are unchanged from the earlier modal; errors are shown inline and success is a toast.
  */

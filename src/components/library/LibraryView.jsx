@@ -74,7 +74,14 @@ import { InlineField } from "./InlineField.jsx";
 import { SkuField } from "./SkuField.jsx";
 import { ItemModal } from "./ItemModal.jsx";
 import { UnitEditor } from "./UnitEditor.jsx";
-import { serialSummary, skuChangeError, unitFieldsFor, unitFieldsForCount, unitsOf } from "../../utils/itemUnits.js";
+import {
+  serialSummary,
+  serialUnchanged,
+  skuChangeError,
+  unitFieldsFor,
+  unitFieldsForCount,
+  unitsOf,
+} from "../../utils/itemUnits.js";
 import { ProductSizeAdvisory } from "./ProductSizeAdvisory.jsx";
 import { QrScanModal } from "./QrScanModal.jsx";
 import {
@@ -1890,7 +1897,7 @@ export function LibraryView({
               const changedIdentity =
                 !editing || editing.sku !== savedItem.sku || labelCountFor(editing) !== labelCountFor(savedItem);
               if (editing && isOsUnit(editing)) throw Error("Rental OS unit identity is read-only.");
-              if (editing && isQueued(editing) && editing.serial_number !== savedItem.serial_number) {
+              if (editing && isQueued(editing) && !serialUnchanged(editing.serial_number, savedItem.serial_number)) {
                 throw Error("Remove this equipment's queued labels before changing serial numbers.");
               }
               if (changedIdentity) {

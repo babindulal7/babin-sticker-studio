@@ -19,6 +19,21 @@ describe("SoftwareUpdatePanel", () => {
     expect(html).toContain("Running in browser mode");
   });
 
+  it("names the browser's platform without a placeholder architecture", () => {
+    const html = renderToStaticMarkup(
+      <SoftwareUpdatePanel
+        appVersion="0.1.0"
+        updater={{
+          isDesktop: false,
+          state: { currentVersion: "0.1.0", status: "browser", platform: "Win32", arch: "unknown" },
+          installBlockers: [],
+        }}
+      />
+    );
+    expect(html).toContain("Windows");
+    expect(html).not.toContain("(unknown)");
+  });
+
   it("renders available update, safe plain-text release notes, and download action", () => {
     const html = renderToStaticMarkup(
       <SoftwareUpdatePanel

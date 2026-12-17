@@ -196,6 +196,11 @@ describe("Designer: source rules", () => {
 describe("SettingsModal", () => {
   const settingsSource = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
 
+  it("its header comment names the four tabs it renders", () => {
+    expect(settingsSource).toContain("four tabs (Brand, Printing, Backup, Updates)");
+    expect(settingsSource).not.toContain("three tabs");
+  });
+
   it("renders nothing while closed", () => {
     const html = renderToStaticMarkup(<SettingsModal isOpen={false} onClose={() => {}} />);
     expect(html).toBe("");

@@ -166,6 +166,8 @@ import {
   saveSheetOrientation,
   savedSheetOrientation,
   sheetDimensions,
+  outputsEmptyHint,
+  printButtonLabel,
 } from "../../utils/printUtils.js";
 
 // Preview scale: pixels per millimetre at 100% zoom on screen. Printing uses ARTWORK_PX_PER_MM instead.
@@ -1881,9 +1883,7 @@ export function PrintView({
                     )}
                   </>
                 )}
-                {!hasOutputs && (
-                  <p className="prt-mute">Job bundles and cut files appear here once the queue has labels.</p>
-                )}
+                {!hasOutputs && <p className="prt-mute">{outputsEmptyHint(stickerList.length)}</p>}
               </div>
             </section>
 
@@ -1987,7 +1987,7 @@ export function PrintView({
           >
             {printing
               ? "Preparing print…"
-              : `Print ${stickerList.length} Stickers (${totalPages} ${paperSize === "Roll" ? (rollRows ? "Row" : "Label") : "Page"}${totalPages === 1 ? "" : "s"})`}
+              : printButtonLabel({ count: stickerList.length, totalPages, paperSize, rollRows })}
           </Button>
         </div>
       </aside>

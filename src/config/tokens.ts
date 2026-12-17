@@ -676,8 +676,11 @@ export function resolveCodeType({
   return isRoundTemplate(t) && code !== "none" ? "qr" : code;
 }
 
+// Eight base-36 characters from the platform's CSPRNG. Math.random is predictable, so it is not used for ids.
 export function uid(): string {
-  return Math.random().toString(36).slice(2, 10);
+  const bytes = new Uint8Array(8);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => (b % 36).toString(36)).join("");
 }
 
 export function resolveTemplateId(templateId: string): string {

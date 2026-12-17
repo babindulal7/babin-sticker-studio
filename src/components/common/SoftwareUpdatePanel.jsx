@@ -13,7 +13,11 @@ function formatBytesMb(bytes) {
 function formatPlatformLabel(platform, arch) {
   if (platform === "win32") return `Windows (${arch || "x64"})`;
   if (platform === "darwin") return `macOS (${arch || "arm64"})`;
-  return `${platform || "Desktop"} (${arch || "unknown"})`;
+  // A browser reports its own platform name ("Win32", "MacIntel") and no architecture: show the name alone.
+  if (/^win/i.test(platform || "")) return "Windows";
+  if (/^mac/i.test(platform || "")) return "macOS";
+  const name = platform || "Desktop";
+  return arch && arch !== "unknown" ? `${name} (${arch})` : name;
 }
 
 function statusChipInfo(status) {
