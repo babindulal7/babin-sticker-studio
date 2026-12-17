@@ -240,14 +240,14 @@ export function AppShell({
               variant="selector"
               className="app-quickscan"
               ariaLabel="Quick Scan"
-              aria-keyshortcuts="Control+/ Meta+/"
-              title="Scan barcode or press Ctrl+/ to quickly find and print"
+              aria-keyshortcuts="/"
+              title="Scan barcode or press / to quickly find and print"
               onClick={onOpenSearch}
               leftIcon={<ScanLine size={ICON_SIZE.md + 2} />}
             >
               <span className="app-quickscan-label">Quick Scan</span>
               <kbd className="ui-kbd" aria-hidden="true">
-                Ctrl+/
+                /
               </kbd>
             </Button>
             <IconButton ariaLabel={themeLabel} onClick={onToggleTheme}>
