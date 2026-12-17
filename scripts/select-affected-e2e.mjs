@@ -20,7 +20,8 @@ if (scope === "full") {
 
 let changed = [];
 try {
-  const out = execFileSync("git", ["diff", "--name-only", "origin/main...HEAD"], { encoding: "utf8" });
+  const baseRef = process.env.STICKER_E2E_BASE || "origin/main";
+  const out = execFileSync("git", ["diff", "--name-only", `${baseRef}...HEAD`], { encoding: "utf8" });
   changed = out.split(/\r?\n/).filter(Boolean);
 } catch {
   process.stdout.write(allSpecs.join(" "));
