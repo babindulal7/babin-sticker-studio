@@ -1,4 +1,4 @@
-// The Designer saves a design as it changes: nothing depends on pressing "Save current design", and a design is still
+﻿// The Designer saves a design as it changes: nothing depends on pressing "Save current design", and a design is still
 // there after the app is closed and opened again. Opening an item without changing it saves nothing.
 import { test, expect } from "@playwright/test";
 
@@ -183,7 +183,7 @@ test("a change made just before the tab is hidden is written at once", async ({ 
   expect(rows.map((row) => row.draft.options.theme)).toEqual(["warning"]);
 });
 
-test("a change made just before the page reloads is still there after the reload", async ({ page }) => {
+test("a change made just before the page reloads is saved to storage before the reload", async ({ page }) => {
   await openDesigner(page);
   await page.getByRole("radio", { name: "Yellow" }).click();
   await page.reload();
