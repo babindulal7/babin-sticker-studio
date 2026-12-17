@@ -21,6 +21,8 @@ const OPTIONS = [
   { label: "no code", codeType: "none", fontScale: "standard", logoPlacement: "left" },
   { label: "barcode", codeType: "barcode", fontScale: "standard", logoPlacement: "left" },
   { label: "logo hidden", codeType: "qr", fontScale: "standard", logoPlacement: "hidden" },
+  { label: "top bar", codeType: "qr", fontScale: "standard", logoPlacement: "header" },
+  { label: "top bar, no code", codeType: "none", fontScale: "standard", logoPlacement: "header" },
 ];
 
 // Each text block of the drawn label: its text, its font size (mm), and whether it is the SKU line.
