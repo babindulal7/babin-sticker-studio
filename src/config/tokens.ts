@@ -716,7 +716,7 @@ export function getEquipmentType(category = "", name = ""): Category {
   if (/lighting/.test(raw)) return "Lighting";
   if (/grip|support|stabilization/.test(raw)) return "Grip";
   if (/audio|communication/.test(raw)) return "Audio";
-  if (/monitor|wireless video/.test(raw)) return "Wireless";
+  if (/wireless video/.test(raw)) return "Wireless";
   if (/power|batter/.test(raw)) return "Battery / Power";
   if (/media|storage|accessories|cables|connectivity|crew|services|production/.test(raw)) return "Accessories";
   if (/camera|komodo|fx3|a7|ronin 4d|insta360/.test(raw)) return "Camera";
@@ -733,7 +733,7 @@ export function getEquipmentType(category = "", name = ""): Category {
 
 export function suggestTemplate(category: string, name = ""): string {
   const raw = `${category || ""} ${name || ""}`.toLowerCase();
-  if (/cable|cables|cord|wire|lead|extension|patch|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|power cable|powercon/.test(raw))
+  if (/cable|cables|cord|\bwire\b|lead|extension|patch|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|power cable|powercon/.test(raw))
     return "tc";
   const type = getEquipmentType(category, name);
   // Case and Gimbal have their own icons now, but their default size stays what it was (Accessories, 32 x 10 mm).
