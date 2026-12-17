@@ -10,6 +10,11 @@ const NAME = "CHIOPT XTREME 75–250mm T3.2 Cine Zoom";
 const SHORT = "CHIOPT 75–250 T3.2";
 const TEXT_ONLY = new Set(["tp", "tq"]);
 const MAIN_SIZES = new Set(SIZE_GROUPS.map((group) => group.templateId));
+// Owner-approved small sizes that cannot hold this name, or a full-size code. The print plan warns about each one
+// (tests/ownerApprovedSizes.test.jsx). The checks below expect exactly these, so a layout that improves must leave the list.
+const NAME_CUT_SHORT = new Set(["tsq20", "tsq25", "t3020"]);
+const MIN_MODULE_MM = 0.25;
+const SMALL_MODULE_MM = { tsq20: 0.22 };
 
 async function inspectArtwork(art, { widthMm, sku, name, short }) {
   return art.evaluate(
@@ -126,14 +131,21 @@ for (const smallCodes of [false, true]) {
       await testInfo.attach(`label-${id}`, { body: await art.screenshot(), contentType: "image/png" });
       expect.soft(facts.skuVisible, `${id}: full SKU visible`).toBe(true);
       if (!TEXT_ONLY.has(id)) {
-        expect.soft(facts.nameVisible, `${id}: complete full or short equipment name visible`).toBe(true);
+        expect
+          .soft(facts.nameVisible, `${id}: complete full or short equipment name visible`)
+          .toBe(!NAME_CUT_SHORT.has(id));
       }
       const expectsQr = !TEXT_ONLY.has(id) && (h > 19 || smallCodes);
       expect.soft(facts.codes.length, `${id}: expected QR presence`).toBe(expectsQr ? 1 : 0);
       for (const code of facts.codes) {
         expect.soft(code.clipped, `${id}: QR inside label`).toBe(false);
         expect.soft(code.overlaps, `${id}: QR does not overlap identity text`).toBe(false);
-        expect.soft(code.moduleMm, `${id}: QR module sheet-print threshold`).toBeGreaterThanOrEqual(0.25);
+        expect
+          .soft(code.moduleMm, `${id}: QR module sheet-print threshold`)
+          .toBeGreaterThanOrEqual(SMALL_MODULE_MM[id] ?? MIN_MODULE_MM);
+        if (id in SMALL_MODULE_MM) {
+          expect.soft(code.moduleMm, `${id}: still needs its small-module exception`).toBeLessThan(MIN_MODULE_MM);
+        }
       }
     }
     await testInfo.attach("all-size-geometry-audit", {
