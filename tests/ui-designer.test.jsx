@@ -89,7 +89,7 @@ describe("Designer: layout and buttons", () => {
   it("names the sticker and its caption without duplicating the dimension text", () => {
     const html = renderDesigner();
     const t = TEMPLATES.t3;
-    expect(html).toContain(`${t.name} · ${t.w} × ${t.h} mm`);
+    expect(html).toContain(`${t.name} · ${t.w} × ${t.h}\u00A0mm`);
     expect(html).toContain(`role="img" aria-label="Camera A, ${t.w} × ${t.h} mm`);
     expect(html).toContain("SKU CAM-A");
   });
@@ -139,6 +139,21 @@ describe("Designer: quantity, sizes and status", () => {
   it("keeps the lens size name unique so the e2e role query matches one button", () => {
     const html = renderDesigner();
     expect(html.match(/Lens \/ monitor/g)).toHaveLength(1);
+  });
+
+  // The markup of one size card, from its data-size-id to the end of its button.
+  function sizeCardOf(html, id) {
+    const start = html.indexOf(`data-size-id="${id}"`);
+    return html.slice(start, html.indexOf("</button>", start));
+  }
+
+  it("draws the round and oval size cards round, and keeps mm on the same line as its figure", () => {
+    const html = renderDesigner();
+    expect(sizeCardOf(html, "tcr")).toContain("border-radius:50%");
+    expect(sizeCardOf(html, "tov")).toContain("border-radius:50%");
+    expect(sizeCardOf(html, "t2x")).not.toContain("border-radius:50%");
+    expect(sizeCardOf(html, "tov")).toContain("\u00A0mm");
+    expect(sizeCardOf(html, "t2x")).toContain("\u00A0mm");
   });
 
   it("renders the suggested size with an icon and a word, not a star glyph", () => {

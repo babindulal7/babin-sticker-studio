@@ -6,7 +6,6 @@ import {
   parseContents,
   contentsCount,
   labelQrContent,
-  labelName,
   fitLabelName,
   codeQuietZoneMm,
   qrOuterMm,
@@ -86,7 +85,10 @@ export function StickerRender({
   rollDpi = null,
   outline = true,
 }) {
-  const [customLogoFailed, setCustomLogoFailed] = useState(false);
+  // The custom logo address that failed to load. Only that address falls back to the built-in logo, so a
+  // logo chosen later gets its own try.
+  const [failedLogo, setFailedLogo] = useState(null);
+  const customLogoFailed = Boolean(settings?.customLogo) && settings.customLogo === failedLogo;
   const id = resolveLayoutTemplateId(templateId);
   const t = layoutTemplate(id);
   if (!t) return null;
@@ -269,7 +271,7 @@ export function StickerRender({
         <img
           src={custom || STICKER_LOGO}
           alt={brand}
-          onError={custom ? () => setCustomLogoFailed(true) : undefined}
+          onError={custom ? () => setFailedLogo(settings.customLogo) : undefined}
           style={{
             height: px(heightMm - inset),
             maxWidth: px(maxWidthMm - inset),
@@ -388,7 +390,7 @@ export function StickerRender({
         <img
           src={settings?.customLogo && !customLogoFailed ? settings.customLogo : STICKER_LOGO}
           alt={brand}
-          onError={settings?.customLogo && !customLogoFailed ? () => setCustomLogoFailed(true) : undefined}
+          onError={settings?.customLogo && !customLogoFailed ? () => setFailedLogo(settings.customLogo) : undefined}
           style={{
             display: "block",
             maxWidth: "100%",
@@ -889,7 +891,7 @@ export function StickerRender({
             <img
               src={settings?.customLogo && !customLogoFailed ? settings.customLogo : STICKER_LOGO}
               alt={brand}
-              onError={settings?.customLogo && !customLogoFailed ? () => setCustomLogoFailed(true) : undefined}
+              onError={settings?.customLogo && !customLogoFailed ? () => setFailedLogo(settings.customLogo) : undefined}
               style={{
                 display: "block",
                 maxWidth: "100%",
@@ -1118,7 +1120,7 @@ export function StickerRender({
   if (id === "t1l") {
     const logoW = placement === "hidden" ? 0 : 13;
     const lineW = textW - logoW - (logoW ? 1.2 : 0);
-    // The website shrinks to the narrow text column beside the logo and QR code
+    // The website shrinks to the narrow text column beside the logo
     const webMm = Math.min(smallMm(lineW), (lineW - 0.6) / Math.max(emWidth(website), 1));
     return frame(
       <>
@@ -1126,23 +1128,10 @@ export function StickerRender({
         {column(
           <>
             {skuLine(textW - logoW - (logoW ? 1.2 : 0), 3.6)}
-            {code === "barcode" ? (
-              <BarcodeSvg value={sku} height={px(4)} width={1} {...barBox} />
-            ) : (
-              <div style={text(smallMm(lineW), { fontWeight: 700 })}>{labelName(item, smallMm(lineW), lineW)}</div>
-            )}
+            <BarcodeSvg value={sku} height={px(4)} width={1} {...barBox} />
             <div style={text(smallMm(lineW), { fontWeight: 800 })}>{phone}</div>
             <div style={text(webMm, { fontWeight: 800 })}>{website}</div>
           </>
-        )}
-        {qrMm > 0 && (
-          <QrCodeSvg
-            value={qrValue}
-            size={px(qrMm)}
-            margin={qrMargin(hasContents, qrMm)}
-            errorCorrectionLevel={qrEcLevel}
-            {...qrBox}
-          />
         )}
       </>,
       pad

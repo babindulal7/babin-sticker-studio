@@ -283,6 +283,13 @@ describe("a barcode too thin to scan prints as a QR code", () => {
     expect(render("t3", "CAM-FX3-01")).not.toContain('aria-label="Scan QR"');
   });
 
+  it("prints the barcode, and no QR code, on a 45 x 15 mini label whose barcode scans", () => {
+    // A short SKU leaves the bars wide enough on the mini label; a longer one prints a QR instead.
+    const svg = render("t1l", "LN1");
+    expect(svg).toContain("Barcode for LN1");
+    expect(svg).not.toContain('aria-label="Scan QR"');
+  });
+
   it("switches to a QR code for a long SKU on a 45 x 15 label, and the QR scans to the SKU", () => {
     const sku = "VID-TX-RX-CVSDI2-ACC";
     expect(barcodeTooThin("t1l", sku)).toBe(true);
