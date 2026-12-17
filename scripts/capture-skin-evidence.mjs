@@ -55,6 +55,13 @@ async function navigate(page, name) {
 
 async function capture(page, build, width, theme, name) {
   await page.evaluate(() => document.fonts.ready);
+  // Lazily loaded pages show a "Loading…" fallback until their chunk arrives; wait for it to clear so the screenshot
+  // shows the page, not the fallback.
+  await page
+    .getByText(/^Loading/)
+    .first()
+    .waitFor({ state: "detached", timeout: 15000 })
+    .catch(() => {});
   const file = [build, width, theme, name.toLowerCase().replaceAll(" ", "-")].join("-") + ".png";
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   await page.screenshot({ path: resolve(out, file), animations: "disabled" });

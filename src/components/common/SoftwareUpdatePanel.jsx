@@ -152,7 +152,7 @@ export function SoftwareUpdatePanel({ updater, appVersion }) {
                   width: "100%",
                   height: 8,
                   borderRadius: 999,
-                  background: "var(--surface-muted, #e4e4e7)",
+                  background: "var(--surface-2)",
                   overflow: "hidden",
                 }}
               >
@@ -160,7 +160,7 @@ export function SoftwareUpdatePanel({ updater, appVersion }) {
                   style={{
                     width: `${percent}%`,
                     height: "100%",
-                    background: "var(--accent, #2563eb)",
+                    background: "var(--accent)",
                     transition: "width 150ms ease",
                   }}
                 />

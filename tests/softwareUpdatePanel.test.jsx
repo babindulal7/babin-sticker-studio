@@ -80,6 +80,10 @@ describe("SoftwareUpdatePanel", () => {
     expect(downloadingHtml).toContain('role="progressbar"');
     expect(downloadingHtml).toContain('aria-valuenow="42"');
     expect(downloadingHtml).toContain("Downloading 42%");
+    // The track must use a theme token that exists in both themes; surface-muted was never defined, so it always
+    // rendered the light grey fallback, even in dark mode.
+    expect(downloadingHtml).toContain("background:var(--surface-2)");
+    expect(downloadingHtml).not.toContain("surface-muted");
 
     const blockedHtml = renderToStaticMarkup(
       <SoftwareUpdatePanel
