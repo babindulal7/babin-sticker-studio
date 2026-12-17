@@ -570,10 +570,16 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $beforeDir = Join-Path $env:RUNNER_TEMP 'skin-before'
+          # A run that is cancelled or times out can leave the worktree registered after its folder is gone.
+          # Prune those records first, or `git worktree add` refuses the path. Windows PowerShell does not stop
+          # on a failed native command, so the prune and add calls check $LASTEXITCODE themselves.
+          git worktree prune
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (Test-Path $beforeDir) { git worktree remove --force $beforeDir }
           $baselineSha = (git rev-parse origin/main).Trim()
           $candidateSha = $env:GITHUB_SHA
           git worktree add --detach $beforeDir $baselineSha
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           try {
             Push-Location $beforeDir
             npm.cmd ci --ignore-scripts --prefer-offline
