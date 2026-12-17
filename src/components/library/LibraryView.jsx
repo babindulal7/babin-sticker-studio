@@ -219,11 +219,6 @@ const sortValue = (item, key) => {
   return String(item.sku ?? "");
 };
 
-// Collators are built once: localeCompare with options creates a new collator on every call, which made sorting a
-// 5,000-item library slow. The orders are the same as localeCompare with these options.
-const textCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-const nameTieCollator = new Intl.Collator(undefined, { numeric: true });
-
 // Sorts a copy of the list by one column. Equal values keep their order, so the list stays steady when reversed.
 export function sortItems(list, { key, dir }) {
   if (!key) return list;
