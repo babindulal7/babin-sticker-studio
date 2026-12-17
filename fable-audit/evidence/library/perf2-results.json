@@ -1,0 +1,215 @@
+{
+  "100": [
+    {
+      "selectAllMs": 85.7,
+      "selectedStatus": "100 selected",
+      "checkedDomRows": 100,
+      "deleteDialog": "Delete 100 items? This cannot be undone. Printed history is kept. Keep items Delete 100 items",
+      "deselectAllMs": 79.3,
+      "scrollToEnd": {
+        "loadMoreSteps": 0,
+        "totalMs": 39,
+        "domRowsFinal": 100,
+        "domNodes": 10727,
+        "lastStepMs": []
+      },
+      "heapAllRowsMB": 19.4,
+      "framesAllRows": {
+        "medianMs": 16.7,
+        "p95Ms": 21.4,
+        "maxMs": 33.6
+      },
+      "searchAllRowsMountedMs": 84.2
+    },
+    {
+      "selectAllMs": 82.7,
+      "selectedStatus": "100 selected",
+      "checkedDomRows": 100,
+      "deselectAllMs": 44.1,
+      "scrollToEnd": {
+        "loadMoreSteps": 0,
+        "totalMs": 73,
+        "domRowsFinal": 100,
+        "domNodes": 10727,
+        "lastStepMs": []
+      },
+      "heapAllRowsMB": 15.1,
+      "framesAllRows": {
+        "medianMs": 16.7,
+        "p95Ms": 18,
+        "maxMs": 19
+      },
+      "searchAllRowsMountedMs": 123.8
+    },
+    {
+      "selectAllMs": 55.9,
+      "selectedStatus": "100 selected",
+      "checkedDomRows": 100,
+      "deselectAllMs": 33.1,
+      "scrollToEnd": {
+        "loadMoreSteps": 0,
+        "totalMs": 39,
+        "domRowsFinal": 100,
+        "domNodes": 10727,
+        "lastStepMs": []
+      },
+      "heapAllRowsMB": 15.1,
+      "framesAllRows": {
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "maxMs": 17.1
+      },
+      "searchAllRowsMountedMs": 74.8
+    }
+  ],
+  "1000": [
+    {
+      "selectAllMs": 78.7,
+      "selectedStatus": "1000 selected",
+      "checkedDomRows": 100,
+      "deleteDialog": "Delete 1000 items? This cannot be undone. Printed history is kept. Keep items Delete 1000 items",
+      "deselectAllMs": 60.6,
+      "scrollToEnd": {
+        "loadMoreSteps": 9,
+        "totalMs": 6317,
+        "domRowsFinal": 1000,
+        "domNodes": 104369,
+        "lastStepMs": [
+          738,
+          717,
+          810
+        ]
+      },
+      "heapAllRowsMB": 139.7,
+      "framesAllRows": {
+        "medianMs": 67.2,
+        "p95Ms": 83,
+        "maxMs": 90.8
+      },
+      "searchAllRowsMountedMs": 994.6
+    },
+    {
+      "selectAllMs": 85.3,
+      "selectedStatus": "1000 selected",
+      "checkedDomRows": 100,
+      "deselectAllMs": 48.2,
+      "scrollToEnd": {
+        "loadMoreSteps": 9,
+        "totalMs": 5446,
+        "domRowsFinal": 1000,
+        "domNodes": 104369,
+        "lastStepMs": [
+          596,
+          678,
+          782
+        ]
+      },
+      "heapAllRowsMB": 85,
+      "framesAllRows": {
+        "medianMs": 46.7,
+        "p95Ms": 54.2,
+        "maxMs": 67.9
+      },
+      "searchAllRowsMountedMs": 975.5
+    },
+    {
+      "selectAllMs": 95.5,
+      "selectedStatus": "1000 selected",
+      "checkedDomRows": 100,
+      "deselectAllMs": 41.7,
+      "scrollToEnd": {
+        "loadMoreSteps": 9,
+        "totalMs": 5244,
+        "domRowsFinal": 1000,
+        "domNodes": 104369,
+        "lastStepMs": [
+          613,
+          703,
+          726
+        ]
+      },
+      "heapAllRowsMB": 142.1,
+      "framesAllRows": {
+        "medianMs": 48.3,
+        "p95Ms": 55.8,
+        "maxMs": 69.1
+      },
+      "searchAllRowsMountedMs": 908.4
+    }
+  ],
+  "5000": [
+    {
+      "selectAllMs": 96.9,
+      "selectedStatus": "5000 selected",
+      "checkedDomRows": 100,
+      "deleteDialog": "Delete 5000 items? This cannot be undone. Printed history is kept. Keep items Delete 5000 items",
+      "deselectAllMs": 72.3,
+      "scrollToEnd": {
+        "loadMoreSteps": 49,
+        "totalMs": 104695,
+        "domRowsFinal": 5000,
+        "domNodes": 520560,
+        "lastStepMs": [
+          3381,
+          3627,
+          3684
+        ]
+      },
+      "heapAllRowsMB": 810.7,
+      "framesAllRows": {
+        "medianMs": 340.3,
+        "p95Ms": 451.1,
+        "maxMs": 525.1
+      },
+      "searchAllRowsMountedMs": 7490.6
+    },
+    {
+      "selectAllMs": 108,
+      "selectedStatus": "5000 selected",
+      "checkedDomRows": 100,
+      "deselectAllMs": 52.2,
+      "scrollToEnd": {
+        "loadMoreSteps": 49,
+        "totalMs": 104006,
+        "domRowsFinal": 5000,
+        "domNodes": 520560,
+        "lastStepMs": [
+          3704,
+          3233,
+          2518
+        ]
+      },
+      "heapAllRowsMB": 666,
+      "framesAllRows": {
+        "medianMs": 215.8,
+        "p95Ms": 337.7,
+        "maxMs": 378.6
+      },
+      "searchAllRowsMountedMs": 5066.3
+    },
+    {
+      "selectAllMs": 119.4,
+      "selectedStatus": "5000 selected",
+      "checkedDomRows": 100,
+      "deselectAllMs": 70.8,
+      "scrollToEnd": {
+        "loadMoreSteps": 49,
+        "totalMs": 95257,
+        "domRowsFinal": 5000,
+        "domNodes": 520560,
+        "lastStepMs": [
+          2589,
+          2467,
+          1968
+        ]
+      },
+      "heapAllRowsMB": 578.4,
+      "framesAllRows": {
+        "medianMs": 147.4,
+        "p95Ms": 364.6,
+        "maxMs": 696
+      },
+      "searchAllRowsMountedMs": 5255.4
+    }
+  ]
+}

@@ -1,0 +1,1458 @@
+[
+ {
+  "job": "t1-light",
+  "status": "Print 150 Stickers (1 Page)",
+  "labelsOnSheet1": 150,
+  "decodedFromPdf": 38,
+  "payloads": [
+   "CAM-FX3-01"
+  ],
+  "rows": [
+   {
+    "yMm": 5,
+    "n": 6,
+    "svgTopFrac": 0.297,
+    "svgBottomFrac": 0.281,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 3
+   },
+   {
+    "yMm": 16.5,
+    "n": 6,
+    "svgTopFrac": 0.766,
+    "svgBottomFrac": 0.75,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 2
+   },
+   {
+    "yMm": 28,
+    "n": 6,
+    "svgTopFrac": 0.219,
+    "svgBottomFrac": 0.203,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 0
+   },
+   {
+    "yMm": 39.5,
+    "n": 6,
+    "svgTopFrac": 0.688,
+    "svgBottomFrac": 0.672,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 3
+   },
+   {
+    "yMm": 51,
+    "n": 6,
+    "svgTopFrac": 0.156,
+    "svgBottomFrac": 0.141,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 3
+   },
+   {
+    "yMm": 62.5,
+    "n": 6,
+    "svgTopFrac": 0.625,
+    "svgBottomFrac": 0.609,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 1
+   },
+   {
+    "yMm": 74,
+    "n": 6,
+    "svgTopFrac": 0.078,
+    "svgBottomFrac": 0.063,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 1
+   },
+   {
+    "yMm": 85.5,
+    "n": 6,
+    "svgTopFrac": 0.547,
+    "svgBottomFrac": 0.531,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 2
+   },
+   {
+    "yMm": 97,
+    "n": 6,
+    "svgTopFrac": 0.016,
+    "svgBottomFrac": 0,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 0
+   },
+   {
+    "yMm": 108.5,
+    "n": 6,
+    "svgTopFrac": 0.469,
+    "svgBottomFrac": 0.453,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 1
+   },
+   {
+    "yMm": 120,
+    "n": 6,
+    "svgTopFrac": 0.938,
+    "svgBottomFrac": 0.922,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 0
+   },
+   {
+    "yMm": 131.5,
+    "n": 6,
+    "svgTopFrac": 0.406,
+    "svgBottomFrac": 0.391,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 2
+   },
+   {
+    "yMm": 143,
+    "n": 6,
+    "svgTopFrac": 0.859,
+    "svgBottomFrac": 0.844,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 2
+   },
+   {
+    "yMm": 154.5,
+    "n": 6,
+    "svgTopFrac": 0.328,
+    "svgBottomFrac": 0.313,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 0
+   },
+   {
+    "yMm": 166,
+    "n": 6,
+    "svgTopFrac": 0.797,
+    "svgBottomFrac": 0.781,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 2
+   },
+   {
+    "yMm": 177.5,
+    "n": 6,
+    "svgTopFrac": 0.266,
+    "svgBottomFrac": 0.25,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 1
+   },
+   {
+    "yMm": 189,
+    "n": 6,
+    "svgTopFrac": 0.719,
+    "svgBottomFrac": 0.703,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 2
+   },
+   {
+    "yMm": 200.5,
+    "n": 6,
+    "svgTopFrac": 0.188,
+    "svgBottomFrac": 0.172,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 5
+   },
+   {
+    "yMm": 212,
+    "n": 6,
+    "svgTopFrac": 0.656,
+    "svgBottomFrac": 0.641,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 1
+   },
+   {
+    "yMm": 223.5,
+    "n": 6,
+    "svgTopFrac": 0.109,
+    "svgBottomFrac": 0.094,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 1
+   },
+   {
+    "yMm": 235,
+    "n": 6,
+    "svgTopFrac": 0.578,
+    "svgBottomFrac": 0.563,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 6
+   },
+   {
+    "yMm": 246.5,
+    "n": 6,
+    "svgTopFrac": 0.047,
+    "svgBottomFrac": 0.031,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 0
+   },
+   {
+    "yMm": 258,
+    "n": 6,
+    "svgTopFrac": 0.516,
+    "svgBottomFrac": 0.5,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 0
+   },
+   {
+    "yMm": 269.5,
+    "n": 6,
+    "svgTopFrac": 0.984,
+    "svgBottomFrac": 0.969,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 0
+   },
+   {
+    "yMm": 281,
+    "n": 6,
+    "svgTopFrac": 0.438,
+    "svgBottomFrac": 0.422,
+    "margin": 0,
+    "svgPx": 30.984,
+    "decoded": 0
+   }
+  ]
+ },
+ {
+  "job": "t1-dark",
+  "status": "Print 150 Stickers (1 Page)",
+  "labelsOnSheet1": 150,
+  "decodedFromPdf": 50,
+  "payloads": [
+   "CAM-FX3-01",
+   ""
+  ],
+  "rows": [
+   {
+    "yMm": 5,
+    "n": 6,
+    "svgTopFrac": 0.313,
+    "svgBottomFrac": 0.266,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 4
+   },
+   {
+    "yMm": 16.5,
+    "n": 6,
+    "svgTopFrac": 0.781,
+    "svgBottomFrac": 0.734,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 4
+   },
+   {
+    "yMm": 28,
+    "n": 6,
+    "svgTopFrac": 0.234,
+    "svgBottomFrac": 0.188,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 2
+   },
+   {
+    "yMm": 39.5,
+    "n": 6,
+    "svgTopFrac": 0.703,
+    "svgBottomFrac": 0.656,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 1
+   },
+   {
+    "yMm": 51,
+    "n": 6,
+    "svgTopFrac": 0.172,
+    "svgBottomFrac": 0.125,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 4
+   },
+   {
+    "yMm": 62.5,
+    "n": 6,
+    "svgTopFrac": 0.641,
+    "svgBottomFrac": 0.594,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 3
+   },
+   {
+    "yMm": 74,
+    "n": 6,
+    "svgTopFrac": 0.094,
+    "svgBottomFrac": 0.047,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 2
+   },
+   {
+    "yMm": 85.5,
+    "n": 6,
+    "svgTopFrac": 0.563,
+    "svgBottomFrac": 0.516,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   },
+   {
+    "yMm": 97,
+    "n": 6,
+    "svgTopFrac": 0.031,
+    "svgBottomFrac": 0.984,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 1
+   },
+   {
+    "yMm": 108.5,
+    "n": 6,
+    "svgTopFrac": 0.484,
+    "svgBottomFrac": 0.438,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 1
+   },
+   {
+    "yMm": 120,
+    "n": 6,
+    "svgTopFrac": 0.953,
+    "svgBottomFrac": 0.906,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 2
+   },
+   {
+    "yMm": 131.5,
+    "n": 6,
+    "svgTopFrac": 0.422,
+    "svgBottomFrac": 0.375,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 3
+   },
+   {
+    "yMm": 143,
+    "n": 6,
+    "svgTopFrac": 0.875,
+    "svgBottomFrac": 0.828,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 2
+   },
+   {
+    "yMm": 154.5,
+    "n": 6,
+    "svgTopFrac": 0.344,
+    "svgBottomFrac": 0.297,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 3
+   },
+   {
+    "yMm": 166,
+    "n": 6,
+    "svgTopFrac": 0.813,
+    "svgBottomFrac": 0.766,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 3
+   },
+   {
+    "yMm": 177.5,
+    "n": 6,
+    "svgTopFrac": 0.281,
+    "svgBottomFrac": 0.234,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 1
+   },
+   {
+    "yMm": 189,
+    "n": 6,
+    "svgTopFrac": 0.734,
+    "svgBottomFrac": 0.688,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   },
+   {
+    "yMm": 200.5,
+    "n": 6,
+    "svgTopFrac": 0.203,
+    "svgBottomFrac": 0.156,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 6
+   },
+   {
+    "yMm": 212,
+    "n": 6,
+    "svgTopFrac": 0.672,
+    "svgBottomFrac": 0.625,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 2
+   },
+   {
+    "yMm": 223.5,
+    "n": 6,
+    "svgTopFrac": 0.125,
+    "svgBottomFrac": 0.078,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 6
+   },
+   {
+    "yMm": 235,
+    "n": 6,
+    "svgTopFrac": 0.594,
+    "svgBottomFrac": 0.547,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   },
+   {
+    "yMm": 246.5,
+    "n": 6,
+    "svgTopFrac": 0.063,
+    "svgBottomFrac": 0.016,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   },
+   {
+    "yMm": 258,
+    "n": 6,
+    "svgTopFrac": 0.531,
+    "svgBottomFrac": 0.484,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   },
+   {
+    "yMm": 269.5,
+    "n": 6,
+    "svgTopFrac": 0,
+    "svgBottomFrac": 0.953,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   },
+   {
+    "yMm": 281,
+    "n": 6,
+    "svgTopFrac": 0.453,
+    "svgBottomFrac": 0.406,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   }
+  ]
+ },
+ {
+  "job": "t1-warning",
+  "status": "Print 150 Stickers (1 Page)",
+  "labelsOnSheet1": 150,
+  "decodedFromPdf": 43,
+  "payloads": [
+   "CAM-FX3-01",
+   ""
+  ],
+  "rows": [
+   {
+    "yMm": 5,
+    "n": 6,
+    "svgTopFrac": 0.313,
+    "svgBottomFrac": 0.266,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 1
+   },
+   {
+    "yMm": 16.5,
+    "n": 6,
+    "svgTopFrac": 0.781,
+    "svgBottomFrac": 0.734,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 3
+   },
+   {
+    "yMm": 28,
+    "n": 6,
+    "svgTopFrac": 0.234,
+    "svgBottomFrac": 0.188,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 1
+   },
+   {
+    "yMm": 39.5,
+    "n": 6,
+    "svgTopFrac": 0.703,
+    "svgBottomFrac": 0.656,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 1
+   },
+   {
+    "yMm": 51,
+    "n": 6,
+    "svgTopFrac": 0.172,
+    "svgBottomFrac": 0.125,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 3
+   },
+   {
+    "yMm": 62.5,
+    "n": 6,
+    "svgTopFrac": 0.641,
+    "svgBottomFrac": 0.594,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 1
+   },
+   {
+    "yMm": 74,
+    "n": 6,
+    "svgTopFrac": 0.094,
+    "svgBottomFrac": 0.047,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 1
+   },
+   {
+    "yMm": 85.5,
+    "n": 6,
+    "svgTopFrac": 0.563,
+    "svgBottomFrac": 0.516,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 1
+   },
+   {
+    "yMm": 97,
+    "n": 6,
+    "svgTopFrac": 0.031,
+    "svgBottomFrac": 0.984,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 2
+   },
+   {
+    "yMm": 108.5,
+    "n": 6,
+    "svgTopFrac": 0.484,
+    "svgBottomFrac": 0.438,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 1
+   },
+   {
+    "yMm": 120,
+    "n": 6,
+    "svgTopFrac": 0.953,
+    "svgBottomFrac": 0.906,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 3
+   },
+   {
+    "yMm": 131.5,
+    "n": 6,
+    "svgTopFrac": 0.422,
+    "svgBottomFrac": 0.375,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 1
+   },
+   {
+    "yMm": 143,
+    "n": 6,
+    "svgTopFrac": 0.875,
+    "svgBottomFrac": 0.828,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 3
+   },
+   {
+    "yMm": 154.5,
+    "n": 6,
+    "svgTopFrac": 0.344,
+    "svgBottomFrac": 0.297,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 3
+   },
+   {
+    "yMm": 166,
+    "n": 6,
+    "svgTopFrac": 0.813,
+    "svgBottomFrac": 0.766,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 4
+   },
+   {
+    "yMm": 177.5,
+    "n": 6,
+    "svgTopFrac": 0.281,
+    "svgBottomFrac": 0.234,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 2
+   },
+   {
+    "yMm": 189,
+    "n": 6,
+    "svgTopFrac": 0.734,
+    "svgBottomFrac": 0.688,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   },
+   {
+    "yMm": 200.5,
+    "n": 6,
+    "svgTopFrac": 0.203,
+    "svgBottomFrac": 0.156,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 4
+   },
+   {
+    "yMm": 212,
+    "n": 6,
+    "svgTopFrac": 0.672,
+    "svgBottomFrac": 0.625,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 2
+   },
+   {
+    "yMm": 223.5,
+    "n": 6,
+    "svgTopFrac": 0.125,
+    "svgBottomFrac": 0.078,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 6
+   },
+   {
+    "yMm": 235,
+    "n": 6,
+    "svgTopFrac": 0.594,
+    "svgBottomFrac": 0.547,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   },
+   {
+    "yMm": 246.5,
+    "n": 6,
+    "svgTopFrac": 0.063,
+    "svgBottomFrac": 0.016,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   },
+   {
+    "yMm": 258,
+    "n": 6,
+    "svgTopFrac": 0.531,
+    "svgBottomFrac": 0.484,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   },
+   {
+    "yMm": 269.5,
+    "n": 6,
+    "svgTopFrac": 0,
+    "svgBottomFrac": 0.953,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   },
+   {
+    "yMm": 281,
+    "n": 6,
+    "svgTopFrac": 0.453,
+    "svgBottomFrac": 0.406,
+    "margin": 0,
+    "svgPx": 24.953,
+    "decoded": 0
+   }
+  ]
+ },
+ {
+  "job": "t2-light",
+  "status": "Print 65 Stickers (1 Page)",
+  "labelsOnSheet1": 65,
+  "decodedFromPdf": 65,
+  "payloads": [
+   "CAM-FX3-01"
+  ],
+  "rows": [
+   {
+    "yMm": 5,
+    "n": 5,
+    "svgTopFrac": 0.031,
+    "svgBottomFrac": 0.531,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   },
+   {
+    "yMm": 25.5,
+    "n": 5,
+    "svgTopFrac": 0.516,
+    "svgBottomFrac": 0.016,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   },
+   {
+    "yMm": 46,
+    "n": 5,
+    "svgTopFrac": 0.984,
+    "svgBottomFrac": 0.484,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   },
+   {
+    "yMm": 66.5,
+    "n": 5,
+    "svgTopFrac": 0.469,
+    "svgBottomFrac": 0.969,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   },
+   {
+    "yMm": 87,
+    "n": 5,
+    "svgTopFrac": 0.953,
+    "svgBottomFrac": 0.453,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   },
+   {
+    "yMm": 107.5,
+    "n": 5,
+    "svgTopFrac": 0.422,
+    "svgBottomFrac": 0.922,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   },
+   {
+    "yMm": 128,
+    "n": 5,
+    "svgTopFrac": 0.906,
+    "svgBottomFrac": 0.406,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   },
+   {
+    "yMm": 148.5,
+    "n": 5,
+    "svgTopFrac": 0.391,
+    "svgBottomFrac": 0.891,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   },
+   {
+    "yMm": 169,
+    "n": 5,
+    "svgTopFrac": 0.875,
+    "svgBottomFrac": 0.375,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   },
+   {
+    "yMm": 189.5,
+    "n": 5,
+    "svgTopFrac": 0.344,
+    "svgBottomFrac": 0.844,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   },
+   {
+    "yMm": 210,
+    "n": 5,
+    "svgTopFrac": 0.828,
+    "svgBottomFrac": 0.328,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   },
+   {
+    "yMm": 230.5,
+    "n": 5,
+    "svgTopFrac": 0.313,
+    "svgBottomFrac": 0.813,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   },
+   {
+    "yMm": 251,
+    "n": 5,
+    "svgTopFrac": 0.781,
+    "svgBottomFrac": 0.281,
+    "margin": 0,
+    "svgPx": 43.5,
+    "decoded": 0
+   }
+  ],
+  "rowsFoundRaw": [
+   {
+    "y": 179.6305607297829,
+    "n": 5
+   },
+   {
+    "y": 569.4058288441622,
+    "n": 5
+   },
+   {
+    "y": 954.4058098848939,
+    "n": 5
+   },
+   {
+    "y": 1339.160205245154,
+    "n": 5
+   },
+   {
+    "y": 1729.3170029241196,
+    "n": 5
+   },
+   {
+    "y": 2114.39735302557,
+    "n": 5
+   },
+   {
+    "y": 2502.9795053387716,
+    "n": 5
+   },
+   {
+    "y": 2888.0800446182634,
+    "n": 5
+   },
+   {
+    "y": 3278.3391845979613,
+    "n": 5
+   },
+   {
+    "y": 3663.160224730588,
+    "n": 5
+   },
+   {
+    "y": 4053.5746589978785,
+    "n": 5
+   },
+   {
+    "y": 4437.905885721464,
+    "n": 5
+   },
+   {
+    "y": 4827.49401645475,
+    "n": 5
+   }
+  ]
+ },
+ {
+  "job": "t2x-url-light",
+  "status": "Print 30 Stickers (1 Page)",
+  "labelsOnSheet1": 30,
+  "decodedFromPdf": 30,
+  "payloads": [
+   "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01"
+  ],
+  "rows": [
+   {
+    "yMm": 5,
+    "n": 3,
+    "svgTopFrac": 0.563,
+    "svgBottomFrac": 0.688,
+    "margin": 0,
+    "svgPx": 37.125,
+    "decoded": 0
+   },
+   {
+    "yMm": 31.5,
+    "n": 3,
+    "svgTopFrac": 0.719,
+    "svgBottomFrac": 0.844,
+    "margin": 0,
+    "svgPx": 37.125,
+    "decoded": 0
+   },
+   {
+    "yMm": 58,
+    "n": 3,
+    "svgTopFrac": 0.875,
+    "svgBottomFrac": 0,
+    "margin": 0,
+    "svgPx": 37.125,
+    "decoded": 0
+   },
+   {
+    "yMm": 84.5,
+    "n": 3,
+    "svgTopFrac": 0.031,
+    "svgBottomFrac": 0.156,
+    "margin": 0,
+    "svgPx": 37.125,
+    "decoded": 0
+   },
+   {
+    "yMm": 111,
+    "n": 3,
+    "svgTopFrac": 0.188,
+    "svgBottomFrac": 0.313,
+    "margin": 0,
+    "svgPx": 37.125,
+    "decoded": 0
+   },
+   {
+    "yMm": 137.5,
+    "n": 3,
+    "svgTopFrac": 0.344,
+    "svgBottomFrac": 0.469,
+    "margin": 0,
+    "svgPx": 37.125,
+    "decoded": 0
+   },
+   {
+    "yMm": 164,
+    "n": 3,
+    "svgTopFrac": 0.5,
+    "svgBottomFrac": 0.625,
+    "margin": 0,
+    "svgPx": 37.125,
+    "decoded": 0
+   },
+   {
+    "yMm": 190.5,
+    "n": 3,
+    "svgTopFrac": 0.656,
+    "svgBottomFrac": 0.781,
+    "margin": 0,
+    "svgPx": 37.125,
+    "decoded": 0
+   },
+   {
+    "yMm": 217,
+    "n": 3,
+    "svgTopFrac": 0.813,
+    "svgBottomFrac": 0.938,
+    "margin": 0,
+    "svgPx": 37.125,
+    "decoded": 0
+   },
+   {
+    "yMm": 243.5,
+    "n": 3,
+    "svgTopFrac": 0.969,
+    "svgBottomFrac": 0.094,
+    "margin": 0,
+    "svgPx": 37.125,
+    "decoded": 0
+   }
+  ],
+  "rowsFoundRaw": [
+   {
+    "y": 254.93005638655822,
+    "n": 3
+   },
+   {
+    "y": 754.9671001941628,
+    "n": 3
+   },
+   {
+    "y": 1253.8868408558344,
+    "n": 3
+   },
+   {
+    "y": 1753.787498610891,
+    "n": 3
+   },
+   {
+    "y": 2254,
+    "n": 3
+   },
+   {
+    "y": 2753.967100194163,
+    "n": 3
+   },
+   {
+    "y": 3257.8163661529484,
+    "n": 3
+   },
+   {
+    "y": 3757.8248898578086,
+    "n": 3
+   },
+   {
+    "y": 4257.930056386558,
+    "n": 3
+   },
+   {
+    "y": 4758,
+    "n": 3
+   }
+  ]
+ },
+ {
+  "job": "t2l-url-light",
+  "status": "Print 40 Stickers (1 Page)",
+  "labelsOnSheet1": 40,
+  "decodedFromPdf": 43,
+  "payloads": [
+   "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+   ""
+  ],
+  "rows": [
+   {
+    "yMm": 5,
+    "n": 4,
+    "svgTopFrac": 0.516,
+    "svgBottomFrac": 0.75,
+    "margin": 0,
+    "svgPx": 35.234,
+    "decoded": 0
+   },
+   {
+    "yMm": 31.5,
+    "n": 4,
+    "svgTopFrac": 0.672,
+    "svgBottomFrac": 0.906,
+    "margin": 0,
+    "svgPx": 35.234,
+    "decoded": 0
+   },
+   {
+    "yMm": 58,
+    "n": 4,
+    "svgTopFrac": 0.828,
+    "svgBottomFrac": 0.063,
+    "margin": 0,
+    "svgPx": 35.234,
+    "decoded": 0
+   },
+   {
+    "yMm": 84.5,
+    "n": 4,
+    "svgTopFrac": 0.984,
+    "svgBottomFrac": 0.219,
+    "margin": 0,
+    "svgPx": 35.234,
+    "decoded": 0
+   },
+   {
+    "yMm": 111,
+    "n": 4,
+    "svgTopFrac": 0.141,
+    "svgBottomFrac": 0.375,
+    "margin": 0,
+    "svgPx": 35.234,
+    "decoded": 0
+   },
+   {
+    "yMm": 137.5,
+    "n": 4,
+    "svgTopFrac": 0.297,
+    "svgBottomFrac": 0.531,
+    "margin": 0,
+    "svgPx": 35.234,
+    "decoded": 0
+   },
+   {
+    "yMm": 164,
+    "n": 4,
+    "svgTopFrac": 0.453,
+    "svgBottomFrac": 0.688,
+    "margin": 0,
+    "svgPx": 35.234,
+    "decoded": 0
+   },
+   {
+    "yMm": 190.5,
+    "n": 4,
+    "svgTopFrac": 0.609,
+    "svgBottomFrac": 0.844,
+    "margin": 0,
+    "svgPx": 35.234,
+    "decoded": 0
+   },
+   {
+    "yMm": 217,
+    "n": 4,
+    "svgTopFrac": 0.766,
+    "svgBottomFrac": 0,
+    "margin": 0,
+    "svgPx": 35.234,
+    "decoded": 0
+   },
+   {
+    "yMm": 243.5,
+    "n": 4,
+    "svgTopFrac": 0.922,
+    "svgBottomFrac": 0.156,
+    "margin": 0,
+    "svgPx": 35.234,
+    "decoded": 0
+   }
+  ],
+  "rowsFoundRaw": [
+   {
+    "y": 259.7765390365988,
+    "n": 4
+   },
+   {
+    "y": 759.2723279303063,
+    "n": 4
+   },
+   {
+    "y": 1259.276539036599,
+    "n": 4
+   },
+   {
+    "y": 1457.877834951781,
+    "n": 1
+   },
+   {
+    "y": 1759.3509567553344,
+    "n": 4
+   },
+   {
+    "y": 2258.776539036599,
+    "n": 4
+   },
+   {
+    "y": 2758.2723279303063,
+    "n": 4
+   },
+   {
+    "y": 3258.276539036599,
+    "n": 4
+   },
+   {
+    "y": 3763.383755316994,
+    "n": 4
+   },
+   {
+    "y": 4262.7765390365985,
+    "n": 4
+   },
+   {
+    "y": 4587.599262137043,
+    "n": 1
+   },
+   {
+    "y": 4762.272327930306,
+    "n": 4
+   },
+   {
+    "y": 4961.765191696021,
+    "n": 1
+   }
+  ]
+ },
+ {
+  "job": "tov-url-light",
+  "status": "Print 30 Stickers (1 Page)",
+  "labelsOnSheet1": 30,
+  "decodedFromPdf": 31,
+  "payloads": [
+   "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+   ""
+  ],
+  "rows": [
+   {
+    "yMm": 5,
+    "n": 3,
+    "svgTopFrac": 0.203,
+    "svgBottomFrac": 0.047,
+    "margin": 0,
+    "svgPx": 41.844,
+    "decoded": 0
+   },
+   {
+    "yMm": 31.5,
+    "n": 3,
+    "svgTopFrac": 0.359,
+    "svgBottomFrac": 0.203,
+    "margin": 0,
+    "svgPx": 41.844,
+    "decoded": 0
+   },
+   {
+    "yMm": 58,
+    "n": 3,
+    "svgTopFrac": 0.516,
+    "svgBottomFrac": 0.359,
+    "margin": 0,
+    "svgPx": 41.844,
+    "decoded": 0
+   },
+   {
+    "yMm": 84.5,
+    "n": 3,
+    "svgTopFrac": 0.672,
+    "svgBottomFrac": 0.516,
+    "margin": 0,
+    "svgPx": 41.844,
+    "decoded": 0
+   },
+   {
+    "yMm": 111,
+    "n": 3,
+    "svgTopFrac": 0.828,
+    "svgBottomFrac": 0.672,
+    "margin": 0,
+    "svgPx": 41.844,
+    "decoded": 0
+   },
+   {
+    "yMm": 137.5,
+    "n": 3,
+    "svgTopFrac": 0.984,
+    "svgBottomFrac": 0.828,
+    "margin": 0,
+    "svgPx": 41.844,
+    "decoded": 0
+   },
+   {
+    "yMm": 164,
+    "n": 3,
+    "svgTopFrac": 0.141,
+    "svgBottomFrac": 0.984,
+    "margin": 0,
+    "svgPx": 41.844,
+    "decoded": 0
+   },
+   {
+    "yMm": 190.5,
+    "n": 3,
+    "svgTopFrac": 0.297,
+    "svgBottomFrac": 0.141,
+    "margin": 0,
+    "svgPx": 41.844,
+    "decoded": 0
+   },
+   {
+    "yMm": 217,
+    "n": 3,
+    "svgTopFrac": 0.453,
+    "svgBottomFrac": 0.297,
+    "margin": 0,
+    "svgPx": 41.844,
+    "decoded": 0
+   },
+   {
+    "yMm": 243.5,
+    "n": 3,
+    "svgTopFrac": 0.609,
+    "svgBottomFrac": 0.453,
+    "margin": 0,
+    "svgPx": 41.844,
+    "decoded": 0
+   }
+  ],
+  "rowsFoundRaw": [
+   {
+    "y": 244.58395433103163,
+    "n": 3
+   },
+   {
+    "y": 744.756468390471,
+    "n": 3
+   },
+   {
+    "y": 1249.7521427679278,
+    "n": 3
+   },
+   {
+    "y": 1748.62523837451,
+    "n": 3
+   },
+   {
+    "y": 2248.6075600315144,
+    "n": 3
+   },
+   {
+    "y": 2748.640732967899,
+    "n": 3
+   },
+   {
+    "y": 2897.350332594235,
+    "n": 1
+   },
+   {
+    "y": 3248.7521427679276,
+    "n": 3
+   },
+   {
+    "y": 3747.6211930690192,
+    "n": 3
+   },
+   {
+    "y": 4247.583954331031,
+    "n": 3
+   },
+   {
+    "y": 4752.6407329679,
+    "n": 3
+   }
+  ]
+ },
+ {
+  "job": "t3-light-control",
+  "status": "Print 16 Stickers (1 Page)",
+  "labelsOnSheet1": 16,
+  "decodedFromPdf": 16,
+  "payloads": [
+   "CAM-FX3-01"
+  ],
+  "rows": [
+   {
+    "yMm": 5,
+    "n": 2,
+    "svgTopFrac": 0.031,
+    "svgBottomFrac": 0.109,
+    "margin": 2,
+    "svgPx": 55.078,
+    "decoded": 0
+   },
+   {
+    "yMm": 36.5,
+    "n": 2,
+    "svgTopFrac": 0.078,
+    "svgBottomFrac": 0.156,
+    "margin": 2,
+    "svgPx": 55.078,
+    "decoded": 0
+   },
+   {
+    "yMm": 68,
+    "n": 2,
+    "svgTopFrac": 0.141,
+    "svgBottomFrac": 0.219,
+    "margin": 2,
+    "svgPx": 55.078,
+    "decoded": 0
+   },
+   {
+    "yMm": 99.5,
+    "n": 2,
+    "svgTopFrac": 0.188,
+    "svgBottomFrac": 0.266,
+    "margin": 2,
+    "svgPx": 55.078,
+    "decoded": 0
+   },
+   {
+    "yMm": 131,
+    "n": 2,
+    "svgTopFrac": 0.25,
+    "svgBottomFrac": 0.328,
+    "margin": 2,
+    "svgPx": 55.078,
+    "decoded": 0
+   },
+   {
+    "yMm": 162.5,
+    "n": 2,
+    "svgTopFrac": 0.297,
+    "svgBottomFrac": 0.375,
+    "margin": 2,
+    "svgPx": 55.078,
+    "decoded": 0
+   },
+   {
+    "yMm": 194,
+    "n": 2,
+    "svgTopFrac": 0.359,
+    "svgBottomFrac": 0.438,
+    "margin": 2,
+    "svgPx": 55.078,
+    "decoded": 0
+   },
+   {
+    "yMm": 225.5,
+    "n": 2,
+    "svgTopFrac": 0.406,
+    "svgBottomFrac": 0.484,
+    "margin": 2,
+    "svgPx": 55.078,
+    "decoded": 0
+   }
+  ],
+  "rowsFoundRaw": [
+   {
+    "y": 276.9327762534298,
+    "n": 2
+   },
+   {
+    "y": 871.910241528468,
+    "n": 2
+   },
+   {
+    "y": 1465.7248952842895,
+    "n": 2
+   },
+   {
+    "y": 2060.93277625343,
+    "n": 2
+   },
+   {
+    "y": 2655.93277625343,
+    "n": 2
+   },
+   {
+    "y": 3249.714853006258,
+    "n": 2
+   },
+   {
+    "y": 3844.955329376674,
+    "n": 2
+   },
+   {
+    "y": 4439.932776253429,
+    "n": 2
+   }
+  ]
+ }
+]

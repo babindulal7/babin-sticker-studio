@@ -1,0 +1,2296 @@
+[
+ {
+  "name": "t2x-url-light",
+  "pageOriginPx": [
+   467,
+   15
+  ],
+  "pxPerMm": 18.881,
+  "codes": 30,
+  "jsqrDecoded": 30,
+  "zxingDecoded": 30,
+  "eitherDecoded": 30,
+  "wrongPayload": 0,
+  "codesWithWrongModules": 15,
+  "codesMissingLastRow": 14,
+  "codesMissingLastCol": 14,
+  "codesMissingFirstRow": 14,
+  "codesMissingFirstCol": 12,
+  "rotated": 0,
+  "rows": [
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.547,
+    "rightFrac": 0.672,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.969,
+    "rightFrac": 0.094,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.563,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.391,
+    "rightFrac": 0.516,
+    "rot": false,
+    "saved": true
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 31.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.719,
+    "bottomFrac": 0.844,
+    "leftFrac": 0.547,
+    "rightFrac": 0.672,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 31.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.719,
+    "bottomFrac": 0.844,
+    "leftFrac": 0.969,
+    "rightFrac": 0.094,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 31.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.719,
+    "bottomFrac": 0.844,
+    "leftFrac": 0.391,
+    "rightFrac": 0.516,
+    "rot": false,
+    "saved": true
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 58,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0,
+    "leftFrac": 0.547,
+    "rightFrac": 0.672,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 58,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0,
+    "leftFrac": 0.969,
+    "rightFrac": 0.094,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 58,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.875,
+    "bottomFrac": 0,
+    "leftFrac": 0.391,
+    "rightFrac": 0.516,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 84.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.547,
+    "rightFrac": 0.672,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 84.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.969,
+    "rightFrac": 0.094,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 84.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.391,
+    "rightFrac": 0.516,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 111,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.188,
+    "bottomFrac": 0.313,
+    "leftFrac": 0.547,
+    "rightFrac": 0.672,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 111,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.188,
+    "bottomFrac": 0.313,
+    "leftFrac": 0.969,
+    "rightFrac": 0.094,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 111,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.188,
+    "bottomFrac": 0.313,
+    "leftFrac": 0.391,
+    "rightFrac": 0.516,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 137.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.469,
+    "leftFrac": 0.547,
+    "rightFrac": 0.672,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 137.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.469,
+    "leftFrac": 0.969,
+    "rightFrac": 0.094,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 137.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.344,
+    "bottomFrac": 0.469,
+    "leftFrac": 0.391,
+    "rightFrac": 0.516,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 164,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 717,
+     "lastRow": 21,
+     "firstRow": 23,
+     "lastCol": 19,
+     "firstCol": 11
+    },
+    "topFrac": 0.5,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.547,
+    "rightFrac": 0.672,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 164,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 717,
+     "lastRow": 21,
+     "firstRow": 23,
+     "lastCol": 19,
+     "firstCol": 11
+    },
+    "topFrac": 0.5,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.969,
+    "rightFrac": 0.094,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 164,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 789,
+     "lastRow": 20,
+     "firstRow": 23,
+     "lastCol": 20,
+     "firstCol": 28
+    },
+    "topFrac": 0.5,
+    "bottomFrac": 0.625,
+    "leftFrac": 0.391,
+    "rightFrac": 0.516,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 190.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 264,
+     "lastRow": 21,
+     "firstRow": 23,
+     "lastCol": 10,
+     "firstCol": 3
+    },
+    "topFrac": 0.656,
+    "bottomFrac": 0.781,
+    "leftFrac": 0.547,
+    "rightFrac": 0.672,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 190.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 261,
+     "lastRow": 21,
+     "firstRow": 23,
+     "lastCol": 8,
+     "firstCol": 3
+    },
+    "topFrac": 0.656,
+    "bottomFrac": 0.781,
+    "leftFrac": 0.969,
+    "rightFrac": 0.094,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 190.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 718,
+     "lastRow": 20,
+     "firstRow": 23,
+     "lastCol": 18,
+     "firstCol": 28
+    },
+    "topFrac": 0.656,
+    "bottomFrac": 0.781,
+    "leftFrac": 0.391,
+    "rightFrac": 0.516,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 217,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 1,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.938,
+    "leftFrac": 0.547,
+    "rightFrac": 0.672,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 217,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.938,
+    "leftFrac": 0.969,
+    "rightFrac": 0.094,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 217,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.813,
+    "bottomFrac": 0.938,
+    "leftFrac": 0.391,
+    "rightFrac": 0.516,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 243.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.969,
+    "bottomFrac": 0.094,
+    "leftFrac": 0.547,
+    "rightFrac": 0.672,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 243.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.969,
+    "bottomFrac": 0.094,
+    "leftFrac": 0.969,
+    "rightFrac": 0.094,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 243.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.969,
+    "bottomFrac": 0.094,
+    "leftFrac": 0.391,
+    "rightFrac": 0.516,
+    "rot": false
+   }
+  ]
+ },
+ {
+  "name": "t2l-url-light",
+  "pageOriginPx": [
+   467,
+   15
+  ],
+  "pxPerMm": 18.881,
+  "codes": 40,
+  "jsqrDecoded": 40,
+  "zxingDecoded": 39,
+  "eitherDecoded": 40,
+  "wrongPayload": 0,
+  "codesWithWrongModules": 19,
+  "codesMissingLastRow": 13,
+  "codesMissingLastCol": 19,
+  "codesMissingFirstRow": 16,
+  "codesMissingFirstCol": 16,
+  "rotated": 0,
+  "rows": [
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 144,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 6,
+     "firstCol": 2
+    },
+    "topFrac": 0.516,
+    "bottomFrac": 0.75,
+    "leftFrac": 0.75,
+    "rightFrac": 0.984,
+    "rot": false,
+    "saved": true
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 51.5,
+    "labelY": 5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 668,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 20,
+     "firstCol": 28
+    },
+    "topFrac": 0.516,
+    "bottomFrac": 0.75,
+    "leftFrac": 0.5,
+    "rightFrac": 0.734,
+    "rot": false,
+    "saved": true
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 98,
+    "labelY": 5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 144,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 6,
+     "firstCol": 2
+    },
+    "topFrac": 0.516,
+    "bottomFrac": 0.75,
+    "leftFrac": 0.25,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 144.5,
+    "labelY": 5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 144,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 6,
+     "firstCol": 2
+    },
+    "topFrac": 0.516,
+    "bottomFrac": 0.75,
+    "leftFrac": 0.984,
+    "rightFrac": 0.219,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 31.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.75,
+    "rightFrac": 0.984,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 51.5,
+    "labelY": 31.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 673,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.5,
+    "rightFrac": 0.734,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 98,
+    "labelY": 31.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.25,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 144.5,
+    "labelY": 31.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.906,
+    "leftFrac": 0.984,
+    "rightFrac": 0.219,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 58,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.828,
+    "bottomFrac": 0.063,
+    "leftFrac": 0.75,
+    "rightFrac": 0.984,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 51.5,
+    "labelY": 58,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 673,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.828,
+    "bottomFrac": 0.063,
+    "leftFrac": 0.5,
+    "rightFrac": 0.734,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 98,
+    "labelY": 58,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.828,
+    "bottomFrac": 0.063,
+    "leftFrac": 0.25,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 144.5,
+    "labelY": 58,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.828,
+    "bottomFrac": 0.063,
+    "leftFrac": 0.984,
+    "rightFrac": 0.219,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 84.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.984,
+    "bottomFrac": 0.219,
+    "leftFrac": 0.75,
+    "rightFrac": 0.984,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 51.5,
+    "labelY": 84.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 673,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.984,
+    "bottomFrac": 0.219,
+    "leftFrac": 0.5,
+    "rightFrac": 0.734,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 98,
+    "labelY": 84.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.984,
+    "bottomFrac": 0.219,
+    "leftFrac": 0.25,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 144.5,
+    "labelY": 84.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.984,
+    "bottomFrac": 0.219,
+    "leftFrac": 0.984,
+    "rightFrac": 0.219,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 111,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.141,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.75,
+    "rightFrac": 0.984,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 51.5,
+    "labelY": 111,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 673,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.141,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.5,
+    "rightFrac": 0.734,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 98,
+    "labelY": 111,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.141,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.25,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 144.5,
+    "labelY": 111,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.141,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.984,
+    "rightFrac": 0.219,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 137.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.297,
+    "bottomFrac": 0.531,
+    "leftFrac": 0.75,
+    "rightFrac": 0.984,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 51.5,
+    "labelY": 137.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 673,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.297,
+    "bottomFrac": 0.531,
+    "leftFrac": 0.5,
+    "rightFrac": 0.734,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 98,
+    "labelY": 137.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.297,
+    "bottomFrac": 0.531,
+    "leftFrac": 0.25,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 144.5,
+    "labelY": 137.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.297,
+    "bottomFrac": 0.531,
+    "leftFrac": 0.984,
+    "rightFrac": 0.219,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 164,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.75,
+    "rightFrac": 0.984,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 51.5,
+    "labelY": 164,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 673,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.5,
+    "rightFrac": 0.734,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 98,
+    "labelY": 164,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.25,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 144.5,
+    "labelY": 164,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.688,
+    "leftFrac": 0.984,
+    "rightFrac": 0.219,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 190.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 717,
+     "lastRow": 21,
+     "firstRow": 23,
+     "lastCol": 19,
+     "firstCol": 11
+    },
+    "topFrac": 0.609,
+    "bottomFrac": 0.844,
+    "leftFrac": 0.75,
+    "rightFrac": 0.984,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 51.5,
+    "labelY": 190.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 776,
+     "lastRow": 20,
+     "firstRow": 23,
+     "lastCol": 20,
+     "firstCol": 28
+    },
+    "topFrac": 0.609,
+    "bottomFrac": 0.844,
+    "leftFrac": 0.5,
+    "rightFrac": 0.734,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 98,
+    "labelY": 190.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 717,
+     "lastRow": 21,
+     "firstRow": 23,
+     "lastCol": 19,
+     "firstCol": 11
+    },
+    "topFrac": 0.609,
+    "bottomFrac": 0.844,
+    "leftFrac": 0.25,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 144.5,
+    "labelY": 190.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 717,
+     "lastRow": 21,
+     "firstRow": 23,
+     "lastCol": 19,
+     "firstCol": 11
+    },
+    "topFrac": 0.609,
+    "bottomFrac": 0.844,
+    "leftFrac": 0.984,
+    "rightFrac": 0.219,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 217,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 336,
+     "lastRow": 0,
+     "firstRow": 23,
+     "lastCol": 10,
+     "firstCol": 7
+    },
+    "topFrac": 0.766,
+    "bottomFrac": 0,
+    "leftFrac": 0.75,
+    "rightFrac": 0.984,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 51.5,
+    "labelY": 217,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 678,
+     "lastRow": 19,
+     "firstRow": 23,
+     "lastCol": 21,
+     "firstCol": 28
+    },
+    "topFrac": 0.766,
+    "bottomFrac": 0,
+    "leftFrac": 0.5,
+    "rightFrac": 0.734,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 98,
+    "labelY": 217,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 336,
+     "lastRow": 0,
+     "firstRow": 23,
+     "lastCol": 10,
+     "firstCol": 7
+    },
+    "topFrac": 0.766,
+    "bottomFrac": 0,
+    "leftFrac": 0.25,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 144.5,
+    "labelY": 217,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 336,
+     "lastRow": 0,
+     "firstRow": 23,
+     "lastCol": 10,
+     "firstCol": 7
+    },
+    "topFrac": 0.766,
+    "bottomFrac": 0,
+    "leftFrac": 0.984,
+    "rightFrac": 0.219,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 243.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.922,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.75,
+    "rightFrac": 0.984,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 51.5,
+    "labelY": 243.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 668,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.922,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.5,
+    "rightFrac": 0.734,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 98,
+    "labelY": 243.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.922,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.25,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 144.5,
+    "labelY": 243.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.922,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.984,
+    "rightFrac": 0.219,
+    "rot": false
+   }
+  ]
+ },
+ {
+  "name": "tov-url-light",
+  "pageOriginPx": [
+   467,
+   15
+  ],
+  "pxPerMm": 18.881,
+  "codes": 30,
+  "jsqrDecoded": 30,
+  "zxingDecoded": 16,
+  "eitherDecoded": 30,
+  "wrongPayload": 0,
+  "codesWithWrongModules": 14,
+  "codesMissingLastRow": 12,
+  "codesMissingLastCol": 12,
+  "codesMissingFirstRow": 12,
+  "codesMissingFirstCol": 12,
+  "rotated": 0,
+  "rows": [
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.922,
+    "rightFrac": 0.766,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.344,
+    "rightFrac": 0.188,
+    "rot": false,
+    "saved": true
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.203,
+    "bottomFrac": 0.047,
+    "leftFrac": 0.766,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 31.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.359,
+    "bottomFrac": 0.203,
+    "leftFrac": 0.922,
+    "rightFrac": 0.766,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 31.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.359,
+    "bottomFrac": 0.203,
+    "leftFrac": 0.344,
+    "rightFrac": 0.188,
+    "rot": false,
+    "saved": true
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 31.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.359,
+    "bottomFrac": 0.203,
+    "leftFrac": 0.766,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 58,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 84,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 3,
+     "firstCol": 1
+    },
+    "topFrac": 0.516,
+    "bottomFrac": 0.359,
+    "leftFrac": 0.922,
+    "rightFrac": 0.766,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 58,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 694,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 17,
+     "firstCol": 28
+    },
+    "topFrac": 0.516,
+    "bottomFrac": 0.359,
+    "leftFrac": 0.344,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 58,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 84,
+     "lastRow": 0,
+     "firstRow": 2,
+     "lastCol": 3,
+     "firstCol": 1
+    },
+    "topFrac": 0.516,
+    "bottomFrac": 0.359,
+    "leftFrac": 0.766,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 84.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.922,
+    "rightFrac": 0.766,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 84.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.344,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 84.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.672,
+    "bottomFrac": 0.516,
+    "leftFrac": 0.766,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 111,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.828,
+    "bottomFrac": 0.672,
+    "leftFrac": 0.922,
+    "rightFrac": 0.766,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 111,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.828,
+    "bottomFrac": 0.672,
+    "leftFrac": 0.344,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 111,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.828,
+    "bottomFrac": 0.672,
+    "leftFrac": 0.766,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 137.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.984,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.922,
+    "rightFrac": 0.766,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 137.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.984,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.344,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 137.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.984,
+    "bottomFrac": 0.828,
+    "leftFrac": 0.766,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 164,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.141,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.922,
+    "rightFrac": 0.766,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 164,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.141,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.344,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 164,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.141,
+    "bottomFrac": 0.984,
+    "leftFrac": 0.766,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 190.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.297,
+    "bottomFrac": 0.141,
+    "leftFrac": 0.922,
+    "rightFrac": 0.766,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 190.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.297,
+    "bottomFrac": 0.141,
+    "leftFrac": 0.344,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 190.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.297,
+    "bottomFrac": 0.141,
+    "leftFrac": 0.766,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 217,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.922,
+    "rightFrac": 0.766,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 217,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 685,
+     "lastRow": 19,
+     "firstRow": 17,
+     "lastCol": 19,
+     "firstCol": 28
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.344,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 217,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.453,
+    "bottomFrac": 0.297,
+    "leftFrac": 0.766,
+    "rightFrac": 0.609,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 5,
+    "labelY": 243.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 708,
+     "lastRow": 21,
+     "firstRow": 23,
+     "lastCol": 19,
+     "firstCol": 11
+    },
+    "topFrac": 0.609,
+    "bottomFrac": 0.453,
+    "leftFrac": 0.922,
+    "rightFrac": 0.766,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 57.5,
+    "labelY": 243.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 791,
+     "lastRow": 20,
+     "firstRow": 23,
+     "lastCol": 21,
+     "firstCol": 28
+    },
+    "topFrac": 0.609,
+    "bottomFrac": 0.453,
+    "leftFrac": 0.344,
+    "rightFrac": 0.188,
+    "rot": false
+   },
+   {
+    "sku": "URL-FX3-01",
+    "labelX": 110,
+    "labelY": 243.5,
+    "jsqr": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "zxing": null,
+    "wrong": {
+     "total": 703,
+     "lastRow": 21,
+     "firstRow": 23,
+     "lastCol": 19,
+     "firstCol": 10
+    },
+    "topFrac": 0.609,
+    "bottomFrac": 0.453,
+    "leftFrac": 0.766,
+    "rightFrac": 0.609,
+    "rot": false
+   }
+  ]
+ },
+ {
+  "name": "t3-light-control",
+  "pageOriginPx": [
+   467,
+   15
+  ],
+  "pxPerMm": 18.881,
+  "codes": 16,
+  "jsqrDecoded": 16,
+  "zxingDecoded": 16,
+  "eitherDecoded": 16,
+  "wrongPayload": 0,
+  "codesWithWrongModules": 0,
+  "codesMissingLastRow": 0,
+  "codesMissingLastCol": 0,
+  "codesMissingFirstRow": 0,
+  "codesMissingFirstCol": 0,
+  "rotated": 0,
+  "rows": [
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.109,
+    "leftFrac": 0.406,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 76.5,
+    "labelY": 5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.031,
+    "bottomFrac": 0.109,
+    "leftFrac": 0.641,
+    "rightFrac": 0.719,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 36.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.078,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.406,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 76.5,
+    "labelY": 36.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.078,
+    "bottomFrac": 0.156,
+    "leftFrac": 0.641,
+    "rightFrac": 0.719,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 68,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.141,
+    "bottomFrac": 0.219,
+    "leftFrac": 0.406,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 76.5,
+    "labelY": 68,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.141,
+    "bottomFrac": 0.219,
+    "leftFrac": 0.641,
+    "rightFrac": 0.719,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 99.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.188,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.406,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 76.5,
+    "labelY": 99.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.188,
+    "bottomFrac": 0.266,
+    "leftFrac": 0.641,
+    "rightFrac": 0.719,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 131,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.25,
+    "bottomFrac": 0.328,
+    "leftFrac": 0.406,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 76.5,
+    "labelY": 131,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.25,
+    "bottomFrac": 0.328,
+    "leftFrac": 0.641,
+    "rightFrac": 0.719,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 162.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.297,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.406,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 76.5,
+    "labelY": 162.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.297,
+    "bottomFrac": 0.375,
+    "leftFrac": 0.641,
+    "rightFrac": 0.719,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 194,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.359,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.406,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 76.5,
+    "labelY": 194,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.359,
+    "bottomFrac": 0.438,
+    "leftFrac": 0.641,
+    "rightFrac": 0.719,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 5,
+    "labelY": 225.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.406,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.406,
+    "rightFrac": 0.484,
+    "rot": false
+   },
+   {
+    "sku": "CAM-FX3-01",
+    "labelX": 76.5,
+    "labelY": 225.5,
+    "jsqr": "CAM-FX3-01",
+    "zxing": "CAM-FX3-01",
+    "wrong": {
+     "total": 0,
+     "lastRow": 0,
+     "firstRow": 0,
+     "lastCol": 0,
+     "firstCol": 0
+    },
+    "topFrac": 0.406,
+    "bottomFrac": 0.484,
+    "leftFrac": 0.641,
+    "rightFrac": 0.719,
+    "rot": false
+   }
+  ]
+ }
+]

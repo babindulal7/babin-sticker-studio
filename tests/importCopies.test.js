@@ -267,6 +267,16 @@ describe("the import's own label total", () => {
     expect(added).toBe(10000);
     expect(queue).toHaveLength(20);
   });
+
+  it("indexes items and queued rows in linear time for large batches", () => {
+    const { analysis, items } = importRows(rowsOf(2500, "1"));
+    const start = performance.now();
+    const { queue, added } = queueImportedCopies([], analysis.preparedRows, items);
+    const elapsed = performance.now() - start;
+    expect(added).toBe(2500);
+    expect(queue).toHaveLength(2500);
+    expect(elapsed).toBeLessThan(2000);
+  });
 });
 
 describe("queueing copies against the library", () => {

@@ -161,6 +161,11 @@ import {
 const SCREEN_PX_PER_MM = 3.78;
 // Why an OS asset's count cannot be raised here. Shown as the visible line and as the disabled control's name.
 const OS_ASSET_RAISE_REASON = "OS asset: use job history for a deliberate reprint";
+// Shown while a selection job is prepared: queue edits wait until "Back to full queue".
+const QUEUE_LOCKED_REASON =
+  "Quantity and numbering are paused while a selection is prepared. Back to full queue to change them.";
+// A selection's copies are repacked, so the disabled Numbering control also says numbering is not offered on them.
+const SELECTED_NUMBERING_REASON = `${QUEUE_LOCKED_REASON} Numbering is not offered on selected copies, which are repacked copies.`;
 
 /**
  * A stable React key for each queue line, in queue order. A key is the line's SKU and template plus how many
@@ -1355,11 +1360,13 @@ export function PrintView({
                                 {seq.first} → {seq.last}
                               </span>
                             )}
-                            {!selection && editableNumbering(entry) && (
+                            {/* During a selection the control stays on screen, disabled: its copies are repacked. */}
+                            {(selection || editableNumbering(entry)) && (
                               <Button
                                 variant="secondary"
                                 size="sm"
-                                disabled={!historyReady || printing || exporting}
+                                disabled={Boolean(selection) || !historyReady || printing || exporting}
+                                title={selection ? SELECTED_NUMBERING_REASON : undefined}
                                 onClick={() => openNumbering(entry, idx)}
                               >
                                 Numbering
@@ -1541,6 +1548,7 @@ export function PrintView({
                       <p className="prt-mute">
                         Selected labels are repacked into a new job; check this preview before printing.
                       </p>
+                      <p className="prt-mute">{QUEUE_LOCKED_REASON}</p>
                       <Button variant="secondary" block onClick={clearScope}>
                         Back to full queue
                       </Button>

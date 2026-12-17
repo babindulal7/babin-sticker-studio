@@ -1,0 +1,256 @@
+===== 01-leading-zeros.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (3 rows)
+ ALERTS []
+   [x] New | 00123 | Sony FX3 Body | Camera | Unprinted | Will add to library
+   [x] New | 007 | Canon RF 50mm | Lens | Unprinted | Will add to library
+   [x] New | 0000 | Aputure 600d | Lighting | Unprinted | Will add to library
+  Confirm Safe Merge (3 items)  
+   ITEM {"name":"Sony FX3 Body","category":"Camera","sku":"00123","quantity":"1","serial_number":"000456","qrToken":"6vtu5tZLd49D"}
+   ITEM {"name":"Canon RF 50mm","category":"Lens","sku":"007","quantity":"2","qrToken":"ZzyyMzJCTvLQ"}
+   ITEM {"name":"Aputure 600d","category":"Lighting","sku":"0000","quantity":"1","serial_number":"0","qrToken":"r1wdNBY3Q2aJ"}
+   CONSOLE [
+  'error: Failed to load resource: the server responded with a status of 404 (Not Found)'
+]
+===== 02-sku-case.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (3 rows)
+ ALERTS ["Duplicate SKUs Detected (3 duplicate rows)Multiple rows share the same SKU. To prevent accidental overwrites, only the first occurrence will be imported; subsequent duplicate rows are unselected by default.I acknowledge duplicate SKUs exist and confirm the current row selections."]
+   [x] New | MIC-ntg5Duplicate SKU | Rode NTG5 upper | Audio | Unprinted | Will add to library
+   [ ] New | mic-NTG5Duplicate SKU | Rode NTG5 lower | Audio | Unprinted | Duplicate in file (unselected)
+   [ ] New | MIC-NTG5Duplicate SKU | Rode NTG5 exact | Audio | Unprinted | Duplicate in file (unselected)
+  Confirm Safe Merge (1 items) Acknowledge duplicate SKUs above to continue. 
+   ITEM {"name":"Rode NTG5 upper","category":"Audio","sku":"MIC-ntg5","quantity":"1","qrToken":"VY1WwwUkWmNG"}
+===== 03-unicode.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (3 rows)
+ ALERTS []
+   [x] New | NP-001 | क्यामेरा सोनी एफएक्स३ | Camera | Unprinted | Will add to library
+   [x] New | NP-002 | Café Lumière Fresnel Ñ | Lighting | Unprinted | Will add to library
+   [x] New | NP-003 | Gimbal 🎥🔥 DJI RS3 | Other | Unprinted | Will add to library
+  Confirm Safe Merge (3 items)  
+   ITEM {"name":"क्यामेरा सोनी एफएक्स३","category":"Camera","sku":"NP-001","quantity":"1","notes":"नेपाली नोट","qrToken":"4Eu2ZhHFyMCx"}
+   ITEM {"name":"Café Lumière Fresnel Ñ","category":"Lighting","sku":"NP-002","quantity":"1","notes":"Zoë's kit","qrToken":"MUwVsZp7pRZZ"}
+   ITEM {"name":"Gimbal 🎥🔥 DJI RS3","category":"Other","sku":"NP-003","quantity":"1","notes":"emoji 👍","qrToken":"Uwn78LjMUyVm"}
+===== 04-quoted.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (2 rows)
+ ALERTS []
+   [x] New | Q-001 | Lens, Sigma 24-70mm "Art" | Lens | Unprinted | Will add to library
+   [x] New | Q-002 | Tilta Cage & Rods <b>bold</b> | Grip | Unprinted | Will add to library
+  Confirm Safe Merge (2 items)  
+   ITEM {"name":"Lens, Sigma 24-70mm \"Art\"","category":"Lens","sku":"Q-001","quantity":"1","notes":"line one\nline two","qrToken":"cwkjTgBoGiLh"}
+   ITEM {"name":"Tilta Cage & Rods <b>bold</b>","category":"Grip","sku":"Q-002","quantity":"1","notes":"R&D; a, b","qrToken":"RghFdEeQZo2i"}
+===== 05-formula.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (5 rows)
+ ALERTS []
+   [x] New | F-001 | =HYPERLINK("http://evil.example","click") | Camera | Unprinted | Will add to library
+   [x] New | F-002 | +1 Diopter 138mm | Lens | Unprinted | Will add to library
+   [x] New | F-003 | -6dB XLR Pad | Audio | Unprinted | Will add to library
+   [x] New | F-004 | @SUM(A1:A9) | Other | Unprinted | Will add to library
+   [x] New | =F5 | Normal Monitor | Monitor | Unprinted | Will add to library
+  Confirm Safe Merge (5 items)  
+   ITEM {"name":"=HYPERLINK(\"http://evil.example\",\"click\")","category":"Camera","sku":"F-001","quantity":"1","notes":"=1+1","qrToken":"Epx5MePay1Dp"}
+   ITEM {"name":"+1 Diopter 138mm","category":"Lens","sku":"F-002","quantity":"1","notes":"+cmd|calc","qrToken":"YbvQvo6viJw6"}
+   ITEM {"name":"-6dB XLR Pad","category":"Audio","sku":"F-003","quantity":"1","notes":"-2+3","qrToken":"7raqYnzrJVrz"}
+   ITEM {"name":"@SUM(A1:A9)","category":"Other","sku":"F-004","quantity":"1","notes":"@x","qrToken":"MbkWCjJJ3YGW"}
+   ITEM {"name":"Normal Monitor","category":"Monitor","sku":"=F5","quantity":"1","qrToken":"PYHhMpsS7kcm"}
+===== 06-missing-required.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (5 rows)
+ ALERTS []
+   [ ] Invalid | M-001 | [Unnamed Item] | Camera | Unprinted | Row 1: Missing Item Name
+   [x] New | BAT-SKU-01New SKU | No SKU Battery | Battery | Unprinted | Will add to library
+   [ ] Invalid | ITEM-003 | [Unnamed Item] | Other | Unprinted | Row 3: Missing Item Name
+   [x] New | LGT-NAME-01New SKU | Only Name Light | Lighting | Unprinted | Will add to library
+   [ ] Invalid | ITEM-005 | [Unnamed Item] | Other | Unprinted | Row 5: Missing Item Name
+  Confirm Safe Merge (2 items)  
+   ITEM {"name":"No SKU Battery","category":"Battery","sku":"BAT-SKU-01","quantity":"1","skuGenerated":true,"qrToken":"CFvxSff8Gc3a"}
+   ITEM {"name":"Only Name Light","category":"Lighting","sku":"LGT-NAME-01","quantity":"1","skuGenerated":true,"qrToken":"NzuimbCgQAxQ"}
+===== 07-quantities.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (8 rows)
+ ALERTS []
+   [x] New | QT-0 | Bat zero | Battery | Unprinted | Will add to library
+   [x] New | QT-NEG | Bat neg | Battery | Unprinted | Will add to library
+   [x] New | QT-HUGE | Bat huge | Battery | Unprinted | Will add to library
+   [x] New | QT-TXT | Bat text | Battery | Unprinted | Will add to library
+   [x] New | QT-FRAC | Bat frac | Battery | Unprinted | Will add to library
+   [x] New | QT-SCI | Bat sci | Battery | Unprinted | Will add to library
+   [x] New | QT-OK | Bat ok | Battery | Unprinted | Will add to library
+   [x] New | QT-K | Bat thousand | Battery | Unprinted | Will add to library
+  Confirm Safe Merge (8 items)  
+   ITEM {"name":"Bat zero","category":"Battery","sku":"QT-0","quantity":"1","qrToken":"qWhhGvCbzC7G"}
+   ITEM {"name":"Bat neg","category":"Battery","sku":"QT-NEG","quantity":"-5","qrToken":"sjhoAiG9q9NP"}
+   ITEM {"name":"Bat huge","category":"Battery","sku":"QT-HUGE","quantity":"100000000000000000000","qrToken":"W5t49merQrJ7"}
+   ITEM {"name":"Bat text","category":"Battery","sku":"QT-TXT","quantity":"abc","qrToken":"yceAijVGKPPq"}
+   ITEM {"name":"Bat frac","category":"Battery","sku":"QT-FRAC","quantity":"1","qrToken":"3jaC1CKebm3Q"}
+   ITEM {"name":"Bat sci","category":"Battery","sku":"QT-SCI","quantity":"1","qrToken":"tVwSSJVYw3sN"}
+   ITEM {"name":"Bat ok","category":"Battery","sku":"QT-OK","quantity":"4","qrToken":"9k4bXdTsjBQP"}
+   ITEM {"name":"Bat thousand","category":"Battery","sku":"QT-K","quantity":"1000","qrToken":"shSXKBAVsjsX"}
+   CONSOLE [
+  'error: RangeError: Invalid array length\n' +
+    '    at Array.from (<anonymous>)\n' +
+    '    at Nd (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1711:650)\n' +
+    '    at aq (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1711:921)\n' +
+    '    at ka (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1713:26420)\n' +
+    '    at fi (http://127.0.0.1:4',
+  'error: ErrorBoundary caught: RangeError: Invalid array length\n' +
+    '    at Array.from (<anonymous>)\n' +
+    '    at Nd (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1711:650)\n' +
+    '    at aq (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1711:921)\n' +
+    '    at ka (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1713:26420)\n' +
+    '    at '
+]
+===== 08-dups-in-file.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (4 rows)
+ ALERTS ["Duplicate SKUs Detected (4 duplicate rows)Multiple rows share the same SKU. To prevent accidental overwrites, only the first occurrence will be imported; subsequent duplicate rows are unselected by default.I acknowledge duplicate SKUs exist and confirm the current row selections."]
+   [x] New | DUP-1Duplicate SKU | SmallHD 702 A | Monitor | Unprinted | Will add to library
+   [ ] New | DUP-1Duplicate SKU | SmallHD 702 B | Monitor | Unprinted | Duplicate in file (unselected)
+   [x] Update | CAM-FX3-01Duplicate SKU | Sony FX3 changed | Camera | Printed | name: Sony FX3 Cinema Line Camera Kit → Sony FX3 changedquantity: "" →
+   [ ] Update | cam-fx3-01Duplicate SKU | Sony FX3 changed again | Camera | Printed | Duplicate in file (unselected)
+  Confirm Safe Merge (2 items) Acknowledge duplicate SKUs above to continue. 
+   ITEM {"name":"SmallHD 702 A","category":"Monitor","sku":"DUP-1","quantity":"1","notes":"first","qrToken":"rnRUQpTDTW9K"}
+   SAMPLES [{"sku":"CAM-FX3-01","name":"Sony FX3 changed","qr_url":"https://babinrentals.com/items/CAM-FX3-01","qrToken":"LTPS25ArUvtv","isPrinted":true,"category":"Camera"},{"sku":"LNS-SIG-2470","name":"Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)","qr_url":"https://babinrentals.com/items/LNS-SIG-2470","qrToken":"GZgwvd1RJugA","isPrinted":false,"category":"Lens"},{"sku":"LGT-APU-MC8","name":"Aputure MC Pro RGB LED 8-Light Kit","qr_url":"https://babinrentals.com/items/LGT-APU-MC8","qrToken":"6UMiMFtxe7pA","isPrinted":false,"category":"Lighting"}]
+===== 09-sku-serials.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (3 rows)
+ ALERTS ["Duplicate SKUs Detected (3 duplicate rows)Multiple rows share the same SKU. To prevent accidental overwrites, only the first occurrence will be imported; subsequent duplicate rows are unselected by default.I acknowledge duplicate SKUs exist and confirm the current row selections."]
+   [x] New | CAM-FX6Duplicate SKU | Sony FX6 | Camera | Unprinted | Will add to library
+   [ ] New | CAM-FX6Duplicate SKU | Sony FX6 | Camera | Unprinted | Duplicate in file (unselected)
+   [ ] New | CAM-FX6Duplicate SKU | Sony FX6 | Camera | Unprinted | Duplicate in file (unselected)
+  Confirm Safe Merge (1 items) Acknowledge duplicate SKUs above to continue. 
+   ITEM {"name":"Sony FX6","category":"Camera","sku":"CAM-FX6","quantity":"1","serial_number":"SN-1001","qrToken":"AtxPLkCRFBiU"}
+===== 10-urls.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (7 rows)
+ ALERTS []
+   [x] New | U-OK | URL ok | Cable | Unprinted | Will add to library
+   [x] New | U-HTTP | URL http | Cable | Unprinted | Will add to library
+   [x] New | U-JS | URL js | Cable | Unprinted | Will add to library
+   [x] New | U-BAD | URL bad | Cable | Unprinted | Will add to library
+   [x] New | U-LONG | URL long | Cable | Unprinted | Will add to library
+   [x] New | U-DATA | URL data | Cable | Unprinted | Will add to library
+   [x] New | U-CRED | URL creds | Cable | Unprinted | Will add to library
+  Confirm Safe Merge (7 items)  
+   ITEM {"name":"URL ok","category":"Cable","sku":"U-OK","quantity":"1","qr_url":"https://shop.example/items/u-ok","qrToken":"DGVJSiobtpmt"}
+   ITEM {"name":"URL http","category":"Cable","sku":"U-HTTP","quantity":"1","qrToken":"u6reYNX2CKEp"}
+   ITEM {"name":"URL js","category":"Cable","sku":"U-JS","quantity":"1","qrToken":"uYex8K81HYMQ"}
+   ITEM {"name":"URL bad","category":"Cable","sku":"U-BAD","quantity":"1","qrToken":"S6eH1jFPV695"}
+   ITEM {"name":"URL long","category":"Cable","sku":"U-LONG","quantity":"1","qr_url":"https://shop.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…(4021 chars)","qrToken":"maoHykjLo81q"}
+   ITEM {"name":"URL data","category":"Cable","sku":"U-DATA","quantity":"1","notes":"PHNjcmlwdD4=","qrToken":"uZCeq93wEeh6"}
+   ITEM {"name":"URL creds","category":"Cable","sku":"U-CRED","quantity":"1","qrToken":"CqJZw1SEVbxP"}
+===== 11-bom.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (1 rows)
+ ALERTS []
+   [x] New | BOM-1 | BOM Light | Lighting | Unprinted | Will add to library
+  Confirm Safe Merge (1 items)  
+   ITEM {"name":"BOM Light","category":"Lighting","sku":"BOM-1","quantity":"1","qrToken":"uBKk36Dvjw3p"}
+===== 12-crlf.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (2 rows)
+ ALERTS []
+   [x] New | CR-1 | CRLF Light | Lighting | Unprinted | Will add to library
+   [x] New | CR-2 | CRLF Light 2 | Lighting | Unprinted | Will add to library
+  Confirm Safe Merge (2 items)  
+   ITEM {"name":"CRLF Light","category":"Lighting","sku":"CR-1","quantity":"1","qrToken":"Dq46QNBpxz5z"}
+   ITEM {"name":"CRLF Light 2","category":"Lighting","sku":"CR-2","quantity":"1","qrToken":"RvanP2eAikcK"}
+===== 13-semicolon.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (1 rows)
+ ALERTS []
+   [x] New | SC-1 | Semi Light | Lighting | Unprinted | Will add to library
+  Confirm Safe Merge (1 items)  
+   ITEM {"name":"Semi Light","category":"Lighting","sku":"SC-1","quantity":"1","serial_number":"00077","qrToken":"3NGWYS5BhxeG"}
+===== 14-tab.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (1 rows)
+ ALERTS []
+   [x] New | TB-1 | Tab Light | Lighting | Unprinted | Will add to library
+  Confirm Safe Merge (1 items)  
+   ITEM {"name":"Tab Light","category":"Lighting","sku":"TB-1","quantity":"1","serial_number":"00088","qrToken":"ocupDjaVvBLZ"}
+===== 15-empty.csv upload 
+===== 16-header-only.csv upload 
+===== 17-cp1252.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (1 rows)
+ ALERTS []
+   [x] New | ANSI-1 | Caf� Lumi�re Fresnel | Lighting | Unprinted | Will add to library
+  Confirm Safe Merge (1 items)  
+   ITEM {"name":"Caf� Lumi�re Fresnel","category":"Lighting","sku":"ANSI-1","quantity":"1","notes":"r�sum�","qrToken":"67xenGCZdTEo"}
+===== 18-utf16le.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (1 rows)
+ ALERTS []
+   [x] New | U16-1 | UTF16 क्यामेरा | Camera | Unprinted | Will add to library
+  Confirm Safe Merge (1 items)  
+   ITEM {"name":"UTF16 क्यामेरा","category":"Camera","sku":"U16-1","quantity":"1","qrToken":"ZFYvgUWF2NQG"}
+===== 19-unterminated-quote.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (1 rows)
+ ALERTS []
+   [x] New | LGT-BQ1-01New SKU | Broken Lens,BQ-1,Lens,1,,,
+Next Light,BQ-2,Lighting,1,,,
+Third Cam,BQ- | Lighting | Unprinted | Will add to library
+  Confirm Safe Merge (1 items)  
+   ITEM {"name":"Broken Lens,BQ-1,Lens,1,,,\nNext Light,BQ-2,Lighting,1,,,\nThird Cam,BQ-3,Camera,1,,,","category":"Lighting","sku":"LGT-BQ1-01","quantity":"1","skuGenerated":true,"qrToken":"YG297k6XPyHa"}
+===== 20-ragged.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (2 rows)
+ ALERTS []
+   [x] New | RG-1 | Ragged A | Lens | Unprinted | Will add to library
+   [x] New | RG-2 | Ragged B | Other | Unprinted | Will add to library
+  Confirm Safe Merge (2 items)  
+   ITEM {"name":"Ragged A","category":"Lens","sku":"RG-1","quantity":"1","notes":"note","qrToken":"Ub5dWAUbcyMu"}
+   ITEM {"name":"Ragged B","category":"Other","sku":"RG-2","quantity":"1","qrToken":"Fsbq98QTWzwT"}
+===== 21-alt-headers.csv map-blocked ds. Detected from 6 spreadsheet columns.
+ MAP Item Name<=∅[Required]; Category<=∅[Required]; QR URL<=Link[Auto-matched] | reason: Match Item Name to continue. | Analyze & Preview (1 rows)
+===== 22-copies.csv done ds. Detected from 4 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Copies to print<=Copies[Auto-matched] | reason: null | Analyze & Preview (7 rows)
+ ALERTS []
+   [x] New | CP-1 | Copies ok | Lens | 3 | Unprinted | Will add to library
+   [ ] Invalid | CP-2 | Copies zero | Lens | 0 | Unprinted | Row 2: Copies must be a whole number from 1 to 500, not "0".
+   [ ] Invalid | CP-3 | Copies neg | Lens | -2 | Unprinted | Row 3: Copies must be a whole number from 1 to 500, not "-2".
+   [ ] Invalid | CP-4 | Copies huge | Lens | 99999 | Unprinted | Row 4: Copies must be a whole number from 1 to 500, not "99999".
+   [ ] Invalid | CP-5 | Copies text | Lens | two | Unprinted | Row 5: Copies must be a whole number from 1 to 500, not "two".
+   [x] New | CP-6 | Copies blank | Lens | 1 | Unprinted | Will add to library
+   [x] New | CP-7 | Copies 500 | Lens | 500 | Unprinted | Will add to library
+  Confirm Safe Merge (3 items)  Also add the copies to the print queue: 504 label(s) for 3 item(s). Each prints at its saved size, or its suggested size when none is saved.
+   ITEM {"name":"Copies ok","category":"Lens","sku":"CP-1","quantity":"1","qrToken":"128iYUGGuemE"}
+   ITEM {"name":"Copies blank","category":"Lens","sku":"CP-6","quantity":"1","qrToken":"SaY4aus2bx5m"}
+   ITEM {"name":"Copies 500","category":"Lens","sku":"CP-7","quantity":"1","qrToken":"d5UBuEnVocHT"}
+   QUEUE [{"sku":"CP-1","qty":3,"tpl":"t2x"},{"sku":"CP-6","qty":1,"tpl":"t2x"},{"sku":"CP-7","qty":500,"tpl":"t2x"}]
+===== 23-reimport-samples.csv done ds. Detected from 2 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=∅[Required]; SKU / Item Code<=SKU[Auto-matched] | reason: null | Analyze & Preview (3 rows)
+ ALERTS []
+   [x] Unchanged | CAM-FX3-01 | Sony FX3 Cinema Line Camera Kit | Camera | Printed | Identity & data identical
+   [x] Unchanged | LNS-SIG-2470 | Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E) | Lens | Unprinted | Identity & data identical
+   [x] Unchanged | LGT-APU-MC8 | Aputure MC Pro RGB LED 8-Light Kit | Lighting | Unprinted | Identity & data identical
+  Confirm Safe Merge (3 items)  
+   SAMPLES [{"sku":"CAM-FX3-01","name":"Sony FX3 Cinema Line Camera Kit","qr_url":"https://babinrentals.com/items/CAM-FX3-01","qrToken":"daei5oxjPWaT","isPrinted":true,"category":"Camera"},{"sku":"LNS-SIG-2470","name":"Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)","qr_url":"https://babinrentals.com/items/LNS-SIG-2470","qrToken":"mKKauq6ZdzmN","isPrinted":false,"category":"Lens"},{"sku":"LGT-APU-MC8","name":"Aputure MC Pro RGB LED 8-Light Kit","qr_url":"https://babinrentals.com/items/LGT-APU-MC8","qrToken":"8KjwTuWM37VT","isPrinted":false,"category":"Lighting"}]
+===== 24-reimport-rename.csv done ds. Detected from 4 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (1 rows)
+ ALERTS []
+   [x] Update | cam-fx3-01 | RENAMED FX3 | Lens | Printed | name: Sony FX3 Cinema Line Camera Kit → RENAMED FX3category: Camera → 
+  Confirm Safe Merge (1 items)  
+   SAMPLES [{"sku":"cam-fx3-01","name":"RENAMED FX3","qr_url":"https://babinrentals.com/items/CAM-FX3-01","qrToken":"pcosuXTi43fm","isPrinted":true,"category":"Lens"},{"sku":"LNS-SIG-2470","name":"Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)","qr_url":"https://babinrentals.com/items/LNS-SIG-2470","qrToken":"PNqppiSDZrR2","isPrinted":false,"category":"Lens"},{"sku":"LGT-APU-MC8","name":"Aputure MC Pro RGB LED 8-Light Kit","qr_url":"https://babinrentals.com/items/LGT-APU-MC8","qrToken":"MrNQmUAvb7LG","isPrinted":false,"category":"Lighting"}]
+===== 25-long-values.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (1 rows)
+ ALERTS []
+   [x] New | LONG-99999999999999999999999999999999999999999999999999999999999999999 | LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL | Lens | Unprinted | Will add to library
+  Confirm Safe Merge (1 items)  
+   ITEM {"name":"LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL…(600 chars)","category":"Lens","sku":"LONG-999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999","quantity":"1","qrToken":"cZi8Zy8frXEH"}
+===== 26-no-name-col.csv map-blocked ds. Detected from 2 spreadsheet columns.
+ MAP Item Name<=∅[Required]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched] | reason: Match Item Name to continue. | Analyze & Preview (1 rows)
+===== 27-whitespace.csv done ds. Detected from 7 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched]; QR URL<=QR URL[Auto-matched]; Notes<=Notes[Auto-matched] | reason: null | Analyze & Preview (2 rows)
+ ALERTS []
+   [x] New | PAD-1 | Padded Lens | Lens | Unprinted | Will add to library
+   [x] New | PAD 2 | Tab	Inside | Lens | Unprinted | Will add to library
+  Confirm Safe Merge (2 items)  
+   ITEM {"name":"Padded Lens","category":"Lens","sku":"PAD-1","quantity":"1","qrToken":"pMxyCyjo8arP"}
+   ITEM {"name":"Tab\tInside","category":"Lens","sku":"PAD 2","quantity":"1","qrToken":"i1gnbkPzhAAb"}
+===== 30-inventory.xlsx done ds. Detected from 5 spreadsheet columns.
+ MAP Item Name<=Item Name[Auto-matched]; Category<=Category[Auto-matched]; SKU / Item Code<=SKU[Auto-matched]; Quantity<=Quantity[Auto-matched]; Serial Number<=Serial Number[Auto-matched] | reason: null | Analyze & Preview (6 rows)
+ ALERTS []
+   [x] New | 00123 | XLSX text zero | Camera | Unprinted | Will add to library
+   [x] New | 123 | XLSX numeric sku | Lens | Unprinted | Will add to library
+   [x] New | 007 | XLSX numfmt sku | Lens | Unprinted | Will add to library
+   [x] New | 1.23457E+14 | XLSX big number | Lens | Unprinted | Will add to library
+   [x] New | X-F | =1+1 | Lens | Unprinted | Will add to library
+   [x] New | X-D | XLSX date cell | Lens | Unprinted | Will add to library
+  Confirm Safe Merge (6 items)  
+   ITEM {"name":"XLSX text zero","category":"Camera","sku":"00123","quantity":"1","serial_number":"000456","qrToken":"wSkgm9qJAS6h"}
+   ITEM {"name":"XLSX numeric sku","category":"Lens","sku":"123","quantity":"2","serial_number":"456","qrToken":"3d7ALSzkMdXT"}
+   ITEM {"name":"XLSX numfmt sku","category":"Lens","sku":"007","quantity":"1","qrToken":"qGxLcJKrPyyr"}
+   ITEM {"name":"XLSX big number","category":"Lens","sku":"1.23457E+14","quantity":"1","serial_number":"1.23457E+15","qrToken":"d6x7N9UQp74j"}
+   ITEM {"name":"=1+1","category":"Lens","sku":"X-F","quantity":"1","qrToken":"Fx42fhHQDchM"}
+   ITEM {"name":"XLSX date cell","category":"Lens","sku":"X-D","quantity":"1","serial_number":"1/5/26","qrToken":"3jHLQ8hT1tNN"}
+===== 31-empty.xlsx upload 
+===== 32-not-a-spreadsheet.txt upload 
+===== 33-fake.xlsx upload 

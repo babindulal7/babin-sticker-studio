@@ -206,8 +206,9 @@ export function SettingsModal({
     setBackupNote(null);
     let profiles;
     let dropped;
+    let looksLeftOut;
     try {
-      ({ backup: profiles, dropped } = await collectProfileBackupWithNotes());
+      ({ backup: profiles, dropped, looksLeftOut } = await collectProfileBackupWithNotes());
     } catch (_) {
       setBackupError("The backup was not made: saved profiles, calibration or product designs could not be read.");
       return false;
@@ -247,7 +248,9 @@ export function SettingsModal({
       setBackupError("The backup was not downloaded. Try again before replacing any data.");
       return false;
     }
-    const left = leftOutNote(dropped);
+    const left =
+      leftOutNote(dropped) ??
+      (looksLeftOut ? "the saved category looks could not be read, so they were left out." : null);
     setBackupNote(left ? `The backup was made, but ${left}` : null);
     return true;
   };
@@ -681,9 +684,9 @@ export function SettingsModal({
     <div className="dsg-stack">
       <SettingsSection title="Export backup">
         <p className="ui-help">
-          Creates a backup including settings, items, print queue, saved product designs, stock profiles, printer/cutter
-          calibration, job history, and placement guides. A saved calibration profile that is not valid is left out, and
-          the backup says so.
+          Creates a backup including settings, items, print queue, saved product designs, category looks, stock
+          profiles, printer/cutter calibration, job history, and placement guides. A saved calibration profile that is
+          not valid is left out, and the backup says so.
         </p>
         <div className="dsg-row">
           <Button onClick={handleBackupExport} leftIcon={<Download size={16} />}>
@@ -697,7 +700,7 @@ export function SettingsModal({
         )}
 
         {backupNote && (
-          <InlineAlert tone="warn" title="Some saved calibration was left out" onDismiss={() => setBackupNote(null)}>
+          <InlineAlert tone="warn" title="Some saved data was left out" onDismiss={() => setBackupNote(null)}>
             {backupNote}
           </InlineAlert>
         )}

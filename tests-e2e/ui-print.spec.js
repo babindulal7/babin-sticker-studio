@@ -161,3 +161,24 @@ test("phone and tablet: print controls are 44 px or more, and nothing runs past 
     expect(audit.pageWider, `sideways page scroll at ${size.width} px`).toBe(false);
   }
 });
+
+test("during a selection job, Numbering stays on screen, disabled, and says why", async ({ page }) => {
+  await openApp(page, [{ item: ITEM, templateId: "t3", qty: 2 }]);
+  await nav(page, /Print Queue/).click();
+
+  // The first row is CAM-FX3-01 (quantity 2); its Numbering button is the one under test.
+  const numbering = page.getByTestId("print-queue-row").first().getByRole("button", { name: "Numbering", exact: true });
+  await expect(numbering).toBeEnabled();
+
+  await page.getByRole("checkbox", { name: /Select queue row CAM-FX3-01/ }).check();
+  await page.getByRole("button", { name: "Prepare selected rows (1)", exact: true }).click();
+  await expect(page.getByTestId("selection-job")).toBeVisible();
+
+  // Disabled, not hidden. The selected copies are repacked, so the control's reason says numbering is not offered on them.
+  await expect(numbering).toBeVisible();
+  await expect(numbering).toBeDisabled();
+  await expect(numbering).toHaveAttribute("title", /repacked copies/);
+
+  await page.getByRole("button", { name: "Back to full queue", exact: true }).click();
+  await expect(numbering).toBeEnabled();
+});

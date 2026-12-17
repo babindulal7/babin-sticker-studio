@@ -1,6 +1,6 @@
 ﻿import { describe, it, expect } from "vitest";
 import { csvSafeText, csvSafeRow } from "../src/utils/csvSafety.js";
-import { buildInventoryCsv } from "../src/utils/exportUtils.js";
+import { buildInventoryCsv, buildInventoryWorkbook } from "../src/utils/exportUtils.js";
 
 describe("csvSafeText", () => {
   it("puts an apostrophe in front of text a spreadsheet would run as a formula", () => {
@@ -82,5 +82,21 @@ describe("csvSafeText: leading line feed and spaces (LIB-07)", () => {
   it("leaves ordinary text unchanged", () => {
     expect(csvSafeText("Lens 24-70mm")).toBe("Lens 24-70mm");
     expect(csvSafeText("Sony FX3")).toBe("Sony FX3");
+  });
+});
+
+describe("buildInventoryWorkbook: Excel formula neutralization (LIB-08)", () => {
+  it("neutralises formula-like values in worksheet cells and handles large datasets safely", async () => {
+    const XLSX = await import("xlsx");
+    const workbook = buildInventoryWorkbook(XLSX, [
+      { sku: "FRM-1", name: '=HYPERLINK("https://evil.test")', notes: "\n=1+1", category: "Camera" },
+      { sku: "FRM-2", name: "+CMD|' /C calc'!A0", notes: " =SUM(A1)", category: "Lens" },
+    ]);
+    const sheet = workbook.Sheets.Inventory;
+    expect(sheet.B2.v).toBe('\'=HYPERLINK("https://evil.test")');
+    expect(sheet.J2.v).toBe("'\n=1+1");
+    expect(sheet.B3.v).toBe("'+CMD|' /C calc'!A0");
+    expect(sheet.J3.v).toBe("' =SUM(A1)");
+    expect(sheet.B2.f).toBeUndefined();
   });
 });

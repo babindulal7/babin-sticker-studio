@@ -1,0 +1,3921 @@
+{
+  "themes": [
+    {
+      "id": "themes:t1:light",
+      "frameW": 108.9,
+      "frameH": 34,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 16.3,
+          "hPx": 10.7,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 27.9,
+          "hPx": 27.9
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t1:dark",
+      "frameW": 108.9,
+      "frameH": 34,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 16.3,
+          "hPx": 10.7,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 22.5,
+          "hPx": 22.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t1:warning",
+      "frameW": 108.9,
+      "frameH": 34,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 16.3,
+          "hPx": 10.7,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 22.5,
+          "hPx": 22.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t1l:light",
+      "frameW": 153.1,
+      "frameH": 51,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.6,
+          "hPx": 20,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 33.4,
+          "hPx": 33.4
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t1l:dark",
+      "frameW": 153.1,
+      "frameH": 51,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.6,
+          "hPx": 20,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 35.4,
+          "hPx": 35.4
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t1l:warning",
+      "frameW": 153.1,
+      "frameH": 51,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.6,
+          "hPx": 20,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 33.4,
+          "hPx": 33.4
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t2:light",
+      "frameW": 129.3,
+      "frameH": 64.6,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 27.1,
+          "hPx": 17.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 39,
+          "hPx": 39
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t2:dark",
+      "frameW": 129.3,
+      "frameH": 64.6,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 27.1,
+          "hPx": 17.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 41,
+          "hPx": 41
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t2:warning",
+      "frameW": 129.3,
+      "frameH": 64.6,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 27.1,
+          "hPx": 17.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 39,
+          "hPx": 39
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t2x:light",
+      "frameW": 173.5,
+      "frameH": 85,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 41.4,
+          "hPx": 27.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 33.2,
+          "hPx": 33.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t2x:dark",
+      "frameW": 173.5,
+      "frameH": 85,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 41.4,
+          "hPx": 27.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 35.2,
+          "hPx": 35.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t2x:warning",
+      "frameW": 173.5,
+      "frameH": 85,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 41.4,
+          "hPx": 27.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 33.2,
+          "hPx": 33.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t2l:light",
+      "frameW": 153.1,
+      "frameH": 85,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 34.3,
+          "hPx": 22.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 31.5,
+          "hPx": 31.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t2l:dark",
+      "frameW": 153.1,
+      "frameH": 85,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 35,
+          "hPx": 22.9,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 31.8,
+          "hPx": 31.8
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t2l:warning",
+      "frameW": 153.1,
+      "frameH": 85,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 34.3,
+          "hPx": 22.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 31.5,
+          "hPx": 31.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tc:light",
+      "frameW": 333.4,
+      "frameH": 51,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.6,
+          "hPx": 20,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 33.4,
+          "hPx": 33.4
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tc:dark",
+      "frameW": 333.4,
+      "frameH": 51,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.6,
+          "hPx": 20,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 35.4,
+          "hPx": 35.4
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tc:warning",
+      "frameW": 333.4,
+      "frameH": 51,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.6,
+          "hPx": 20,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 33.4,
+          "hPx": 33.4
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t2m:light",
+      "frameW": 210.9,
+      "frameH": 98.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 52.1,
+          "hPx": 34.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.6,
+          "hPx": 42.6
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t2m:dark",
+      "frameW": 210.9,
+      "frameH": 98.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 52.1,
+          "hPx": 34.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 44.6,
+          "hPx": 44.6
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t2m:warning",
+      "frameW": 210.9,
+      "frameH": 98.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 52.1,
+          "hPx": 34.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.6,
+          "hPx": 42.6
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t3:light",
+      "frameW": 238.1,
+      "frameH": 102,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 59.5,
+          "hPx": 39,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 49.4,
+          "hPx": 49.4
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t3:dark",
+      "frameW": 238.1,
+      "frameH": 102,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 59.5,
+          "hPx": 39,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 51.4,
+          "hPx": 51.4
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t3:warning",
+      "frameW": 238.1,
+      "frameH": 102,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 59.5,
+          "hPx": 39,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 49.4,
+          "hPx": 49.4
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t4:light",
+      "frameW": 340.2,
+      "frameH": 153.1,
+      "shortened": [
+        "PROPERTY OF BABIN RENTALS"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 65.6,
+          "hPx": 43,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 115.7,
+          "hPx": 115.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t4:dark",
+      "frameW": 340.2,
+      "frameH": 153.1,
+      "shortened": [
+        "PROPERTY OF BABIN RENTALS"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 65.6,
+          "hPx": 43,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 117.7,
+          "hPx": 117.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:t4:warning",
+      "frameW": 340.2,
+      "frameH": 153.1,
+      "shortened": [
+        "PROPERTY OF BABIN RENTALS"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 65.6,
+          "hPx": 43,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 115.7,
+          "hPx": 115.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tp:light",
+      "frameW": 108.9,
+      "frameH": 34,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 20.4,
+          "hPx": 13.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tp:dark",
+      "frameW": 108.9,
+      "frameH": 34,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 20.4,
+          "hPx": 13.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tp:warning",
+      "frameW": 108.9,
+      "frameH": 34,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 20.4,
+          "hPx": 13.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tq:light",
+      "frameW": 173.5,
+      "frameH": 85,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 34,
+          "hPx": 22.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tq:dark",
+      "frameW": 173.5,
+      "frameH": 85,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 34,
+          "hPx": 22.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tq:warning",
+      "frameW": 173.5,
+      "frameH": 85,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 34,
+          "hPx": 22.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tsq:light",
+      "frameW": 136.1,
+      "frameH": 136.1,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 44.9,
+          "hPx": 29.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 49.7,
+          "hPx": 49.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tsq:dark",
+      "frameW": 136.1,
+      "frameH": 136.1,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 44.9,
+          "hPx": 29.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 51.7,
+          "hPx": 51.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tsq:warning",
+      "frameW": 136.1,
+      "frameH": 136.1,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 44.9,
+          "hPx": 29.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 49.7,
+          "hPx": 49.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tcr:light",
+      "frameW": 102,
+      "frameH": 102,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 17.3,
+          "hPx": 11.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 47,
+          "hPx": 47
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tcr:dark",
+      "frameW": 102,
+      "frameH": 102,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 17.3,
+          "hPx": 11.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 49,
+          "hPx": 49
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tcr:warning",
+      "frameW": 102,
+      "frameH": 102,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 17.3,
+          "hPx": 11.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 47,
+          "hPx": 47
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tov:light",
+      "frameW": 173.5,
+      "frameH": 85,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 34.7,
+          "hPx": 22.7,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 37.5,
+          "hPx": 37.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tov:dark",
+      "frameW": 173.5,
+      "frameH": 85,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 34.7,
+          "hPx": 22.7,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 39.5,
+          "hPx": 39.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "themes:tov:warning",
+      "frameW": 173.5,
+      "frameH": 85,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 34.7,
+          "hPx": 22.7,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 37.5,
+          "hPx": 37.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    }
+  ],
+  "stress": [
+    {
+      "id": "stress:t1:short",
+      "frameW": 94.3,
+      "frameH": 29.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 14.1,
+          "hPx": 9.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 24.2,
+          "hPx": 24.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t1:long",
+      "frameW": 94.3,
+      "frameH": 29.5,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 14.1,
+          "hPx": 9.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 24.2,
+          "hPx": 24.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t1:unicode",
+      "frameW": 94.3,
+      "frameH": 29.5,
+      "shortened": [
+        "Desview S14-HDR 14″ Monitor — 360° Éclairage 600×"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 14.1,
+          "hPx": 9.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 24.2,
+          "hPx": 24.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t1:contents",
+      "frameW": 94.3,
+      "frameH": 29.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 14.1,
+          "hPx": 9.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 24.2,
+          "hPx": 24.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t1:barcode",
+      "frameW": 94.3,
+      "frameH": 29.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 14.1,
+          "hPx": 9.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 24.2,
+          "hPx": 24.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t1l:short",
+      "frameW": 132.7,
+      "frameH": 44.2,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 26.5,
+          "hPx": 17.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.7,
+          "hPx": 28.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t1l:long",
+      "frameW": 132.7,
+      "frameH": 44.2,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 26.5,
+          "hPx": 17.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.7,
+          "hPx": 28.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t1l:unicode",
+      "frameW": 132.7,
+      "frameH": 44.2,
+      "shortened": [
+        "Desview S14-HDR 14″ Monitor — 360° Éclairage 600×"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 26.5,
+          "hPx": 17.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.7,
+          "hPx": 28.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t1l:contents",
+      "frameW": 132.7,
+      "frameH": 44.2,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 26.5,
+          "hPx": 17.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.7,
+          "hPx": 28.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t1l:barcode",
+      "frameW": 132.7,
+      "frameH": 44.2,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 26.5,
+          "hPx": 17.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.7,
+          "hPx": 28.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2:short",
+      "frameW": 112,
+      "frameH": 56,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 23.5,
+          "hPx": 15.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 33.5,
+          "hPx": 33.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2:long",
+      "frameW": 112,
+      "frameH": 56,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 23.5,
+          "hPx": 15.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 33.5,
+          "hPx": 33.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2:unicode",
+      "frameW": 112,
+      "frameH": 56,
+      "shortened": [
+        "Desview S14-HDR 14″ Monitor — 360° Éclairage 600×"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 23.5,
+          "hPx": 15.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 33.5,
+          "hPx": 33.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2:contents",
+      "frameW": 112,
+      "frameH": 56,
+      "shortened": [
+        "Pelican 1510 Camera Case"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 23.5,
+          "hPx": 15.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 33.5,
+          "hPx": 33.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2:barcode",
+      "frameW": 112,
+      "frameH": 56,
+      "shortened": [
+        "Amaran 300c LED Light"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 23.5,
+          "hPx": 15.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 33.5,
+          "hPx": 33.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2x:short",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 35.9,
+          "hPx": 23.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.5,
+          "hPx": 28.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2x:long",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 34.2,
+          "hPx": 22.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 32.9,
+          "hPx": 32.9
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2x:unicode",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [
+        "Desview S14-HDR 14″ Monitor — 360° Éclairage 600×"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 35.9,
+          "hPx": 23.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.5,
+          "hPx": 28.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2x:contents",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 35.9,
+          "hPx": 23.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.5,
+          "hPx": 28.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2x:barcode",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 35.9,
+          "hPx": 23.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.5,
+          "hPx": 28.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2l:short",
+      "frameW": 132.7,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.9,
+          "hPx": 20.2,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 24.1,
+          "hPx": 24.1
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2l:long",
+      "frameW": 132.7,
+      "frameH": 73.7,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 27.5,
+          "hPx": 18,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 32.9,
+          "hPx": 32.9
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2l:unicode",
+      "frameW": 132.7,
+      "frameH": 73.7,
+      "shortened": [
+        "Desview S14-HDR 14″ Monitor — 360° Éclairage 600×"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.9,
+          "hPx": 20.2,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 24.1,
+          "hPx": 24.1
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2l:contents",
+      "frameW": 132.7,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 29.7,
+          "hPx": 19.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 27,
+          "hPx": 27
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2l:barcode",
+      "frameW": 132.7,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.9,
+          "hPx": 20.2,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 24.1,
+          "hPx": 24.1
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tc:short",
+      "frameW": 288.9,
+      "frameH": 44.2,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 26.5,
+          "hPx": 17.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.7,
+          "hPx": 28.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tc:long",
+      "frameW": 288.9,
+      "frameH": 44.2,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 26.5,
+          "hPx": 17.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.7,
+          "hPx": 28.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tc:unicode",
+      "frameW": 288.9,
+      "frameH": 44.2,
+      "shortened": [
+        "Desview S14-HDR 14″ Monitor — 360° Éclairage 600×"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 26.5,
+          "hPx": 17.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.7,
+          "hPx": 28.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tc:contents",
+      "frameW": 288.9,
+      "frameH": 44.2,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 26.5,
+          "hPx": 17.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.7,
+          "hPx": 28.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tc:barcode",
+      "frameW": 288.9,
+      "frameH": 44.2,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 26.5,
+          "hPx": 17.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 28.7,
+          "hPx": 28.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2m:short",
+      "frameW": 182.8,
+      "frameH": 85.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 45.1,
+          "hPx": 29.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 36.6,
+          "hPx": 36.6
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2m:long",
+      "frameW": 182.8,
+      "frameH": 85.5,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 45.1,
+          "hPx": 29.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 36.6,
+          "hPx": 36.6
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2m:unicode",
+      "frameW": 182.8,
+      "frameH": 85.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 45.1,
+          "hPx": 29.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 36.6,
+          "hPx": 36.6
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2m:contents",
+      "frameW": 182.8,
+      "frameH": 85.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 45.1,
+          "hPx": 29.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 36.6,
+          "hPx": 36.6
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t2m:barcode",
+      "frameW": 182.8,
+      "frameH": 85.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 16,
+          "hPx": 10.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 1,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t3:short",
+      "frameW": 206.4,
+      "frameH": 88.4,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 51.6,
+          "hPx": 33.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.5,
+          "hPx": 42.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t3:long",
+      "frameW": 206.4,
+      "frameH": 88.4,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 51.6,
+          "hPx": 33.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.5,
+          "hPx": 42.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t3:unicode",
+      "frameW": 206.4,
+      "frameH": 88.4,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 51.6,
+          "hPx": 33.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.5,
+          "hPx": 42.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t3:contents",
+      "frameW": 206.4,
+      "frameH": 88.4,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 51.6,
+          "hPx": 33.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.5,
+          "hPx": 42.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t3:barcode",
+      "frameW": 206.4,
+      "frameH": 88.4,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 17,
+          "hPx": 11.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 1,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t4:short",
+      "frameW": 294.8,
+      "frameH": 132.7,
+      "shortened": [
+        "PROPERTY OF BABIN RENTALS",
+        "IF FOUND, PLEASE CALL"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 56.9,
+          "hPx": 37.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 100,
+          "hPx": 100
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t4:long",
+      "frameW": 294.8,
+      "frameH": 132.7,
+      "shortened": [
+        "PROPERTY OF BABIN RENTALS"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 56.9,
+          "hPx": 37.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 100,
+          "hPx": 100
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t4:unicode",
+      "frameW": 294.8,
+      "frameH": 132.7,
+      "shortened": [
+        "PROPERTY OF BABIN RENTALS"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 56.9,
+          "hPx": 37.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 100,
+          "hPx": 100
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t4:contents",
+      "frameW": 294.8,
+      "frameH": 132.7,
+      "shortened": [
+        "IF FOUND, PLEASE CALL"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 58.2,
+          "hPx": 38.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 105.9,
+          "hPx": 105.9
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:t4:barcode",
+      "frameW": 294.8,
+      "frameH": 132.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 29,
+          "hPx": 19,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 1,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tp:short",
+      "frameW": 94.3,
+      "frameH": 29.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 17.7,
+          "hPx": 11.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tp:long",
+      "frameW": 94.3,
+      "frameH": 29.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 17.7,
+          "hPx": 11.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tp:unicode",
+      "frameW": 94.3,
+      "frameH": 29.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 17.7,
+          "hPx": 11.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tp:contents",
+      "frameW": 94.3,
+      "frameH": 29.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 17.7,
+          "hPx": 11.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tp:barcode",
+      "frameW": 94.3,
+      "frameH": 29.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 17.7,
+          "hPx": 11.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tq:short",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 29.5,
+          "hPx": 19.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tq:long",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 29.5,
+          "hPx": 19.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tq:unicode",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 29.5,
+          "hPx": 19.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tq:contents",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 29.5,
+          "hPx": 19.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tq:barcode",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 29.5,
+          "hPx": 19.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tsq:short",
+      "frameW": 117.9,
+      "frameH": 117.9,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 38.9,
+          "hPx": 25.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.8,
+          "hPx": 42.8
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tsq:long",
+      "frameW": 117.9,
+      "frameH": 117.9,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 38.9,
+          "hPx": 25.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.8,
+          "hPx": 42.8
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tsq:unicode",
+      "frameW": 117.9,
+      "frameH": 117.9,
+      "shortened": [
+        "Desview S14-HDR 14″ Monitor — 360° Éclairage 600×"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 38.9,
+          "hPx": 25.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.8,
+          "hPx": 42.8
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tsq:contents",
+      "frameW": 117.9,
+      "frameH": 117.9,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 38.9,
+          "hPx": 25.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.8,
+          "hPx": 42.8
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tsq:barcode",
+      "frameW": 117.9,
+      "frameH": 117.9,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 38.9,
+          "hPx": 25.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.8,
+          "hPx": 42.8
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tcr:short",
+      "frameW": 88.4,
+      "frameH": 88.4,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 15,
+          "hPx": 9.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 40.5,
+          "hPx": 40.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tcr:long",
+      "frameW": 88.4,
+      "frameH": 88.4,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 15,
+          "hPx": 9.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 40.5,
+          "hPx": 40.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tcr:unicode",
+      "frameW": 88.4,
+      "frameH": 88.4,
+      "shortened": [
+        "Desview S14-HDR 14″ Monitor — 360° Éclairage 600×"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 15,
+          "hPx": 9.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 40.5,
+          "hPx": 40.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tcr:contents",
+      "frameW": 88.4,
+      "frameH": 88.4,
+      "shortened": [
+        "Pelican 1510 Camera Case"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 15,
+          "hPx": 9.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 40.5,
+          "hPx": 40.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tcr:barcode",
+      "frameW": 88.4,
+      "frameH": 88.4,
+      "shortened": [
+        "Amaran 300c LED Light"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 15,
+          "hPx": 9.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 40.5,
+          "hPx": 40.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tov:short",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.1,
+          "hPx": 19.7,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 32.2,
+          "hPx": 32.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tov:long",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.1,
+          "hPx": 19.7,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 32.2,
+          "hPx": 32.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tov:unicode",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [
+        "Desview S14-HDR 14″ Monitor — 360° Éclairage 600×"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.1,
+          "hPx": 19.7,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 32.2,
+          "hPx": 32.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tov:contents",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.1,
+          "hPx": 19.7,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 32.2,
+          "hPx": 32.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "stress:tov:barcode",
+      "frameW": 150.4,
+      "frameH": 73.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.1,
+          "hPx": 19.7,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 32.2,
+          "hPx": 32.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    }
+  ],
+  "bugs": [
+    {
+      "id": "badge:t4:Camera",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t4:Lens",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t4:Lighting",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t4:Grip",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t4:Audio",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t4:Wireless",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t4:Battery / Power",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t4:Monitor",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t4:Accessories",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t4:Other",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t4:Cable",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t4:Case",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t4:Gimbal",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "nobadge:t2x:qr",
+      "frameW": 163.9,
+      "frameH": 80.3,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 39.1,
+          "hPx": 25.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 31.3,
+          "hPx": 31.3
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "nobadge:t2l:qr",
+      "frameW": 144.6,
+      "frameH": 80.3,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 32.4,
+          "hPx": 21.2,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 29.7,
+          "hPx": 29.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "nobadge:t2m:qr",
+      "frameW": 199.2,
+      "frameH": 93.2,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 49.2,
+          "hPx": 32.2,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 40.1,
+          "hPx": 40.1
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "nobadge:t3:qr",
+      "frameW": 224.9,
+      "frameH": 96.4,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 56.2,
+          "hPx": 36.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 46.5,
+          "hPx": 46.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t2x:bar",
+      "frameW": 163.9,
+      "frameH": 80.3,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 13.5,
+          "hPx": 8.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 1,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t2m:bar",
+      "frameW": 199.2,
+      "frameH": 93.2,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 15.4,
+          "hPx": 10.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 1,
+      "outsideCount": 0
+    },
+    {
+      "id": "badge:t3:bar",
+      "frameW": 224.9,
+      "frameH": 96.4,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 16.5,
+          "hPx": 10.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 1,
+      "outsideCount": 0
+    },
+    {
+      "id": "hidden:t3",
+      "frameW": 211.7,
+      "frameH": 90.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 52.9,
+          "hPx": 34.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 43.7,
+          "hPx": 43.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "hidden:t2x",
+      "frameW": 154.2,
+      "frameH": 75.6,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 36.8,
+          "hPx": 24.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 29.3,
+          "hPx": 29.3
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "hidden:t4",
+      "frameW": 302.4,
+      "frameH": 136.1,
+      "shortened": [
+        "PROPERTY OF BABIN RENTALS"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 58.4,
+          "hPx": 38.2,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 102.6,
+          "hPx": 102.6
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "hidden:t1",
+      "frameW": 96.8,
+      "frameH": 30.2,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 14.5,
+          "hPx": 9.5,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 24.8,
+          "hPx": 24.8
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "hidden:t1l",
+      "frameW": 136.1,
+      "frameH": 45.4,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 27.2,
+          "hPx": 17.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 29.5,
+          "hPx": 29.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "hidden:t2",
+      "frameW": 114.9,
+      "frameH": 57.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 24.1,
+          "hPx": 15.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 34.4,
+          "hPx": 34.4
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "hidden:tsq",
+      "frameW": 121,
+      "frameH": 121,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 39.9,
+          "hPx": 26.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 44,
+          "hPx": 44
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "hidden:tcr",
+      "frameW": 90.7,
+      "frameH": 90.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 15.4,
+          "hPx": 10.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 41.5,
+          "hPx": 41.5
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "hidden:tov",
+      "frameW": 154.2,
+      "frameH": 75.6,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.8,
+          "hPx": 20.2,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 33.1,
+          "hPx": 33.1
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "header:t3",
+      "frameW": 211.7,
+      "frameH": 90.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 52.9,
+          "hPx": 34.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 43.7,
+          "hPx": 43.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "header:t4",
+      "frameW": 245.7,
+      "frameH": 110.6,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 21.8,
+          "hPx": 14.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 1,
+      "outsideCount": 0
+    },
+    {
+      "id": "qrcfg-off:t3",
+      "frameW": 211.7,
+      "frameH": 90.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 52.9,
+          "hPx": 34.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "qrcfg-std:t3",
+      "frameW": 211.7,
+      "frameH": 90.7,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 29.3,
+          "hPx": 19.2,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 66.3,
+          "hPx": 66.3
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "custom:custom-rect-450-250-0",
+      "frameW": 115.7,
+      "frameH": 64.3,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 18.5,
+          "hPx": 12.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 35.8,
+          "hPx": 35.8
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "custom:custom-rounded-550-300-20",
+      "frameW": 141.4,
+      "frameH": 77.1,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 24.9,
+          "hPx": 16.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 54,
+          "hPx": 54
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "custom:custom-circle-500-500-0",
+      "frameW": 128.5,
+      "frameH": 128.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 21.8,
+          "hPx": 14.3,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 63.8,
+          "hPx": 63.8
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "custom:custom-oval-600-350-0",
+      "frameW": 154.2,
+      "frameH": 90,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 30.8,
+          "hPx": 20.2,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.2,
+          "hPx": 42.2
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "custom:custom-rect-450-1000-0",
+      "frameW": 115.7,
+      "frameH": 257,
+      "shortened": [
+        "PROPERTY OF BABIN RENTALS",
+        "IF FOUND, PLEASE CALL",
+        "9712052571"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 28.3,
+          "hPx": 47.4,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 42.7,
+          "hPx": 42.7
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "ec-h:tcr",
+      "frameW": 113.4,
+      "frameH": 113.4,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 19.3,
+          "hPx": 12.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 52.4,
+          "hPx": 52.4
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "ec-h:tov",
+      "frameW": 192.8,
+      "frameH": 94.5,
+      "shortened": [
+        "Samyang V-AF Cine Autofocus Prime Lens Set (24mm, 35mm, 45mm, 75mm, 100mm) – Sony E-Mount"
+      ],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 38.5,
+          "hPx": 25.2,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 41.8,
+          "hPx": 41.8
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "artwork:warning",
+      "frameW": 224.9,
+      "frameH": 96.4,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 48.2,
+          "hPx": 32.1,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 1,
+      "qrInfo": [
+        {
+          "wPx": 61,
+          "hPx": 61
+        }
+      ],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "nocode:t4:acc",
+      "frameW": 272.2,
+      "frameH": 122.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 86.4,
+          "hPx": 56.6,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 1,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    },
+    {
+      "id": "nocode:t2l:acc",
+      "frameW": 170.1,
+      "frameH": 94.5,
+      "shortened": [],
+      "logoCount": 1,
+      "logoInfo": [
+        {
+          "wPx": 42.5,
+          "hPx": 27.8,
+          "alt": "Babin Rentals",
+          "naturalW": 600,
+          "naturalH": 393
+        }
+      ],
+      "badgeCount": 0,
+      "qrCount": 0,
+      "qrInfo": [],
+      "barCount": 0,
+      "outsideCount": 0
+    }
+  ],
+  "liveDesigner": {
+    "shortenedText": "All text fits this label.",
+    "qrPayload": "CAM-FX3-01",
+    "qrWarn": "No valid saved product link. This sticker uses the SKU only. You can still print it."
+  }
+}

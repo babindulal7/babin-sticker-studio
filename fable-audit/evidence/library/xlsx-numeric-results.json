@@ -1,0 +1,42 @@
+[
+  {
+    "stored": "1234567890",
+    "imported": "1234567890",
+    "ok": true
+  },
+  {
+    "stored": "12345678901",
+    "imported": "12345678901",
+    "ok": true
+  },
+  {
+    "stored": "123456789012",
+    "imported": "1.23457E+11",
+    "ok": false
+  },
+  {
+    "stored": "1234567890123",
+    "imported": "1.23457E+12",
+    "ok": false
+  },
+  {
+    "stored": "4006381333931",
+    "imported": "4.00638E+12",
+    "ok": false
+  },
+  {
+    "stored": "123456789012345",
+    "imported": "1.23457E+14",
+    "ok": false
+  },
+  {
+    "stored": "0.5",
+    "imported": "0.5",
+    "ok": true
+  },
+  {
+    "stored": "1234.5",
+    "imported": "1234.5",
+    "ok": true
+  }
+]

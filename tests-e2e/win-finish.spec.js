@@ -15,6 +15,7 @@ test.describe("WIN finish acceptance", () => {
     await openDesigner(page);
 
     // Enable custom layer layout for the active supported size
+    await page.getByRole("button", { name: "Advanced", exact: true }).click();
     const layerSection = page.getByTestId("designer-layer-editor");
     await expect(layerSection).toBeVisible();
     await layerSection.getByLabel("Customize layer layout for this size").check();

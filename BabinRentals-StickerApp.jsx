@@ -10,7 +10,7 @@ import {
 } from "./src/utils/navigation.js";
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
-import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
+import { appendLibraryLooks, libraryDesign, libraryOptions } from "./src/utils/libraryLooks.js";
 import { appendDesignerBatch, batchKey } from "./src/utils/designerBatch.js";
 import { appendDesignerDrafts } from "./src/utils/designerDrafts.js";
 import {
@@ -18,6 +18,7 @@ import {
   readProductDesigns,
   serializeProductDesigns,
 } from "./src/utils/productDesignStore.js";
+import { EMPTY_CATEGORY_DESIGNS, mergeCategoryDesigns, readCategoryDesigns } from "./src/utils/categoryDesigns.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { queueManualBatch } from "./src/utils/manualLabelBatch.js";
@@ -137,6 +138,10 @@ export default function App() {
   const [designerDrafts, setDesignerDrafts] = useState(() => new Map());
   const [productDesignWarning, setProductDesignWarning] = useState("");
   const productDesignStorageReady = useRef(false);
+  // The look new stickers of a category start with. `ready` stays false when the saved looks cannot be read, so they are
+  // never written over.
+  const [categoryDesigns, setCategoryDesigns] = useState(EMPTY_CATEGORY_DESIGNS);
+  const [categoryDesignsReady, setCategoryDesignsReady] = useState(false);
 
   // Modals
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -208,6 +213,7 @@ export default function App() {
         storeLoadChecked(STORE_KEYS.designerItemRef),
         storeLoadChecked(STORE_KEYS.theme),
         storeLoadChecked(STORE_KEYS.productDesigns),
+        storeLoadChecked(STORE_KEYS.categoryDesigns),
       ]);
 
       if (!alive) return;
@@ -288,6 +294,13 @@ export default function App() {
           "Saved designs could not be read. Existing design data is unchanged; new designs are session-only."
         );
       }
+      try {
+        if (!results[8].ok) throw Error(results[8].error);
+        setCategoryDesigns(readCategoryDesigns(results[8].value));
+        setCategoryDesignsReady(true);
+      } catch {
+        // The looks stay off for this visit, and the saved value stays as it is. The Designer says so.
+      }
       setTheme(initialAppTheme(savedTheme));
       setLoaded(true);
     })();
@@ -312,6 +325,11 @@ export default function App() {
       setProductDesignWarning("Product designs could not be serialized. Previous saved designs are unchanged.");
     }
   }, [designerDrafts, items, loaded, persist, saveNonce]);
+
+  useEffect(() => {
+    if (!loaded || !categoryDesignsReady) return;
+    persist(STORE_KEYS.categoryDesigns, categoryDesigns);
+  }, [categoryDesigns, categoryDesignsReady, loaded, persist, saveNonce]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -430,6 +448,12 @@ export default function App() {
     mainRef.current?.focus({ preventScroll: true });
   }, [page, loaded, isSettingsOpen, isSearchOpen]);
 
+  // The design a product prints in when it is queued outside the Designer. A category with no look has none.
+  const designFor = useCallback(
+    (item) => libraryDesign(item, { categoryDesigns, drafts: designerDrafts }),
+    [categoryDesigns, designerDrafts]
+  );
+
   // Add Item to Queue Handler
   const handleAddToQueue = useCallback(
     (item, templateId, qty = 1, sequenceConfig = null, options = null, { wholeSet = false } = {}) => {
@@ -438,13 +462,17 @@ export default function App() {
         return false;
       }
       const resolved = resolveTemplateId(templateId);
-      // Fill in the defaults first, so a second add of the same item matches the entry the first one made.
-      const opts = options || defaultQueueOptions(settings);
       const seq = sequenceConfig || { enabled: false };
       const count = Math.max(1, parseInt(qty, 10) || 1);
-      const line = { item, templateId: resolved, count, sequenceConfig: seq, options: opts, wholeSet };
+      let line;
       let added;
       try {
+        // Fill in the item's look, or the defaults, first, so a second add of the same item matches the entry the first
+        // one made.
+        const opts =
+          options ||
+          libraryOptions({ item, templateId: resolved, design: designFor(item), settings, numbered: seq.enabled });
+        line = { item, templateId: resolved, count, sequenceConfig: seq, options: opts, wholeSet };
         ({ added } = addToQueue(queue, line));
       } catch (error) {
         // A refused add says why here, and returns false so the caller shows no success message.
@@ -459,7 +487,7 @@ export default function App() {
       );
       return added;
     },
-    [queue, settings, showToast]
+    [queue, settings, designFor, showToast]
   );
 
   // Several manual labels pasted from a spreadsheet (ST-C03). The batch joins the queue whole or not at all, and the
@@ -534,7 +562,7 @@ export default function App() {
   const handleLibraryBatch = useCallback(
     (requests, { quiet = false } = {}) => {
       try {
-        const result = appendLibraryBatch(queue, requests, defaultQueueOptions(settings), items);
+        const result = appendLibraryLooks(queue, requests, { settings, items, designFor });
         setQueue(result.queue);
         if (!quiet) {
           showToast(
@@ -547,7 +575,7 @@ export default function App() {
         return false;
       }
     },
-    [queue, settings, items, showToast]
+    [queue, settings, items, designFor, showToast]
   );
 
   const handleQueueDesignerDrafts = (selected, drafts) => {
@@ -771,8 +799,12 @@ export default function App() {
     setPage("designer");
   };
   // Resolve selected records from the current Library, not stale snapshots after an edit/deletion.
-  const designerItemsByKey = new Map(items.map((item) => [batchKey(item), item]));
-  const liveDesignerBatch = designerBatch.map((item) => designerItemsByKey.get(batchKey(item))).filter(Boolean);
+  // Kept between renders while neither changes, because the Designer's batch check is worked out from them.
+  const designerItemsByKey = useMemo(() => new Map(items.map((item) => [batchKey(item), item])), [items]);
+  const liveDesignerBatch = useMemo(
+    () => designerBatch.map((item) => designerItemsByKey.get(batchKey(item))).filter(Boolean),
+    [designerBatch, designerItemsByKey]
+  );
   const liveDesignerItem =
     (designerItem && designerItemsByKey.get(batchKey(designerItem))) || liveDesignerBatch[0] || null;
   // The item the Designer previews: the chosen one, else the first in the Library (DesignerView falls back the same way).
@@ -912,6 +944,7 @@ export default function App() {
               onOpenImport={() => setPage("import")}
               settings={settings}
               isPhone={isPhone}
+              designFor={designFor}
             />
 
             {/* App & Brand Settings Modal */}
@@ -959,6 +992,22 @@ export default function App() {
                         setProductDesignWarning(
                           "Saved designs were not restored because local design storage could not be read."
                         );
+                      }
+                      // A backup made before category looks existed has none, and leaves this computer's alone.
+                      if (backup.categoryDesigns != null) {
+                        try {
+                          if (!categoryDesignsReady) throw Error("Saved category looks could not be read.");
+                          setCategoryDesigns(
+                            mode === "merge"
+                              ? mergeCategoryDesigns(categoryDesigns, backup.categoryDesigns)
+                              : readCategoryDesigns(backup.categoryDesigns)
+                          );
+                        } catch {
+                          showToast(
+                            "Category looks were not restored; the ones on this computer are unchanged.",
+                            "error"
+                          );
+                        }
                       }
                       // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
                       reportBackupBusy(true);
@@ -1135,6 +1184,7 @@ export default function App() {
               queue={queue}
               onSaveSettings={setSettings}
               onOpenImport={() => setPage("import")}
+              designFor={designFor}
             />
           )}
 
@@ -1147,7 +1197,14 @@ export default function App() {
               productDrafts={designerDrafts}
               productDesignWarning={productDesignWarning}
               onSaveProductDrafts={setDesignerDrafts}
+              categoryDesigns={categoryDesigns}
+              onSaveCategoryDesigns={categoryDesignsReady ? setCategoryDesigns : null}
+              onClearCategoryDesigns={() => {
+                setCategoryDesigns(EMPTY_CATEGORY_DESIGNS);
+                setCategoryDesignsReady(true);
+              }}
               onQueueProductDrafts={handleQueueDesignerDrafts}
+              queue={queue}
               onOpenLibrary={() => setPage("library")}
               setSelectedItem={handleChooseDesignerItem}
               templateId={designerTemplate}
@@ -1214,6 +1271,7 @@ export default function App() {
                 isMobile={isMobile}
                 isPhone={isPhone}
                 settings={settings}
+                designFor={designFor}
               />
             )}
           </Suspense>

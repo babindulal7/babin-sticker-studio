@@ -75,36 +75,23 @@ export function takenSkus(items = []) {
   return taken;
 }
 
-// The base of a made SKU ("CAM-FX3") and the width of its number: two digits after a model, three without.
-function skuPattern({ name = "", category = "" } = {}) {
-  const model = skuModelCode(name);
-  const base = [skuCategoryCode(category, name), model].filter(Boolean).join("-");
-  return { base, width: model ? 2 : 3 };
-}
-
-// The first free SKU for `base` whose number is at least `from`, with that number.
-function freeSkuFrom(base, width, taken, from) {
-  for (let n = from; n < 100000; n++) {
-    const sku = `${base}-${String(n).padStart(width, "0")}`;
-    if (!taken.has(normalizeSku(sku))) return { sku, n };
-  }
-  throw new Error(`No free SKU left for ${base}`);
-}
-
 /**
  * A new SKU for an item, unique against `taken` (a Set of normalised SKUs). The number counts up from 01
  * (001 when there is no model part) until the SKU is free. The new SKU is not added to `taken`.
- *
- * `cursor` (optional Map, one per batch) makes a long batch cheap. It keeps, for each base, the number the last
- * call returned, and the next search starts at that number. Every number below it was taken when it was found,
- * and taken SKUs are not freed within a batch. Starting at that number rather than after it also means a SKU
- * the caller did not add to `taken` comes back again, as it does with no cursor.
  */
-export function makeSku(item = {}, taken = new Set(), cursor = null) {
-  const { base, width } = skuPattern(item);
-  const { sku, n } = freeSkuFrom(base, width, taken, cursor?.get(base) ?? 1);
-  cursor?.set(base, n);
-  return sku;
+export function makeSku({ name = "", category = "" } = {}, taken = new Set(), cursors = null) {
+  const model = skuModelCode(name);
+  const base = [skuCategoryCode(category, name), model].filter(Boolean).join("-");
+  const width = model ? 2 : 3;
+  const start = cursors?.get(base) ?? 1;
+  for (let n = start; n < 100000; n++) {
+    const sku = `${base}-${String(n).padStart(width, "0")}`;
+    if (!taken.has(normalizeSku(sku))) {
+      cursors?.set(base, n + 1);
+      return sku;
+    }
+  }
+  throw new Error(`No free SKU left for ${base}`);
 }
 
 /**
@@ -114,10 +101,10 @@ export function makeSku(item = {}, taken = new Set(), cursor = null) {
  */
 export function fillMissingSkus(items = [], existingItems = []) {
   const taken = takenSkus([...existingItems, ...items]);
-  const cursor = new Map();
+  const cursors = new Map();
   return items.map((item) => {
     if (normalizeSku(item?.sku)) return item;
-    const sku = makeSku(item, taken, cursor);
+    const sku = makeSku(item, taken, cursors);
     taken.add(normalizeSku(sku));
     return { ...item, sku, skuGenerated: true };
   });

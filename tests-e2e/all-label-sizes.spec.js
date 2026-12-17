@@ -111,7 +111,9 @@ for (const smallCodes of [false, true]) {
       .locator("tr", { hasText: SKU })
       .getByRole("button", { name: /Design/ })
       .click();
+    await page.getByRole("button", { name: "Advanced", exact: true }).click();
     await page.getByLabel("QR mode").selectOption("sku-only");
+    await page.getByRole("button", { name: "Quick", exact: true }).click();
 
     const report = [];
     for (const [id, w, h] of PRESETS) {

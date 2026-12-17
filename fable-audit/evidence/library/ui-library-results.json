@@ -1,0 +1,411 @@
+{
+  "A_emptyLibrary": "Showing 0 of 0 items\n\nCreate sticker\nCustom sizes\nScan QR\nExport\nMore\nAdd item\n\nNo items yet.\n\nAdd an item by hand, or import a spreadsheet to fill the library.\n\nAdd item\nImport a spreadsheet",
+  "B_search": {
+    "sku_zeros_00123": "1 rows: 00123",
+    "sku_partial_123": "1 rows: 00123",
+    "upper_CAM_A7S3": "1 rows: cam-a7s3",
+    "serial_000456": "1 rows: 00123",
+    "devanagari": "1 rows: NP-001",
+    "notes_hand": "0 rows: ",
+    "category_drones": "1 rows: NP-001",
+    "nohit": "0 rows: ",
+    "trailing_space": "1 rows: LGT-001",
+    "regexchars": "0 rows: "
+  },
+  "B_categoryChips": [
+    "All8",
+    "Camera2",
+    "Lens0",
+    "Lighting1",
+    "Grip0",
+    "Audio0",
+    "Wireless0",
+    "Battery / Power0",
+    "Monitor1",
+    "Accessories0",
+    "Other3",
+    "Drones1"
+  ],
+  "B_rowBadges": [],
+  "B_sortSkuAsc": [
+    "Select Item nine 9 0/1 serials Other 98×15 45×15 5",
+    "Select Item zero-nine 009 0/1 serials Other 98×15 ",
+    "Select Item ten 10 0/1 serials Other 98×15 45×15 5",
+    "Select Sony FX3 Body 00123 1/1 serials Camera 98×1",
+    "Select Sony A7S III cam-a7s3 0/1 serials Camera 98",
+    "Select Aputure 300d LGT-001 0/2 serials Lighting 9",
+    "Select SmallHD 702 Monitor MON-7 0/1 serials Monit",
+    "Select क्यामेरा सोनी NP-001 0/1 serials Drones 98×"
+  ],
+  "B_selection": {
+    "afterSelect2": "2 selected",
+    "whileSearchHidesOne": "1 selected",
+    "afterClearSearch": "1 selected",
+    "reselected": "2 selected",
+    "afterPageChange": null,
+    "afterReload": null
+  },
+  "B_editOneDoesNotAlterOthers": {
+    "toasts": [
+      "Item updated successfully"
+    ],
+    "diff": [
+      {
+        "id": "i3",
+        "ch": {
+          "name": [
+            "Aputure 300d",
+            "Aputure 300d Mk II"
+          ],
+          "quantity": [
+            "2",
+            2
+          ],
+          "qrToken": [
+            null,
+            "7zDe8mbVjTub"
+          ],
+          "entityType": [
+            null,
+            "equipment_unit"
+          ],
+          "units": [
+            null,
+            [
+              {
+                "id": "i3-u1",
+                "serial": ""
+              },
+              {
+                "id": "i3-u2",
+                "serial": ""
+              }
+            ]
+          ],
+          "unitsVersion": [
+            null,
+            1
+          ],
+          "serial_number": [
+            null,
+            ""
+          ]
+        }
+      }
+    ]
+  },
+  "B_delete": {
+    "dialog": "Delete 1 item? This cannot be undone. Printed history is kept. Keep items Delete 1 item",
+    "toasts": [
+      "Deleted 1 items"
+    ],
+    "undoButton": 0,
+    "itemsLeft": [
+      "00123",
+      "cam-a7s3",
+      "LGT-001",
+      "NP-001",
+      "10",
+      "9",
+      "009"
+    ]
+  },
+  "B_console": [],
+  "C_leadingZerosToLabel": {
+    "preview": [
+      [
+        "00123",
+        "Sony FX6 Zero"
+      ],
+      [
+        "007",
+        "Canon Zero"
+      ]
+    ],
+    "toasts": [
+      "Successfully processed 2 equipment item(s). Added 3 label(s) to the print queue. Permanent dual-purpose QR links assigned."
+    ],
+    "items": [
+      {
+        "sku": "00123",
+        "serial": "000456",
+        "t": "string"
+      },
+      {
+        "sku": "007",
+        "serial": "",
+        "t": "string"
+      }
+    ],
+    "queue": [
+      {
+        "sku": "00123",
+        "serial": "000456",
+        "qty": 1
+      },
+      {
+        "sku": "007",
+        "serial": "",
+        "qty": 2
+      }
+    ],
+    "queueRows": [
+      "Sony FX6 Zero 00123 S/N 000456 babinrentals.com Sony FX6 Zero 00123 Studio Flagship (70 x 30 mm) Numbering Edit this lab",
+      "Canon Zero 007 babinrentals.com Canon Zero 007 Equipment Tag (51 x 25 mm) Numbering Edit this label"
+    ],
+    "svgTexts": []
+  },
+  "D_reimportIdentical_dual-purpose": {
+    "tiles": [
+      "Total Rows3",
+      "New Items+0",
+      "Updates0",
+      "Unchanged3",
+      "Invalid / Skipped0"
+    ],
+    "notes": [
+      "Identity & data identical",
+      "Identity & data identical",
+      "Identity & data identical"
+    ],
+    "toasts": [
+      "Successfully processed 3 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "after": [
+      {
+        "id": "i1",
+        "sku": "00123",
+        "name": "Sony FX3 Body",
+        "qr_url_before": "https://shop.example/items/00123",
+        "qr_url_after": "https://shop.example/items/00123",
+        "qrToken": "Gfsi3gcAXje1",
+        "isPrinted": true,
+        "notes": "hand note"
+      },
+      {
+        "id": "i2",
+        "sku": "cam-a7s3",
+        "name": "Sony A7S III",
+        "qr_url_before": "http://legacy.example/a7s3",
+        "qr_url_after": "",
+        "qrToken": "TLCV7W6Bj497",
+        "isPrinted": true
+      },
+      {
+        "id": "i3",
+        "sku": "LGT-001",
+        "name": "Aputure 300d",
+        "qr_url_before": "",
+        "qr_url_after": "",
+        "qrToken": "es1JEdmr6uTn",
+        "isPrinted": false
+      }
+    ]
+  },
+  "D_reimportIdentical_keep-mapped": {
+    "tiles": [
+      "Total Rows3",
+      "New Items+0",
+      "Updates0",
+      "Unchanged3",
+      "Invalid / Skipped0"
+    ],
+    "notes": [
+      "Identity & data identical",
+      "Identity & data identical",
+      "Identity & data identical"
+    ],
+    "toasts": [
+      "Successfully processed 3 equipment item(s)."
+    ],
+    "after": [
+      {
+        "id": "i1",
+        "sku": "00123",
+        "name": "Sony FX3 Body",
+        "qr_url_before": "https://shop.example/items/00123",
+        "qr_url_after": "https://shop.example/items/00123",
+        "isPrinted": true,
+        "notes": "hand note"
+      },
+      {
+        "id": "i2",
+        "sku": "cam-a7s3",
+        "name": "Sony A7S III",
+        "qr_url_before": "http://legacy.example/a7s3",
+        "qr_url_after": "",
+        "isPrinted": true
+      },
+      {
+        "id": "i3",
+        "sku": "LGT-001",
+        "name": "Aputure 300d",
+        "qr_url_before": "",
+        "qr_url_after": "",
+        "isPrinted": false
+      }
+    ]
+  },
+  "D_reimportIdentical_sku-only": {
+    "tiles": [
+      "Total Rows3",
+      "New Items+0",
+      "Updates0",
+      "Unchanged3",
+      "Invalid / Skipped0"
+    ],
+    "notes": [
+      "Identity & data identical",
+      "Identity & data identical",
+      "Identity & data identical"
+    ],
+    "toasts": [
+      "Successfully processed 3 equipment item(s). Imported in SKU-only mode."
+    ],
+    "after": [
+      {
+        "id": "i1",
+        "sku": "00123",
+        "name": "Sony FX3 Body",
+        "qr_url_before": "https://shop.example/items/00123",
+        "qr_url_after": "",
+        "isPrinted": true,
+        "notes": "hand note"
+      },
+      {
+        "id": "i2",
+        "sku": "cam-a7s3",
+        "name": "Sony A7S III",
+        "qr_url_before": "http://legacy.example/a7s3",
+        "qr_url_after": "",
+        "isPrinted": true
+      },
+      {
+        "id": "i3",
+        "sku": "LGT-001",
+        "name": "Aputure 300d",
+        "qr_url_before": "",
+        "qr_url_after": "",
+        "isPrinted": false
+      }
+    ]
+  },
+  "E_reimportRenameQueuedPrinted": {
+    "queueBefore": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit"
+      }
+    ],
+    "tiles": [
+      "Total Rows1",
+      "New Items+0",
+      "Updates1",
+      "Unchanged0",
+      "Invalid / Skipped0"
+    ],
+    "rows": [
+      [
+        "Update",
+        "cam-fx3-01",
+        "RENAMED FX3 KIT",
+        "Lens",
+        "Printed",
+        "name: Sony FX3 Cinema Line Camera Kit → RENAMED FX3 KITcategory: Camera → Lenssku: CAM-FX3-01 → cam-fx3-01"
+      ]
+    ],
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "itemAfter": {
+      "sku": "cam-fx3-01",
+      "name": "RENAMED FX3 KIT",
+      "category": "Lens",
+      "isPrinted": true,
+      "qr_url": "https://babinrentals.com/items/CAM-FX3-01",
+      "qrToken": "26sgf4W6bPRa"
+    },
+    "queueAfter": [
+      {
+        "sku": "CAM-FX3-01",
+        "name": "Sony FX3 Cinema Line Camera Kit",
+        "category": "Camera"
+      }
+    ],
+    "queueRows": [
+      "Sony FX3 Cinema Line Camera Kit CAM-FX3-01 babinrentals.com Sony FX3 Cinema Line Camera Kit CAM-FX3-01 Studio Flagship (70 x 30 mm) Numberin"
+    ]
+  },
+  "F_tickDuplicateRow": {
+    "confirmBefore": "Confirm Safe Merge (1 items)",
+    "confirmAfterTickingAll": "Confirm Safe Merge (1 items)",
+    "rowsChecked": [
+      true,
+      true,
+      true
+    ],
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "items": [
+      {
+        "sku": "CAM-FX6",
+        "serial": "SN-1001",
+        "qty": "1"
+      }
+    ]
+  },
+  "G_duplicateIds": {
+    "status": "2 selected",
+    "checkedRows": 2,
+    "console": []
+  },
+  "H_importVsManualGuards": {
+    "toasts": [
+      "Successfully processed 3 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "items": [
+      {
+        "skuLen": 125,
+        "qty": "99999"
+      },
+      {
+        "skuLen": 5,
+        "qty": "-5"
+      },
+      {
+        "skuLen": 5,
+        "qty": "abc"
+      }
+    ],
+    "rows": [
+      {
+        "text": "Select Long sku lens LONG-9999999999999999999999999999999999",
+        "units": "99999"
+      },
+      {
+        "text": "Select Neg qty lens NEG-1 0/1 serials Lens 98×15 45×15 51×25",
+        "units": "1"
+      },
+      {
+        "text": "Select Text qty lens TXT-1 0/1 serials Lens 98×15 45×15 51×2",
+        "units": "1"
+      }
+    ],
+    "queueNegToasts": [
+      "Added 1 sticker(s) of \"Neg qty lens\" to print queue"
+    ],
+    "alerts": []
+  },
+  "I_exportCsv": {
+    "exportButtons": [
+      "Export"
+    ],
+    "firstBytesHex": "534b55",
+    "hasUtf8Bom": false,
+    "text": "SKU,Item Name,Short Name,Serial Number,Cable Length,Category,Recommended Template,QR URL,Print Status,Notes\n00123,\"'=HYPERLINK(\"\"http://evil.example\"\",\"\"x\"\")\",,000456,,Camera,t3,,Not Printed,'@SUM(A1)\n'+1DIOP,'+1 Diopter,,,,Lens,t2x,,Not Printed,\nNP-1,क्यामेरा Café 🎥,,,,Camera,t3,,Not Printed,",
+    "toasts": [
+      "Exported 3 items to BabinRentals-Inventory.csv"
+    ]
+  }
+}

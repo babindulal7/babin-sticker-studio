@@ -45,9 +45,8 @@ export function editCustomPreferredSize(item, oldId, newId) {
   if (!next.length) throw Error("Keep at least one size. Choose another size first.");
   return next;
 }
-// What a row's "+ Queue" sends: every saved size, one label per unit owned in each size.
-export function rowQueueRequest(item) {
-  const sizes = preferredSizes(item);
+// What a row's "+ Queue" sends: every size the row shows, one label per unit owned in each size.
+export function rowQueueRequest(item, sizes = preferredSizes(item)) {
   return { item, sizes, mode: sizes.length === 1 ? "inventory" : "inventory-copies" };
 }
 export function libraryCategories(items = []) {
@@ -90,30 +89,40 @@ export function quickEditMetadata(item, patch) {
     throw Error("Enter a name, category and whole quantity (1–500).");
   return { ...item, name, category, quantity };
 }
-// An atomic local batch: never partially queue or change an existing line on error.
-// The queue's lines grouped by SKU (upper case, trimmed), in queue order. A lookup per request then reads only
-// the lines for that SKU, instead of scanning the whole queue for every request.
-function queueSkuKey(entry) {
-  return String(entry.item?.sku).trim().toUpperCase();
-}
-function indexQueueLine(index, entry) {
-  const key = queueSkuKey(entry);
-  const lines = index.get(key);
-  if (lines) lines.push(entry);
-  else index.set(key, [entry]);
-}
-function indexQueue(queue) {
-  const index = new Map();
-  for (const entry of queue) indexQueueLine(index, entry);
-  return index;
+/**
+ * The rules for a whole queue: its size, its size variants, its Rental OS lines and the identity of every label. Throws
+ * on the first broken one and returns the warnings. A queue that breaks a rule still breaks it with more lines added, so
+ * several additions can be checked once, at the end.
+ */
+export function checkLibraryQueue(queue, items = []) {
+  const total = queue.reduce((n, e) => n + (Number(e.qty) || 1), 0);
+  if (total > 10000) throw Error("This batch would exceed 10,000 queued labels. Print the existing batch first.");
+  const sizeWarnings = validateSizeVariants(queue);
+  validateOsQueue(queue);
+  const expanded = expandQueue(queue, { maxLabels: Math.max(1, total) });
+  validateOsQueue(queue, expanded);
+  const identity = checkJobIdentities(expanded, items);
+  if (identity.errors.length) throw Error(identity.errors[0]);
+  return [...(sizeWarnings || []), ...(identity.warnings || [])];
 }
 
-export function appendLibraryBatch(queue, requests, options = {}, items = []) {
+// An atomic local batch: never partially queue or change an existing line on error. With `check: false` the caller adds
+// more lines and must call checkLibraryQueue on the result before it is used.
+export function appendLibraryBatch(queue, requests, options = {}, items = [], { check = true } = {}) {
   if (!Array.isArray(requests) || !requests.length) throw Error("Select equipment first.");
   let next = [...queue],
     added = 0;
-  let linesBySku = indexQueue(next);
   const warnings = [];
+  const indexBySku = () => {
+    const map = new Map();
+    for (const entry of next) {
+      const key = String(entry.item?.sku).trim().toUpperCase();
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(entry);
+    }
+    return map;
+  };
+  let bySku = indexBySku();
   const seen = new Set();
   for (const { item, sizes, mode = "copies", quantities = {} } of requests) {
     if (isOsUnit(item)) throw Error("Use Rental OS unit-label import for authoritative unit tags.");
@@ -137,7 +146,7 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
     if (sizes.length > 1) {
       const r = appendMultiSizeQueue(next, { item, templateIds: sizes, qtyBySize: counts, options });
       next = r.queue;
-      linesBySku = indexQueue(next);
+      bySku = indexBySku();
       added += r.added;
       continue;
     }
@@ -148,7 +157,8 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
     // A serialized item is one physical unit: several copies of it are refused. A numbered series is not copies.
     const refused = serializedCopiesError(item, qty, seq.enabled);
     if (refused) throw Error(refused);
-    const matches = linesBySku.get(item.sku.trim().toUpperCase()) || [];
+    const skuKey = item.sku.trim().toUpperCase();
+    const matches = bySku.get(skuKey) || [];
     if (matches.length) {
       const exactMatch = matches.some(
         (q) =>
@@ -166,7 +176,7 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
       }
       warnings.push(`${item.sku} already has another queued line; added as a separate print line.`);
     }
-    const line = {
+    const addedEntry = {
       item: { ...item },
       templateId,
       qty,
@@ -175,18 +185,11 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
       ...(item.isPrinted ? { duplicateWarning: "Already printed" } : {}),
       ...(!seq.enabled && qty > 1 ? { copies: true } : {}),
     };
-    next.push(line);
-    indexQueueLine(linesBySku, line);
+    next.push(addedEntry);
+    if (!bySku.has(skuKey)) bySku.set(skuKey, []);
+    bySku.get(skuKey).push(addedEntry);
     added += qty;
   }
-  const total = next.reduce((n, e) => n + (Number(e.qty) || 1), 0);
-  if (total > 10000) throw Error("This batch would exceed 10,000 queued labels. Print the existing batch first.");
-  const sizeWarnings = validateSizeVariants(next);
-  validateOsQueue(next);
-  const expanded = expandQueue(next, { maxLabels: Math.max(1, total) });
-  validateOsQueue(next, expanded);
-  const identity = checkJobIdentities(expanded, items);
-  if (identity.errors.length) throw Error(identity.errors[0]);
-  const combinedWarnings = [...new Set([...warnings, ...(sizeWarnings || []), ...(identity.warnings || [])])];
+  const combinedWarnings = [...new Set([...warnings, ...(check ? checkLibraryQueue(next, items) : [])])];
   return { queue: next, added, ...(combinedWarnings.length ? { warnings: combinedWarnings } : {}) };
 }
