@@ -263,3 +263,27 @@ test("the cutter bleed field refuses an out-of-range number inline and keeps the
   await expect(page.getByText(/Enter a number from 0 to/)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+// A 1 × 1 transparent PNG: a real image, so a logo made from it loads.
+const LOGO_PNG_BASE64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+test("a logo that will not load gives way to the next logo chosen, with no reload", async ({ page }) => {
+  await openDesigner(page);
+  const stickerLogo = page.locator(".dsg-sticker img").first();
+  // Settings opens on its Brand tab, where the logo is. The Designer stays mounted behind it.
+  const chooseLogo = async (file) => {
+    await page.getByRole("button", { name: "App Settings & Branding" }).click();
+    await page.getByLabel("Logo image file").setInputFiles(file);
+    await page
+      .getByRole("dialog", { name: "App & Sticker Settings" })
+      .getByRole("button", { name: "Close", exact: true })
+      .click();
+  };
+
+  await chooseLogo({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not an image") });
+  // The broken logo cannot be drawn, so the sticker shows the built-in logo instead.
+  await expect(stickerLogo).not.toHaveAttribute("src", /^data:image\/png;base64,/);
+
+  await chooseLogo({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from(LOGO_PNG_BASE64, "base64") });
+  await expect(stickerLogo).toHaveAttribute("src", `data:image/png;base64,${LOGO_PNG_BASE64}`);
+});

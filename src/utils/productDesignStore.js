@@ -105,6 +105,45 @@ export function readProductDesigns(raw, items) {
   );
 }
 
+/** The store's cleaned form of a design draft, or null when the store would refuse it. */
+export function storableDesign(draft) {
+  try {
+    return cleanDraft(draft);
+  } catch {
+    return null;
+  }
+}
+
+// Object keys sorted at every level, so two designs that hold the same values give the same text.
+function sortedForm(value) {
+  if (Array.isArray(value)) return value.map(sortedForm);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [key, sortedForm(value[key])])
+    );
+  }
+  return value;
+}
+
+/** A stable text form of a design (its sizes, copies and options), for telling whether two designs are the same. */
+export function designSignature(design) {
+  return JSON.stringify(sortedForm({ sizes: design.sizes, quantity: design.quantity, options: design.options }));
+}
+
+/**
+ * The drafts with one product's design set to `draft`, and no other product touched. The same Map comes back when
+ * that product already holds an equal design, so an unchanged design is never written again.
+ */
+export function withProductDesign(drafts, key, draft) {
+  const held = drafts.get(key);
+  if (held && designSignature(held) === designSignature(draft)) return drafts;
+  const next = new Map(drafts);
+  next.set(key, draft);
+  return next;
+}
+
 export function serializeProductDesigns(drafts, items) {
   const rows = [];
   for (const item of items) {

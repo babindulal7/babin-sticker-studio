@@ -18,6 +18,8 @@
 
 import { test, expect } from "@playwright/test";
 
+test.describe.configure({ mode: "parallel" });
+
 const SKU = "CAM-FX3-01";
 // The sample item from the Print Queue spec. The print, job history and verify screens need a queue to show.
 const SEEDED_QUEUE = [
@@ -525,6 +527,9 @@ async function checkState(page, surface, state) {
   }
 
   const primary = surface.primary(page);
+  // Lazily loaded views mount after navigation, so wait for the primary action before measuring. If it never
+  // appears, the soft assertions below still fail and report what was measured.
+  await primary.waitFor({ state: "attached", timeout: 10_000 }).catch(() => {});
   const found = await primary.count();
   if (found === 1) await settle(page, primary);
   const audit = await page.evaluate(auditPage, { root: surface.root });

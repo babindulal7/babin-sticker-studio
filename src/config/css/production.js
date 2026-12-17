@@ -10,7 +10,7 @@ export const PRODUCTION_CSS = `
 .prod-nav-title{margin:4px 8px 8px;font-size:13px;font-weight:600;color:var(--text-2)}
 .prod-tool{box-sizing:border-box;display:flex;align-items:center;gap:10px;flex:none;width:100%;min-height:var(--hit);padding:0 12px;border:0;border-radius:var(--r-md);background:transparent;color:var(--text-2);font-family:inherit;font-size:14px;font-weight:500;line-height:1.2;text-align:left;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .prod-tool svg{flex-shrink:0}
-.prod-tool[aria-current="true"]{background:var(--nav-active);color:var(--text);font-weight:600;box-shadow:inset 3px 0 0 var(--text)}
+.prod-tool[aria-current="true"]{background:var(--nav-active);color:var(--text);font-weight:600;border-radius:0 var(--r-md) var(--r-md) 0;box-shadow:inset 3px 0 0 var(--text)}
 @media (hover:hover) and (pointer:fine){.prod-tool:not([aria-current="true"]):hover{background:var(--surface-2);color:var(--text)}}
 
 .prod-page-title{margin:0;font-size:22px;font-weight:600;line-height:1.2}
@@ -110,6 +110,7 @@ export const PRODUCTION_CSS = `
 .studio-production{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"tools" "content"}
 .studio-production-nav{flex-direction:row;align-items:center;gap:4px;min-height:calc(var(--hit-floor) + 16px);padding:8px;overflow-x:auto;overflow-y:auto;border-left:0;border-bottom:1px solid var(--border);scrollbar-width:none}
 .studio-production-nav::-webkit-scrollbar{display:none}
+.studio-production-nav[data-more="true"]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
 .prod-nav-title{display:none}
 .prod-tool{flex:none;width:auto;min-width:var(--hit);min-height:var(--hit-floor);padding:0 12px}
 .studio-production-content{padding:12px}
@@ -127,6 +128,7 @@ export const PRODUCTION_CSS = `
 :where(.studio-production-content h2){font-size:15px;margin:0 0 8px}
 :where(.studio-production-content p){font-size:12px;line-height:1.5}
 .studio-tool-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,280px);gap:12px;align-items:start}.studio-tool-controls{order:2;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;display:grid;gap:10px;font-size:12px}.studio-tool-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.studio-tool-result{min-width:0;background:var(--canvas);border:1px solid var(--border);border-radius:8px;padding:12px;overflow-wrap:anywhere}.studio-tool-result h3{font-size:13px;margin:0 0 8px}.studio-tool-controls fieldset{min-width:0;border:1px solid var(--border);border-radius:6px;margin:0;padding:6px}.studio-tool-controls input,.studio-tool-controls select,.studio-tool-controls textarea{min-width:0;max-width:100%;box-sizing:border-box}.studio-tool-placeholder{padding:24px 12px;border:1px dashed var(--border-hover);border-radius:6px;color:var(--muted);font-size:12px;text-align:center}.studio-tool-result img{max-width:100%}.studio-production-content{overflow-wrap:anywhere}.studio-production-nav button{white-space:normal}.studio-tool-controls label{line-height:1.45}
-@media(max-width:1000px) and (min-width:641px){.studio-production{grid-template-columns:minmax(0,1fr) 155px}.studio-production-content{padding:10px}.studio-tool-split{grid-template-columns:1fr}}
+/* No 155 px gutter track here: below 768 px the tool strip stacks above the content, and from 768 px the base tool column applies. */
+@media(max-width:1000px) and (min-width:641px){.studio-production-content{padding:10px}.studio-tool-split{grid-template-columns:1fr}}
 @media(max-width:640px){.studio-tool-split{grid-template-columns:1fr}.studio-tool-controls,.studio-tool-result{padding:10px}}
 `;

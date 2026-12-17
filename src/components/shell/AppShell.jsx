@@ -169,6 +169,7 @@ export function AppShell({
             const Glyph = item.icon;
             const count = item.count ? counts[item.count] || 0 : 0;
             const countId = `nav-count-${item.id}`;
+            const visibleLabel = displayNav === "bar" && item.shortLabel ? item.shortLabel : item.label;
             return (
               <button
                 key={item.id}
@@ -182,7 +183,7 @@ export function AppShell({
                 onClick={() => select(item)}
               >
                 <Glyph size={ICON_SIZE.nav} strokeWidth={1.5} aria-hidden="true" focusable="false" />
-                <span className="app-nav-label">{item.label}</span>
+                <span className="app-nav-label">{visibleLabel}</span>
                 {count > 0 && (
                   <span id={countId} className="app-nav-count" data-tone={item.tone}>
                     {count}
@@ -240,7 +241,7 @@ export function AppShell({
               className="app-quickscan"
               ariaLabel="Quick Scan"
               aria-keyshortcuts="/"
-              title="Scan barcode or press '/' to quickly find and print"
+              title="Scan barcode or press / (or Ctrl+/) to quickly find and print"
               onClick={onOpenSearch}
               leftIcon={<ScanLine size={ICON_SIZE.md + 2} />}
             >

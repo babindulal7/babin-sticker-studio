@@ -88,7 +88,7 @@ function NumberSetting({ label, value, min, max, step, onCommit }) {
 }
 
 /**
- * App & sticker settings: three tabs (Brand, Printing, Backup). Calibration sits at the end of Printing.
+ * App & sticker settings: four tabs (Brand, Printing, Backup, Updates). Calibration sits at the end of Printing.
  * Settings save as they change.
  * Props are unchanged from the earlier modal; errors are shown inline and success is a toast.
  */
@@ -101,6 +101,7 @@ export function SettingsModal({
   allItems = [],
   allQueue = [],
   onRestoreBackup,
+  onBackupBusyChange, // told true while a backup export or a restore runs, so the update guard waits for it
   updater = null,
   initialTab = "brand",
   isPhone = false,
@@ -169,7 +170,7 @@ export function SettingsModal({
   };
 
   // Resolves to true when the export ran. A browser download cannot confirm that the file was saved.
-  const handleBackupExport = async () => {
+  const runBackupExport = async () => {
     setBackupError(null);
     setBackupNote(null);
     let profiles;
@@ -220,6 +221,16 @@ export function SettingsModal({
     return true;
   };
 
+  // The export counts as busy for its whole run, including when the modal closes mid-way.
+  const handleBackupExport = async () => {
+    onBackupBusyChange?.(true);
+    try {
+      return await runBackupExport();
+    } finally {
+      onBackupBusyChange?.(false);
+    }
+  };
+
   const handleBackupFileSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -257,7 +268,7 @@ export function SettingsModal({
     reader.readAsText(file);
   };
 
-  const handleConfirmRestore = async (mode) => {
+  const runConfirmRestore = async (mode) => {
     if (!restoreCandidate?.data) return;
 
     // 1. Save a safety snapshot before live data is changed. The items, queue and settings are always kept. The stock
@@ -309,6 +320,17 @@ export function SettingsModal({
     // 2. Restore. The snapshot warning is not cleared here: it stays until the user dismisses it or a new snapshot replaces it.
     onRestoreBackup(restoreCandidate.data, mode);
     setRestoreCandidate(null);
+  };
+
+  // The safety snapshot and the restore count as busy until the restore has been handed to the app (the app counts
+  // the apply itself).
+  const handleConfirmRestore = async (mode) => {
+    onBackupBusyChange?.(true);
+    try {
+      await runConfirmRestore(mode);
+    } finally {
+      onBackupBusyChange?.(false);
+    }
   };
 
   const requestRollback = async () => {
@@ -525,6 +547,27 @@ export function SettingsModal({
             ]}
           />
         </div>
+        <div className="dsg-row">
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<RotateCcw size={14} />}
+            onClick={() => {
+              onSaveSettings({
+                ...currentSettings,
+                defaultCodeType: DEFAULT_SETTINGS.defaultCodeType,
+                logoPlacement: DEFAULT_SETTINGS.logoPlacement,
+                fontScale: DEFAULT_SETTINGS.fontScale,
+                paperSize: DEFAULT_SETTINGS.paperSize,
+                cutterBleedMm: DEFAULT_SETTINGS.cutterBleedMm,
+                cutterGapMm: DEFAULT_SETTINGS.cutterGapMm,
+              });
+              showToast?.("Printing defaults restored.");
+            }}
+          >
+            Reset printing defaults
+          </Button>
+        </div>
       </SettingsSection>
 
       <SettingsSection title="Paper & cutting">
@@ -586,12 +629,18 @@ export function SettingsModal({
         Measure a printed test sheet and a cut test once, and save the correction. Printing and cutting use it from then
         on. Nothing changes until you save, and each save keeps the previous version.
       </p>
-      <SettingsSection title="Printer calibration">
-        <CalibrationPanel settings={currentSettings} showToast={showToast} paperSize={currentSettings.paperSize} />
-      </SettingsSection>
-      <SettingsSection title="Cutter calibration">
-        <CutterCalibration showToast={showToast} isPhone={isPhone} />
-      </SettingsSection>
+      <details className="dsg-disclosure" data-testid="settings-printer-calibration" open>
+        <summary>Printer calibration (offset &amp; scale)</summary>
+        <SettingsSection title="Printer calibration">
+          <CalibrationPanel settings={currentSettings} showToast={showToast} paperSize={currentSettings.paperSize} />
+        </SettingsSection>
+      </details>
+      <details className="dsg-disclosure" data-testid="settings-cutter-calibration" open>
+        <summary>Cutter calibration (vinyl sheet alignment)</summary>
+        <SettingsSection title="Cutter calibration">
+          <CutterCalibration showToast={showToast} isPhone={isPhone} />
+        </SettingsSection>
+      </details>
     </div>
   );
 

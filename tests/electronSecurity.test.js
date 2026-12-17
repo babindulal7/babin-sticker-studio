@@ -150,4 +150,12 @@ describe("the rules catch mistakes", () => {
     ).toContain("inline scripts");
     expect(checkGuardPrintCsp({ PRINT_DOCUMENT_CSP: "default-src 'self'; script-src 'self'" }).length).toBe(2);
   });
+
+  it("keeps the Vite dev server on loopback, not every network interface", () => {
+    expect(checkViteConfigSource(`server: { host: "0.0.0.0", allowedHosts: true }`).join(" ")).toContain("0.0.0.0");
+  });
+
+  itWithSources("the real vite.config.js passes the Vite rules", () => {
+    expect(checkViteConfigSource(viteSrc)).toEqual([]);
+  });
 });

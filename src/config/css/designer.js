@@ -104,6 +104,8 @@ export const DESIGNER_CSS = `
 @media(min-width:768px) and (max-width:1279px){
 .studio-workspace.dsg-workspace{grid-template-columns:clamp(140px,17vw,210px) minmax(0,1fr) clamp(270px,32vw,340px);grid-template-rows:minmax(0,1fr);grid-template-areas:"selection preview controls"}
 .dsg-colour{padding:8px 8px 8px 10px;gap:6px}
+/* The Selected products column is 140 px here, so its button labels wrap instead of running past the border. */
+.dsg-selection-head>.ui-btn{width:100%;min-width:0;white-space:normal;text-align:center}
 }
 @media(min-width:768px) and (max-width:959px){
 .dsg-workspace .dsg-sizes{grid-template-columns:minmax(0,1fr)}

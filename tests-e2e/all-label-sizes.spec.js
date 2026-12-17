@@ -9,6 +9,12 @@ const SKU = "LEN-CH75250-01";
 const NAME = "CHIOPT XTREME 75–250mm T3.2 Cine Zoom";
 const SHORT = "CHIOPT 75–250 T3.2";
 const TEXT_ONLY = new Set(["tp", "tq"]);
+// Owner decision: these presets are kept although the long name does not fit them. The label marks the name as cut short
+// and the Designer's report names it, so these sizes are not required to show a full name.
+const CUT_SHORT_SIZES = new Set(["tsq20", "tsq25", "t3020"]);
+// Every size, the 20 mm square included, must print its code at this size per dot or larger.
+const MIN_MODULE_MM = 0.25;
+const withoutSpaces = (s) => s.replace(/\s+/g, "");
 const MAIN_SIZES = new Set(SIZE_GROUPS.map((group) => group.templateId));
 
 async function inspectArtwork(art, { widthMm, sku, name, short }) {
@@ -125,7 +131,16 @@ for (const smallCodes of [false, true]) {
       report.push({ id, w, h, ...facts });
       await testInfo.attach(`label-${id}`, { body: await art.screenshot(), contentType: "image/png" });
       expect.soft(facts.skuVisible, `${id}: full SKU visible`).toBe(true);
-      if (!TEXT_ONLY.has(id)) {
+      if (CUT_SHORT_SIZES.has(id)) {
+        // The name is marked cut short on the label (not shown in full), and the Designer's report names the cut text.
+        expect
+          .soft(
+            facts.shortened.some((text) => [NAME, SHORT].map(withoutSpaces).includes(withoutSpaces(text))),
+            `${id}: name marked cut short on the label`
+          )
+          .toBe(true);
+        await expect.soft(page.getByTestId("shortened-report")).toContainText("Cut short on this label");
+      } else if (!TEXT_ONLY.has(id)) {
         expect.soft(facts.nameVisible, `${id}: complete full or short equipment name visible`).toBe(true);
       }
       const expectsQr = !TEXT_ONLY.has(id) && (h > 19 || smallCodes);
@@ -133,7 +148,7 @@ for (const smallCodes of [false, true]) {
       for (const code of facts.codes) {
         expect.soft(code.clipped, `${id}: QR inside label`).toBe(false);
         expect.soft(code.overlaps, `${id}: QR does not overlap identity text`).toBe(false);
-        expect.soft(code.moduleMm, `${id}: QR module sheet-print threshold`).toBeGreaterThanOrEqual(0.25);
+        expect.soft(code.moduleMm, `${id}: QR module sheet-print threshold`).toBeGreaterThanOrEqual(MIN_MODULE_MM);
       }
     }
     await testInfo.attach("all-size-geometry-audit", {

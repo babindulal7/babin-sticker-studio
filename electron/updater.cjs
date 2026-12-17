@@ -10,6 +10,7 @@ const {
   isSupportedDesktopTarget,
   classifyUpdateError,
 } = require("./updateGuards.cjs");
+const { writeFileSynced } = require("./fileStore.cjs");
 
 const PREFERENCES_FILE = "update-preferences.json";
 const BACKUP_DIR_NAME = "pre-update-backups";
@@ -41,7 +42,7 @@ async function writeFileAtomic(targetPath, content) {
   const dir = path.dirname(targetPath);
   await fs.mkdir(dir, { recursive: true });
   const tmpPath = `${targetPath}.tmp-${process.pid}-${crypto.randomUUID()}`;
-  await fs.writeFile(tmpPath, content, "utf8");
+  await writeFileSynced(tmpPath, content);
   await fs.rename(tmpPath, targetPath);
 }
 

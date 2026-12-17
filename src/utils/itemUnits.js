@@ -14,6 +14,11 @@
 import { labelCountFor, makeSequencedSku } from "../config/tokens.js";
 import { isOsUnit } from "./osUnitImport.js";
 
+// A serial that was never set (undefined) and one cleared to "" both mean no serial, so neither is a change.
+export function serialUnchanged(before, after) {
+  return (before ?? "") === (after ?? "");
+}
+
 export const UNITS_VERSION = 1;
 export const SERIAL_MAX_LENGTH = 60;
 export const QUANTITY_MAX = 500;

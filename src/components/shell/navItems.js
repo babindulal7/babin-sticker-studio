@@ -5,6 +5,7 @@ import { PRINT_SECTIONS, shortcutHint } from "../../utils/navigation.js";
 // Plain data: the shell turns it into buttons.
 //   id       the page id, or a print-page section id (Job history, Verify) when `section` is set
 //   label    the visible text AND the accessible name (the count never goes into the name)
+//   shortLabel  the visible text on the phone bottom bar, where `label` would be cut off (the name stays `label`)
 //   icon     a lucide component
 //   title    tooltip text; defaults to the label (the Alt+N hint is appended by navTitle)
 //   child    drawn indented under Print Queue on the sidebar
@@ -15,7 +16,7 @@ import { PRINT_SECTIONS, shortcutHint } from "../../utils/navigation.js";
 export const NAV_ITEMS = Object.freeze([
   { id: "library", label: "Library", icon: Boxes, count: "library" },
   { id: "designer", label: "Designer", icon: Palette },
-  { id: "print", label: "Print Queue", icon: Printer, count: "print", tone: "brand" },
+  { id: "print", label: "Print Queue", shortLabel: "Print", icon: Printer, count: "print", tone: "brand" },
   {
     id: PRINT_SECTIONS.JOB_HISTORY,
     label: "Job history",

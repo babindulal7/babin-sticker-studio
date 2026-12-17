@@ -166,6 +166,8 @@ import {
   saveSheetOrientation,
   savedSheetOrientation,
   sheetDimensions,
+  outputsEmptyHint,
+  printButtonLabel,
 } from "../../utils/printUtils.js";
 
 // Preview scale: pixels per millimetre at 100% zoom on screen. Printing uses ARTWORK_PX_PER_MM instead.
@@ -215,6 +217,7 @@ export function PrintView({
   focusSection = null,
   onOpenLibrary,
   dialogOpen = false,
+  onBusyChange, // told true while a print or PDF export runs, so the update guard can wait for it
 }) {
   // ST-20: the header can ask for the job history or the scan check. Their sections are controlled so the request
   // can open them; a request for a section that is not on screen (no valid print job) says so.
@@ -350,7 +353,7 @@ export function PrintView({
       : null;
   // ST-09: the stock loaded for this paper (inkjet sheet, vinyl print-and-cut, or thermal roll).
   // Until the saved stock has loaded, the job plans exactly as it did before stock profiles existed.
-  const { store: mediaStore, commit: commitMedia } = useMediaStore();
+  const { store: mediaStore, commit: commitMedia, loadError: mediaLoadError } = useMediaStore();
   const mediaSlotKey = slotFor(paperSize, cutterOn);
   const media = useMemo(
     () => (mediaStore ? activeMediaFor(mediaStore, mediaSlotKey) : null),
@@ -832,6 +835,7 @@ export function PrintView({
     let reservedWin = null,
       recorded = null,
       html;
+    onBusyChange?.(true);
     try {
       // Capture the exact artwork synchronously before awaiting storage; never print a changed selection.
       html = printDocument();
@@ -872,6 +876,7 @@ export function PrintView({
     } finally {
       dispatchLock.current = false;
       setPrinting(false);
+      onBusyChange?.(false);
     }
   };
 
@@ -888,13 +893,14 @@ export function PrintView({
       setBundleError("Print contents not ready yet, please wait a moment.");
       return;
     }
-    if (dispatchLock.current) return;
-    dispatchLock.current = true;
-    setExporting(true);
     if (plan?.previewOnly) {
       setBundleError("Preview-only plans cannot be exported as production PDFs or bundles.");
       return;
     }
+    if (dispatchLock.current) return;
+    dispatchLock.current = true;
+    setExporting(true);
+    onBusyChange?.(true);
     try {
       const html = printDocument({ forPdf: true });
       const sheetEls = Array.from(
@@ -955,6 +961,7 @@ export function PrintView({
     } finally {
       dispatchLock.current = false;
       setExporting(false);
+      onBusyChange?.(false);
     }
   };
 
@@ -1245,7 +1252,7 @@ export function PrintView({
                 ) : (
                   (selection ? selection.entries.map((entry, idx) => ({ entry, idx })) : sortedQueue).map(
                     ({ entry, idx }) => {
-                      const rowKey = queueKeys[idx];
+                      const rowKey = selection ? `selection-${idx}` : queueKeys[idx];
                       const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
                       const qty = parseInt(entry.qty, 10) || 1;
                       const osUnit = isOsUnit(entry.item);
@@ -1579,6 +1586,12 @@ export function PrintView({
               </div>
               <div className="prt-body">
                 <h3 className="prt-subhead">Paper & stock</h3>
+                {mediaLoadError && (
+                  <InlineAlert tone="error">
+                    Saved stock profiles could not be loaded ({String(mediaLoadError)}). This job uses default stock
+                    settings.
+                  </InlineAlert>
+                )}
                 {stockError && (
                   <InlineAlert tone="error" onDismiss={() => setStockError("")}>
                     {stockError}
@@ -1881,9 +1894,7 @@ export function PrintView({
                     )}
                   </>
                 )}
-                {!hasOutputs && (
-                  <p className="prt-mute">Job bundles and cut files appear here once the queue has labels.</p>
-                )}
+                {!hasOutputs && <p className="prt-mute">{outputsEmptyHint(stickerList.length)}</p>}
               </div>
             </section>
 
@@ -1987,7 +1998,7 @@ export function PrintView({
           >
             {printing
               ? "Preparing print…"
-              : `Print ${stickerList.length} Stickers (${totalPages} ${paperSize === "Roll" ? (rollRows ? "Row" : "Label") : "Page"}${totalPages === 1 ? "" : "s"})`}
+              : printButtonLabel({ count: stickerList.length, totalPages, paperSize, rollRows })}
           </Button>
         </div>
       </aside>
@@ -2030,9 +2041,11 @@ export function PrintView({
                   codeType={placed.entry.options?.codeType || "qr"}
                   logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
                   fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
-                  showCutMarks={showCutMarks}
+                  showCutMarks={showCutMarks && paperSize !== "Roll"}
                   outline={false}
                   settings={settings}
+                  paperSize={paperSize}
+                  rollDpi={media?.dpi ?? 203}
                 />
               ))}
             </div>
@@ -2048,7 +2061,7 @@ export function PrintView({
                   codeType={currentPage.items[0].entry.options?.codeType || "qr"}
                   logoPlacement={currentPage.items[0].entry.options?.logoPlacement || settings?.logoPlacement || "left"}
                   fontScale={currentPage.items[0].entry.options?.fontScale || settings?.fontScale || "standard"}
-                  showCutMarks={showCutMarks}
+                  showCutMarks={showCutMarks && paperSize !== "Roll"}
                   settings={settings}
                   qrConfig={currentPage.items[0].entry.options?.qrConfig || null}
                   editableArtwork={currentPage.items[0].entry.options?.editableArtwork || null}
@@ -2141,9 +2154,11 @@ export function PrintView({
                       codeType={placed.entry.options?.codeType || "qr"}
                       logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
                       fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
-                      showCutMarks={showCutMarks}
+                      showCutMarks={showCutMarks && paperSize !== "Roll"}
                       outline={false}
                       settings={settings}
+                      paperSize={paperSize}
+                      rollDpi={media?.dpi ?? 203}
                     />
                   ))}
                 </div>
@@ -2168,7 +2183,7 @@ export function PrintView({
                     codeType={item.entry.options?.codeType || "qr"}
                     logoPlacement={item.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
                     fontScale={item.entry.options?.fontScale || settings?.fontScale || "standard"}
-                    showCutMarks={showCutMarks}
+                    showCutMarks={showCutMarks && paperSize !== "Roll"}
                     settings={settings}
                     qrConfig={item.entry.options?.qrConfig || null}
                     editableArtwork={item.entry.options?.editableArtwork || null}

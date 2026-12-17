@@ -66,6 +66,15 @@ function svgSize(text) {
 
 /** The width / height of the image a data URL holds, or null when its size cannot be read from the header. */
 export function dataUrlImageAspect(dataUrl) {
+  // A malformed payload (bad base64, a truncated header) means the size cannot be read: null, never a throw in render.
+  try {
+    return readImageAspect(dataUrl);
+  } catch {
+    return null;
+  }
+}
+
+function readImageAspect(dataUrl) {
   const parsed = bytesOf(dataUrl);
   if (!parsed) return null;
   let size = null;

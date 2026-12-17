@@ -122,9 +122,13 @@ test("a thermal roll keeps its print resolution in its stock profile, and a roll
 
   await page.getByLabel("Print resolution, dpi").fill("1000");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(
-    page.getByText("Print resolution must be a whole number of dpi from 150 to 600, or blank when it is not known.")
-  ).toBeVisible();
+  // The message sits on the field it is about, as the margin and gap messages do, and the summary names the field.
+  const dpi = page.getByLabel("Print resolution, dpi");
+  const message = "Print resolution must be a whole number of dpi from 150 to 600, or blank when it is not known.";
+  await expect(dpi).toHaveAttribute("aria-invalid", "true");
+  await expect(dpi).toHaveAccessibleDescription(message);
+  await expect(page.getByText(message, { exact: true })).toBeVisible();
+  await expect(page.locator(".prt-problems")).toContainText("Print resolution:");
 });
 
 test("on a phone, Actual size still draws the sheet at its printed size", async ({ page }) => {

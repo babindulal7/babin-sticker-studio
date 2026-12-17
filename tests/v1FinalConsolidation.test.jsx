@@ -56,8 +56,9 @@ const ITEM = {
 };
 
 describe("Sticker Studio V1 Final Consolidation", () => {
-  it("verifies all 14 editable sticker formats through Designer, queue, preview, and print rendering", () => {
-    expect(TEMPLATE_IDS).toHaveLength(14);
+  it("verifies every editable sticker format through Designer, queue, preview, and print rendering", () => {
+    // 14 shared presets plus the 15 owner-approved presets added in wave 3B.
+    expect(TEMPLATE_IDS).toHaveLength(29);
     for (const templateId of TEMPLATE_IDS) {
       const testItem = isStandardRect(templateId) ? ITEM : COMPACT_ITEM;
       const caps = artworkCapabilities(templateId);
@@ -95,7 +96,8 @@ describe("Sticker Studio V1 Final Consolidation", () => {
           editableArtwork={queue[0].options.editableArtwork}
         />
       );
-      expect(previewHtml).toContain(testItem.sku);
+      // A SKU set on two lines (40 x 25 and 25 x 25 defaults) still prints in full: only the line break is ignored.
+      expect(previewHtml.replace(/\n/g, "")).toContain(testItem.sku);
 
       const placedHtml = renderToStaticMarkup(
         <PlacedSticker
@@ -114,10 +116,11 @@ describe("Sticker Studio V1 Final Consolidation", () => {
         suppressWindowPrint: true,
         autoClose: false,
       });
-      expect(printDoc).toContain(testItem.sku);
+      expect(printDoc.replace(/\n/g, "")).toContain(testItem.sku);
       expect(printDoc).toContain("page-sheet");
     }
-  });
+    // 29 sizes: about 1.5 s alone, but over the default 5 s when the machine is busy.
+  }, 20_000);
 
   it("retains physical approval gates for custom-size printing while supporting proof rendering", () => {
     const customId = customTemplateId({ shape: "rounded", w: 60, h: 30, radius: 1.5 });

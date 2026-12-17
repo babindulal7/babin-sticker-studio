@@ -157,6 +157,8 @@ export function checkViteConfigSource(rawSrc) {
   if (/script-src[^"]*unsafe-inline/.test(policy)) problems.push("app Content-Security-Policy allows inline scripts");
   if (!/default-src\s+'self'/.test(policy))
     problems.push("app Content-Security-Policy does not start from default-src 'self'");
+  if (/host\s*:\s*["']0\.0\.0\.0["']/.test(src))
+    problems.push("vite.config.js binds the dev server to 0.0.0.0 (every network interface); use 127.0.0.1");
   return problems;
 }
 

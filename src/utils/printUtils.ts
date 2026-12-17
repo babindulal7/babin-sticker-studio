@@ -2,6 +2,38 @@ import { layoutTemplate, resolveLayoutTemplateId, makeSequencedSku, unitItem } f
 import { FONT_FACE_CSS } from "../config/fonts.js";
 import { printerCalibrationCss } from "./calibration.js";
 import type { PrinterProfile } from "./calibration.js";
+import { AUTO_PRINT_SCRIPT } from "./printScript.js";
+
+// The desktop app refuses a print title longer than this (electron/ipcGuards.cjs). Titles are cosmetic, so they are cut
+// to the limit here rather than rejected.
+const PRINT_TITLE_MAX = 200;
+function clampPrintTitle(title: string): string {
+  return String(title ?? "").slice(0, PRINT_TITLE_MAX);
+}
+
+// The primary print button's label. An empty queue has nothing to count, so it does not read "0 Stickers (1 Page)".
+export function printButtonLabel({
+  count,
+  totalPages,
+  paperSize,
+  rollRows,
+}: {
+  count: number;
+  totalPages: number;
+  paperSize: string;
+  rollRows?: boolean;
+}): string {
+  if (count === 0) return "Print stickers";
+  const unit = paperSize === "Roll" ? (rollRows ? "Row" : "Label") : "Page";
+  return `Print ${count} Stickers (${totalPages} ${unit}${totalPages === 1 ? "" : "s"})`;
+}
+
+// The empty Outputs panel. A queue that already has labels is not waiting for labels, so the browser's limit is named.
+export function outputsEmptyHint(count: number): string {
+  return count > 0
+    ? "Job bundles and cut files are not available in the browser. Use the desktop app to save them."
+    : "Job bundles and cut files appear here once the queue has labels.";
+}
 
 /**
  * Escapes unsafe characters for HTML embedding
@@ -270,58 +302,9 @@ export function buildPrintDocumentHtml({
       }${calibrationCss}
     </style>
   </head>
-  <body>
+  <body data-auto-close="${autoClose ? "1" : "0"}">
     ${contentHtml}
-    ${
-      suppressWindowPrint
-        ? ""
-        : `<script>
-      (function() {
-        var printed = false;
-        async function runPrint() {
-          if (printed) return;
-          printed = true;
-          try {
-            if (document.fonts && document.fonts.ready) {
-              await document.fonts.ready;
-            }
-            var imgs = Array.from(document.images);
-            await Promise.all(imgs.map(function(img) {
-              if (img.complete) return Promise.resolve();
-              return new Promise(function(resolve) {
-                img.onload = img.onerror = resolve;
-              });
-            }));
-          } catch (e) {}
-
-          // Allow two rendering frames for SVG and styles to settle
-          requestAnimationFrame(function() {
-            requestAnimationFrame(function() {
-              window.focus();
-              try {
-                window.print();
-              } catch (err) {
-                console.error("Print failed:", err);
-              }
-            });
-          });
-        }
-
-        window.addEventListener('load', runPrint);
-        if (document.readyState === 'complete') {
-          runPrint();
-        }
-
-        ${
-          autoClose
-            ? `window.addEventListener('afterprint', function() {
-          setTimeout(function() { window.close(); }, 300);
-        });`
-            : ""
-        }
-      })();
-    </script>`
-    }
+    ${suppressWindowPrint ? "" : `<script>${AUTO_PRINT_SCRIPT}</script>`}
   </body>
 </html>`;
 }
@@ -396,7 +379,7 @@ export async function executePrintHtml(
       } catch (_) {}
     }
     try {
-      const payload: { html: string; title: string; landscape?: boolean } = { html, title };
+      const payload: { html: string; title: string; landscape?: boolean } = { html, title: clampPrintTitle(title) };
       if (options?.landscape === true) payload.landscape = true;
       const res = await host.desktopPrint.printHtml(payload);
       return res || { ok: true };
@@ -463,7 +446,7 @@ export async function renderPrintPdf(html: string, title: string = "Babin job"):
     };
   }
   try {
-    const res = await win.desktopPrint.printPdf({ html, title });
+    const res = await win.desktopPrint.printPdf({ html, title: clampPrintTitle(title) });
     if (!res?.ok) return { ok: false, error: res?.error || "The PDF could not be made." };
     const bytes = res.bytes instanceof Uint8Array ? res.bytes : new Uint8Array((res.bytes as number[]) || []);
     if (!bytes.length) return { ok: false, error: "The PDF came back empty." };

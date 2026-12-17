@@ -199,7 +199,16 @@ export function artworkGeometry(elements, templateId = ARTWORK_TEMPLATE) {
     (templateId === "tsq" || target.shape === "circle") &&
     master.every((layer) => layer.id === "code" || layer.x + layer.w <= code.x)
   ) {
-    const side = Math.min(box.w * 0.55, Math.min(code.w, code.h) * 0.9, box.h * 0.52);
+    let side = Math.min(box.w * 0.55, Math.min(code.w, code.h) * 0.9, box.h * 0.52);
+    // The code gives way to its text: when a text row would be shorter than one line at the minimum readable size,
+    // the code shrinks until every row holds its line. Layouts whose rows already fit keep their code size.
+    const rowsHold = (s) => {
+      const rowScale = Math.max(0.1, (box.h - s - 1) / 25);
+      return master.every(
+        (layer) => !TEXT_LAYER_IDS.includes(layer.id) || layer.h * rowScale >= ONE_LINE_TEXT_MM - 1e-6
+      );
+    };
+    while (side > 0.1 && !rowsHold(side)) side = Math.round((side - 0.1) * 10) / 10;
     const top = box.y;
     const textTop = top + side + 1;
     const sx = box.w / Math.max(1, code.x - 2.5);
@@ -221,7 +230,7 @@ export function artworkGeometry(elements, templateId = ARTWORK_TEMPLATE) {
   const effectiveH = templateId === "tq" ? Math.max(4, box.h - 5) : box.h;
   const sx = box.w / 65;
   const sy = effectiveH / 25;
-  const layers = master.map((layer) => {
+  const scaled = master.map((layer) => {
     const x = box.x + (layer.x - 2.5) * sx;
     const y = box.y + (layer.y - 2.5) * sy;
     const w = layer.w * sx;
@@ -230,7 +239,70 @@ export function artworkGeometry(elements, templateId = ARTWORK_TEMPLATE) {
     const side = Math.min(w, h);
     return { ...layer, x: x + (w - side) / 2, y: y + (h - side) / 2, w: side, h: side };
   });
-  return { layers, w: target.w, h: target.h };
+  const captionDraft = master.find((layer) => layer.id === "caption");
+  return { layers: fitCaption(scaled, box, captionDraft ? captionDraft.h : 0), w: target.w, h: target.h };
+}
+
+const ONE_LINE_TEXT_MM = 1.8 * 1.12;
+const TEXT_LAYER_IDS = ["name", "sku", "caption"];
+const overlapsBox = (a, b) =>
+  a.x < b.x + b.w - 1e-9 && a.x + a.w > b.x + 1e-9 && a.y < b.y + b.h - 1e-9 && a.y + a.h > b.y + 1e-9;
+
+// The caption has nothing beside it in the default layout, so a caption that cannot hold its text at the minimum
+// readable size takes the full safe width, then its full draft height, when the other layers leave room. Its text
+// does not depend on the item, so every item gets the same caption geometry.
+function fitCaption(layers, box, fullHeightMm) {
+  const index = layers.findIndex((layer) => layer.id === "caption");
+  if (index < 0 || artworkTextFit(layers[index], null).fits) return layers;
+  const caption = layers[index];
+  const others = layers.filter((_, i) => i !== index);
+  const bottom = box.y + box.h;
+  const tall = Math.max(caption.h, Math.min(fullHeightMm, bottom - caption.y));
+  const options = [
+    { ...caption, x: box.x, w: box.w },
+    { ...caption, x: box.x, w: box.w, h: tall },
+    { ...caption, h: tall },
+  ];
+  for (const candidate of options) {
+    const inside =
+      candidate.x >= box.x - 1e-9 &&
+      candidate.x + candidate.w <= box.x + box.w + 1e-9 &&
+      candidate.y + candidate.h <= bottom + 1e-9;
+    if (inside && others.every((other) => !overlapsBox(candidate, other)) && artworkTextFit(candidate, null).fits) {
+      return layers.map((layer, i) => (i === index ? candidate : layer));
+    }
+  }
+  return layers;
+}
+
+/**
+ * The master x (or y) that puts a layer's box in the middle of the label under this template's own mapping. Each mapping
+ * scales a layer's position and its size by the same factor, so the mapped centre moves by that factor per master
+ * millimetre and one measurement gives the exact correction. Null when the layer cannot be measured.
+ */
+export function centredMasterPosition(elements, templateId, layerId, axis) {
+  let geometry;
+  try {
+    geometry = artworkGeometry(elements, templateId);
+  } catch {
+    return null;
+  }
+  const layer = elements.find((e) => e.id === layerId);
+  const mapped = geometry.layers.find((l) => l.id === layerId);
+  if (!layer || !mapped) return null;
+  const pos = axis === "x" ? "x" : "y";
+  const size = axis === "x" ? "w" : "h";
+  // The cable flag keeps its text on the left panel, so a layer centres on that panel: half the label width.
+  const total = axis === "x" ? (templateId === "tc" ? geometry.w / 2 : geometry.w) : geometry.h;
+  const scale = mapped[size] / layer[size];
+  if (!(scale > 0)) return null;
+  return layer[pos] + (total / 2 - (mapped[pos] + mapped[size] / 2)) / scale;
+}
+
+/** A smart preset's geometry applied to the current layers: each layer keeps its own text, size and alignment. */
+export function mergePresetGeometry(current, presetElements) {
+  const byId = new Map(current.map((layer) => [layer.id, layer]));
+  return presetElements.map((geometry) => ({ ...(byId.get(geometry.id) || {}), ...geometry }));
 }
 
 /** Copy geometry only; sample identity text is never part of a printable layout. */

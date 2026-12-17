@@ -220,3 +220,8 @@ export function previewLegacyMigration({
     addedLines: queueRows.filter((x) => x.status === "ready").length,
   };
 }
+
+// The one rule for the Import button and for save(): a reviewed new item or a ready queue line, with the review box ticked.
+export function canImportLegacy(preview, ack) {
+  return Boolean(preview && ack && (preview.addedItems || preview.addedLines));
+}

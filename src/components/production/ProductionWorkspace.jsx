@@ -876,7 +876,9 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
   const history = useJobHistory();
   const [tab, Tab] = useState(readStoredTool),
     [scan, Scan] = useState(""),
-    [looked, Look] = useState("");
+    [looked, Look] = useState(""),
+    [batchScan, setBatchScan] = useState(""),
+    [batchLog, setBatchLog] = useState([]);
   useEffect(() => {
     try {
       window.sessionStorage.setItem(TOOL_KEY, tab);
@@ -892,9 +894,34 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
   const found = looked && lifecycle ? findByScan(lifecycle.labels, looked, index) : null;
   const findReasonId = useId();
   const emptyHistory = ready && dash.kind === "empty";
+  // On a phone the tool strip scrolls sideways. Its trailing fade shows that more tools lie beyond the edge, and it goes
+  // once the strip is scrolled to its end: the CSS only masks the strip while data-more is "true".
+  const toolStripRef = useRef(null);
+  useEffect(() => {
+    const strip = toolStripRef.current;
+    if (!strip) return undefined;
+    const update = () => {
+      strip.dataset.more = strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 1 ? "true" : "false";
+    };
+    update();
+    strip.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    observer?.observe(strip);
+    return () => {
+      strip.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      observer?.disconnect();
+    };
+  }, []);
   return (
     <div className="studio-production" data-testid="production-workspace">
-      <aside className="studio-production-nav" data-testid="production-controls" aria-label="Production sections">
+      <aside
+        className="studio-production-nav"
+        data-testid="production-controls"
+        aria-label="Production sections"
+        ref={toolStripRef}
+      >
         <p className="prod-nav-title">Production tools</p>
         {TOOLS.map(([id, label, Icon]) => (
           <button
@@ -914,7 +941,9 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
           <div className="prod-stack">
             <h2 className="prod-page-title">Production workspace</h2>
             <p className="prod-page-sub">Local history and draft tools. No changes to Rental OS.</p>
-            <RowDensityControl workspace="Production" density={productionDensity} onChange={setProductionDensity} />
+            {tab === "verify" && (
+              <RowDensityControl workspace="Production" density={productionDensity} onChange={setProductionDensity} />
+            )}
           </div>
           {tab === "overview" && (
             <section className="ui-card ui-card--pad prod-stack">
@@ -998,13 +1027,7 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
                           />
                         </Field>
                       </div>
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        tall
-                        disabled={!scan.trim()}
-                        aria-describedby={findReasonId}
-                      >
+                      <Button type="submit" variant="primary" disabled={!scan.trim()} aria-describedby={findReasonId}>
                         Find label
                       </Button>
                     </div>
@@ -1050,6 +1073,65 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
                   Open print queue & job history
                 </Button>
               </div>
+              {ready && (
+                <details className="dsg-disclosure" data-testid="batch-scan-verify">
+                  <summary>Batch scan-to-verify</summary>
+                  <div className="prod-stack">
+                    <p className="prod-note">
+                      Scan multiple printed stickers in sequence (press Enter after each scan) to check them against
+                      recorded print history.
+                    </p>
+                    <form
+                      className="prod-find"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const code = batchScan.trim();
+                        if (!code || !lifecycle) return;
+                        const res = findByScan(lifecycle.labels, code, index);
+                        const ok = res.labels.length > 0 && res.status !== "clash";
+                        setBatchLog((prev) => [{ code, ok, status: res.status }, ...prev].slice(0, 100));
+                        setBatchScan("");
+                      }}
+                    >
+                      <div className="prod-field-w">
+                        <Field label="Batch scan input">
+                          <input
+                            className="ui-input"
+                            value={batchScan}
+                            maxLength={118}
+                            placeholder="Scan next sticker..."
+                            onChange={(e) => setBatchScan(e.target.value)}
+                          />
+                        </Field>
+                      </div>
+                      <Button type="submit" variant="secondary" disabled={!batchScan.trim()}>
+                        Check
+                      </Button>
+                      {batchLog.length > 0 && (
+                        <Button type="button" variant="secondary" onClick={() => setBatchLog([])}>
+                          Clear
+                        </Button>
+                      )}
+                    </form>
+                    {batchLog.length > 0 && (
+                      <div className="prod-stack">
+                        <p className="prod-result" role="status">
+                          {batchLog.filter((x) => x.ok).length} matched · {batchLog.filter((x) => !x.ok).length}{" "}
+                          unmatched
+                        </p>
+                        {batchLog.slice(0, 10).map((entry, idx) => (
+                          <div key={`${entry.code}-${idx}`} className="prod-row">
+                            <code className="prod-mono">{entry.code}</code>
+                            <StatusChip tone={entry.ok ? "green" : "amber"}>
+                              {entry.ok ? "Matched" : entry.status.replaceAll("_", " ")}
+                            </StatusChip>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </details>
+              )}
             </section>
           )}
           {tab === "size" && <Dimensions rollDpi={rollDpi} />}
