@@ -157,12 +157,12 @@ export function StickerRender({
     : logoPlacement !== "auto"
       ? logoPlacement
       : settings?.logoPlacement || "left";
+  // Every layout asks these before it gives an element room, so a removed element's space goes to the rest.
   // Hidden draws no logo on any layout, and the text takes its space. Top bar draws the logo on the top row: the
   // side-logo layouts give way to it, and the layouts with their own logo position keep it where they put it.
   const logoHidden = placement === "hidden";
-  const logoOnTop = placement === "header";
-  // Whether the logo is drawn at all. A layout that reserves room for the logo asks this.
   const hasLogo = !logoHidden;
+  const logoOnTop = placement === "header";
   const sizeSetting = fontScale !== "auto" ? fontScale : settings?.fontScale || "standard";
   const mult = sizeSetting === "large" ? 1.1 : sizeSetting === "compact" ? 0.9 : 1;
   // A barcode too thin to scan on this label prints as a QR code instead (labelCodeType). The QR toggle
@@ -436,7 +436,7 @@ export function StickerRender({
   };
   /**
    * Sizes the name and SKU for a text block of widthMm x heightMm. With everything on the label they keep their
-   * approved sizes (nameMm, skuMm). When `grow` is set, because the code, name or SKU was removed, they take
+   * approved sizes (nameMm, skuMm). When `grow` is set, because the logo, code, name or SKU was removed, they take
    * the largest size that still fits the block, so the freed room is filled instead of left blank. A stack taller
    * than the block shrinks until it fits. fixedMm is the height of the rows that do not scale (phone, serial).
    */
@@ -476,8 +476,8 @@ export function StickerRender({
   };
 
   // Curved templates and the square. With everything shown the logo, code and text keep their approved places.
-  // When the code or the text is turned off, what is left moves into the freed space and grows, so the label
-  // never prints with a hole where the missing element was. A hidden logo keeps the hidden-logo layout instead.
+  // When the logo, the code or the text is turned off, what is left moves into the freed space and grows, so
+  // the label never prints with a hole where the missing element was.
   if (isRoundTemplate(t) || (id === "tsq" && code !== "barcode")) {
     const circle = t.shape === "circle";
     const oval = t.shape === "oval";
@@ -503,8 +503,7 @@ export function StickerRender({
         gap: 0.15,
       });
       if (hasCode) {
-        // The code keeps its place with the logo hidden. It only moves to the middle when the name and SKU are off.
-        codeAt = { left: t.w * 0.3, top: hasText ? t.h * 0.17 : (t.h - side) / 2 };
+        codeAt = { left: hasLogo ? t.w * 0.3 : (t.w - side) / 2, top: hasText ? t.h * 0.17 : (t.h - side) / 2 };
         if (hasLogo) logoBox = { left: t.w * 0.12, top: hasText ? t.h * 0.37 : t.h * 0.4, w: t.w * 0.17, h: t.h * 0.2 };
         body = lower(t.w * 0.6, t.w * 0.52);
       } else if (hasLogo) {
@@ -527,9 +526,8 @@ export function StickerRender({
     } else if (oval) {
       const logoW = t.w * (hasText ? 0.2 : 0.26);
       const logoH = t.h * (hasText ? 0.42 : 0.5);
-      // With the logo hidden the text starts where the logo would be, as in the hidden-logo layout.
-      let left = t.w * 0.085;
-      let right = t.w * (hasLogo ? 0.88 : 0.9);
+      let left = t.w * 0.13;
+      let right = t.w * 0.88;
       if (!hasText) {
         // Logo and code alone sit together in the middle.
         const pairW = (hasLogo ? logoW : 0) + (hasLogo && hasCode ? 2 : 0) + (hasCode ? side : 0);
@@ -546,25 +544,24 @@ export function StickerRender({
           right = codeAt.left - 0.6;
         }
       }
-      // A removed code gives its width to the text, which then sets larger. A hidden logo gives the text its width
-      // only, so the name and SKU keep their sizes.
+      // Each element that is off gives its width to the text, which then sets larger.
+      const freed = (hasLogo ? 0 : 1) + (hasCode ? 0 : 1);
       body = {
         left,
         width: right - left,
         skuW: right - left,
         top: t.h * 0.24,
         height: t.h * 0.52,
-        align: "left",
-        nameMm: hasCode ? 2 : 2.4,
-        skuMm: hasCode ? 2.6 : 3.2,
+        align: freed === 2 ? "center" : "left",
+        nameMm: [2, 2.4, 2.8][freed],
+        skuMm: [2.6, 3.2, 3.8][freed],
         gap: 0.35,
       };
     } else {
       // Square: logo and code share the top row, text fills the width below.
       const edge = 3;
       const graphics = hasLogo || hasCode;
-      // The code keeps the top right corner whether or not the logo is drawn beside it.
-      if (hasCode) codeAt = { left: t.w - side - edge, top: edge };
+      if (hasCode) codeAt = { left: hasLogo ? t.w - side - edge : (t.w - side) / 2, top: edge };
       if (hasLogo) {
         const w = hasCode ? t.w * 0.33 : t.w * 0.6;
         logoBox = { left: hasCode ? edge : (t.w - w) / 2, top: edge, w, h: side };
@@ -595,7 +592,7 @@ export function StickerRender({
       fixedMm: tsqPhone ? 2 * 1.12 + body.gap : 0,
       gapMm: body.gap,
       singleLineSku: circle,
-      grow: !hasCode || !showNameToggle || !showSkuToggle,
+      grow: !hasLogo || !hasCode || !showNameToggle || !showSkuToggle,
     });
     return frame(
       <>
@@ -650,8 +647,8 @@ export function StickerRender({
         {column(
           <>
             <div style={text(fitMm(property, width, 1.7), { fontWeight: 800 })}>{property}</div>
-            {/* With the logo hidden the SKU stays on one line, so a second line cannot push the phone off the tag. */}
-            {skuLine(width, 2.4, !hasLogo)}
+            {/* Without the logo the SKU has the width for one larger line; two would push the phone off the tag. */}
+            {skuLine(width, hasLogo ? 2.4 : 3.2, !hasLogo)}
             <div style={text(fitMm(phone || website, width, 1.7), { fontWeight: 800 })}>{phone || website}</div>
           </>
         )}
@@ -707,7 +704,7 @@ export function StickerRender({
       nameMm: 1.45,
       skuMm: 2.05,
       gapMm: 0.25,
-      grow: !showNameToggle || !showSkuToggle,
+      grow: !hasLogo || !showNameToggle || !showSkuToggle,
     });
     return frame(
       <>
@@ -760,7 +757,7 @@ export function StickerRender({
       fixedMm: (cableLength ? 2.1 : phone ? 1.7 : 0) * 1.12 + 0.3,
       gapMm: 0.3,
       singleLineSku: true,
-      grow: !showNameToggle || !showSkuToggle,
+      grow: !hasLogo || !showNameToggle || !showSkuToggle,
     });
     return frame(
       <>
@@ -825,13 +822,13 @@ export function StickerRender({
   }
 
   // Approved standard equipment layout: centered left logo, name/SKU center, code on the right.
-  // "Top bar" logo, barcodes and a chosen QR size keep the header layout further down. The logo and the code each take
-  // room only when they are shown: with the logo hidden the text column widens, and with the code off the name and SKU
-  // grow into the freed room.
+  // "Top bar" logo, barcodes and a chosen QR size keep the header layout further down.
+  // The logo and the code each take room only when they are shown. With one of them off the text column
+  // widens and its type grows; with both off the text is centred across the label.
   if (
     SIDE_LOGO_TEMPLATE_IDS.includes(id) &&
     code !== "barcode" &&
-    !logoOnTop &&
+    placement !== "header" &&
     (!qrCfg || qrCfg.sizePreset === "auto")
   ) {
     const pad = labelPadMm(t);
@@ -859,8 +856,9 @@ export function StickerRender({
     const showFooter = footer && footerSize >= 1.1;
     const showSerialLine = showSerialToggle && serial && serialSize >= 1.2;
     const rowGap = 0.65;
-    // Type grows into the room a removed code, name or SKU leaves, and shrinks if the stack would be taller than the
-    // label. A category icon sits above the name on the side-logo labels; a manual label shows its word instead.
+    // Type grows into the space a hidden logo, code, name or SKU leaves, and shrinks if the stack would be
+    // taller than the label.
+    // A category icon sits above the name on the side-logo labels; a manual label shows its word instead.
     const showIcon = !manual && showBadge;
     const iconMm = Math.min(t.h * 0.22, 4.4);
     const fixedRows = [
@@ -875,7 +873,7 @@ export function StickerRender({
       skuMm: Math.min(3.6, t.h * 0.14),
       fixedMm: fixedRows.reduce((a, v) => a + v + rowGap, 0),
       gapMm: rowGap,
-      grow: !qrW || !showNameToggle || !showSkuToggle,
+      grow: !hasLogo || !qrW || !showNameToggle || !showSkuToggle,
     });
     const qrLayer = geometry && (
       <div data-label-layer="qr" style={{ flexShrink: 0 }}>
@@ -918,6 +916,7 @@ export function StickerRender({
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
+            textAlign: !hasLogo && !qrW ? "center" : "left",
             gap: px(rowGap),
           }}
         >
@@ -944,7 +943,7 @@ export function StickerRender({
     const logoW = hasLogo ? Math.min(t.w * 0.21, 9) : 0;
     const width = t.w - 2 * pad - (logoW ? logoW + 1.2 : 0) - (qrW ? qrW + 1.2 : 0);
     const footerMm = fitMm(phone, width, 1.65);
-    // The name and SKU set larger when one of them is off and leaves its line free. A hidden logo widens the text column.
+    // The text sets larger when the logo is off, or when the name or SKU is off and leaves its line free.
     const showPhoneLine = phone && id !== "t2" && footerMm >= 1.3;
     const fill = fillStack({
       widthMm: width,
@@ -953,7 +952,7 @@ export function StickerRender({
       skuMm: 2.6,
       fixedMm: showPhoneLine ? footerMm * 1.12 + 0.3 : 0,
       gapMm: 0.3,
-      grow: !showNameToggle || !showSkuToggle,
+      grow: !hasLogo || !showNameToggle || !showSkuToggle,
     });
     return frame(
       <>
@@ -964,6 +963,7 @@ export function StickerRender({
             minWidth: 0,
             display: "flex",
             flexDirection: "column",
+            textAlign: !hasLogo && !qrW ? "center" : "left",
             gap: px(0.3),
           }}
         >
@@ -1003,7 +1003,7 @@ export function StickerRender({
   // stays large. Smaller labels keep the logo on top, so the SKU stays on one line.
   const LOGO_ASPECT = 600 / 393;
   // The case logo sits in the left column only: Top bar moves it to the top row, and Hidden draws none.
-  const caseSideLogo = id === "t4" && code === "qr" && !logoOnTop;
+  const caseSideLogo = id === "t4" && code === "qr" && placement === "left";
   const sideLogo = (code === "none" && !logoHidden && !logoOnTop && t.h >= 25) || caseSideLogo;
   const sideLogoMaxW = (t.w - pad * 2) * (caseSideLogo ? 0.21 : 0.4);
   const sideWidthFor = (h) => (h - logoInsetFor(h)) * LOGO_ASPECT + logoInsetFor(h);
@@ -1011,8 +1011,7 @@ export function StickerRender({
   while (sideLogoH > 0 && sideWidthFor(sideLogoH) > sideLogoMaxW) sideLogoH -= 0.1;
   const sideLogoW = sideLogo && !logoHidden ? sideWidthFor(sideLogoH) : 0;
   // The case logo script runs to its edge, so it keeps a further 1 mm clear of the name.
-  const textW =
-    t.w - pad * 2 - (qrMm ? qrMm + 1.2 : 0) - (sideLogoW ? sideLogoW + 1.2 : 0) - (caseSideLogo && !logoHidden ? 1 : 0);
+  const textW = t.w - pad * 2 - (qrMm ? qrMm + 1.2 : 0) - (sideLogoW ? sideLogoW + 1.2 : 0) - (caseSideLogo ? 1 : 0);
   const badgeMm = t.h >= 45 ? 5 : Math.min(t.h * 0.22, 4.4);
   // A serial number takes a footer line, so below Flight Case size the name keeps to one line.
   const nameLines = t.h >= 25 && code !== "barcode" && !(showSerial && (t.h < 45 || hasContents)) ? 2 : 1;
@@ -1050,10 +1049,9 @@ export function StickerRender({
     fixedColumnMm =
       (topMm + barcodeMm + footLines * baseFootMm * 1.12) * fitH + gaps + rule + slack + (columnBarcode ? 0.6 : 0);
   }
-  // With the code, name or SKU off, the name and SKU take the largest size the freed room holds. A hidden logo does not
-  // change their size: it only widens the room.
+  // With the code, logo, name or SKU off, the name and SKU take the largest size the freed room holds.
   let grow = 1;
-  if (t.h >= 25 && (code === "none" || !showName || !showSkuToggle)) {
+  if (t.h >= 25 && (code === "none" || !hasLogo || !showName || !showSkuToggle)) {
     for (let g = 2.4; g > 1.001; g -= 0.05) {
       const n = showName ? fitLabelName(item, baseNameMm * fitH * g, textW, nameLines) : null;
       const nameH = n ? usedLines(n, textW) * n.sizeMm * 1.12 : 0;
@@ -1073,9 +1071,6 @@ export function StickerRender({
   const websiteInFooter = footerFitMm >= 1.1;
   const footerText = websiteInFooter ? footerFull : phone;
   const footerMm = websiteInFooter ? Math.min(footMm, footerFitMm) : footMm;
-  // On the 100 x 45 mm case label each footer line is refit to the text column, so none is cut short. Other labels keep
-  // their sizes.
-  const footerLineMm = (str, maxMm) => (id === "t4" ? fitMm(str, textW, maxMm) : maxMm);
   // The owner line and the "if found" line share one size, small enough that neither is cut at the column's edge.
   const IF_FOUND = "IF FOUND, PLEASE CALL";
   const ownerMm = Math.min(
@@ -1083,6 +1078,9 @@ export function StickerRender({
     fitMm(property, textW, footMm),
     showIfFound && phone ? fitMm(IF_FOUND, textW, footMm) : footMm
   );
+  // On the 100 x 45 mm case label each footer line is refit to the text column, so none is cut short. Other labels keep
+  // their sizes.
+  const footerLineMm = (str, maxMm) => (id === "t4" ? fitMm(str, textW, maxMm) : maxMm);
   // flexShrink 0 keeps a two-line name from being squashed by the SKU
 
   const details = (
@@ -1185,7 +1183,7 @@ export function StickerRender({
     return frame(
       <>
         {caseSideLogo && qrOnLeft && qrNode}
-        {!logoHidden && (
+        {hasLogo && (
           <div style={{ alignSelf: "center", display: "flex", flexShrink: 0, marginRight: px(caseSideLogo ? 1 : 0) }}>
             {caseSideLogo ? compactLogo(sideLogoW, sideLogoH) : logo(sideLogoH, sideLogoW)}
           </div>

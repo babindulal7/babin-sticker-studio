@@ -202,20 +202,20 @@ export function labelTextLayout(
       }
     } else if (oval) {
       const logoW = t.w * (hasText ? 0.2 : 0.26);
-      // With the logo hidden the text starts where the logo would be, as in the hidden-logo layout.
-      let left = t.w * 0.085;
-      let right = t.w * (hasLogo ? 0.88 : 0.9);
+      let left = t.w * 0.13;
+      let right = t.w * 0.88;
       if (hasText) {
         if (hasLogo) left = t.w * 0.085 + logoW + 0.6;
         if (hasCode) right = t.w * 0.62 - 0.6;
       }
-      // A removed code gives its width to the text, which then sets larger. A hidden logo gives the text its width only.
+      // Each element that is off gives its width to the text, which then sets larger.
+      const freed = (hasLogo ? 0 : 1) + (hasCode ? 0 : 1);
       body = {
         width: right - left,
         skuW: right - left,
         height: t.h * 0.52,
-        nameMm: hasCode ? 2 : 2.4,
-        skuMm: hasCode ? 2.6 : 3.2,
+        nameMm: [2, 2.4, 2.8][freed],
+        skuMm: [2.6, 3.2, 3.8][freed],
         gap: 0.35,
       };
     } else {
@@ -245,7 +245,7 @@ export function labelTextLayout(
       fixedMm: tsqPhone ? 2 * 1.12 + body.gap : 0,
       gapMm: body.gap,
       singleLineSku: circle,
-      grow: !hasCode || !showNameToggle || !showSkuToggle,
+      grow: !hasLogo || !hasCode || !showNameToggle || !showSkuToggle,
     });
     // On a round or square label the stack squeezes the name when its block is too short for both lines and the SKU,
     // so a name squeezed below its own size is cut short, as one that cannot fit its lines is.
@@ -262,15 +262,14 @@ export function labelTextLayout(
   const inner = t.h - pad * 2;
   const baseQrMm = code === "qr" ? qrOuterMm(id, { hasContents }) : 0;
   const qrMm = baseQrMm > 0 ? Math.min(inner, baseQrMm * qrSizeMult) : 0;
-  const caseSideLogo = id === "t4" && code === "qr" && placement !== "header";
+  const caseSideLogo = id === "t4" && code === "qr" && placement === "left";
   const logoOnTop = placement === "header";
   const sideLogo = (code === "none" && hasLogo && !logoOnTop && t.h >= 25) || caseSideLogo;
   const sideLogoMaxW = (t.w - pad * 2) * (caseSideLogo ? 0.21 : 0.4);
   let sideLogoH = sideLogo ? inner : 0;
   while (sideLogoH > 0 && sideWidthFor(sideLogoH) > sideLogoMaxW) sideLogoH -= 0.1;
-  const sideLogoW = sideLogo && hasLogo ? sideWidthFor(sideLogoH) : 0;
-  const textW =
-    t.w - pad * 2 - (qrMm ? qrMm + 1.2 : 0) - (sideLogoW ? sideLogoW + 1.2 : 0) - (caseSideLogo && hasLogo ? 1 : 0);
+  const sideLogoW = sideLogo ? sideWidthFor(sideLogoH) : 0;
+  const textW = t.w - pad * 2 - (qrMm ? qrMm + 1.2 : 0) - (sideLogo ? sideLogoW + 1.2 : 0) - (caseSideLogo ? 1 : 0);
 
   const nameLines = t.h >= 25 && code !== "barcode" && !(showSerial && (t.h < 45 || hasContents)) ? 2 : 1;
   const showName = showNameToggle && !(code === "barcode" && t.h <= 19);
@@ -304,10 +303,9 @@ export function labelTextLayout(
     fixedColumnMm =
       (topMm + barcodeMm + footLines * baseFootMm * 1.12) * fitH + gaps + rule + slack + (columnBarcode ? 0.6 : 0);
   }
-  // With the code, name or SKU off, the name and SKU take the largest size the freed room holds. A hidden logo does not
-  // change their size: it only widens the room.
+  // With the code, logo, name or SKU off, the name and SKU take the largest size the freed room holds.
   let grow = 1;
-  if (t.h >= 25 && (code === "none" || !showName || !showSkuToggle)) {
+  if (t.h >= 25 && (code === "none" || !hasLogo || !showName || !showSkuToggle)) {
     for (let g = 2.4; g > 1.001; g -= 0.05) {
       const n = showName ? fitLabelName(item, baseNameMm * fitH * g, textW, nameLines) : null;
       const nameH = n ? usedLines(n, textW) * n.sizeMm * 1.12 : 0;
