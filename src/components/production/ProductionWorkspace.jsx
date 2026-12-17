@@ -892,9 +892,34 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
   const found = looked && lifecycle ? findByScan(lifecycle.labels, looked, index) : null;
   const findReasonId = useId();
   const emptyHistory = ready && dash.kind === "empty";
+  // On a phone the tool strip scrolls sideways. Its trailing fade shows that more tools lie beyond the edge, and it goes
+  // once the strip is scrolled to its end: the CSS only masks the strip while data-more is "true".
+  const toolStripRef = useRef(null);
+  useEffect(() => {
+    const strip = toolStripRef.current;
+    if (!strip) return undefined;
+    const update = () => {
+      strip.dataset.more = strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 1 ? "true" : "false";
+    };
+    update();
+    strip.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    observer?.observe(strip);
+    return () => {
+      strip.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      observer?.disconnect();
+    };
+  }, []);
   return (
     <div className="studio-production" data-testid="production-workspace">
-      <aside className="studio-production-nav" data-testid="production-controls" aria-label="Production sections">
+      <aside
+        className="studio-production-nav"
+        data-testid="production-controls"
+        aria-label="Production sections"
+        ref={toolStripRef}
+      >
         <p className="prod-nav-title">Production tools</p>
         {TOOLS.map(([id, label, Icon]) => (
           <button

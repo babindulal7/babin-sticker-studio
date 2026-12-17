@@ -116,6 +116,13 @@ describe("AppShell landmarks", () => {
     );
   });
 
+  it("shows the short Print label on the phone bar, and keeps the full name for assistive technology", () => {
+    const bar = navMarkup(shell({ navMode: "bar" }));
+    expect(bar).toContain('aria-label="Print Queue"');
+    expect(bar).toContain('<span class="app-nav-label">Print</span>');
+    expect(navMarkup(shell({ navMode: "full" }))).toContain('<span class="app-nav-label">Print Queue</span>');
+  });
+
   it("lists Job history, Import and Production as the phone More items, and hides them on the bar", () => {
     expect(MORE_ITEMS.map((item) => item.label)).toEqual(["Job history", "Import", "Production"]);
     const nav = navMarkup(shell({ navMode: "bar" }));
