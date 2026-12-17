@@ -50,6 +50,9 @@ describe("BatchReviewDialog", () => {
       row("d"),
     ]);
     expect(html.match(/data-testid="batch-review-card"/g)).toHaveLength(4);
+    expect(render([row("a", { source: "look", lookName: "Item b" }), row("b", { lookName: "Item a" })])).toMatch(
+      /Sets the look of this batch[\s\S]*Same look as Item a/
+    );
     for (const text of ["On screen now", "Its own design", "Camera look", "Same look as on screen"]) {
       expect(html).toContain(text);
     }
@@ -57,7 +60,11 @@ describe("BatchReviewDialog", () => {
   });
 
   it("names the reason a product cannot be added, and counts only the rest", () => {
-    const html = render([row("a"), row("b", { problem: "Choose 1–500 copies per selected size." }), row("c")]);
+    const html = render([
+      row("a"),
+      row("b", { labels: 0, problem: "Choose 1–500 copies per selected size." }),
+      row("c"),
+    ]);
     expect(html).toContain("Cannot be added");
     expect(html).toContain("Choose 1–500 copies per selected size.");
     expect(html).toContain("1 product needs attention.");
@@ -73,14 +80,22 @@ describe("BatchReviewDialog", () => {
   });
 
   it("does not add a product that is already queued with this design", () => {
-    const html = render([row("a", { already: true }), row("b", { already: true })]);
+    const html = render([row("a", { already: true, labels: 0 }), row("b", { already: true, labels: 0 })]);
+    expect(html).toContain("All of them are already in the queue with this design.");
     expect(html).toContain("Already in the queue");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Nothing to add<\/button>/);
   });
 
   it("offers one look for all only when a product would keep another look", () => {
-    expect(render([row("a"), row("b")])).not.toContain("Use the look on screen for all");
-    expect(render([row("a"), row("b", { source: "own" })])).toContain("Use the look on screen for all");
+    expect(render([row("a"), row("b")])).not.toContain("look on screen for all");
+    expect(render([row("a"), row("b", { source: "own" })])).toContain("Use the sizes and look on screen for all");
+  });
+
+  it("offers no Edit while every product is shown in one look, because editing would leave that look", () => {
+    expect(render([row("a"), row("b")])).toContain("Edit the sticker of Item a");
+    const html = render([row("a"), row("b")], { sameForAll: true });
+    expect(html).not.toContain("Edit the sticker of");
+    expect(html).toContain("untick this first");
   });
 
   it("waits for a large batch to be drawn before anything can be added", () => {

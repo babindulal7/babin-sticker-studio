@@ -28,7 +28,7 @@ export const DESIGNER_CSS = `
 .dsg-size-name{min-width:0;font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .dsg-size[aria-pressed="true"]::after{grid-column:3;grid-row:1;margin-left:0}
 .dsg-size>.dsg-size-chip{grid-column:1 / -1;justify-self:start;height:22px;padding:0 6px;font-size:12px}
-.dsg-colours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
+.dsg-colours{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;min-width:0}
 .dsg-colour{min-height:56px;gap:8px;padding:8px 10px 8px 12px}
 .dsg-swatch{display:block;flex-shrink:0;width:20px;height:20px;border:1px solid var(--input-line);border-radius:4px}
 .dsg-seq{color:var(--text-2);font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -50,6 +50,7 @@ export const DESIGNER_CSS = `
 .dsg-empty{margin:auto}
 /* Quick and Advanced */
 .dsg-panels{position:sticky;top:0;z-index:2;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
+[data-testid="designer-advanced"]:focus{outline:none}
 .dsg-panels .ui-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 /* The design and preview tools, above the preview */
 .dsg-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;flex-shrink:0;padding:2px 8px;border-bottom:1px solid var(--border);background:var(--surface)}
@@ -57,14 +58,17 @@ export const DESIGNER_CSS = `
 .dsg-toolbar .dsg-zoom{flex-wrap:nowrap;gap:2px}
 .dsg-toolbar .ui-btn{min-height:var(--hit)}
 .dsg-toolbar-word{margin-left:6px}
+.dsg-section .dsg-row>.ui-btn{max-width:100%;white-space:normal}
+@media(max-width:1279px){.dsg-toolbar{padding:0 4px}.dsg-toolbar-word{display:none}}
 .dsg-actions--batch{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dsg-actions--batch>:first-child{grid-column:1 / -1}
 .dsg-actions--batch.dsg-actions--solo>*{grid-column:1 / -1}
 /* The check before a batch is queued */
 .dsg-review-summary{margin:0;color:var(--text);font-size:15px;font-weight:600;line-height:1.4}
-.dsg-review-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,252px),1fr));gap:12px;margin:0;padding:0;list-style:none}
+.dsg-review-grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,252px),1fr));gap:12px;margin:0;padding:0;list-style:none}
 .dsg-review-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
-.dsg-review-card[hidden]{display:none}
+/* A card that is filtered out keeps its layout, because its text is still measured. */
+.dsg-review-card[data-filtered]{position:absolute;top:0;left:0;width:252px;visibility:hidden;pointer-events:none}
 .dsg-review-card .ui-help{overflow-wrap:anywhere}
 .dsg-review-card>.ui-btn{margin-top:auto}
 .dsg-review-stage{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;min-height:136px;padding:8px;border-radius:var(--r-sm);background:var(--preview-bg)}
@@ -106,8 +110,6 @@ export const DESIGNER_CSS = `
 .dsg-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .dsg-actions--solo{grid-template-columns:minmax(0,1fr)}
 .dsg-panels{padding:6px 12px}
-.dsg-toolbar{padding:0 4px}
-.dsg-toolbar-word{display:none}
 }
 /* Product / location / other source controls use the same tokens as the Skin shell. */
 .dsg-source-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:0;padding:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md)}

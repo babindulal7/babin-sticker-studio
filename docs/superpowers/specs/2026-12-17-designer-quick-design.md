@@ -55,8 +55,10 @@ Undo, Redo, zoom out, the zoom value, zoom in, Fit preview. Ctrl+Z undoes; Ctrl+
 ### Check and queue a batch
 
 - With two or more products selected, the main button is "Check and add all 3 products". Under it: "Only this one" and "Print Now".
-- The check screen shows every product's real sticker at each chosen size, with copies and where the look comes from: its own design, the look on screen, or the category look. In that order of priority for the product on screen first: on screen, own design, category look, then the look on screen.
-- "Use the look on screen for all" applies the look to every product for this queueing only. Saved designs stay as they are.
+- **The look of a batch** is set by the first product designed in it. Stepping to another product shows that product in the same look. Changing it there makes it an exception with its own saved design, and the rest keep the look. A size left at the suggestion is not part of the look: each product keeps its own suggested size. A size chosen by hand is shared.
+- The check screen shows every product's real sticker at each chosen size, with copies and where the design comes from. In order: the product on screen as it is, a product's own saved design, its category's look, the look of the batch.
+- "Use the sizes and look on screen for all" applies them to every product for this queueing only. Saved designs stay as they are.
+- A custom layer layout whose text cannot fit is refused here, because it would stop the whole print job later.
 - Text that is cut short is marked on the sticker and named under it. The top of the screen says how many products need attention.
 - A product that cannot be queued says why, and the button counts only the rest: "Add 2 of 3 products".
 - "Edit" on a sticker opens that product in the Designer.

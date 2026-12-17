@@ -1,53 +1,82 @@
-// The check before a batch is queued: which design each selected product gets, and whether the queue accepts it. Pure, so
-// the screen shows exactly what the queue will hold.
+// A batch in the Designer: the look its products share, and the check before they are queued. Pure, so the screen shows
+// exactly what the queue will hold.
+import { suggestTemplate } from "../config/tokens.js";
 import { batchKey } from "./designerBatch.js";
 import { appendDesignerDrafts, sharedDesign } from "./designerDrafts.js";
 import { categoryDraft } from "./categoryDesigns.js";
-import { qrScanProblems } from "./qrCheck.js";
+import { designProblems } from "./qrCheck.js";
+
+const suggestedSize = (item) => suggestTemplate(item.category, item.name);
+
+/**
+ * The look one product gives to the rest of its batch. A size left at the suggestion is not part of it: every product
+ * then keeps its own suggested size, so a cable does not get a camera's sticker. A size chosen by hand, several sizes, or
+ * a custom layer layout (which belongs to its size) is shared as it is.
+ */
+export function lookOf(item, draft) {
+  const { editableArtwork, editableArtworkBySize } = draft.options;
+  const custom = editableArtwork != null || Object.keys(editableArtworkBySize ?? {}).length > 0;
+  return {
+    key: batchKey(item),
+    name: item.name,
+    draft,
+    suggested: !custom && draft.sizes.length === 1 && draft.sizes[0] === suggestedSize(item),
+  };
+}
+
+/** A look as `item` wears it: never another product's web address, and with the item's own copies. */
+export function wearLook(look, item, own = null) {
+  const draft = sharedDesign(look.draft, own);
+  return look.suggested ? { ...draft, sizes: [suggestedSize(item)] } : draft;
+}
 
 /**
  * The design of every selected product and where it comes from:
  *   screen    the product being designed, as the form holds it
  *   own       the product's saved design
  *   category  the look saved for its category
- *   shared    the look on screen, with the product's own copies and web address
- * With `sameForAll` every other product gets the look on screen. Nothing is saved: `drafts` is only read.
- * @returns {{ item: object, key: string, draft: object, source: "screen"|"own"|"category"|"shared" }[]}
+ *   look      the product that sets the batch's look, while another one is on screen
+ *   shared    the batch's look
+ * With `sameForAll` every other product gets exactly the sizes and look on screen. Nothing is saved: `drafts` is only
+ * read. `look` is what lookOf gave for the product that sets the look.
  */
-export function batchRows({ selected, drafts, current, currentKey, categoryDesigns = null, sameForAll = false }) {
+export function batchRows({ selected, drafts, current, currentKey, look, categoryDesigns = null, sameForAll = false }) {
   return selected.map((item) => {
     const key = batchKey(item);
-    if (key === currentKey) return { item, key, draft: current, source: "screen" };
+    const row = { item, key, lookName: null };
+    if (key === currentKey) return { ...row, draft: current, source: "screen" };
     const own = drafts.get(key);
-    if (!sameForAll && own) return { item, key, draft: own, source: "own" };
-    const look = sameForAll ? null : categoryDraft(categoryDesigns, item);
-    if (look) return { item, key, draft: look, source: "category" };
-    return { item, key, draft: sharedDesign(current, own), source: "shared" };
+    if (sameForAll) return { ...row, draft: sharedDesign(current, own), source: "shared" };
+    if (own) return { ...row, draft: own, source: "own" };
+    const category = categoryDraft(categoryDesigns, item);
+    if (category) return { ...row, draft: category, source: "category" };
+    return {
+      ...row,
+      draft: wearLook(look, item),
+      source: key === look.key ? "look" : "shared",
+      lookName: look.key === currentKey ? null : look.name,
+    };
   });
 }
 
 /**
- * The rows with the labels each adds, the reason it cannot be queued (`problem`), and whether the queue already holds it
- * with this design (`already`), and why its QR code may not scan (`codeProblems`). Every row is tried on the queue as it grows, so a row that clashes with one before it is
- * named, and a refused row does not stop the rest.
+ * The rows with the labels each adds, the reason it cannot be queued (`problem`), whether the queue already holds it
+ * with this design (`already`), and why its QR code may not scan (`codeProblems`). Every row is tried on the queue as it
+ * grows, so a row that clashes with one before it is named, and a refused row does not stop the rest. A design that would
+ * stop the print job is refused here, before it can hold up the others.
  */
 export function checkRows({ queue, rows, items, settings = null }) {
   let next = queue;
   return rows.map((row) => {
-    const labels = row.draft.quantity * row.draft.sizes.length;
-    const codeProblems = qrScanProblems({ item: row.item, draft: row.draft, settings });
+    const { blocking, scan: codeProblems } = designProblems({ item: row.item, draft: row.draft, settings });
+    const refused = (problem) => ({ ...row, codeProblems, labels: 0, already: false, problem });
+    if (blocking.length) return refused(blocking.join(" "));
     try {
       const result = appendDesignerDrafts(next, [row.item], new Map([[row.key, row.draft]]), items);
       next = result.queue;
-      return { ...row, labels, codeProblems, problem: null, already: result.added === 0 };
+      return { ...row, codeProblems, labels: result.added, already: result.added === 0, problem: null };
     } catch (error) {
-      return {
-        ...row,
-        labels,
-        codeProblems,
-        problem: error.message || "This product cannot be queued.",
-        already: false,
-      };
+      return refused(error.message || "This product cannot be queued.");
     }
   });
 }

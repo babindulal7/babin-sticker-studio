@@ -6,10 +6,14 @@ export const EMPTY_HISTORY = Object.freeze({ past: Object.freeze([]), future: Ob
 
 /**
  * The history after a change away from `previous`. With `merge`, the change belongs to the step before it (a drag, a held
- * arrow key), so undo goes back to where those changes began.
+ * arrow key), so undo goes back to where those changes began. When they end there too (`present`), the step goes.
  */
-export function recordChange(history, previous, { merge = false } = {}) {
-  if (merge && history.past.length) return { past: history.past, future: [] };
+export function recordChange(history, previous, { merge = false, present } = {}) {
+  if (merge && history.past.length) {
+    const start = history.past[history.past.length - 1];
+    const undone = present !== undefined && JSON.stringify(start) === JSON.stringify(present);
+    return { past: undone ? history.past.slice(0, -1) : history.past, future: [] };
+  }
   return { past: [...history.past, previous].slice(-HISTORY_LIMIT), future: [] };
 }
 

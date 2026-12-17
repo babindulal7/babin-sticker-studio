@@ -9,7 +9,12 @@ import {
   sameLook,
   withCategoryLook,
 } from "../src/utils/categoryDesigns.js";
-import { applyProfileBackup, collectProfileBackup, profileBackupErrors } from "../src/utils/profileBackup.js";
+import {
+  applyProfileBackup,
+  collectProfileBackup,
+  collectProfileBackupWithNotes,
+  profileBackupErrors,
+} from "../src/utils/profileBackup.js";
 import { STORE_KEYS } from "../src/config/tokens.js";
 
 const CAMERA = { id: "a", sku: "CAM-A", name: "Camera A", category: "Camera" };
@@ -107,6 +112,14 @@ describe("category looks in a backup file", () => {
   it("are collected with the other saved profiles", async () => {
     const backup = await collectProfileBackup(loadOf({ [STORE_KEYS.categoryDesigns]: store }));
     expect(backup.categoryDesigns).toEqual(store);
+  });
+
+  it("do not stop a backup when they cannot be read: they are left out, and the backup says so", async () => {
+    const load = loadOf({ [STORE_KEYS.categoryDesigns]: { version: 99, looks: {} } });
+    const { backup, looksLeftOut } = await collectProfileBackupWithNotes(load);
+    expect(looksLeftOut).toBe(true);
+    expect(backup).not.toHaveProperty("categoryDesigns");
+    expect((await collectProfileBackupWithNotes(loadOf({}))).looksLeftOut).toBe(false);
   });
 
   it("are checked before a restore", () => {

@@ -28,9 +28,9 @@ import { reservePrintWindow } from "../../utils/printUtils.js";
 import { labelCodeType } from "../../utils/codeGeometry.js";
 import { batchKey } from "../../utils/designerBatch.js";
 import { sharedDesign } from "../../utils/designerDrafts.js";
-import { batchRows, checkRows } from "../../utils/batchReview.js";
+import { batchRows, checkRows, lookOf, wearLook } from "../../utils/batchReview.js";
 import { categoryDraft } from "../../utils/categoryDesigns.js";
-import { qrDesignCheck, qrScanProblems } from "../../utils/qrCheck.js";
+import { designProblems, qrDesignCheck } from "../../utils/qrCheck.js";
 import { isDialogOpen, isEditableTarget } from "../../utils/navigation.js";
 import { designSignature, storableDesign, withProductDesign } from "../../utils/productDesignStore.js";
 import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
@@ -180,6 +180,7 @@ export function DesignerView({
   onQueueProductDrafts,
   categoryDesigns = null,
   onSaveCategoryDesigns,
+  onClearCategoryDesigns,
   queue = [],
   onOpenLibrary,
   setSelectedItem,
@@ -258,6 +259,11 @@ export function DesignerView({
   const [artworkBySize, setArtworkBySize] = useState({});
   const [panel, setPanel] = useState(readPanel);
   const [styleLibrary, setStyleLibrary] = useState(null);
+  const [stylesUnreadable, setStylesUnreadable] = useState(false);
+  // The look the products of a batch share: it comes from the first one designed, and is kept here while another one is
+  // on screen, so looking at a second product does not change the rest.
+  const [batchLook, setBatchLook] = useState(null);
+  const advancedRef = useRef(null);
   // The check before a batch is queued, and whether every product takes the look on screen for that queueing.
   const [reviewOpen, setReviewOpen] = useState(false);
   const [sameForAll, setSameForAll] = useState(false);
@@ -521,9 +527,16 @@ export function DesignerView({
     setTemplateId(next.includes(id) ? id : next[next.length - 1]);
   };
 
-  // Puts an item's saved design into the form: its own, else its category's look, else the defaults. Nothing is written.
-  const loadDesignFor = (item) => {
-    const saved = drafts.get(batchKey(item)) ?? categoryDraft(categoryDesigns, item);
+  const keptLook =
+    batchLook && selectedProducts.length > 1 && selectedProducts.some((item) => batchKey(item) === batchLook.key)
+      ? batchLook
+      : null;
+
+  // Puts an item's design into the form: its own, else its category's look, else the look of the batch, else the
+  // defaults. Nothing is written.
+  const loadDesignFor = (item, look = keptLook) => {
+    const saved =
+      drafts.get(batchKey(item)) ?? categoryDraft(categoryDesigns, item) ?? (look ? wearLook(look, item) : null);
     if (saved) {
       savePrefs({
         ...saved.options,
@@ -559,7 +572,11 @@ export function DesignerView({
   const chooseEquipment = (item) => {
     if (!manualMode && currentItem && batchKey(item) === batchKey(currentItem)) return;
     commitPendingDesign();
-    loadDesignFor(item);
+    // The product that sets the look is being left: its look is kept as it is now.
+    const setsLook = ownerKey && selectedProducts.length > 1 && (!keptLook || keptLook.key === ownerKey);
+    const look = setsLook ? lookOf(currentItem, { ...design, sizes: normalSizes }) : keptLook;
+    setBatchLook(look);
+    loadDesignFor(item, look);
     setFormKey(batchKey(item));
     setSelectedItem(item);
   };
@@ -572,7 +589,7 @@ export function DesignerView({
   if (mixedBlocked) blockReason = "Turn off numbering and use at most 500 copies per size.";
   else if (smartSize && !smartError && !smartReviewed) {
     blockReason = "Smart sizes are on. Review the sizes and quantities under Advanced first.";
-  }
+  } else if (smartSize && smartError) blockReason = `Smart sizes are on, under Advanced. ${smartError}`;
   const manualProblems = manualMode ? manualLabelProblems(manualFields, { qty, sequenceConfig, items }) : [];
   const blocked =
     manualProblems.length > 0 ||
@@ -644,7 +661,9 @@ export function DesignerView({
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const key = e.key.toLowerCase();
       if (key !== "z" && key !== "y") return;
-      if (isEditableTarget(e.target) || isDialogOpen(document)) return;
+      // A dropdown has no text to undo, and it keeps the focus after a choice.
+      const typing = isEditableTarget(e.target) && e.target.tagName !== "SELECT";
+      if (typing || isDialogOpen(document)) return;
       e.preventDefault();
       if (key === "y" || e.shiftKey) historyRef.current.redo();
       else historyRef.current.undo();
@@ -708,20 +727,29 @@ export function DesignerView({
     if (version) applyStyleDesign(version.design, styleRefOf(style, version));
   };
 
-  // The QR panel is under Advanced, so what it warns about is also said next to the code type.
-  const qrNotes = useMemo(() => {
-    if (!previewItem || codeType !== "qr") return { link: null, scan: [] };
-    const shown = selectedSizes.filter(
-      (id) => resolveCodeType({ templateId: id, requested: "qr", settings }) !== "none"
+  // The QR panel and the layers are under Advanced, so what they warn about is also said next to the code type.
+  const designNotes = useMemo(() => {
+    if (!previewItem || !design.sizes.length) return null;
+    const withCode = design.sizes.find(
+      (id) => codeType === "qr" && resolveCodeType({ templateId: id, requested: "qr", settings }) !== "none"
     );
-    if (!shown.length) return { link: null, scan: [] };
     return {
-      link: qrDesignCheck({ item: previewItem, templateId: shown[0], theme, settings, qrConfig }).linkNote,
-      scan: qrScanProblems({ item: previewItem, draft: design, settings }),
+      ...designProblems({ item: previewItem, draft: design, settings }),
+      link:
+        withCode && qrConfig.showQr !== false
+          ? qrDesignCheck({ item: previewItem, templateId: withCode, theme, settings, qrConfig }).linkNote
+          : null,
     };
-    // The design holds the sizes, colour and QR settings.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewItem, design, settings]);
+  }, [previewItem, design, settings, codeType, theme, qrConfig]);
+  const hasNotes = Boolean(
+    designNotes &&
+    (designNotes.link || designNotes.blocking.length || designNotes.scan.length || designNotes.advice.length)
+  );
+  // The button that opens the details goes away with its panel, so the focus moves to the panel it opens.
+  const openDetails = () => {
+    choosePanel("advanced");
+    requestAnimationFrame(() => advancedRef.current?.focus());
+  };
 
   // The design as the store keeps it: appearance, sizes and copies. Numbered and smart-size settings are session-only,
   // so they are never part of a stored design.
@@ -858,6 +886,7 @@ export function DesignerView({
   // Several products: they are checked together, then queued together.
   const isBatch = !manualMode && Boolean(currentItem) && selectedProducts.length > 1 && Boolean(onQueueProductDrafts);
   const batchBlocked = smartSize || Boolean(sequenceConfig.enabled);
+  const reportStylesUnreadable = useCallback(() => setStylesUnreadable(true), []);
   const openReview = () => {
     commitPendingDesign();
     setSameForAll(false);
@@ -875,14 +904,28 @@ export function DesignerView({
               drafts,
               current: { ...design, numbered: false, smart: false },
               currentKey: ownerKey,
+              look: keptLook && keptLook.key !== ownerKey ? keptLook : lookOf(currentItem, design),
               categoryDesigns,
               sameForAll,
             }),
           })
         : [],
-    // The selected products are a new array on every render; the batch they come from is not.
+    // The selected products and the kept look are worked out on every render, from the batch and the look listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [reviewOpen, isBatch, queue, settings, items, batch, drafts, design, ownerKey, categoryDesigns, sameForAll]
+    [
+      reviewOpen,
+      isBatch,
+      queue,
+      settings,
+      items,
+      batch,
+      batchLook,
+      drafts,
+      design,
+      ownerKey,
+      categoryDesigns,
+      sameForAll,
+    ]
   );
   const addReviewed = (rows) => {
     const added = onQueueProductDrafts(
@@ -1417,34 +1460,42 @@ export function DesignerView({
           )}
           {/* Both panels stay on the page, so a half-finished edit in one is still there after a look at the other. */}
           <div hidden={panel !== "quick"} data-testid="designer-quick">
-            {currentItem && !manualMode && (quickStyles.length > 0 || onSaveCategoryDesigns !== undefined) && (
-              <section className="dsg-section">
-                <h2 className="dsg-title">Style</h2>
-                <div className="dsg-stack">
-                  {quickStyles.length > 0 && (
-                    <Select
-                      label="Saved style"
-                      name="quick-style"
-                      value={appliedStyleMatches ? appliedStyle.ref.id : ""}
-                      onChange={chooseQuickStyle}
-                      options={[
-                        { value: "", label: "Choose a saved style" },
-                        ...quickStyles.map((st) => ({ value: st.id, label: st.name })),
-                      ]}
-                    />
-                  )}
-                  {onSaveCategoryDesigns !== undefined && (
-                    <CategoryLook
-                      item={currentItem}
-                      design={design}
-                      categoryDesigns={categoryDesigns}
-                      onSave={onSaveCategoryDesigns}
-                      disabled={!autosaveAllowed}
-                    />
-                  )}
-                </div>
-              </section>
-            )}
+            {currentItem &&
+              !manualMode &&
+              (quickStyles.length > 0 || stylesUnreadable || onSaveCategoryDesigns !== undefined) && (
+                <section className="dsg-section">
+                  <h2 className="dsg-title">Style</h2>
+                  <div className="dsg-stack">
+                    {stylesUnreadable && (
+                      <p className="ui-help" role="status">
+                        Saved styles could not be read. The reason is under Advanced, Saved styles.
+                      </p>
+                    )}
+                    {quickStyles.length > 0 && (
+                      <Select
+                        label="Saved style"
+                        name="quick-style"
+                        value={appliedStyleMatches ? appliedStyle.ref.id : ""}
+                        onChange={chooseQuickStyle}
+                        options={[
+                          { value: "", label: "Choose a saved style" },
+                          ...quickStyles.map((st) => ({ value: st.id, label: st.name })),
+                        ]}
+                      />
+                    )}
+                    {onSaveCategoryDesigns !== undefined && (
+                      <CategoryLook
+                        item={currentItem}
+                        design={design}
+                        categoryDesigns={categoryDesigns}
+                        onSave={onSaveCategoryDesigns}
+                        onClear={onClearCategoryDesigns}
+                        disabled={!autosaveAllowed}
+                      />
+                    )}
+                  </div>
+                </section>
+              )}
             {currentItem && (
               <section className="dsg-section">
                 <h2 className="dsg-title">Sticker size</h2>
@@ -1574,13 +1625,23 @@ export function DesignerView({
                       This size prints without a code. Check the code settings in Settings if you expected one.
                     </InlineAlert>
                   )}
-                  {(qrNotes.link || qrNotes.scan.length > 0) && (
+                  {hasNotes && (
                     <div className="dsg-stack" data-testid="quick-qr-notes">
-                      {qrNotes.scan.length > 0 && <InlineAlert tone="warn">{qrNotes.scan.join(" ")}</InlineAlert>}
-                      {qrNotes.link && <p className="ui-help">{qrNotes.link}</p>}
+                      {designNotes.blocking.length > 0 && (
+                        <InlineAlert tone="warn" title="This design would stop the print job.">
+                          {designNotes.blocking.join(" ")}
+                        </InlineAlert>
+                      )}
+                      {designNotes.scan.length > 0 && (
+                        <InlineAlert tone="warn" title="The QR code may not scan.">
+                          {designNotes.scan.join(" ")}
+                        </InlineAlert>
+                      )}
+                      {designNotes.advice.length > 0 && <p className="ui-help">{designNotes.advice.join(" ")}</p>}
+                      {designNotes.link && <p className="ui-help">{designNotes.link}</p>}
                       <div className="dsg-row">
-                        <Button variant="secondary" size="sm" onClick={() => choosePanel("advanced")}>
-                          QR details
+                        <Button variant="secondary" size="sm" onClick={openDetails}>
+                          QR and layout details
                         </Button>
                       </div>
                     </div>
@@ -1664,7 +1725,14 @@ export function DesignerView({
               </section>
             )}
           </div>
-          <div hidden={panel !== "advanced"} data-testid="designer-advanced">
+          <div
+            ref={advancedRef}
+            hidden={panel !== "advanced"}
+            data-testid="designer-advanced"
+            role="group"
+            aria-label="Advanced options"
+            tabIndex={-1}
+          >
             {currentItem && codeType === "qr" && (
               <QrSettingsPanel
                 qrConfig={qrConfig}
@@ -1740,6 +1808,7 @@ export function DesignerView({
                   applied={appliedStyle?.ref ?? null}
                   appliedMatches={appliedStyleMatches}
                   onLibrary={setStyleLibrary}
+                  onReadError={reportStylesUnreadable}
                 />
               </section>
             )}

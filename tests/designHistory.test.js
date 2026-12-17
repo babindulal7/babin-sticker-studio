@@ -43,6 +43,12 @@ describe("design history", () => {
     expect(undoStep(h, "x=3").snapshot).toBe("x=0");
   });
 
+  it("leaves no step when quick changes end where they began", () => {
+    let h = recordChange(EMPTY_HISTORY, "white");
+    h = recordChange(h, "black", { merge: true, present: "white" });
+    expect(h.past).toEqual([]);
+  });
+
   it("still records the first change when it is asked to join with nothing before it", () => {
     expect(recordChange(EMPTY_HISTORY, "white", { merge: true }).past).toEqual(["white"]);
   });

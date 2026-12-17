@@ -22,7 +22,8 @@ function sourceText(row) {
   if (row.source === "screen") return "On screen now";
   if (row.source === "own") return "Its own design";
   if (row.source === "category") return `${designCategory(row.item)} look`;
-  return "Same look as on screen";
+  if (row.source === "look") return "Sets the look of this batch";
+  return row.lookName ? `Same look as ${row.lookName}` : "Same look as on screen";
 }
 
 // One sticker of a product. Its text is measured at the full drawing size, with the shrinking taken off for the moment.
@@ -67,26 +68,14 @@ function ReviewSticker({ item, templateId, options, settings, onCut }) {
 
 const ReviewCard = memo(function ReviewCard({ row, settings, cut, hidden, onCut, onEdit }) {
   const { item, draft, key } = row;
-  const cutBySize = useRef({});
-  const report = useCallback(
-    (templateId, found) => {
-      cutBySize.current = { ...cutBySize.current, [templateId]: found };
-      onCut(
-        key,
-        Object.values(cutBySize.current)
-          .flat()
-          .map((line) => line.full)
-      );
-    },
-    [key, onCut]
-  );
+  const report = useCallback((templateId, found) => onCut(key, draft, templateId, found), [key, draft, onCut]);
   // The options each size is queued with, kept between renders so the stickers are not drawn again for nothing.
   const sizes = useRef({ draft: null, list: [] });
   if (sizes.current.draft !== draft) {
     sizes.current = { draft, list: draft.sizes.map((id) => [id, resolveSizeOptions(draft.options, id, item)]) };
   }
   return (
-    <li className="dsg-review-card" data-testid="batch-review-card" hidden={hidden}>
+    <li className="dsg-review-card" data-testid="batch-review-card" data-filtered={hidden || undefined}>
       <div className="dsg-review-stage">
         {sizes.current.list.map(([id, options]) => (
           <ReviewSticker key={id} item={item} templateId={id} options={options} settings={settings} onCut={report} />
@@ -95,7 +84,7 @@ const ReviewCard = memo(function ReviewCard({ row, settings, cut, hidden, onCut,
       <p className="dsg-review-name">{item.name}</p>
       <p className="ui-help">
         {item.sku} · {draft.sizes.map((id) => `${TEMPLATES[id].w}×${TEMPLATES[id].h} mm`).join(", ")} ·{" "}
-        {plural(row.labels, "label", "labels")}
+        {plural(draft.quantity * draft.sizes.length, "label", "labels")}
       </p>
       <p className="ui-help">{sourceText(row)}</p>
       {row.problem && (
@@ -121,15 +110,17 @@ const ReviewCard = memo(function ReviewCard({ row, settings, cut, hidden, onCut,
         </StatusChip>
       )}
       {cut.length > 0 && <p className="dsg-reason">{cut.map((text) => `"${text}"`).join(", ")}</p>}
-      <Button
-        variant="secondary"
-        size="sm"
-        ariaLabel={`Edit the sticker of ${item.name}`}
-        leftIcon={<Pencil size={14} />}
-        onClick={() => onEdit(item)}
-      >
-        Edit
-      </Button>
+      {onEdit && (
+        <Button
+          variant="secondary"
+          size="sm"
+          ariaLabel={`Edit the sticker of ${item.name}`}
+          leftIcon={<Pencil size={14} />}
+          onClick={() => onEdit(item)}
+        >
+          Edit
+        </Button>
+      )}
     </li>
   );
 });
@@ -146,15 +137,29 @@ function BatchReview({ onClose, rows, sameForAll, onSameForAll, settings, onEdit
     const timer = setTimeout(() => setDrawn((n) => n + CHUNK), 0);
     return () => clearTimeout(timer);
   }, [done, drawn]);
-  const onCut = useCallback((key, lines) => {
+  // What is cut short on each size, kept with the design it was measured on: a new design starts with nothing known.
+  const onCut = useCallback((key, draft, templateId, found) => {
+    const lines = found.map((line) => line.full);
     setCutByKey((old) => {
-      const before = old[key] ?? NO_CUT;
-      if (before.length === lines.length && before.every((line, i) => line === lines[i])) return old;
-      return { ...old, [key]: lines };
+      const sizes = old[key]?.draft === draft ? old[key].sizes : {};
+      const before = sizes[templateId];
+      if (before && before.length === lines.length && before.every((line, i) => line === lines[i])) return old;
+      return { ...old, [key]: { draft, sizes: { ...sizes, [templateId]: lines } } };
     });
   }, []);
+  const cutOf = (row) => {
+    const known = cutByKey[row.key];
+    if (known?.draft !== row.draft) return NO_CUT;
+    const lines = [...new Set(Object.values(known.sizes).flat())];
+    return lines.length ? lines : NO_CUT;
+  };
+  // Every sticker changes with this, so the check starts again.
+  const chooseSameForAll = (on) => {
+    setDrawn(CHUNK);
+    setOnlyIssues(false);
+    onSameForAll(on);
+  };
 
-  const cutOf = (row) => cutByKey[row.key] ?? NO_CUT;
   const ready = rows.filter((row) => !row.problem && !row.already);
   const labels = ready.reduce((sum, row) => sum + row.labels, 0);
   const issues = rows.filter((row) => row.problem || row.codeProblems.length > 0 || cutOf(row).length > 0);
@@ -193,14 +198,17 @@ function BatchReview({ onClose, rows, sameForAll, onSameForAll, settings, onEdit
             ? "Drawing the stickers…"
             : issues.length
               ? `${plural(issues.length, "product needs", "products need")} attention.`
-              : `All ${rows.length} look ready.`}
+              : ready.length
+                ? `All ${rows.length} look ready.`
+                : "All of them are already in the queue with this design."}
         </p>
         {hasOther && (
           <label className="ui-check">
-            <input type="checkbox" checked={sameForAll} onChange={(e) => onSameForAll(e.target.checked)} />
-            <span>Use the look on screen for all. Saved designs stay as they are.</span>
+            <input type="checkbox" checked={sameForAll} onChange={(e) => chooseSameForAll(e.target.checked)} />
+            <span>Use the sizes and look on screen for all. Saved designs stay as they are.</span>
           </label>
         )}
+        {sameForAll && <p className="ui-help">To edit one product on its own, untick this first.</p>}
         {done && issues.length > 0 && rows.length > issues.length && (
           <label className="ui-check">
             <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} />
@@ -216,7 +224,7 @@ function BatchReview({ onClose, rows, sameForAll, onSameForAll, settings, onEdit
               cut={cutOf(row)}
               hidden={filtering && !issues.includes(row)}
               onCut={onCut}
-              onEdit={onEdit}
+              onEdit={sameForAll ? null : onEdit}
             />
           ))}
         </ul>

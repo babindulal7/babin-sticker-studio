@@ -59,7 +59,10 @@ export function appendDesignerDrafts(queue, selected, drafts, items) {
   let added = 0;
   for (const selectedItem of selected) {
     const live = items.find((item) => batchKey(item) === batchKey(selectedItem) && item.sku === selectedItem.sku);
-    if (!live || live.manual || isOsUnit(live)) throw Error("Review the selected equipment identity before queuing.");
+    if (live && isOsUnit(live)) {
+      throw Error(`${live.name}: labels of Rental OS units are added from the Rental OS import.`);
+    }
+    if (!live || live.manual) throw Error("Review the selected equipment identity before queuing.");
     const draft = drafts.get(batchKey(live));
     if (!draft) throw Error(`Save or apply a design for ${live.name} first.`);
     if (draft.numbered || draft.smart)

@@ -789,8 +789,12 @@ export default function App() {
     setPage("designer");
   };
   // Resolve selected records from the current Library, not stale snapshots after an edit/deletion.
-  const designerItemsByKey = new Map(items.map((item) => [batchKey(item), item]));
-  const liveDesignerBatch = designerBatch.map((item) => designerItemsByKey.get(batchKey(item))).filter(Boolean);
+  // Kept between renders while neither changes, because the Designer's batch check is worked out from them.
+  const designerItemsByKey = useMemo(() => new Map(items.map((item) => [batchKey(item), item])), [items]);
+  const liveDesignerBatch = useMemo(
+    () => designerBatch.map((item) => designerItemsByKey.get(batchKey(item))).filter(Boolean),
+    [designerBatch, designerItemsByKey]
+  );
   const liveDesignerItem =
     (designerItem && designerItemsByKey.get(batchKey(designerItem))) || liveDesignerBatch[0] || null;
   // The item the Designer previews: the chosen one, else the first in the Library (DesignerView falls back the same way).
@@ -1183,6 +1187,10 @@ export default function App() {
               onSaveProductDrafts={setDesignerDrafts}
               categoryDesigns={categoryDesigns}
               onSaveCategoryDesigns={categoryDesignsReady ? setCategoryDesigns : null}
+              onClearCategoryDesigns={() => {
+                setCategoryDesigns(EMPTY_CATEGORY_DESIGNS);
+                setCategoryDesignsReady(true);
+              }}
               onQueueProductDrafts={handleQueueDesignerDrafts}
               queue={queue}
               onOpenLibrary={() => setPage("library")}

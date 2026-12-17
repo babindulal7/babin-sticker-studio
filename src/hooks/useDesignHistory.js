@@ -39,7 +39,8 @@ export function useDesignHistory({ scope, snapshot, onRestore }) {
     const now = Date.now();
     const kind = changeKind(last.snapshot, snapshot);
     seen.current = { scope, signature, snapshot, at: now, kind };
-    setHistory((h) => recordChange(h, last.snapshot, { merge: kind === last.kind && now - last.at < MERGE_MS }));
+    const merge = kind === last.kind && now - last.at < MERGE_MS;
+    setHistory((h) => recordChange(h, last.snapshot, { merge, present: snapshot }));
     // The signature stands for the snapshot, which is a new object on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope, signature]);

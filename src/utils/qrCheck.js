@@ -1,6 +1,9 @@
-// What a design's QR code holds and whether it can be read once printed. One answer for the QR panel, the Quick panel and
-// the batch check, so a warning in one of them is never missing from another.
+// What a design's QR code holds and whether its stickers can be printed and read. One answer for the QR panel, the Quick
+// panel and the batch check, so a warning in one of them is never missing from another.
 import { layoutTemplate, parseContents, resolveCodeType } from "../config/tokens.js";
+import { resolveSizeOptions } from "./designerDrafts.js";
+import { minQrModuleMm } from "./jobPlanner.js";
+import { artworkPlan } from "./layoutArtwork.js";
 import {
   DEFAULT_QR_BASE_URL,
   DEFAULT_QR_DESIGN_CONFIG,
@@ -50,14 +53,56 @@ export function qrDesignCheck({ item, templateId, theme = "light", settings = nu
   };
 }
 
-/** The reasons a design's QR code may not scan, over all its sizes. Empty for a barcode, text only, or a size with no code. */
-export function qrScanProblems({ item, draft, settings = null }) {
-  if (draft.options.codeType !== "qr") return [];
-  const found = draft.sizes.flatMap((templateId) =>
-    resolveCodeType({ templateId, requested: "qr", settings }) === "none"
-      ? []
-      : qrDesignCheck({ item, templateId, theme: draft.options.theme, settings, qrConfig: draft.options.qrConfig })
-          .printability.issues
-  );
-  return [...new Set(found)];
+// A custom layer layout, checked by the rules the print page uses: text that does not fit stops the whole print job.
+function artworkProblems(elements, item, settings, templateId) {
+  let plan;
+  try {
+    plan = artworkPlan(elements, item, settings, templateId);
+  } catch (error) {
+    return { blocking: [`Custom layout: ${error.message}`], scan: [] };
+  }
+  const blocking = [];
+  if (!plan.payload || plan.moduleMm <= 0) blocking.push("Custom layout: its QR code cannot be made.");
+  if (Object.values(plan.text).some((layer) => !layer.fits)) {
+    blocking.push("Custom layout: some text does not fit at the smallest readable size. Enlarge its layer.");
+  }
+  const smallest = minQrModuleMm({ roll: settings?.paperSize === "Roll", dpi: settings?.rollDpi ?? null });
+  const small = plan.moduleMm > 0 && plan.moduleMm < smallest - 1e-6;
+  return {
+    blocking,
+    scan: small
+      ? [`Custom layout: QR squares are ${plan.moduleMm.toFixed(2)} mm (minimum ${smallest.toFixed(2)} mm).`]
+      : [],
+  };
+}
+
+/**
+ * What is wrong with a product's design, over all its sizes:
+ *   blocking  it would stop the print job
+ *   scan      its QR code may not scan
+ *   advice    it will scan, but could be better
+ */
+export function designProblems({ item, draft, settings = null }) {
+  const found = { blocking: [], scan: [], advice: [] };
+  for (const templateId of draft.sizes) {
+    const options = resolveSizeOptions(draft.options, templateId, item);
+    if (options.editableArtwork) {
+      const { blocking, scan } = artworkProblems(options.editableArtwork, item, settings, templateId);
+      found.blocking.push(...blocking);
+      found.scan.push(...scan);
+      continue;
+    }
+    if (options.codeType !== "qr" || options.qrConfig?.showQr === false) continue;
+    if (resolveCodeType({ templateId, requested: "qr", settings }) === "none") continue;
+    const { issues, problems = issues } = qrDesignCheck({
+      item,
+      templateId,
+      theme: options.theme,
+      settings,
+      qrConfig: options.qrConfig,
+    }).printability;
+    found.scan.push(...problems);
+    found.advice.push(...issues.filter((issue) => !problems.includes(issue)));
+  }
+  return Object.fromEntries(Object.entries(found).map(([kind, list]) => [kind, [...new Set(list)]]));
 }

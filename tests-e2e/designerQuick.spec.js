@@ -64,11 +64,61 @@ test("one look for all leaves the saved designs as they were", async ({ page }) 
   await page.getByRole("button", { name: /^Check and add all/ }).click();
   const dialog = page.getByRole("dialog", { name: "Check 3 products" });
   await expect(dialog.getByText("Its own design")).toHaveCount(1);
-  await dialog.getByLabel(/Use the look on screen for all/).check();
+  await dialog.getByLabel(/Use the sizes and look on screen for all/).check();
   await expect(dialog.getByText("Its own design")).toHaveCount(0);
   await dialog.getByRole("button", { name: /^Add 3 products/ }).click();
   await expect.poll(async () => (await queued(page)).map((e) => e.options.theme)).toEqual(["dark", "dark", "dark"]);
   expect(JSON.stringify(await savedDesigns(page))).toBe(before);
+});
+
+test("the first product sets the look: stepping shows the others in it, each in its own suggested size", async ({
+  page,
+}) => {
+  await openBatch(page);
+  await colour(page, "Black").click();
+  await page.getByRole("button", { name: "Next equipment record" }).click();
+  await page.getByRole("button", { name: "Next equipment record" }).click();
+  await expect(page.getByTestId("designer-equipment-name")).toHaveText("Lens One");
+  await expect(colour(page, "Black")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("button", { name: /Lens \/ monitor/ })).toHaveAttribute("aria-pressed", "true");
+  // Looking at the others saved nothing for them.
+  expect((await savedDesigns(page)).map((r) => r.key)).toEqual(["cam-1"]);
+
+  // A change here is an exception: the rest keep the look of the first product.
+  await colour(page, "Yellow").click();
+  await page.getByRole("button", { name: /^Check and add all/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Check 3 products" });
+  await expect(dialog.getByText("Same look as Camera One")).toHaveCount(1);
+  await dialog.getByRole("button", { name: /^Add 3 products/ }).click();
+  await expect
+    .poll(async () => (await queued(page)).map((e) => [e.item.sku, e.options.theme, e.templateId]))
+    .toEqual([
+      ["CAM-001", "dark", "t3"],
+      ["CAM-002", "dark", "t3"],
+      ["LNS-001", "warning", "t2x"],
+    ]);
+});
+
+test("Edit opens the sticker that was shown, and the other products keep theirs", async ({ page }) => {
+  await openBatch(page);
+  await colour(page, "Black").click();
+  await page.getByRole("button", { name: /Round ·/ }).click();
+  await page.getByRole("button", { name: /^Check and add all/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Check 3 products" });
+  await dialog.getByRole("button", { name: "Edit the sticker of Camera Two" }).click();
+  await expect(page.getByTestId("designer-equipment-name")).toHaveText("Camera Two");
+  await expect(colour(page, "Black")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("button", { name: /Round ·/ })).toHaveAttribute("aria-pressed", "true");
+  await colour(page, "White").click();
+  await page.getByRole("button", { name: /^Check and add all/ }).click();
+  await dialog.getByRole("button", { name: /^Add 3 products/ }).click();
+  await expect
+    .poll(async () => (await queued(page)).map((e) => [e.item.sku, e.options.theme, e.templateId]))
+    .toEqual([
+      ["CAM-001", "dark", "tr"],
+      ["CAM-002", "light", "tr"],
+      ["LNS-001", "dark", "tr"],
+    ]);
 });
 
 test("a product that cannot be queued is named, the rest are added, and Edit opens it", async ({ page }) => {
@@ -96,6 +146,20 @@ test("a long name that is cut short is pointed out before anything is queued", a
   await expect(dialog.getByText("Text cut short")).toHaveCount(1);
   await expect(dialog.getByRole("button", { name: /^Add 2 products/ })).toBeEnabled();
   expect(await queued(page)).toEqual([]);
+});
+
+test("what is cut short follows the design shown, also while the list is filtered", async ({ page }) => {
+  const long = "Extraordinarily Long Cinema Camera Package With Every Accessory Included ".repeat(3).trim();
+  await openBatch(page, [ITEMS[0], { ...ITEMS[1], name: long }, ITEMS[2]]);
+  await page.getByRole("button", { name: /^Check and add all/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Check 3 products" });
+  await expect(dialog.getByText("Text cut short")).toHaveCount(1);
+  await dialog.getByLabel("Show only the ones that need attention").check();
+  await expect(dialog.getByRole("button", { name: /^Edit the sticker of/ })).toHaveCount(1);
+  await expect(dialog.getByText("1 product needs attention.")).toBeVisible();
+  await dialog.getByLabel("Show only the ones that need attention").uncheck();
+  await expect(dialog.getByRole("button", { name: /^Edit the sticker of/ })).toHaveCount(3);
+  await expect(dialog.getByText("Text cut short")).toHaveCount(1);
 });
 
 test("a category look is used for the next product of that category, and survives a restart", async ({ page }) => {
@@ -129,6 +193,62 @@ test("looks that cannot be read stay off and are not written over", async ({ pag
   );
 });
 
+test("looks that cannot be read do not stop a backup, and can be cleared", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("seeded"))
+      localStorage.setItem("babin_category_designs_v1", '{"version":99,"looks":{}}');
+    sessionStorage.setItem("seeded", "1");
+  });
+  await openBatch(page);
+  await page.getByRole("button", { name: "App Settings & Branding" }).click();
+  await page.getByRole("tab", { name: "Backup", exact: true }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export Backup" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/babin-rentals-backup/);
+  await expect(page.getByText(/the saved category looks could not be read, so they were left out/)).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+
+  await page.getByRole("button", { name: "Start again with no looks" }).click();
+  await page.getByRole("button", { name: "Remove the saved looks" }).click();
+  await expect(page.getByRole("button", { name: "Use this look for new Camera stickers" })).toBeVisible();
+  await expect.poll(async () => savedLooks(page)).toEqual({});
+});
+
+for (const [mode, button, confirm] of [
+  ["Replace", "Replace All Current Data", true],
+  ["Merge", "Safe Merge with Current Data", false],
+]) {
+  test(`${mode} brings category looks back from a backup file`, async ({ page }) => {
+    await openBatch(page);
+    await colour(page, "Black").click();
+    await page.getByRole("button", { name: "Use this look for new Camera stickers" }).click();
+    await expect.poll(async () => Object.keys(await savedLooks(page))).toEqual(["Camera"]);
+    await page.getByRole("button", { name: "App Settings & Branding" }).click();
+    await page.getByRole("tab", { name: "Backup", exact: true }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Export Backup" }).click(),
+    ]);
+    const file = await download.path();
+    const settings = page.getByRole("dialog", { name: "App & Sticker Settings" });
+    await settings.getByRole("button", { name: "Close", exact: true }).click();
+    await page.getByRole("button", { name: "Stop using a look for new Camera stickers" }).click();
+    await expect.poll(async () => savedLooks(page)).toEqual({});
+
+    await page.getByRole("button", { name: "App Settings & Branding" }).click();
+    await page.getByRole("tab", { name: "Backup", exact: true }).click();
+    await page.getByLabel("Backup file (.json)").setInputFiles(file);
+    await page.getByRole("button", { name: button }).click();
+    if (confirm) {
+      await page.getByRole("checkbox", { name: /safety snapshot stays on this computer/ }).check();
+      await page.getByRole("button", { name: "Replace all data", exact: true }).click();
+    }
+    await expect.poll(async () => (await savedLooks(page)).Camera?.options.theme).toBe("dark");
+  });
+}
+
 test("undo and redo cover the design, by button and by key, and never cross products", async ({ page }) => {
   await openBatch(page);
   const undo = page.getByTestId("designer-toolbar").getByRole("button", { name: "Undo" });
@@ -161,6 +281,14 @@ test("Ctrl+Z in a text field edits the text and leaves the design alone", async 
   await search.pressSequentially("cam");
   await search.press("Control+z");
   await expect(colour(page, "Black")).toHaveAttribute("aria-checked", "true");
+});
+
+test("Ctrl+Z works right after a choice in a dropdown", async ({ page }) => {
+  await openBatch(page);
+  const code = page.getByLabel("Code type", { exact: true });
+  await code.selectOption("barcode");
+  await code.press("Control+z");
+  await expect(code).toHaveValue("qr");
 });
 
 test("Quick and Advanced keep their place, and the choice lasts for the session", async ({ page }) => {
@@ -209,6 +337,12 @@ for (const size of [
     await expect(page.getByTestId("designer-toolbar")).toBeInViewport({ ratio: 1 });
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(await wide()).toBeLessThanOrEqual(0);
+    // No button label runs past its border.
+    const cut = await page
+      .getByTestId("designer-quick")
+      .locator("button")
+      .evaluateAll((buttons) => buttons.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent));
+    expect(cut).toEqual([]);
     await check.click();
     const dialog = page.getByRole("dialog", { name: "Check 3 products" });
     await expect(dialog.getByRole("button", { name: /^Add 3 products/ })).toBeInViewport({ ratio: 1 });

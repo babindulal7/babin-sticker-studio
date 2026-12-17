@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { Button } from "../common/Button.jsx";
+import { ConfirmDialog } from "../common/Modal.jsx";
 import { categoryLook, designCategory, sameLook, withCategoryLook } from "../../utils/categoryDesigns.js";
 
 /**
@@ -9,14 +10,37 @@ import { categoryLook, designCategory, sameLook, withCategoryLook } from "../../
  * @param {object} props.design its design now: { sizes, options }
  * @param {object} props.categoryDesigns the saved looks
  * @param {((next: object) => void) | null} props.onSave null when the saved looks could not be read: they stay off
+ * @param {() => void} [props.onClear] starts again with no looks, when the saved ones cannot be read
  * @param {boolean} [props.disabled] numbered and smart-size jobs are not looks
  */
-export function CategoryLook({ item, design, categoryDesigns, onSave, disabled = false }) {
+export function CategoryLook({ item, design, categoryDesigns, onSave, onClear, disabled = false }) {
+  const [asking, setAsking] = useState(false);
   if (!onSave) {
     return (
-      <p className="ui-help" role="status">
-        Saved category looks could not be read, so they are off for now. Nothing was changed.
-      </p>
+      <div className="dsg-stack" data-testid="category-look">
+        <p className="ui-help" role="status">
+          Saved category looks could not be read, so they are off for now. Nothing was changed.
+        </p>
+        {onClear && (
+          <div className="dsg-row">
+            <Button variant="secondary" size="sm" onClick={() => setAsking(true)}>
+              Start again with no looks
+            </Button>
+          </div>
+        )}
+        <ConfirmDialog
+          isOpen={asking}
+          onClose={() => setAsking(false)}
+          title="Start again with no category looks?"
+          message="The looks saved on this computer are removed for good. Products, saved designs and the print queue stay as they are."
+          confirmText="Remove the saved looks"
+          cancelText="Keep them"
+          onConfirm={() => {
+            setAsking(false);
+            onClear();
+          }}
+        />
+      </div>
     );
   }
   const category = designCategory(item);

@@ -100,7 +100,7 @@ describe("Designer: layout and buttons", () => {
       expect(advanced, title).toContain(`>${title}</h2>`);
       expect(quick, title).not.toContain(`>${title}</h2>`);
     }
-    expect(html).toMatch(/<div hidden="" data-testid="designer-advanced">/);
+    expect(html).toMatch(/<div hidden="" data-testid="designer-advanced"[^>]*aria-label="Advanced options"/);
     expect(html).toMatch(/<button type="button" aria-pressed="true">Quick<\/button>/);
   });
 
