@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+﻿import { describe, it, expect } from "vitest";
 import { csvSafeText, csvSafeRow } from "../src/utils/csvSafety.js";
 import { buildInventoryCsv } from "../src/utils/exportUtils.js";
 
@@ -48,7 +48,10 @@ describe("buildInventoryCsv", () => {
   };
 
   it("writes a header row and one row per item with the usual columns", async () => {
-    const lines = (await buildInventoryCsv([{ ...item, name: "Sony FX3 kit", notes: "" }])).split("\n");
+    const csv = await buildInventoryCsv([{ ...item, name: "Sony FX3 kit", notes: "" }]);
+    // A UTF-8 byte-order mark first, so Excel reads accents and other scripts correctly.
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    const lines = csv.slice(1).split("\n");
     expect(lines[0]).toBe(
       "SKU,Item Name,Short Name,Serial Number,Cable Length,Category,Recommended Template,QR URL,Print Status,Notes"
     );
@@ -66,5 +69,18 @@ describe("buildInventoryCsv", () => {
 
   it("keeps leading zeros in serial numbers", async () => {
     expect(await buildInventoryCsv([item])).toContain(",0007,");
+  });
+});
+
+describe("csvSafeText: leading line feed and spaces (LIB-07)", () => {
+  it("neutralises a formula after a leading line feed or spaces", () => {
+    expect(csvSafeText("\n=1+1")).toBe("'\n=1+1");
+    expect(csvSafeText(" =1+1")).toBe("' =1+1");
+    expect(csvSafeText("  +SUM(A1)")).toBe("'  +SUM(A1)");
+  });
+
+  it("leaves ordinary text unchanged", () => {
+    expect(csvSafeText("Lens 24-70mm")).toBe("Lens 24-70mm");
+    expect(csvSafeText("Sony FX3")).toBe("Sony FX3");
   });
 });

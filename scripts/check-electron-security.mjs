@@ -15,6 +15,7 @@ const problems = checkElectronSecurity({
   main: read("electron/main.cjs"),
   preload: read("electron/preload.cjs"),
   guards: require(path.join(root, "electron/ipcGuards.cjs")),
+  vite: read("vite.config.js"),
 });
 
 if (problems.length) {

@@ -1,10 +1,12 @@
-import { describe, it, expect } from "vitest";
+﻿import { describe, it, expect } from "vitest";
 import {
   normalizeSku,
   analyzeImport,
   mergeImportedItems,
+  rowsToImport,
   autoMapHeaders,
   normalizeQuantity,
+  isWholeQuantity,
 } from "../src/utils/importUtils.js";
 
 describe("importUtils - Inventory Reimport Integrity & Idempotence", () => {
@@ -253,10 +255,25 @@ describe("short names in spreadsheets", () => {
 
 describe("Babin Rentals OS inventory export", () => {
   it("reads the stock count as the number of labels", () => {
-    expect(normalizeQuantity("3 units · 1 retired")).toBe("3");
+    expect(normalizeQuantity("3 units Â· 1 retired")).toBe("3");
     expect(normalizeQuantity("1 unit")).toBe("1");
     expect(normalizeQuantity("1,200")).toBe("1200");
     expect(normalizeQuantity("12,000 metres")).toBe("1");
+    // Quantities that are not whole counts are returned as typed, so the row is refused rather than changed (LIB-06).
+    expect(normalizeQuantity("0")).toBe("0");
+    expect(normalizeQuantity("0 units")).toBe("0 units");
+    expect(normalizeQuantity("2.5")).toBe("2.5");
+    expect(normalizeQuantity("2.5 units")).toBe("2.5 units");
+    expect(normalizeQuantity("1e5")).toBe("1e5");
+    expect(normalizeQuantity("-5")).toBe("-5");
+    expect(normalizeQuantity("abc")).toBe("abc");
+    expect(isWholeQuantity("1")).toBe(true);
+    expect(isWholeQuantity("500")).toBe(true);
+    expect(isWholeQuantity("501")).toBe(false);
+    expect(isWholeQuantity("0")).toBe(false);
+    expect(isWholeQuantity("2.5")).toBe(false);
+    expect(isWholeQuantity("abc")).toBe(false);
+    expect(isWholeQuantity("")).toBe(true);
     expect(normalizeQuantity("")).toBe("");
   });
 
@@ -286,5 +303,20 @@ describe("Babin Rentals OS inventory export", () => {
     });
     const [item] = mergeImportedItems({ existingItems: [], preparedRows: analysis.preparedRows });
     expect(item).toMatchObject({ name: "Sony FX3", sku: "CAM-FX3-01", quantity: "2" });
+  });
+
+  it("counts only the first occurrence in updateCount and unchangedCount for duplicate existing SKUs", () => {
+    const existing = [{ id: "1", sku: "CAM-01", name: "Old Name", category: "Camera" }];
+    const analysis = analyzeImport({
+      rawData: [
+        { name: "New Name 1", sku: "CAM-01" },
+        { name: "New Name 2", sku: " cam-01 " },
+      ],
+      mapping: { name: "name", sku: "sku" },
+      existingItems: existing,
+    });
+    expect(analysis.summary.updateCount).toBe(1);
+    expect(analysis.summary.unchangedCount).toBe(0);
+    expect(rowsToImport(analysis.preparedRows)).toHaveLength(1);
   });
 });

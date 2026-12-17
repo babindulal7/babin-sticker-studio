@@ -9,6 +9,7 @@ import {
   validateQrPrintability,
 } from "../../utils/qrIdentity.js";
 import { decodeQrMatrix, matrixFromQrModel } from "../../utils/codeDecode.js";
+import { layoutTemplate, parseContents } from "../../config/tokens.js";
 import { Button } from "../common/Button.jsx";
 import { InlineAlert } from "../common/InlineAlert.jsx";
 import { Input, Select } from "../common/Input.jsx";
@@ -71,21 +72,37 @@ export function QrSettingsPanel({
     [cfg.mode, cfg.customUrl]
   );
 
+  const hasContents = useMemo(() => {
+    const t = layoutTemplate(templateId);
+    return Boolean(t && t.h >= 45 && parseContents(item?.contents).length > 0);
+  }, [templateId, item?.contents]);
+
   const printability = useMemo(
     () =>
       validateQrPrintability({
         payload,
         templateId,
         theme,
+        hasContents,
         errorCorrectionLevel: cfg.errorCorrectionLevel,
         sizePreset: cfg.sizePreset,
         paperSize: settings?.paperSize || "A4",
+        rollDpi: settings?.rollDpi ?? 203,
       }),
-    [payload, templateId, theme, cfg.errorCorrectionLevel, cfg.sizePreset, settings?.paperSize]
+    [
+      payload,
+      templateId,
+      theme,
+      hasContents,
+      cfg.errorCorrectionLevel,
+      cfg.sizePreset,
+      settings?.paperSize,
+      settings?.rollDpi,
+    ]
   );
 
   const usesPublicLink = cfg.mode === "dual-purpose" || cfg.mode === "website-only";
-  const savedItemUrl = String(item?.product_url || item?.public_url || "").trim();
+  const savedItemUrl = String(item?.qr_url ?? item?.product_url ?? item?.public_url ?? "").trim();
   const linkCandidate = payload !== String(item?.sku ?? "").trim() ? payload : savedItemUrl;
   const canOpenProductLink = usesPublicLink && !item?.manual && Boolean(linkCandidate);
   const productLink = canOpenProductLink ? validateCustomQrUrl(linkCandidate) : null;
@@ -191,12 +208,12 @@ export function QrSettingsPanel({
                 className="ui-link"
                 style={{ fontSize: 12 }}
                 onClick={() => {
-                  setUrlDraft(item?.product_url || item?.public_url || "");
+                  setUrlDraft(savedItemUrl);
                   setUrlError("");
                   setEditingUrl(true);
                 }}
               >
-                {item?.product_url || item?.public_url ? "Edit saved product URL" : "Set saved product URL"}
+                {savedItemUrl ? "Edit saved product URL" : "Set saved product URL"}
               </button>
             )}
           </div>
@@ -211,7 +228,7 @@ export function QrSettingsPanel({
                 setUrlDraft(v);
                 setUrlError("");
               }}
-              placeholder="https://babinrentals.com/equipment/..."
+              placeholder="https://babinrentals.com/products/..."
               error={urlError || null}
             />
             <div className="dsg-row">

@@ -138,6 +138,8 @@ export function validatePrinterProfile(p: unknown): string[] {
     errors.push("Page width and height must be positive numbers in mm.");
   if (profile.dpi != null && (!isNum(profile.dpi) || profile.dpi <= 0))
     errors.push("Printer dpi must be a positive number.");
+  if (profile.version != null && (!Number.isInteger(profile.version) || profile.version < 1))
+    errors.push("Printer profile version must be a whole number starting at 1.");
   const b = profile.printableBounds || ({} as PrintableBounds);
   for (const side of ["top", "right", "bottom", "left"] as const) {
     const val = b[side];
@@ -364,8 +366,14 @@ export function printerCssTransform(p: PrinterProfile | null | undefined): strin
 export function printerCalibrationCss(p: PrinterProfile | null | undefined): string {
   if (!p || isIdentityProfile(p)) return "";
   const t = printerCssTransform(p);
+  const safeName =
+    String(p.name || "profile")
+      .replace(/[\r\n<>/*\\]/g, "")
+      .slice(0, 80)
+      .trim() || "profile";
+  const safeVersion = Number.isInteger(p.version) && p.version >= 1 ? p.version : 1;
   return `
-      /* printer calibration: ${String(p.name || "profile").replace(/\*\//g, "")} v${p.version || 1} */
+      /* printer calibration: ${safeName} v${safeVersion} */
       @media print {
         .page-sheet, .roll-label { transform-origin: 0 0; transform: ${t}; }
       }`;

@@ -186,6 +186,7 @@ export function ImportView({
   isMobile,
   isPhone,
   settings,
+  retiredTokens = [],
 }) {
   const [step, setStep] = useState("upload"); // upload | map | preview | done
   const [rawData, setRawData] = useState(null);
@@ -344,11 +345,15 @@ export function ImportView({
   };
 
   const confirmImport = () => {
+    const effectiveRetiredTokens = retiredTokens.length ? retiredTokens : settings?.retiredQrTokens || [];
     const preparedWithLinks = preview.map((row) => {
+      const isNew = row._changeType === "new";
+      const incomingQrChanged = Boolean(row._fieldChanges?.qr_url);
       if (qrLinkMode === "sku-only") {
-        return { ...row, qr_url: "" };
+        // Existing saved qr_url values stay preserved when importing without overwriting them.
+        return isNew || incomingQrChanged ? { ...row, qr_url: "" } : row;
       }
-      if (row.qr_url) {
+      if (row.qr_url && (isNew || incomingQrChanged)) {
         const checked = validateCustomQrUrl(row.qr_url);
         return checked.ok ? { ...row, qr_url: checked.url } : { ...row, qr_url: "" };
       }
@@ -358,7 +363,15 @@ export function ImportView({
       existingItems: items,
       preparedRows: preparedWithLinks,
     });
-    const merged = qrLinkMode === "dual-purpose" ? ensureBulkQrIdentities(mergedBase).items : mergedBase;
+    let merged = mergedBase;
+    if (qrLinkMode === "dual-purpose") {
+      try {
+        merged = ensureBulkQrIdentities(mergedBase, effectiveRetiredTokens).items;
+      } catch (err) {
+        setConfirmError(`Nothing was imported. ${err?.message || "Could not assign QR links."}`);
+        return;
+      }
+    }
     // The copies join the print queue in the same step, so a batch the queue refuses imports nothing.
     let queued = null;
     if (copiesMapped && queueCopies && copyRows.length) {

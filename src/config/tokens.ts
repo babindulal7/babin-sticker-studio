@@ -521,13 +521,25 @@ function shopHost(website: string | undefined): string {
  * Never infer a product URL from an equipment name. Keep existing query parameters.
  */
 export function labelShopLink(
-  item: { sku?: string; qr_url?: string; name?: string; manual?: boolean; entityType?: string } | null | undefined,
+  item:
+    | {
+        sku?: string;
+        qr_url?: string;
+        product_url?: string;
+        public_url?: string;
+        name?: string;
+        manual?: boolean;
+        entityType?: string;
+      }
+    | null
+    | undefined,
   { website }: { website?: string } = {}
 ): string {
   const sku = labelQrValue(item?.sku);
   if (!sku || item?.manual === true || ["rack", "shelf", "location"].includes(item?.entityType ?? "")) return "";
   try {
-    const saved = new URL(String(item?.qr_url ?? "").trim());
+    const rawUrl = item?.qr_url != null ? item.qr_url : (item?.product_url ?? item?.public_url ?? "");
+    const saved = new URL(String(rawUrl).trim());
     const approved = new URL(`https://${shopHost(website)}`);
     if (
       saved.protocol !== "https:" ||

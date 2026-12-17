@@ -6,8 +6,12 @@ import guards from "../electron/ipcGuards.cjs";
 const {
   MAX_STORAGE_KEY_LENGTH,
   MAX_STORAGE_VALUE_LENGTH,
+  MAX_PRINT_TITLE_LENGTH,
   MAIN_WINDOW_WEB_PREFERENCES,
   PRINT_WINDOW_WEB_PREFERENCES,
+  PRINT_DOCUMENT_CSP,
+  withPrintCsp,
+  resolveDevUrl,
   makeTrustedOrigins,
   isTrustedSenderUrl,
   isTrustedSender,
@@ -103,10 +107,31 @@ describe("payload limits", () => {
 
   it("checks print requests", () => {
     expect(checkPrintPayload({ html: "<p>x</p>" })).toBeNull();
+    expect(checkPrintPayload({ html: "<p>x</p>", title: "Batch 1" })).toBeNull();
+    expect(checkPrintPayload({ html: "<p>x</p>", title: "t".repeat(MAX_PRINT_TITLE_LENGTH) })).toBeNull();
+    expect(checkPrintPayload({ html: "<p>x</p>", title: "t".repeat(MAX_PRINT_TITLE_LENGTH + 1) })).toBeTruthy();
+    expect(checkPrintPayload({ html: "<p>x</p>", title: { toString: () => "x" } })).toBeTruthy();
     expect(checkPrintPayload(null)).toBeTruthy();
     expect(checkPrintPayload("html")).toBeTruthy();
     expect(checkPrintPayload({ html: "   " })).toBeTruthy();
     expect(checkPrintPayload({ html: 5 })).toBeTruthy();
+  });
+
+  it("inserts the print Content-Security-Policy at the top of head", () => {
+    const out = withPrintCsp("<!doctype html><html><head><title>x</title></head><body>ok</body></html>");
+    expect(out).toContain(`<head><meta http-equiv="Content-Security-Policy" content="${PRINT_DOCUMENT_CSP}">`);
+    expect(PRINT_DOCUMENT_CSP).toContain("default-src 'none'");
+    expect(withPrintCsp("<html><body>ok</body></html>")).toContain("<head><meta http-equiv=");
+    expect(withPrintCsp("<p>fragment</p>")).toMatch(/^<meta http-equiv=/);
+  });
+
+  it("ignores ELECTRON_START_URL in packaged builds and rejects non-http(s) URLs", () => {
+    expect(resolveDevUrl(true, { ELECTRON_START_URL: "https://attacker.example" })).toBe("");
+    expect(resolveDevUrl(true, { ELECTRON_START_URL: "http://127.0.0.1:5173" })).toBe("");
+    expect(resolveDevUrl(false, { ELECTRON_START_URL: "http://127.0.0.1:5173" })).toBe("http://127.0.0.1:5173/");
+    expect(resolveDevUrl(false, { ELECTRON_START_URL: "file:///etc/passwd" })).toBe("");
+    expect(resolveDevUrl(false, { ELECTRON_START_URL: "not a url" })).toBe("");
+    expect(resolveDevUrl(false, {})).toBe("");
   });
 });
 
@@ -144,6 +169,8 @@ describe("window settings", () => {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
     });
   });
 });
