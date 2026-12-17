@@ -21,7 +21,7 @@ import { InlineAlert } from "../common/InlineAlert.jsx";
 import { QuantityStepper } from "../common/QuantityStepper.jsx";
 import { Select } from "../common/Input.jsx";
 import { StatusChip } from "../common/StatusChip.jsx";
-import { StickerRender } from "../sticker/StickerRender.jsx";
+import { StickerRender, logoPositionKind, logoPositionNote } from "../sticker/StickerRender.jsx";
 import { reservePrintWindow } from "../../utils/printUtils.js";
 import { labelCodeType } from "../../utils/codeGeometry.js";
 import { batchKey } from "../../utils/designerBatch.js";
@@ -1450,6 +1450,10 @@ export function DesignerView({
                         { value: "header", label: "Top bar" },
                         { value: "hidden", label: "Hidden" },
                       ]}
+                      helperText={logoPositionNote(
+                        logoPositionKind({ templateId, codeType, settings, item: previewItem, qrConfig }),
+                        logoPlacement
+                      )}
                     />
                     <Select
                       label="Text size"
