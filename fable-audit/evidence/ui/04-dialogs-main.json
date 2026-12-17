@@ -1,0 +1,6519 @@
+{
+ "main-1280x800-quick-scan": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "Quick search",
+    "rect": {
+     "x": 280,
+     "y": 219,
+     "w": 720,
+     "h": 362
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 360,
+     "scrollH": 360,
+     "clientW": 718,
+     "scrollW": 718
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 7,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "listbox",
+    "cls": "lib-qs-results",
+    "name": "Search results",
+    "rect": {
+     "x": 297,
+     "y": 317,
+     "w": 686,
+     "h": 247
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 247,
+     "scrollH": 247,
+     "clientW": 686,
+     "scrollW": 686
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 6,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "input.lib-qs-input \"\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 8,
+   "noRing": [
+    "NO-RING:INPUT:"
+   ]
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-selector app-quickscan \"Quick Scan\""
+ },
+ "main-1280x800-settings-brand": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "App & Sticker Settings",
+    "rect": {
+     "x": 280,
+     "y": 40,
+     "w": 720,
+     "h": 720
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 579,
+     "scrollH": 959,
+     "clientW": 718,
+     "scrollW": 718
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 16,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "div.ui-modal ui-modal--lg \"App & Sticker Settings Configu\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 7,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"App Settings & Branding\""
+ },
+ "main-1280x800-settings-printing": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "App & Sticker Settings",
+    "rect": {
+     "x": 280,
+     "y": 40,
+     "w": 720,
+     "h": 720
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 579,
+     "scrollH": 2578,
+     "clientW": 718,
+     "scrollW": 718
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 38,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-tab \"Printing\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 22,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"App Settings & Branding\""
+ },
+ "main-1280x800-settings-backup": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "App & Sticker Settings",
+    "rect": {
+     "x": 280,
+     "y": 56,
+     "w": 720,
+     "h": 689
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 548,
+     "scrollH": 548,
+     "clientW": 718,
+     "scrollW": 718
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 8,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-tab \"Backup\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"App Settings & Branding\""
+ },
+ "main-1280x800-settings-updates": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "App & Sticker Settings",
+    "rect": {
+     "x": 280,
+     "y": 162,
+     "w": 720,
+     "h": 477
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 336,
+     "scrollH": 336,
+     "clientW": 718,
+     "scrollW": 718
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 6,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-tab \"Updates\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 3,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"App Settings & Branding\""
+ },
+ "main-1280x800-lib-add-item": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "New equipment item",
+    "rect": {
+     "x": 360,
+     "y": 40,
+     "w": 560,
+     "h": 720
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 580,
+     "scrollH": 623,
+     "clientW": 558,
+     "scrollW": 558
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 10,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "input.ui-input \"\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-primary lib-add \"Add item\""
+ },
+ "main-1280x800-lib-create-sticker-menu": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 146,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 3,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "menu",
+    "cls": "ui-menu-list",
+    "name": "Create sticker",
+    "rect": {
+     "x": 438,
+     "y": 146,
+     "w": 222,
+     "h": 98
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 96,
+     "scrollH": 96,
+     "clientW": 220,
+     "scrollW": 220
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary \"Create sticker\"",
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Create sticker\""
+ },
+ "main-1280x800-lib-custom-sizes": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Reusable custom sizes",
+    "rect": {
+     "x": 360,
+     "y": 316,
+     "w": 560,
+     "h": 167
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 76,
+     "scrollH": 76,
+     "clientW": 558,
+     "scrollW": 558
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "div.ui-modal ui-modal--md \"Reusable custom sizes Saved wi\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 2,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary ui-btn--sm \"Custom sizes\""
+ },
+ "main-1280x800-lib-scan-qr": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Scan QR or SKU",
+    "rect": {
+     "x": 360,
+     "y": 230,
+     "w": 560,
+     "h": 340
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 200,
+     "scrollH": 200,
+     "clientW": 558,
+     "scrollW": 558
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 5,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "input.ui-input \"\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Scan QR\""
+ },
+ "main-1280x800-lib-export-menu": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 146,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 3,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "menu",
+    "cls": "ui-menu-list",
+    "name": "Export",
+    "rect": {
+     "x": 815,
+     "y": 146,
+     "w": 222,
+     "h": 98
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 96,
+     "scrollH": 96,
+     "clientW": 220,
+     "scrollW": 220
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary \"Export\"",
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Export\""
+ },
+ "main-1280x800-lib-more-menu": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 146,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 3,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "menu",
+    "cls": "ui-menu-list",
+    "name": "More",
+    "rect": {
+     "x": 916,
+     "y": 146,
+     "w": 222,
+     "h": 98
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 96,
+     "scrollH": 96,
+     "clientW": 220,
+     "scrollW": 220
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary \"More\"",
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"More\""
+ },
+ "main-1280x800-lib-columns": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary ui-btn--sm \"Fit columns\"",
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary ui-btn--sm \"Fit columns\""
+ },
+ "main-1280x800-lib-edit-item": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Edit equipment item",
+    "rect": {
+     "x": 360,
+     "y": 40,
+     "w": 560,
+     "h": 720
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 580,
+     "scrollH": 623,
+     "clientW": 558,
+     "scrollW": 558
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 10,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "input.ui-input \"\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon lib-wid \"Edit Sony FX3 Cinema Line Came\""
+ },
+ "main-1280x800-lib-sizes": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Choose sticker sizes",
+    "rect": {
+     "x": 360,
+     "y": 40,
+     "w": 560,
+     "h": 720
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 648,
+     "scrollH": 884,
+     "clientW": 558,
+     "scrollW": 558
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 21,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "div.ui-modal ui-modal--md \"Choose sticker sizes 1 equipme\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 21,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon lib-wid \"Sizes\""
+ },
+ "main-1280x800-lib-serials": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 98,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 98,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 98,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Serial numbers: Sony FX3 Cinema Line Camera Kit",
+    "rect": {
+     "x": 360,
+     "y": 229,
+     "w": 560,
+     "h": 342
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 202,
+     "scrollH": 202,
+     "clientW": 558,
+     "scrollW": 558
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 5,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "div.ui-modal ui-modal--md \"Serial numbers: Sony FX3 Cinem\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary ui-btn--sm \"0/1 serials\""
+ },
+ "main-1280x800-lib-filters": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 69,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 69,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 69,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.lib-filter-toggle \"Show filters\"",
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.lib-filter-toggle \"Show filters\""
+ },
+ "main-1280x800-print-queue-actions": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1085,
+     "y": 532,
+     "w": 156,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 102,
+     "clientW": 156,
+     "scrollW": 156
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "menu",
+    "cls": "ui-menu-list",
+    "name": "Queue actions",
+    "rect": {
+     "x": 1019,
+     "y": 580,
+     "w": 222,
+     "h": 54
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 52,
+     "scrollH": 52,
+     "clientW": 220,
+     "scrollW": 220
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary \"Queue actions\"",
+  "openAfterEsc": 1,
+  "openAfterSecondEsc": 1,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Queue actions\""
+ },
+ "main-1280x800-print-details": [
+  "Choose individual labels on this page",
+  "Edit this stock profile",
+  "Used areas",
+  "Vinyl cutter",
+  "Job history"
+ ],
+ "main-1280x800-designer-add-from-library": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 484,
+     "y": 69,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 910,
+     "y": 69,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1045,
+     "y": 69,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "main.app-main \"Filters Showing 3 of 3 items C\"",
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "main.app-main \"Filters Showing 3 of 3 items C\""
+ },
+ "main-1024x768-quick-scan": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 455,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 666,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 877,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "Quick search",
+    "rect": {
+     "x": 152,
+     "y": 203,
+     "w": 720,
+     "h": 362
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 360,
+     "scrollH": 360,
+     "clientW": 718,
+     "scrollW": 718
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 7,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "listbox",
+    "cls": "lib-qs-results",
+    "name": "Search results",
+    "rect": {
+     "x": 169,
+     "y": 301,
+     "w": 686,
+     "h": 247
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 247,
+     "scrollH": 247,
+     "clientW": 686,
+     "scrollW": 686
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 6,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "input.lib-qs-input \"\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 8,
+   "noRing": [
+    "NO-RING:INPUT:"
+   ]
+  },
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-selector app-quickscan \"Quick Scan\""
+ },
+ "main-1024x768-settings-brand": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 455,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 666,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 877,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "App & Sticker Settings",
+    "rect": {
+     "x": 152,
+     "y": 38,
+     "w": 720,
+     "h": 691
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 550,
+     "scrollH": 997,
+     "clientW": 718,
+     "scrollW": 718
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 16,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "div.ui-modal ui-modal--lg \"App & Sticker Settings Configu\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 7,
+   "noRing": []
+  },
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"App Settings & Branding\""
+ },
+ "main-1024x768-settings-printing": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 455,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 666,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 877,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "App & Sticker Settings",
+    "rect": {
+     "x": 152,
+     "y": 38,
+     "w": 720,
+     "h": 691
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 550,
+     "scrollH": 2206,
+     "clientW": 718,
+     "scrollW": 718
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 38,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-tab \"Printing\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 22,
+   "noRing": []
+  },
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"App Settings & Branding\""
+ },
+ "main-1024x768-settings-backup": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 455,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 666,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 877,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "App & Sticker Settings",
+    "rect": {
+     "x": 152,
+     "y": 39,
+     "w": 720,
+     "h": 691
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 550,
+     "scrollH": 550,
+     "clientW": 718,
+     "scrollW": 718
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 8,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-tab \"Backup\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"App Settings & Branding\""
+ },
+ "main-1024x768-settings-updates": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 455,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 666,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 877,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "App & Sticker Settings",
+    "rect": {
+     "x": 152,
+     "y": 147,
+     "w": 720,
+     "h": 475
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 334,
+     "scrollH": 334,
+     "clientW": 718,
+     "scrollW": 718
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 6,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-tab \"Updates\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 3,
+   "noRing": []
+  },
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"App Settings & Branding\""
+ },
+ "main-1024x768-lib-add-item": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 455,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 666,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 877,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "New equipment item",
+    "rect": {
+     "x": 232,
+     "y": 38,
+     "w": 560,
+     "h": 691
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 551,
+     "scrollH": 623,
+     "clientW": 558,
+     "scrollW": 558
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 10,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "input.ui-input \"\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-primary lib-add \"Add item\""
+ },
+ "main-1024x768-lib-create-sticker-menu": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 146,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 3,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "menu",
+    "cls": "ui-menu-list",
+    "name": "Create sticker",
+    "rect": {
+     "x": 327,
+     "y": 169,
+     "w": 222,
+     "h": 98
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 96,
+     "scrollH": 96,
+     "clientW": 220,
+     "scrollW": 220
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 455,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 666,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 877,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary \"Create sticker\"",
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Create sticker\""
+ },
+ "main-1024x768-lib-custom-sizes": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 455,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 666,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 877,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Reusable custom sizes",
+    "rect": {
+     "x": 232,
+     "y": 300,
+     "w": 560,
+     "h": 167
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 76,
+     "scrollH": 76,
+     "clientW": 558,
+     "scrollW": 558
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "div.ui-modal ui-modal--md \"Reusable custom sizes Saved wi\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 2,
+   "noRing": []
+  },
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary ui-btn--sm \"Custom sizes\""
+ },
+ "main-1024x768-lib-scan-qr": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 455,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 666,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 877,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Scan QR or SKU",
+    "rect": {
+     "x": 232,
+     "y": 214,
+     "w": 560,
+     "h": 340
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 200,
+     "scrollH": 200,
+     "clientW": 558,
+     "scrollW": 558
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 5,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "input.ui-input \"\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Scan QR\""
+ },
+ "main-1024x768-lib-export-menu": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 146,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 3,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "menu",
+    "cls": "ui-menu-list",
+    "name": "Export",
+    "rect": {
+     "x": 703,
+     "y": 169,
+     "w": 222,
+     "h": 98
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 96,
+     "scrollH": 96,
+     "clientW": 220,
+     "scrollW": 220
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 455,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 666,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 877,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary \"Export\"",
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Export\""
+ },
+ "main-1024x768-lib-more-menu": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 146,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 3,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "menu",
+    "cls": "ui-menu-list",
+    "name": "More",
+    "rect": {
+     "x": 243,
+     "y": 221,
+     "w": 222,
+     "h": 98
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 96,
+     "scrollH": 96,
+     "clientW": 220,
+     "scrollW": 220
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 455,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 666,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1511,
+     "y": 877,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary \"More\"",
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"More\""
+ },
+ "main-1024x768-lib-columns": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1306,
+     "y": 480,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1306,
+     "y": 741,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1306,
+     "y": 1002,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary ui-btn--sm \"Fit columns\"",
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary ui-btn--sm \"Fit columns\""
+ },
+ "main-1024x768-lib-edit-item": {
+  "error": "TimeoutError: locator.click: Timeout 30000ms exceeded."
+ },
+ "main-1024x768-lib-sizes": {
+  "error": "TimeoutError: locator.click: Timeout 30000ms exceeded."
+ },
+ "main-1024x768-lib-serials": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 799,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 372,
+     "y": 173,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1306,
+     "y": 480,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1306,
+     "y": 741,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1306,
+     "y": 1002,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Serial numbers: Sony FX3 Cinema Line Camera Kit",
+    "rect": {
+     "x": 232,
+     "y": 213,
+     "w": 560,
+     "h": 342
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 202,
+     "scrollH": 202,
+     "clientW": 558,
+     "scrollW": 558
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 5,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "div.ui-modal ui-modal--md \"Serial numbers: Sony FX3 Cinem\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary ui-btn--sm \"0/1 serials\""
+ },
+ "main-1024x768-lib-filters": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 132,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 559,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 693,
+     "y": 121,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1066,
+     "y": 428,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1066,
+     "y": 689,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1066,
+     "y": 950,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.lib-filter-toggle \"Show filters\"",
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "button.lib-filter-toggle \"Show filters\""
+ },
+ "main-1024x768-print-queue-actions": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 829,
+     "y": 488,
+     "w": 156,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 102,
+     "clientW": 156,
+     "scrollW": 156
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "menu",
+    "cls": "ui-menu-list",
+    "name": "Queue actions",
+    "rect": {
+     "x": 763,
+     "y": 536,
+     "w": 222,
+     "h": 54
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 52,
+     "scrollH": 52,
+     "clientW": 220,
+     "scrollW": 220
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary \"Queue actions\"",
+  "openAfterEsc": 1,
+  "openAfterSecondEsc": 1,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Queue actions\""
+ },
+ "main-1024x768-print-details": [
+  "Choose individual labels on this page",
+  "Edit this stock profile",
+  "Used areas",
+  "Vinyl cutter",
+  "Job history"
+ ],
+ "main-1024x768-designer-add-from-library": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 132,
+     "y": 121,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 559,
+     "y": 121,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 693,
+     "y": 121,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1066,
+     "y": 428,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1066,
+     "y": 689,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 1066,
+     "y": 950,
+     "w": 93,
+     "h": 44
+    },
+    "outside": true,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "main.app-main \"Filters Showing 3 of 3 items C\"",
+  "openAfterEsc": 6,
+  "openAfterSecondEsc": 6,
+  "focusAfterEsc": "main.app-main \"Filters Showing 3 of 3 items C\""
+ },
+ "main-390x844-quick-scan": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "Quick search",
+    "rect": {
+     "x": 0,
+     "y": 325,
+     "w": 390,
+     "h": 519
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 506,
+     "scrollH": 506,
+     "clientW": 390,
+     "scrollW": 390
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 7,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "listbox",
+    "cls": "lib-qs-results",
+    "name": "Search results",
+    "rect": {
+     "x": 16,
+     "y": 408,
+     "w": 358,
+     "h": 420
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 420,
+     "scrollH": 423,
+     "clientW": 358,
+     "scrollW": 358
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 6,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "input.lib-qs-input \"\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 8,
+   "noRing": [
+    "NO-RING:INPUT:"
+   ]
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-selector app-quickscan \"Quick Scan\""
+ },
+ "main-390x844-settings-brand": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "App & Sticker Settings",
+    "rect": {
+     "x": 0,
+     "y": 68,
+     "w": 390,
+     "h": 776
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 605,
+     "scrollH": 1064,
+     "clientW": 390,
+     "scrollW": 390
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 16,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "div.ui-modal ui-modal--lg \"App & Sticker Settings Configu\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 7,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"App Settings & Branding\""
+ },
+ "main-390x844-settings-printing": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "App & Sticker Settings",
+    "rect": {
+     "x": 0,
+     "y": 68,
+     "w": 390,
+     "h": 776
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 605,
+     "scrollH": 3203,
+     "clientW": 390,
+     "scrollW": 390
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 38,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-tab \"Printing\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 22,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"App Settings & Branding\""
+ },
+ "main-390x844-settings-backup": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "App & Sticker Settings",
+    "rect": {
+     "x": 0,
+     "y": 68,
+     "w": 390,
+     "h": 776
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 605,
+     "scrollH": 689,
+     "clientW": 390,
+     "scrollW": 390
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 8,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-tab \"Backup\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"App Settings & Branding\""
+ },
+ "main-390x844-settings-updates": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--lg",
+    "name": "App & Sticker Settings",
+    "rect": {
+     "x": 0,
+     "y": 191,
+     "w": 390,
+     "h": 653
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 482,
+     "scrollH": 482,
+     "clientW": 390,
+     "scrollW": 390
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 6,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-tab \"Updates\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 3,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"App Settings & Branding\""
+ },
+ "main-390x844-lib-add-item": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "New equipment item",
+    "rect": {
+     "x": 0,
+     "y": 68,
+     "w": 390,
+     "h": 776
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 569,
+     "scrollH": 747,
+     "clientW": 390,
+     "scrollW": 390
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 10,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "input.ui-input \"\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-primary lib-add \"Add item\""
+ },
+ "main-390x844-lib-create-sticker-menu": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 3,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "menu",
+    "cls": "ui-menu-list",
+    "name": "Create sticker",
+    "rect": {
+     "x": 12,
+     "y": 676,
+     "w": 366,
+     "h": 98
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 96,
+     "scrollH": 96,
+     "clientW": 364,
+     "scrollW": 364
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary \"Create sticker\"",
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Create sticker\""
+ },
+ "main-390x844-lib-custom-sizes": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Reusable custom sizes",
+    "rect": {
+     "x": 0,
+     "y": 646,
+     "w": 390,
+     "h": 198
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 76,
+     "scrollH": 76,
+     "clientW": 390,
+     "scrollW": 390
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "div.ui-modal ui-modal--md \"Reusable custom sizes Saved wi\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 2,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary ui-btn--sm \"Custom sizes\""
+ },
+ "main-390x844-lib-scan-qr": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Scan QR or SKU",
+    "rect": {
+     "x": 0,
+     "y": 475,
+     "w": 390,
+     "h": 369
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 218,
+     "scrollH": 218,
+     "clientW": 390,
+     "scrollW": 390
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 5,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "input.ui-input \"\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Scan QR\""
+ },
+ "main-390x844-lib-export-menu": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 3,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "menu",
+    "cls": "ui-menu-list",
+    "name": "Export",
+    "rect": {
+     "x": 12,
+     "y": 676,
+     "w": 366,
+     "h": 98
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 96,
+     "scrollH": 96,
+     "clientW": 364,
+     "scrollW": 364
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary \"Export\"",
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Export\""
+ },
+ "main-390x844-lib-more-menu": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 3,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "menu",
+    "cls": "ui-menu-list",
+    "name": "More",
+    "rect": {
+     "x": 12,
+     "y": 676,
+     "w": 366,
+     "h": 98
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 96,
+     "scrollH": 96,
+     "clientW": 364,
+     "scrollW": 364
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary \"More\"",
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"More\""
+ },
+ "main-390x844-lib-columns": {
+  "error": "TimeoutError: locator.click: Timeout 30000ms exceeded."
+ },
+ "main-390x844-lib-edit-item": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Edit equipment item",
+    "rect": {
+     "x": 0,
+     "y": 68,
+     "w": 390,
+     "h": 776
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 569,
+     "scrollH": 705,
+     "clientW": 390,
+     "scrollW": 390
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 10,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "input.ui-input \"\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-ghost ui-btn--icon \"Edit Sony FX3 Cinema Line Came\""
+ },
+ "main-390x844-lib-sizes": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Choose sticker sizes",
+    "rect": {
+     "x": 0,
+     "y": 68,
+     "w": 390,
+     "h": 776
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 694,
+     "scrollH": 988,
+     "clientW": 390,
+     "scrollW": 390
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 21,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "div.ui-modal ui-modal--md \"Choose sticker sizes 1 equipme\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 21,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Sizes\""
+ },
+ "main-390x844-lib-serials": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 178,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 230,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 230,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "dialog",
+    "cls": "ui-modal ui-modal--md",
+    "name": "Serial numbers: Sony FX3 Cinema Line Camera Kit",
+    "rect": {
+     "x": 0,
+     "y": 392,
+     "w": 390,
+     "h": 452
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 202,
+     "scrollH": 202,
+     "clientW": 390,
+     "scrollW": 390
+    },
+    "innerXScroll": [],
+    "hasClose": true,
+    "controls": 5,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "div.ui-modal ui-modal--md \"Serial numbers: Sony FX3 Cinem\"",
+  "trap": {
+   "escaped": 0,
+   "distinct": 5,
+   "noRing": []
+  },
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary ui-btn--sm \"0/1 serials\""
+ },
+ "main-390x844-lib-filters": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 12,
+     "y": 353,
+     "w": 177,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 177,
+     "scrollW": 177
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 135,
+     "y": 405,
+     "w": 126,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 126,
+     "scrollW": 126
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 270,
+     "y": 405,
+     "w": 93,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 93,
+     "scrollW": 93
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.lib-filter-toggle \"Hide filters\"",
+  "openAfterEsc": 3,
+  "openAfterSecondEsc": 3,
+  "focusAfterEsc": "button.lib-filter-toggle \"Hide filters\""
+ },
+ "main-390x844-print-queue-actions": {
+  "popups": [
+   {
+    "role": null,
+    "cls": "ui-menu",
+    "name": null,
+    "rect": {
+     "x": 199,
+     "y": 634,
+     "w": 156,
+     "h": 44
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 44,
+     "scrollH": 44,
+     "clientW": 156,
+     "scrollW": 156
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 2,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   },
+   {
+    "role": "menu",
+    "cls": "ui-menu-list",
+    "name": "Queue actions",
+    "rect": {
+     "x": 12,
+     "y": 720,
+     "w": 366,
+     "h": 54
+    },
+    "outside": false,
+    "bodyScroll": {
+     "clientH": 52,
+     "scrollH": 52,
+     "clientW": 364,
+     "scrollW": 364
+    },
+    "innerXScroll": [],
+    "hasClose": false,
+    "controls": 1,
+    "small": [],
+    "smallCount": 0,
+    "unnamed": 0,
+    "footerInView": null
+   }
+  ],
+  "focusOnOpen": "button.ui-btn ui-btn-secondary \"Queue actions\"",
+  "openAfterEsc": 1,
+  "openAfterSecondEsc": 1,
+  "focusAfterEsc": "button.ui-btn ui-btn-secondary \"Queue actions\""
+ },
+ "main-390x844-print-details": [
+  "Choose individual labels on this page",
+  "Edit this stock profile",
+  "Used areas",
+  "Vinyl cutter",
+  "Job history"
+ ],
+ "main-390x844-designer-add-from-library": {
+  "error": "TimeoutError: locator.click: Timeout 30000ms exceeded."
+ },
+ "main-1440x900-verify-entry": {
+  "emptyQueue": {
+   "note": "The scan check appears once a print job with labels is queued.",
+   "noteInView": true,
+   "noteRect": {
+    "y": 170,
+    "h": 36
+   },
+   "scanCheckExists": false,
+   "scrollTop": 0,
+   "active": "MAIN.app-main"
+  },
+  "withQueue": {
+   "exists": true,
+   "open": true,
+   "top": 65,
+   "bottom": 955,
+   "vh": 900,
+   "summary": "Scan check after printing",
+   "active": "INPUT#scan-input",
+   "note": null,
+   "title": "Print Queue"
+  }
+ },
+ "main-390x844-verify-entry": {
+  "emptyQueue": {
+   "note": "The scan check appears once a print job with labels is queued.",
+   "noteInView": true,
+   "noteRect": {
+    "y": 381,
+    "h": 36
+   },
+   "scanCheckExists": false,
+   "scrollTop": 0,
+   "active": "MAIN.app-main"
+  },
+  "withQueue": {
+   "exists": true,
+   "open": true,
+   "top": 276,
+   "bottom": 1218,
+   "vh": 844,
+   "summary": "Scan check after printing",
+   "active": "INPUT#scan-input",
+   "note": null,
+   "title": "Print Queue"
+  }
+ }
+}

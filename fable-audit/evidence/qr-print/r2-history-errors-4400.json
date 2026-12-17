@@ -1,0 +1,558 @@
+[
+ {
+  "step": "D0 before print",
+  "observed": {
+   "hist": [],
+   "w": {
+    "already": null,
+    "repeat": null,
+    "block": null,
+    "disabled": false,
+    "button": "Print 2 Stickers (1 Page)",
+    "toast": null
+   }
+  }
+ },
+ {
+  "step": "D1 after Print click (dialog outcome unknown to a browser)",
+  "observed": {
+   "doc": true,
+   "hist": [
+    "revision_ready(2)",
+    "print_submitted(2)"
+   ],
+   "w": {
+    "already": null,
+    "repeat": null,
+    "block": "One or more labels are waiting for the printer result. Confirm printed or Did not print before retrying.",
+    "disabled": true,
+    "button": "Print 2 Stickers (1 Page)",
+    "toast": "Sent to the printer. Confirm the labels in Job history once they are out. | Sent to the printer. Confirm the labels in Job history once they are out. |  | Sent to the printer. Confirm the labels in Job history once they are out. | "
+   }
+  }
+ },
+ {
+  "step": "D1b print again while awaiting",
+  "observed": {
+   "docs": 1,
+   "w": {
+    "already": null,
+    "repeat": null,
+    "block": "One or more labels are waiting for the printer result. Confirm printed or Did not print before retrying.",
+    "disabled": true,
+    "button": "Print 2 Stickers (1 Page)",
+    "toast": "Sent to the printer. Confirm the labels in Job history once they are out. | Sent to the printer. Confirm the labels in Job history once they are out. |  | Sent to the printer. Confirm the labels in Job history once they are out. | "
+   }
+  }
+ },
+ {
+  "step": "D2 awaiting checkboxes",
+  "observed": [
+   "CAM-FX3-01, copy 1",
+   "LNS-2470, copy 1"
+  ]
+ },
+ {
+  "step": "D2 confirm 1 printed",
+  "observed": {
+   "hist": [
+    "revision_ready(2)",
+    "print_submitted(2)",
+    "printed(1)"
+   ],
+   "w": {
+    "already": null,
+    "repeat": null,
+    "block": "One or more labels are waiting for the printer result. Confirm printed or Did not print before retrying.",
+    "disabled": true,
+    "button": "Print 2 Stickers (1 Page)",
+    "toast": "1 label confirmed printed | 1 label confirmed printed |  | 1 label confirmed printed | "
+   },
+   "status": "Job status | Ready: 2 labels on 1 sheet | Job J-20261216-yohwl5 · paper use 5% · waste 590 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm. | 1 label sent to the printer, unknown until confirmed. Did they come out? | Untick any label that did not print. Nothing is counted until you confirm it. | Job J-20261216-yohwl5 | LNS-2470, copy 1 | Confirm printed (0) | Did not print (1) | Every label is unticked. Tick the ones that printed to confirm them."
+  }
+ },
+ {
+  "step": "D3 did not print 1",
+  "observed": {
+   "hist": [
+    "revision_ready(2)",
+    "print_submitted(2)",
+    "printed(1)",
+    "print_failed(1)"
+   ],
+   "w": {
+    "already": "1 selected sticker(s) were already printed. You can print them again; the earlier history is kept.",
+    "repeat": null,
+    "block": null,
+    "disabled": false,
+    "button": "Print 2 Stickers (1 Page)",
+    "toast": "1 label cleared: not printed | 1 label cleared: not printed |  | 1 label cleared: not printed | "
+   }
+  }
+ },
+ {
+  "step": "D3 job history panel",
+  "observed": "Job history | Row density | Compact | Standard | Comfortable | 1 job · 1 labels confirmed printed · 0 spoiled · 0 unknown until confirmed | J-20261216-yohwl5 | Partly printed | 2 labels · 1 revision | 1 printed · 0 cut or later · 0 verified · 0 applied · 1 not printed | Verified (1) | Applied (1) | Reprint… | More"
+ },
+ {
+  "step": "D4 print the same queue again",
+  "observed": {
+   "doc": true,
+   "hist": [
+    "revision_ready(2)",
+    "print_submitted(2)",
+    "printed(1)",
+    "print_failed(1)",
+    "print_submitted(2)"
+   ],
+   "w": {
+    "already": null,
+    "repeat": null,
+    "block": "One or more labels are waiting for the printer result. Confirm printed or Did not print before retrying.",
+    "disabled": true,
+    "button": "Print 2 Stickers (1 Page)",
+    "toast": "Sent to the printer. Confirm the labels in Job history once they are out. | Sent to the printer. Confirm the labels in Job history once they are out. |  | Sent to the printer. Confirm the labels in Job history once they are out. | "
+   }
+  }
+ },
+ {
+  "step": "D5 after confirming second print",
+  "observed": {
+   "hist": [
+    "revision_ready(2)",
+    "print_submitted(2)",
+    "printed(1)",
+    "print_failed(1)",
+    "print_submitted(2)",
+    "printed(2)"
+   ],
+   "w": {
+    "already": "2 selected sticker(s) were already printed. You can print them again; the earlier history is kept.",
+    "repeat": null,
+    "block": null,
+    "disabled": false,
+    "button": "Print 2 Stickers (1 Page)",
+    "toast": "2 labels confirmed printed | 2 labels confirmed printed |  | 2 labels confirmed printed | "
+   },
+   "panel": "Job history | Row density | Compact | Standard | Comfortable | 1 job · 2 labels confirmed printed · 0 spoiled · 0 unknown until confirmed | J-20261216-yohwl5 | Printed | 2 labels · 1 revision | 2 printed · 0 cut or later · 0 verified · 0 applied | Verified (2) | Applied (2) | Reprint… | More"
+  }
+ },
+ {
+  "step": "D6 history buttons",
+  "observed": [
+   "Verified (2)",
+   "Applied (2)",
+   "Reprint…",
+   "More"
+  ]
+ },
+ {
+  "step": "D6 reprint form",
+  "observed": "Job history | Row density | Compact | Standard | Comfortable | 1 job · 2 labels confirmed printed · 0 spoiled · 0 unknown until confirmed | J-20261216-yohwl5 | Printed | 2 labels · 1 revision | 2 printed · 0 cut or later · 0 verified · 0 applied | Verified (2) | Applied (2) | Reprint… | More | Labels to print again | CAM-FX3-01, copy 1 | LNS-2470, copy 1 | Tick the labels and give a reason to continue. | Reprint 0 labels | Cancel"
+ },
+ {
+  "step": "D6 reprint confirm without reason",
+  "observed": [
+   "Reprint…:false",
+   "Reprint 2 labels:true"
+  ]
+ },
+ {
+  "step": "D6 reprint started",
+  "observed": {
+   "w": {
+    "already": null,
+    "repeat": null,
+    "block": null,
+    "disabled": false,
+    "button": "Print 2 Stickers (1 Page)",
+    "toast": "Reprint ready: 2 labels. Check the sheet, then print. | Reprint ready: 2 labels. Check the sheet, then print. |  | Reprint ready: 2 labels. Check the sheet, then print. | "
+   },
+   "title": "Reprint (2 Labels)",
+   "notice": "Row density | Compact | Standard | Comfortable | Reprint J-20261216-yohwl5-R1: 2 labels from job J-20261216-yohwl5 | Reason: Label damaged in audit test | Each label keeps its SKU and copy number. The queue on the left is not changed. | • CAM-FX3-01, copy 1 | • LNS-2470, copy 1 | Cancel reprint",
+   "preview": [
+    "CAM-FX3-01",
+    "LNS-2470"
+   ]
+  }
+ },
+ {
+  "step": "D6 reprint printed",
+  "observed": {
+   "doc": true,
+   "hist": [
+    "revision_ready(2)",
+    "print_submitted(2)",
+    "printed(1)",
+    "print_failed(1)",
+    "print_submitted(2)",
+    "printed(2)",
+    "reprint_requested(2)",
+    "revision_ready(2)",
+    "print_submitted(2)"
+   ],
+   "w": {
+    "already": null,
+    "repeat": null,
+    "block": "One or more labels are waiting for the printer result. Confirm printed or Did not print before retrying.",
+    "disabled": true,
+    "button": "Print 2 Stickers (1 Page)",
+    "toast": "Sent to the printer. Confirm the labels in Job history once they are out. | Sent to the printer. Confirm the labels in Job history once they are out. |  | Sent to the printer. Confirm the labels in Job history once they are out. | "
+   }
+  }
+ },
+ {
+  "step": "D console",
+  "observed": []
+ },
+ {
+  "step": "E1 popup blocked",
+  "observed": {
+   "opens": 2,
+   "hist": [
+    "revision_ready(2)",
+    "print_submitted(2)",
+    "print_failed(2)"
+   ],
+   "w": {
+    "already": null,
+    "repeat": null,
+    "block": "Pop-up blocked. Please allow pop-ups for this site to print stickers.",
+    "disabled": false,
+    "button": "Print 2 Stickers (1 Page)",
+    "toast": null
+   },
+   "status": "Job status | Ready: 2 labels on 1 sheet | Job J-20261216-yohwl5 · paper use 5% · waste 590 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm."
+  }
+ },
+ {
+  "step": "E2 empty queue",
+  "observed": {
+   "button": "Print 0 Stickers (1 Page)",
+   "disabled": true,
+   "reason": "Add stickers to the queue first.",
+   "status": "Job status | Nothing in the queue yet",
+   "rows": [],
+   "previewLabels": [],
+   "printed": null,
+   "console": [],
+   "storedAfter": "[]"
+  }
+ },
+ {
+  "step": "E3 label with no SKU",
+  "observed": {
+   "button": "Print 1 Stickers (1 Page)",
+   "disabled": true,
+   "reason": "A 70 x 30 mm label has no SKU, so its code would be empty.",
+   "status": "Job status | Fix 1 problem before printing | Job J-20261216-0n9f0p · paper use 3% · waste 603 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm. | A 70 x 30 mm label has no SKU, so its code would be empty.",
+   "rows": [
+    "No SKU item SKU-XXXX babinrentals.com No SKU item Studio Flagship (70 x 30 mm) Numbering Edit this label"
+   ],
+   "previewLabels": [
+    "@t3"
+   ],
+   "printed": null,
+   "console": [],
+   "storedAfter": "[{\"item\":{\"id\":\"n1\",\"sku\":\"\",\"name\":\"No SKU item\",\"category\":\"Camera\"},\"templateId\":\"t3\",\"qty\":1,\"options\":{\"theme\":\"light\",\"codeType\":\"qr\"}}]"
+  }
+ },
+ {
+  "step": "E3b SKU of spaces",
+  "observed": {
+   "button": "Print 1 Stickers (1 Page)",
+   "disabled": true,
+   "reason": "A 70 x 30 mm label has no SKU, so its code would be empty.",
+   "status": "Job status | Fix 1 problem before printing | Job J-20261216-0n9f0p · paper use 3% · waste 603 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm. | A 70 x 30 mm label has no SKU, so its code would be empty.",
+   "rows": [
+    "Blank SKU item SKU-XXXX babinrentals.com Blank SKU item Studio Flagship (70 x 30 mm) Numbering Edit this label"
+   ],
+   "previewLabels": [
+    "@t3"
+   ],
+   "printed": null,
+   "console": [],
+   "storedAfter": "[{\"item\":{\"id\":\"n1\",\"sku\":\"   \",\"name\":\"Blank SKU item\",\"category\":\"Camera\"},\"templateId\":\"t3\",\"qty\":1,\"options\":{\"theme\":\"light\",\"codeType\":\"qr\"}}]"
+  }
+ },
+ {
+  "step": "E3c item without sku field",
+  "observed": {
+   "button": "Print 1 Stickers (1 Page)",
+   "disabled": true,
+   "reason": "A 70 x 30 mm label has no SKU, so its code would be empty.",
+   "status": "Job status | Fix 1 problem before printing | Job J-20261216-0n9f0p · paper use 3% · waste 603 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm. | A 70 x 30 mm label has no SKU, so its code would be empty.",
+   "rows": [
+    "Undefined SKU item SKU-XXXX babinrentals.com Undefined SKU item Studio Flagship (70 x 30 mm) Numbering Edit this label"
+   ],
+   "previewLabels": [
+    "@t3"
+   ],
+   "printed": null,
+   "console": [],
+   "storedAfter": "[{\"item\":{\"id\":\"n1\",\"name\":\"Undefined SKU item\",\"category\":\"Camera\"},\"templateId\":\"t3\",\"qty\":1,\"options\":{\"theme\":\"light\",\"codeType\":\"qr\"}}]"
+  }
+ },
+ {
+  "step": "E4 item deleted from Library (queue keeps its own copy)",
+  "observed": {
+   "button": "Print 1 Stickers (1 Page)",
+   "disabled": false,
+   "reason": null,
+   "status": "Job status | Ready: 1 label on 1 sheet | Job J-20261216-uk2n4m · paper use 3% · waste 603 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm.",
+   "rows": [
+    "Deleted item GONE-01 babinrentals.com Deleted item GONE-01 Studio Flagship (70 x 30 mm) Numbering Edit this label"
+   ],
+   "previewLabels": [
+    "GONE-01@t3"
+   ],
+   "printed": [
+    {
+     "sku": "GONE-01",
+     "tid": "t3",
+     "size": "69.9988x29.9971",
+     "text": "Deleted item GONE-01 babinrentals.com",
+     "qr": "GONE-01"
+    }
+   ],
+   "console": [],
+   "storedAfter": "[{\"item\":{\"id\":\"gone-1\",\"sku\":\"GONE-01\",\"name\":\"Deleted item\",\"category\":\"Camera\"},\"templateId\":\"t3\",\"qty\":1,\"options\":{\"theme\":\"light\",\"codeType\":\"qr\"}}]"
+  }
+ },
+ {
+  "step": "E5 unknown templateId",
+  "observed": {
+   "button": "Print 1 Stickers (1 Page)",
+   "disabled": false,
+   "reason": null,
+   "status": "Job status | Ready: 1 label on 1 sheet | Job J-20261216-e0jhyt · paper use 3% · waste 603 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm.",
+   "rows": [
+    "Unknown template UNK-01 babinrentals.com Unknown template UNK-01 Studio Flagship (70 x 30 mm) Numbering Edit this label"
+   ],
+   "previewLabels": [
+    "UNK-01@t3"
+   ],
+   "printed": [
+    {
+     "sku": "UNK-01",
+     "tid": "t3",
+     "size": "69.9988x29.9971",
+     "text": "Unknown template UNK-01 babinrentals.com",
+     "qr": "UNK-01"
+    }
+   ],
+   "console": [],
+   "storedAfter": "[{\"item\":{\"id\":\"u1\",\"sku\":\"UNK-01\",\"name\":\"Unknown template\",\"category\":\"Camera\"},\"templateId\":\"zz9\",\"qty\":1,\"options\":{\"theme\":\"light\",\"codeType\":\"qr\"}}]"
+  }
+ },
+ {
+  "step": "E6 qty 0",
+  "observed": {
+   "button": "Print 1 Stickers (1 Page)",
+   "disabled": false,
+   "reason": null,
+   "status": "Job status | Ready: 1 label on 1 sheet | Job J-20261216-r5d67t · paper use 3% · waste 603 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm.",
+   "rows": [
+    "Qty zero QTY0-01 babinrentals.com Qty zero QTY0-01 Studio Flagship (70 x 30 mm) Numbering Edit this label"
+   ],
+   "previewLabels": [
+    "QTY0-01@t3"
+   ],
+   "printed": [
+    {
+     "sku": "QTY0-01",
+     "tid": "t3",
+     "size": "69.9988x29.9971",
+     "text": "Qty zero QTY0-01 babinrentals.com",
+     "qr": "QTY0-01"
+    }
+   ],
+   "console": [],
+   "storedAfter": "[{\"item\":{\"id\":\"u1\",\"sku\":\"QTY0-01\",\"name\":\"Qty zero\",\"category\":\"Camera\"},\"templateId\":\"t3\",\"qty\":0,\"options\":{\"theme\":\"light\",\"codeType\":\"qr\"}}]"
+  }
+ },
+ {
+  "step": "E7 qty 'abc'",
+  "observed": {
+   "button": "Print 1 Stickers (1 Page)",
+   "disabled": false,
+   "reason": null,
+   "status": "Job status | Ready: 1 label on 1 sheet | Job J-20261216-k103u1 · paper use 3% · waste 603 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm.",
+   "rows": [
+    "Qty abc QTYABC-01 babinrentals.com Qty abc QTYABC-01 Studio Flagship (70 x 30 mm) Numbering Edit this label"
+   ],
+   "previewLabels": [
+    "QTYABC-01@t3"
+   ],
+   "printed": [
+    {
+     "sku": "QTYABC-01",
+     "tid": "t3",
+     "size": "69.9988x29.9971",
+     "text": "Qty abc QTYABC-01 babinrentals.com",
+     "qr": "QTYABC-01"
+    }
+   ],
+   "console": [],
+   "storedAfter": "[{\"item\":{\"id\":\"u1\",\"sku\":\"QTYABC-01\",\"name\":\"Qty abc\",\"category\":\"Camera\"},\"templateId\":\"t3\",\"qty\":\"abc\",\"options\":{\"theme\":\"light\",\"codeType\":\"qr\"}}]"
+  }
+ },
+ {
+  "step": "E7b qty -5 / 2.7 / '3'",
+  "observed": {
+   "button": "Print 6 Stickers (1 Page)",
+   "disabled": false,
+   "reason": null,
+   "status": "Job status | Ready: 6 labels on 1 sheet | Job J-20261216-t4eghz · paper use 20% · waste 498 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm. | QFRAC-01 will print 2 times on 70 x 30 mm. If these are deliberate copies, mark them as copies; otherwise remove the extra. | QSTR-01 will print 3 times on 70 x 30 mm. If these are deliberate copies, mark them as ",
+   "rows": [
+    "Qty neg QNEG-01 babinrentals.com Qty neg QNEG-01 Studio Flagship (70 x 30 mm) Numbering Edit this label",
+    "Qty frac QFRAC-01 babinrentals.com Qty frac QFRAC-01 Studio Flagship (70 x 30 mm) Numbering Edit this label",
+    "Qty str QSTR-01 babinrentals.com Qty str QSTR-01 Studio Flagship (70 x 30 mm) Numbering Edit this label"
+   ],
+   "previewLabels": [
+    "QNEG-01@t3",
+    "QFRAC-01@t3",
+    "QFRAC-01@t3",
+    "QSTR-01@t3",
+    "QSTR-01@t3",
+    "QSTR-01@t3"
+   ],
+   "printed": [
+    {
+     "sku": "QNEG-01",
+     "tid": "t3",
+     "size": "69.9988x29.9971",
+     "text": "Qty neg QNEG-01 babinrentals.com",
+     "qr": "QNEG-01"
+    },
+    {
+     "sku": "QFRAC-01",
+     "tid": "t3",
+     "size": "69.9988x29.9971",
+     "text": "Qty frac QFRAC-01 babinrentals.com",
+     "qr": "QFRAC-01"
+    },
+    {
+     "sku": "QFRAC-01",
+     "tid": "t3",
+     "size": "69.9988x29.9971",
+     "text": "Qty frac QFRAC-01 babinrentals.com",
+     "qr": "QFRAC-01"
+    },
+    {
+     "sku": "QSTR-01",
+     "tid": "t3",
+     "size": "69.9988x29.9971",
+     "text": "Qty str QSTR-01 babinrentals.com",
+     "qr": "QSTR-01"
+    },
+    {
+     "sku": "QSTR-01",
+     "tid": "t3",
+     "size": "69.9988x29.9971",
+     "text": "Qty str QSTR-01 babinrentals.com",
+     "qr": "QSTR-01"
+    },
+    {
+     "sku": "QSTR-01",
+     "tid": "t3",
+     "size": "69.9988x29.9971",
+     "text": "Qty str QSTR-01 babinrentals.com",
+     "qr": "QSTR-01"
+    }
+   ],
+   "console": [],
+   "storedAfter": "[{\"item\":{\"id\":\"u1\",\"sku\":\"QNEG-01\",\"name\":\"Qty neg\",\"category\":\"Camera\"},\"templateId\":\"t3\",\"qty\":-5,\"options\":{}},{\"item\":{\"id\":\"u2\",\"sku\":\"QFRAC-01\",\"name\":\"Q"
+  }
+ },
+ {
+  "step": "E8 entry without options",
+  "observed": {
+   "button": "Print 1 Stickers (1 Page)",
+   "disabled": false,
+   "reason": null,
+   "status": "Job status | Ready: 1 label on 1 sheet | Job J-20261216-qllivt · paper use 3% · waste 603 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm.",
+   "rows": [
+    "No options NOOPT-01 babinrentals.com No options NOOPT-01 Studio Flagship (70 x 30 mm) Numbering Edit this label"
+   ],
+   "previewLabels": [
+    "NOOPT-01@t3"
+   ],
+   "printed": [
+    {
+     "sku": "NOOPT-01",
+     "tid": "t3",
+     "size": "69.9988x29.9971",
+     "text": "No options NOOPT-01 babinrentals.com",
+     "qr": "NOOPT-01"
+    }
+   ],
+   "console": [],
+   "storedAfter": "[{\"item\":{\"id\":\"u1\",\"sku\":\"NOOPT-01\",\"name\":\"No options\",\"category\":\"Camera\"},\"templateId\":\"t3\",\"qty\":1}]"
+  }
+ },
+ {
+  "step": "E9 entry without item",
+  "observed": {
+   "button": "Print 1 Stickers (1 Page)",
+   "disabled": true,
+   "reason": "A 70 x 30 mm label has no SKU, so its code would be empty.",
+   "status": "Job status | Fix 1 problem before printing | Job J-20261216-0n9f0p · paper use 3% · waste 603 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm. | A 70 x 30 mm label has no SKU, so its code would be empty.",
+   "rows": [
+    "Equipment Item SKU-XXXX babinrentals.com Studio Flagship (70 x 30 mm) Numbering Edit this label"
+   ],
+   "previewLabels": [
+    "@t3"
+   ],
+   "printed": null,
+   "console": [],
+   "storedAfter": "[{\"templateId\":\"t3\",\"qty\":1,\"options\":{}}]"
+  }
+ },
+ {
+  "step": "E10 null entry",
+  "observed": {
+   "harnessError": "TimeoutError: page.waitForSelector: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"print-workspace\"]') to be visible\u001b[22m\n"
+  }
+ },
+ {
+  "step": "E11 queue is not an array",
+  "observed": {
+   "button": "Print 0 Stickers (1 Page)",
+   "disabled": true,
+   "reason": "Add stickers to the queue first.",
+   "status": "Job status | Nothing in the queue yet",
+   "rows": [],
+   "previewLabels": [],
+   "printed": null,
+   "console": [],
+   "storedAfter": "[]"
+  }
+ },
+ {
+  "step": "E12 unknown theme / codeType",
+  "observed": {
+   "button": "Print 1 Stickers (1 Page)",
+   "disabled": false,
+   "reason": null,
+   "status": "Job status | Ready: 1 label on 1 sheet | Job J-20261216-q0k4xk · paper use 3% · waste 603 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm.",
+   "rows": [
+    "Odd options ODD-01 babinrentals.com Odd options ODD-01 Studio Flagship (70 x 30 mm) Numbering Edit this label"
+   ],
+   "previewLabels": [
+    "ODD-01@t3"
+   ],
+   "printed": [
+    {
+     "sku": "ODD-01",
+     "tid": "t3",
+     "size": "69.9988x29.9971",
+     "text": "Odd options ODD-01 babinrentals.com",
+     "qr": null
+    }
+   ],
+   "console": [],
+   "storedAfter": "[{\"item\":{\"id\":\"u1\",\"sku\":\"ODD-01\",\"name\":\"Odd options\",\"category\":\"Camera\"},\"templateId\":\"t3\",\"qty\":1,\"options\":{\"theme\":\"pink\",\"codeType\":\"datamatrix\"}}]"
+  }
+ }
+]

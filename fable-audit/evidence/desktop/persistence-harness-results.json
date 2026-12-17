@@ -1,0 +1,254 @@
+{
+  "timestamp": "2026-12-16T16:09:30.545Z",
+  "node": "v24.19.0",
+  "mainCommit": "f621d49",
+  "passes": 20,
+  "fails": 15,
+  "results": [
+    {
+      "scenario": "1. Fresh empty dir",
+      "expected": "load={}, startup ok=true recovered=false",
+      "actual": "load={}, startup={\"ok\":true,\"recovered\":false}",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "2. Valid store & write backup",
+      "expected": "main has v2, .bak has v1, startup recovered=false",
+      "actual": "main={\"k1\":\"v1\",\"k2\":\"v2\"}, bak={\"k1\":\"v1\"}, startup={\"ok\":true,\"recovered\":false}, mainBytes=30 (pretty-printed)",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "3a. Missing main + valid .bak (fileStore)",
+      "expected": "Loads .bak data",
+      "actual": "loaded={\"from\":\"bak\"}, mainRestoredToDisk=false, logs=1",
+      "status": "PASS",
+      "detail": "note: fileStore does not copy .bak back to main on ENOENT"
+    },
+    {
+      "scenario": "3b. Missing main + valid .bak (updater startup)",
+      "expected": "Recovers from .bak (not empty)",
+      "actual": "startup={\"ok\":true,\"recovered\":false}",
+      "status": "FAIL",
+      "detail": "updater.verifyOrRecoverStorageOnStartup ignores app-storage.bak.json"
+    },
+    {
+      "scenario": "4. Missing main + newer .bak + older pre-update backup",
+      "expected": "Restores newer .bak",
+      "actual": "startup={\"ok\":true,\"recovered\":true,\"backupName\":\"app-storage-pre-update-0.1.0-2026-12-01T00-00-00-000Z.json\"}, diskNow={\"rev\":\"older-pre-update\"}",
+      "status": "FAIL",
+      "detail": "verifyOrRecoverStorageOnStartup overwrote missing main with older pre-update snapshot instead of .bak"
+    },
+    {
+      "scenario": "5a. Corrupt JSON main + valid .bak (fileStore)",
+      "expected": "Renames corrupt aside, restores .bak to main, returns .bak",
+      "actual": "loaded={\"good\":true}, corruptFiles=1, diskMain={\"good\":true}",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "5b. Corrupt JSON main + valid .bak (updater startup)",
+      "expected": "Recovers from .bak and preserves .corrupt-*",
+      "actual": "startup={\"ok\":false,\"recovered\":false,\"error\":\"Expected property name or '}' in JSON at position 1 (line 1 column 2)\"}",
+      "status": "FAIL",
+      "detail": "updater ignores app-storage.bak.json"
+    },
+    {
+      "scenario": "6. Corrupt JSON main + valid pre-update (updater startup)",
+      "expected": "Moves corrupt aside as .corrupt-* before overwriting",
+      "actual": "startup={\"ok\":true,\"recovered\":true,\"backupName\":\"app-storage-pre-update-0.1.0-2026-12-01T00-00-00-000Z.json\"}, corruptFiles=0",
+      "status": "FAIL",
+      "detail": "verifyOrRecoverStorageOnStartup atomically overwrote corrupt app-storage.json without preserving forensics"
+    },
+    {
+      "scenario": "7. Corrupt JSON main + corrupt .bak (fileStore)",
+      "expected": "Preserves corrupt main, returns {} without throwing",
+      "actual": "loaded={}, corruptFiles=1, logs=1",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "8a. Non-object JSON [] + valid .bak (fileStore)",
+      "expected": "Treats as corrupt, moves aside, restores .bak",
+      "actual": "loaded={\"ok\":1}, corruptFiles=1",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "8b. Non-object JSON [] + pre-update (updater startup)",
+      "expected": "Detects non-object as invalid and recovers",
+      "actual": "startup={\"ok\":true,\"recovered\":false}",
+      "status": "FAIL",
+      "detail": "updater returns {ok:true,recovered:false} silently for non-object JSON"
+    },
+    {
+      "scenario": "8a. Non-object JSON null + valid .bak (fileStore)",
+      "expected": "Treats as corrupt, moves aside, restores .bak",
+      "actual": "loaded={\"ok\":1}, corruptFiles=1",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "8b. Non-object JSON null + pre-update (updater startup)",
+      "expected": "Detects non-object as invalid and recovers",
+      "actual": "startup={\"ok\":true,\"recovered\":false}",
+      "status": "FAIL",
+      "detail": "updater returns {ok:true,recovered:false} silently for non-object JSON"
+    },
+    {
+      "scenario": "8a. Non-object JSON \"x\" + valid .bak (fileStore)",
+      "expected": "Treats as corrupt, moves aside, restores .bak",
+      "actual": "loaded={\"ok\":1}, corruptFiles=1",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "8b. Non-object JSON \"x\" + pre-update (updater startup)",
+      "expected": "Detects non-object as invalid and recovers",
+      "actual": "startup={\"ok\":true,\"recovered\":false}",
+      "status": "FAIL",
+      "detail": "updater returns {ok:true,recovered:false} silently for non-object JSON"
+    },
+    {
+      "scenario": "9. Unreadable main (EISDIR non-ENOENT)",
+      "expected": "Throws error (does not return empty {})",
+      "actual": "threw=EISDIR",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "10a. Concurrent fileStore.load() on corrupt file",
+      "expected": "All callers get backup; 1 .corrupt-* file",
+      "actual": "results=true,true,true, corruptFiles=1",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "10b. Serialized storage:set chain (5 parallel calls)",
+      "expected": "All 5 keys preserved on disk",
+      "actual": "keys=k1,k2,k3,k4,k5",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "11. Startup recovery race vs fileStore cache",
+      "expected": "fileStore sees recovered pre-update data",
+      "actual": "firstLoad={}, rec={\"ok\":true,\"recovered\":true,\"backupName\":\"app-storage-pre-update-0.1.0-2026-12-01T00-00-00-000Z.json\"}, secondLoad={}",
+      "status": "FAIL",
+      "detail": "main.cjs runs createWindow() before updateManager.init() and never passes store.resetCache() (and skips recovery in packaged builds)"
+    },
+    {
+      "scenario": "12a. Pre-update backup SHA-256 verification",
+      "expected": "Backup matches source SHA-256",
+      "actual": "ok=true, hashMatch=true",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "12b. Pre-update backup pruning (0.9.x vs 0.10.0)",
+      "expected": "Drops oldest (0.8.0), keeps 0.10.0",
+      "actual": "kept0100=false, kept080=true, remaining=[\"app-storage-pre-update-0.10.1-2026-12-16T16-09-30-490Z.json\",\"app-storage-pre-update-0.8.0-2026-12-01T00-00-00-000Z.json\",\"app-storage-pre-update-0.9.0-2026-12-02T00-00-00-000Z.json\",\"app-storage-pre-update-0.9.1-2026-12-03T00-00-00-000Z.json\",\"app-storage-pre-update-0.9.2-2026-12-04T00-00-00-000Z.json\"]",
+      "status": "FAIL",
+      "detail": "Lexicographic .sort() ranks 0.10.0 before 0.8.0/0.9.x and deletes the newer backup!"
+    },
+    {
+      "scenario": "12c. Backup-failed retry path",
+      "expected": "Status stays downloaded so retry succeeds without re-download",
+      "actual": "first={\"ok\":false,\"error\":\"Expected property name or '}' in JSON at position 1 (line 1 column 2)\"}, statusAfterFail=error/backup-failed, retry={\"ok\":false,\"error\":\"Download the update before installing.\"}, quitCalls=0",
+      "status": "FAIL",
+      "detail": "status transitioned to 'error', blocking installUpdate retry with 'Download the update before installing.'"
+    },
+    {
+      "scenario": "13a. autoDownload=true vs policy rejection",
+      "expected": "autoUpdater.autoDownload stays false until evaluateCandidateVersion passes",
+      "actual": "autoUpdater.autoDownload=true, stateAfterDowngrade=error/downgrade-blocked",
+      "status": "FAIL",
+      "detail": "electron-updater receives autoDownload=true directly, so it can begin downloading a rejected downgrade/prerelease before policy runs"
+    },
+    {
+      "scenario": "13b. checkForUpdates() returning null",
+      "expected": "Reports disabled/error (does not stay checking)",
+      "actual": "ok=true, status=checking",
+      "status": "FAIL",
+      "detail": "updater stays stuck in 'checking' with ok=true when autoUpdater.checkForUpdates() returns null"
+    },
+    {
+      "scenario": "13c. Packaged build ignores BABIN_UPDATE_TEST_FEED",
+      "expected": "feedMode=disabled, status=disabled",
+      "actual": "feedMode=disabled, status=disabled, cfg={\"mode\":\"disabled\",\"reason\":\"Desktop update distribution has not been approved for this build.\"}",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "13d. Channel switch test->stable after prerelease downloaded",
+      "expected": "Blocks prerelease install & clears availableVersion",
+      "actual": "status=downloaded, availableVersion=0.2.0-beta.1, installRes={\"ok\":true,\"backupPath\":null}, quitCalls=1",
+      "status": "FAIL",
+      "detail": "installUpdate() does not re-check evaluateCandidateVersion and setPreferences() does not clear stale state on channel change"
+    },
+    {
+      "scenario": "13e. setPreferences emitState count",
+      "expected": "1 IPC emission per preference update",
+      "actual": "emitted=2",
+      "status": "FAIL",
+      "detail": "applyFeedAndPolicy() emits once and setPreferences() calls emitState() again"
+    },
+    {
+      "scenario": "13f. sanitizeReleaseNotes entity decoding",
+      "expected": "Strips HTML tags; note literal decoded <script> (safe only in React text nodes)",
+      "actual": "out=\"<script>alert(1)</script> bold\"",
+      "status": "PASS",
+      "detail": "Decodes &lt;script&gt; to literal <script> — safe in React <pre>{state.releaseNotes}</pre> text node today, unsafe if ever passed to innerHTML"
+    },
+    {
+      "scenario": "13g. IPC guards URL/navigation checks",
+      "expected": "Blocks evil file://, javascript:, cross-file nav; allows app file:// and https external",
+      "actual": "evilFile=false, validFile=true, evilProto=deny, extDecision=external, navFile=deny",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "13h. updateInterlock state machine",
+      "expected": "Blocks install during op or failed key; blocks op during install",
+      "actual": "blockedDuringOp=true, blockedAfterFail=true, gotUnlock=true, opDuringInstall=true",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "13i. forceDevUpdateConfig on generic test feed (unpackaged)",
+      "expected": "Set or intentionally omitted (note difference vs feat/sticker-updater-policy)",
+      "actual": "forceDevUpdateConfig=undefined, feedURL={\"provider\":\"generic\",\"url\":\"http://127.0.0.1:9999\",\"channel\":\"latest\"}",
+      "status": "PASS",
+      "detail": "Unset on main f621d49 (electron-updater skips dev check without app-update.yml); set on feat/sticker-updater-policy 05529a9"
+    },
+    {
+      "scenario": "13j. parseStoreText __proto__ safety",
+      "expected": "Object.prototype not polluted",
+      "actual": "polluted=false, hasOwn=true",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "scenario": "13k. checkPrintPayload title validation",
+      "expected": "Validates title type and length",
+      "actual": "objectTitle=null, hugeTitle=null",
+      "status": "FAIL",
+      "detail": "checkPrintPayload ignores payload.title completely; main.cjs passes String(title) directly to BrowserWindow({ title })"
+    },
+    {
+      "scenario": "13l. checkStorageKey control chars",
+      "expected": "Allows/rejects control characters (JSON key only, not path)",
+      "actual": "res=null",
+      "status": "PASS",
+      "detail": "checkStorageKey allows any non-empty string <=200 chars (used as JSON object property, not filename)"
+    },
+    {
+      "scenario": "13m. evaluateCandidateVersion stable policy",
+      "expected": "Rejects leading zero, prerelease, downgrade; accepts 0.2.0",
+      "actual": "lead=policy-rejected, pre=prerelease-blocked, down=downgrade-blocked, up=newer",
+      "status": "PASS",
+      "detail": ""
+    }
+  ]
+}

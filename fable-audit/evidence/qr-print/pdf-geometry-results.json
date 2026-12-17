@@ -1,0 +1,300 @@
+{
+  "generatedAt": "2026-12-16T16:09:49.919Z",
+  "chromium": "C:/Users/use/AppData/Local/ms-playwright/chromium-1255/chrome-win64/chrome.exe",
+  "results": [
+    {
+      "scenario": "a4-portrait",
+      "paperSize": "A4",
+      "orientation": "portrait",
+      "cutterOn": false,
+      "plannedPageCount": 1,
+      "pdfPageCount": 1,
+      "pdfBytes": 23410,
+      "fontStreams": 1,
+      "toleranceMm": 0.25,
+      "pageCheckOk": true,
+      "pageCheckErrors": [],
+      "labelCheckOk": true,
+      "labelCheckErrors": [],
+      "pageComparisons": [
+        {
+          "page": 1,
+          "pageId": "J-20261216-xbrpol-p1",
+          "plannedW": 210,
+          "plannedH": 297,
+          "pdfW": 209.889,
+          "pdfH": 297.011,
+          "deltaW": -0.111,
+          "deltaH": 0.011,
+          "pass": true
+        }
+      ],
+      "bundleCheck": null
+    },
+    {
+      "scenario": "a4-landscape",
+      "paperSize": "A4",
+      "orientation": "landscape",
+      "cutterOn": false,
+      "plannedPageCount": 1,
+      "pdfPageCount": 1,
+      "pdfBytes": 23405,
+      "fontStreams": 1,
+      "toleranceMm": 0.25,
+      "pageCheckOk": true,
+      "pageCheckErrors": [],
+      "labelCheckOk": true,
+      "labelCheckErrors": [],
+      "pageComparisons": [
+        {
+          "page": 1,
+          "pageId": "J-20261216-gtst4c-p1",
+          "plannedW": 297,
+          "plannedH": 210,
+          "pdfW": 297.011,
+          "pdfH": 209.889,
+          "deltaW": 0.011,
+          "deltaH": -0.111,
+          "pass": true
+        }
+      ],
+      "bundleCheck": {
+        "buildOk": true,
+        "verifyOk": true,
+        "errors": [],
+        "zipName": "babin-bundle-J-20261216-gtst4c-r1.zip",
+        "bytes": 30405
+      }
+    },
+    {
+      "scenario": "a3-portrait",
+      "paperSize": "A3",
+      "orientation": "portrait",
+      "cutterOn": false,
+      "plannedPageCount": 1,
+      "pdfPageCount": 1,
+      "pdfBytes": 23410,
+      "fontStreams": 1,
+      "toleranceMm": 0.25,
+      "pageCheckOk": true,
+      "pageCheckErrors": [],
+      "labelCheckOk": true,
+      "labelCheckErrors": [],
+      "pageComparisons": [
+        {
+          "page": 1,
+          "pageId": "J-20261216-2frs9c-p1",
+          "plannedW": 297,
+          "plannedH": 420,
+          "pdfW": 297.011,
+          "pdfH": 420.201,
+          "deltaW": 0.011,
+          "deltaH": 0.201,
+          "pass": true
+        }
+      ],
+      "bundleCheck": {
+        "buildOk": true,
+        "verifyOk": true,
+        "errors": [],
+        "zipName": "babin-bundle-J-20261216-2frs9c-r1.zip",
+        "bytes": 30410
+      }
+    },
+    {
+      "scenario": "letter-portrait",
+      "paperSize": "Letter",
+      "orientation": "portrait",
+      "cutterOn": false,
+      "plannedPageCount": 1,
+      "pdfPageCount": 1,
+      "pdfBytes": 23387,
+      "fontStreams": 1,
+      "toleranceMm": 0.25,
+      "pageCheckOk": true,
+      "pageCheckErrors": [],
+      "labelCheckOk": true,
+      "labelCheckErrors": [],
+      "pageComparisons": [
+        {
+          "page": 1,
+          "pageId": "J-20261216-4c4rs0-p1",
+          "plannedW": 215.9,
+          "plannedH": 279.4,
+          "pdfW": 215.9,
+          "pdfH": 279.4,
+          "deltaW": 0,
+          "deltaH": 0,
+          "pass": true
+        }
+      ],
+      "bundleCheck": {
+        "buildOk": true,
+        "verifyOk": true,
+        "errors": [],
+        "zipName": "babin-bundle-J-20261216-4c4rs0-r1.zip",
+        "bytes": 30396
+      }
+    },
+    {
+      "scenario": "a4-portrait-cutter",
+      "paperSize": "A4",
+      "orientation": "portrait",
+      "cutterOn": true,
+      "plannedPageCount": 1,
+      "pdfPageCount": 1,
+      "pdfBytes": 31978,
+      "fontStreams": 1,
+      "toleranceMm": 0.25,
+      "pageCheckOk": true,
+      "pageCheckErrors": [],
+      "labelCheckOk": true,
+      "labelCheckErrors": [],
+      "pageComparisons": [
+        {
+          "page": 1,
+          "pageId": "J-20261216-xbrpol-p1",
+          "plannedW": 210,
+          "plannedH": 297,
+          "pdfW": 209.889,
+          "pdfH": 297.011,
+          "deltaW": -0.111,
+          "deltaH": 0.011,
+          "pass": true
+        }
+      ],
+      "bundleCheck": {
+        "buildOk": true,
+        "verifyOk": true,
+        "errors": [],
+        "zipName": "babin-bundle-J-20261216-xbrpol-r1.zip",
+        "bytes": 53775
+      }
+    },
+    {
+      "scenario": "mixed-roll",
+      "paperSize": "Roll",
+      "orientation": null,
+      "cutterOn": false,
+      "plannedPageCount": 5,
+      "pdfPageCount": 5,
+      "pdfBytes": 21419,
+      "fontStreams": 1,
+      "toleranceMm": 0.25,
+      "pageCheckOk": true,
+      "pageCheckErrors": [],
+      "labelCheckOk": true,
+      "labelCheckErrors": [],
+      "pageComparisons": [
+        {
+          "page": 1,
+          "pageId": "J-20261216-o4yaz4-p1",
+          "plannedW": 32,
+          "plannedH": 10,
+          "pdfW": 32.089,
+          "pdfH": 9.906,
+          "deltaW": 0.089,
+          "deltaH": -0.094,
+          "pass": true
+        },
+        {
+          "page": 2,
+          "pageId": "J-20261216-o4yaz4-p2",
+          "plannedW": 51,
+          "plannedH": 25,
+          "pdfW": 51.139,
+          "pdfH": 25.061,
+          "deltaW": 0.139,
+          "deltaH": 0.061,
+          "pass": true
+        },
+        {
+          "page": 3,
+          "pageId": "J-20261216-o4yaz4-p3",
+          "plannedW": 70,
+          "plannedH": 30,
+          "pdfW": 69.85,
+          "pdfH": 29.972,
+          "deltaW": -0.15,
+          "deltaH": -0.028,
+          "pass": true
+        },
+        {
+          "page": 4,
+          "pageId": "J-20261216-o4yaz4-p4",
+          "plannedW": 100,
+          "plannedH": 45,
+          "pdfW": 99.822,
+          "pdfH": 45.127,
+          "deltaW": -0.178,
+          "deltaH": 0.127,
+          "pass": true
+        },
+        {
+          "page": 5,
+          "pageId": "J-20261216-o4yaz4-p5",
+          "plannedW": 98,
+          "plannedH": 15,
+          "pdfW": 98.044,
+          "pdfH": 15.155,
+          "deltaW": 0.044,
+          "deltaH": 0.155,
+          "pass": true
+        }
+      ],
+      "bundleCheck": {
+        "buildOk": true,
+        "verifyOk": true,
+        "errors": [],
+        "zipName": "babin-bundle-J-20261216-o4yaz4-r1.zip",
+        "bytes": 25972
+      }
+    },
+    {
+      "scenario": "roll-lanes-2",
+      "paperSize": "Roll",
+      "orientation": null,
+      "cutterOn": false,
+      "plannedPageCount": 2,
+      "pdfPageCount": 2,
+      "pdfBytes": 14577,
+      "fontStreams": 1,
+      "toleranceMm": 0.25,
+      "pageCheckOk": true,
+      "pageCheckErrors": [],
+      "labelCheckOk": true,
+      "labelCheckErrors": [],
+      "pageComparisons": [
+        {
+          "page": 1,
+          "pageId": "J-20261216-rr286u-p1",
+          "plannedW": 104,
+          "plannedH": 25,
+          "pdfW": 104.055,
+          "pdfH": 25.061,
+          "deltaW": 0.055,
+          "deltaH": 0.061,
+          "pass": true
+        },
+        {
+          "page": 2,
+          "pageId": "J-20261216-rr286u-p2",
+          "plannedW": 104,
+          "plannedH": 25,
+          "pdfW": 104.055,
+          "pdfH": 25.061,
+          "deltaW": 0.055,
+          "deltaH": 0.061,
+          "pass": true
+        }
+      ],
+      "bundleCheck": {
+        "buildOk": true,
+        "verifyOk": true,
+        "errors": [],
+        "zipName": "babin-bundle-J-20261216-rr286u-r1.zip",
+        "bytes": 17961
+      }
+    }
+  ]
+}

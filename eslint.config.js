@@ -171,6 +171,7 @@ export default [
       "*.d.ts",
       "*.min.js",
       "public/**",
+      "fable-audit/**",
     ],
   },
   // Node scripts (.mjs/.cjs). The Skin capture script also runs code inside the browser page, so it gets browser globals too.

@@ -1,0 +1,775 @@
+{
+ "nav": [
+  {
+   "label": "Go to Library",
+   "title": "",
+   "cls": "app-brand",
+   "current": null,
+   "visible": true,
+   "rect": {
+    "w": 215,
+    "h": 64
+   }
+  },
+  {
+   "label": "Library",
+   "title": "Library (Alt+1)",
+   "cls": "app-nav-item",
+   "current": "page",
+   "visible": true,
+   "rect": {
+    "w": 199,
+    "h": 44
+   }
+  },
+  {
+   "label": "Designer",
+   "title": "Designer (Alt+2)",
+   "cls": "app-nav-item",
+   "current": null,
+   "visible": true,
+   "rect": {
+    "w": 199,
+    "h": 44
+   }
+  },
+  {
+   "label": "Print Queue",
+   "title": "Print Queue (Alt+3)",
+   "cls": "app-nav-item",
+   "current": null,
+   "visible": true,
+   "rect": {
+    "w": 199,
+    "h": 44
+   }
+  },
+  {
+   "label": "Job history",
+   "title": "Job history on the print page (Print Queue)",
+   "cls": "app-nav-item app-nav-item--child",
+   "current": null,
+   "visible": true,
+   "rect": {
+    "w": 179,
+    "h": 44
+   }
+  },
+  {
+   "label": "Verify",
+   "title": "Scan check after printing (Print Queue)",
+   "cls": "app-nav-item app-nav-item--child",
+   "current": null,
+   "visible": true,
+   "rect": {
+    "w": 179,
+    "h": 44
+   }
+  },
+  {
+   "label": "Import",
+   "title": "Import (Alt+4)",
+   "cls": "app-nav-item",
+   "current": null,
+   "visible": true,
+   "rect": {
+    "w": 199,
+    "h": 44
+   }
+  },
+  {
+   "label": "Production",
+   "title": "Production (Alt+5)",
+   "cls": "app-nav-item",
+   "current": null,
+   "visible": true,
+   "rect": {
+    "w": 199,
+    "h": 44
+   }
+  },
+  {
+   "label": "More",
+   "title": "More",
+   "cls": "app-nav-more",
+   "current": null,
+   "visible": false,
+   "rect": {
+    "w": 0,
+    "h": 0
+   }
+  },
+  {
+   "label": "Collapse sidebar",
+   "title": "Collapse sidebar",
+   "cls": "app-side-toggle",
+   "current": null,
+   "visible": true,
+   "rect": {
+    "w": 199,
+    "h": 44
+   }
+  }
+ ],
+ "library": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "title": "Library",
+  "subtitle": "3 items",
+  "activeEl": "BUTTON#.app-nav-item",
+  "current": [
+   "Library"
+  ],
+  "headings": [
+   "H1:Library"
+  ],
+  "buttons": [
+   "button[button] \"Hide filters\" 211x44 @232,81",
+   "input[text] \"Search library\" 211x44 @232,133",
+   "button[button] \"All 3\" 211x44 @232,189",
+   "button[button] \"Not printed 2\" 211x44 @232,235",
+   "button[button] \"Printed 1\" 211x44 @232,281",
+   "button[button] \"Needs reprint 0\" 211x44 @232,327",
+   "button[button] \"Categories\" 211x44 @232,383",
+   "button[button] \"All 3\" 74x44 @232,433",
+   "button[button] \"Camera 1\" 93x44 @312,433",
+   "button[button] \"Lens 1\" 74x44 @232,483",
+   "button[button] \"Lighting 1\" 95x44 @312,483",
+   "button[button] \"Grip 0\" 71x44 @232,533",
+   "button[button] \"Audio 0\" 81x44 @309,533",
+   "button[button] \"Wireless 0\" 98x44 @232,583",
+   "button[button] \"Battery / Power 0\" 140x44 @232,633",
+   "button[button] \"Monitor 0\" 92x44 @232,683",
+   "button[button] \"Accessories 0\" 121x44 @232,733",
+   "button[button] \"Other 0\" 79x44 @359,733",
+   "select[select-one] \"Library order Name A–Z Name Z–A SKU A–Z Category A\" 211x44 @232,815",
+   "button[button] \"Create sticker\" 177x44 @644,77",
+   "button[button] \"Custom sizes\" 111x44 @828,77",
+   "button[button] \"Scan QR\" 115x44 @947,77",
+   "button[button] \"Export\" 126x44 @1070,77",
+   "button[button] \"More\" 93x44 @1205,77",
+   "button[button] \"Add item\" 118x44 @1306,77",
+   "select[select-one] \"Compact Standard Comfortable\" 115x44 @991,143",
+   "button[button] \"Fit columns\" 99x44 @1114,143",
+   "button[button] \"Reset layout\" 103x44 @1313,143",
+   "input[checkbox] \"\" 20x20 @497,213",
+   "button[button] \"SKU\" 45x44 @545,201",
+   "button[button] \"Item\" 46x44 @690,201",
+   "button[button] \"Category\" 76x44 @940,201",
+   "button[button] \"Units\" 51x44 @1090,201",
+   "button[button] \"Status\" 58x44 @1494,201",
+   "input[checkbox] \"\" 20x20 @497,341",
+   "button[button] \"Edit SKU of Sony FX3 Cinema Line Camera Kit\" 108x44 @545,329",
+   "input[text] \"Name of CAM-FX3-01\" 234x44 @690,307",
+   "button[button] \"0/1 serials\" 90x44 @690,351",
+   "input[text] \"Category of CAM-FX3-01\" 134x44 @940,315",
+   "input[number] \"Units owned of CAM-FX3-01\" 60x44 @1090,329",
+   "button[button] \"Cable Wrap Flag for CAM-FX3-01\" 72x44 @1174,254",
+   "button[button] \"Mini Equipment for CAM-FX3-01\" 72x44 @1252,254",
+   "button[button] \"Equipment Tag for CAM-FX3-01\" 72x44 @1330,254",
+   "button[button] \"Studio Flagship for CAM-FX3-01\" 87x44 @1174,304",
+   "button[button] \"Flight Case / Gear for CAM-FX3-01\" 81x44 @1267,304",
+   "button[button] \"Round 30 mm for CAM-FX3-01\" 92x44 @1354,304",
+   "button[button] \"Square 40 mm for CAM-FX3-01\" 96x44 @1174,354",
+   "button[button] \"Oval 51 x 25 mm for CAM-FX3-01\" 101x44 @1276,354",
+   "button[button] \"Add a custom size for CAM-FX3-01\" 106x44 @1174,404",
+   "button[button] \"Design\" 44x44 @1672,303",
+   "button[button] \"Add Sony FX3 Cinema Line Camera Kit to print queue\" 134x44 @1724,303",
+   "button[button] \"Sizes\" 44x44 @1762,355",
+   "button[button] \"Edit Sony FX3 Cinema Line Camera Kit\" 44x44 @1814,355",
+   "input[checkbox] \"\" 20x20 @497,552",
+   "button[button] \"Edit SKU of Sigma 24-70mm f/2.8 DG DN Art Lens (So\" 118x44 @545,540",
+   "input[text] \"Name of LNS-SIG-2470\" 234x44 @690,518",
+   "button[button] \"0/1 serials\" 90x44 @690,562",
+   "input[text] \"Category of LNS-SIG-2470\" 134x44 @940,526",
+   "input[number] \"Units owned of LNS-SIG-2470\" 60x44 @1090,540",
+   "button[button] \"Cable Wrap Flag for LNS-SIG-2470\" 72x44 @1174,465",
+   "button[button] \"Mini Equipment for LNS-SIG-2470\" 72x44 @1252,465",
+   "button[button] \"Equipment Tag for LNS-SIG-2470\" 85x44 @1330,465",
+   "button[button] \"Studio Flagship for LNS-SIG-2470\" 74x44 @1174,515",
+   "button[button] \"Flight Case / Gear for LNS-SIG-2470\" 81x44 @1254,515",
+   "button[button] \"Round 30 mm for LNS-SIG-2470\" 92x44 @1341,515",
+   "button[button] \"Square 40 mm for LNS-SIG-2470\" 96x44 @1174,565",
+   "button[button] \"Oval 51 x 25 mm for LNS-SIG-2470\" 101x44 @1276,565",
+   "button[button] \"Add a custom size for LNS-SIG-2470\" 106x44 @1174,615",
+   "button[button] \"Design\" 44x44 @1672,514",
+   "button[button] \"Add Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E) to\" 134x44 @1724,514",
+   "button[button] \"Sizes\" 44x44 @1762,566",
+   "button[button] \"Edit Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)\" 44x44 @1814,566",
+   "input[checkbox] \"\" 20x20 @497,763",
+   "button[button] \"Edit SKU of Aputure MC Pro RGB LED 8-Light Kit\" 119x44 @545,751",
+   "input[text] \"Name of LGT-APU-MC8\" 234x44 @690,729",
+   "button[button] \"0/1 serials\" 90x44 @690,773",
+   "input[text] \"Category of LGT-APU-MC8\" 134x44 @940,737",
+   "input[number] \"Units owned of LGT-APU-MC8\" 60x44 @1090,751",
+   "button[button] \"Cable Wrap Flag for LGT-APU-MC8\" 72x44 @1174,676",
+   "button[button] \"Mini Equipment for LGT-APU-MC8\" 72x44 @1252,676",
+   "button[button] \"Equipment Tag for LGT-APU-MC8\" 72x44 @1330,676",
+   "button[button] \"Studio Flagship for LGT-APU-MC8\" 87x44 @1174,726",
+   "button[button] \"Flight Case / Gear for LGT-APU-MC8\" 81x44 @1267,726",
+   "button[button] \"Round 30 mm for LGT-APU-MC8\" 92x44 @1354,726",
+   "button[button] \"Square 40 mm for LGT-APU-MC8\" 96x44 @1174,776",
+   "button[button] \"Oval 51 x 25 mm for LGT-APU-MC8\" 101x44 @1276,776",
+   "button[button] \"Add a custom size for LGT-APU-MC8\" 106x44 @1174,826",
+   "button[button] \"Design\" 44x44 @1672,725",
+   "button[button] \"Add Aputure MC Pro RGB LED 8-Light Kit to print qu\" 134x44 @1724,725",
+   "button[button] \"Sizes\" 44x44 @1762,777",
+   "button[button] \"Edit Aputure MC Pro RGB LED 8-Light Kit\" 44x44 @1814,777"
+  ]
+ },
+ "designer": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "title": "Designer",
+  "subtitle": "Choose equipment in the Library",
+  "activeEl": "MAIN#main.app-main",
+  "current": [
+   "Designer"
+  ],
+  "headings": [
+   "H1:Designer",
+   "H2:Selected products",
+   "H2:Sticker designer",
+   "H2:Sticker size",
+   "H2:Appearance",
+   "H2:QR & display",
+   "H2:Smart layout & layers",
+   "H2:Saved styles",
+   "H2:Quantity",
+   "H2:Optional smart sizes",
+   "H2:Preview controls"
+  ],
+  "buttons": [
+   "button[button] \"Add from Library\" 235x44 @228,133",
+   "button[button] \"Save current design\" 235x44 @228,185",
+   "button[button] \"Products\" 106x44 @1082,111",
+   "button[button] \"Rack & Shelf\" 106x44 @1192,111",
+   "button[button] \"Other Stickers\" 106x44 @1303,111",
+   "button[button] \"Previous equipment record\" 81x44 @1077,219",
+   "button[button] \"Next equipment record\" 55x44 @1166,219",
+   "input[checkbox] \"\" 20x20 @1077,385",
+   "button[button] \"Cable · 98×15 mm\" 165x69 @1077,429",
+   "button[button] \"Small accessory · 45×15 mm\" 165x69 @1250,429",
+   "button[button] \"Lens / monitor · 51×25 mm\" 165x99 @1077,506",
+   "button[button] \"Camera / light · 70×30 mm Suggested\" 165x99 @1250,506",
+   "button[button] \"Case / big kit · 100×45 mm\" 165x56 @1077,613",
+   "button[button] \"Round · 30×30 mm\" 165x56 @1250,613",
+   "button[button] \"Square · 40×40 mm\" 165x56 @1077,677",
+   "button[button] \"Oval · 51×25 mm\" 165x56 @1250,677",
+   "select[select-one] \"More sizes… Micro Tag (32 x 10 mm) Compact Tag (38\" 337x44 @1077,770",
+   "button[radio] \"White\" 107x56 @1077,924",
+   "button[radio] \"Black\" 107x56 @1192,924",
+   "button[radio] \"Yellow\" 107x56 @1307,924",
+   "select[select-one] \"QR code Barcode Text only\" 337x44 @1077,1017",
+   "select[select-one] \"Dual-purpose (Link + SKU) SKU only (Legacy) Websit\" 337x44 @1077,1194",
+   "button[button] \"Set saved product URL\" 148x44 @1077,1328",
+   "select[select-one] \"L — Low (7% recovery, smallest) M — Medium (15%, s\" 337x44 @1077,1410",
+   "select[select-one] \"Auto (recommended) Compact Standard Large\" 165x44 @1077,1491",
+   "select[select-one] \"Right side Left side\" 165x44 @1250,1491",
+   "button[button] \"Copy\" 60x44 @1343,1612",
+   "button[button] \"Verify QR decode\" 158x44 @1077,1698",
+   "input[checkbox] \"\" 20x20 @1077,1800",
+   "input[text] \"\" 221x44 @1077,1978",
+   "button[button] \"Save design as new style\" 204x44 @1077,2030",
+   "button[button] \"Use inventory quantity (1) as copies\" 250x44 @1077,2127",
+   "button[button] \"Decrease quantity of stickers\" 44x44 @1077,2183",
+   "input[text] \"Sticker quantity\" 64x44 @1121,2183",
+   "button[button] \"Increase quantity of stickers\" 44x44 @1185,2183",
+   "input[checkbox] \"\" 20x20 @1077,2293",
+   "button[button] \"Zoom out\" 44x44 @1077,2500",
+   "button[button] \"Zoom in\" 44x44 @1185,2500",
+   "button[button] \"Actual size\" 95x44 @1237,2500",
+   "button[button] \"Fit preview\" 95x44 @1077,2552",
+   "input[checkbox] \"\" 20x20 @1077,2620",
+   "input[checkbox] \"\" 20x20 @1077,2676",
+   "button[button] \"Add 1 to Print Queue\" 347x56 @1077,780",
+   "button[button] \"Print Now (1)\" 347x44 @1077,844",
+   "select[select-one] \"Preview sample text\" 173x44 @494,142"
+  ]
+ },
+ "print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "title": "Print Queue",
+  "subtitle": "Nothing queued",
+  "activeEl": "MAIN#main.app-main",
+  "current": [
+   "Print Queue"
+  ],
+  "headings": [
+   "H1:Print Queue",
+   "H2:Job status",
+   "H2:Print Queue (0 Labels)",
+   "H3:Print a selection",
+   "H2:Sheet setup",
+   "H3:Paper & stock",
+   "H3:Layout",
+   "H2:Outputs"
+  ],
+  "buttons": [
+   "button[button] \"Previous page\" 44x44 @1155,195",
+   "button[button] \"Next page\" 44x44 @1203,195",
+   "button[button] \"Zoom out\" 44x44 @1258,195",
+   "button[button] \"Zoom in\" 44x44 @1358,195",
+   "button[button] \"Fit page\" 76x44 @1080,247",
+   "button[button] \"Actual size\" 95x44 @1161,247",
+   "button[button] \"Reset zoom\" 99x44 @1260,247",
+   "input[checkbox] \"\" 20x20 @1080,311",
+   "button[button] \"Queue actions\" 156x44 @1245,440",
+   "select[select-one] \"Print Queue row density\" 115x44 @1160,529",
+   "button[button] \"Go to Library\" 121x44 @1109,767",
+   "button[button] \"Add test labels\" 134x44 @1239,767",
+   "button[button] \"Prepare selected rows (0)\" 320x44 @1081,979",
+   "button[button] \"Prepare labels on this page (0)\" 320x44 @1081,1031",
+   "select[select-one] \"A4 Sheet (Sheet Packing) A3 Sheet (297 × 420 mm) U\" 320x44 @1081,1266",
+   "select[select-one] \"Portrait Landscape\" 320x44 @1081,1343",
+   "select[select-one] \"Inkjet sticker sheet, A4\" 320x44 @1081,1421",
+   "select[select-one] \"As designed Black White Yellow (hazard)\" 320x44 @1081,1582",
+   "input[range] \"Sticker gap in mm\" 320x44 @1081,1736",
+   "input[range] \"Sheet margin in mm\" 320x44 @1081,1815",
+   "button[button] \"Cut Guides OFF\" 320x44 @1081,1892",
+   "input[checkbox] \"\" 20x20 @1081,1969",
+   "button[button] \"Vinyl cutter sheet: marks OFF\" 320x44 @1081,2140",
+   "button[button] \"Print 0 Stickers (1 Page)\" 356x56 @1068,832"
+  ]
+ },
+ "job-history": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "title": "Print Queue",
+  "subtitle": "Nothing queued",
+  "activeEl": "SUMMARY#.",
+  "current": [
+   "Print Queue"
+  ],
+  "headings": [
+   "H1:Print Queue",
+   "H2:Job status",
+   "H2:Print Queue (0 Labels)",
+   "H3:Print a selection",
+   "H2:Sheet setup",
+   "H3:Paper & stock",
+   "H3:Layout",
+   "H2:Outputs"
+  ],
+  "buttons": [
+   "button[button] \"Previous page\" 44x44 @1155,-1813",
+   "button[button] \"Next page\" 44x44 @1203,-1813",
+   "button[button] \"Zoom out\" 44x44 @1258,-1813",
+   "button[button] \"Zoom in\" 44x44 @1358,-1813",
+   "button[button] \"Fit page\" 76x44 @1080,-1761",
+   "button[button] \"Actual size\" 95x44 @1161,-1761",
+   "button[button] \"Reset zoom\" 99x44 @1260,-1761",
+   "input[checkbox] \"\" 20x20 @1080,-1697",
+   "button[button] \"Queue actions\" 156x44 @1245,-1568",
+   "select[select-one] \"Print Queue row density\" 115x44 @1160,-1479",
+   "button[button] \"Go to Library\" 121x44 @1109,-1241",
+   "button[button] \"Add test labels\" 134x44 @1239,-1241",
+   "button[button] \"Prepare selected rows (0)\" 320x44 @1081,-1029",
+   "button[button] \"Prepare labels on this page (0)\" 320x44 @1081,-977",
+   "select[select-one] \"A4 Sheet (Sheet Packing) A3 Sheet (297 × 420 mm) U\" 320x44 @1081,-742",
+   "select[select-one] \"Portrait Landscape\" 320x44 @1081,-665",
+   "select[select-one] \"Inkjet sticker sheet, A4\" 320x44 @1081,-587",
+   "select[select-one] \"As designed Black White Yellow (hazard)\" 320x44 @1081,-426",
+   "input[range] \"Sticker gap in mm\" 320x44 @1081,-272",
+   "input[range] \"Sheet margin in mm\" 320x44 @1081,-193",
+   "button[button] \"Cut Guides OFF\" 320x44 @1081,-116",
+   "input[checkbox] \"\" 20x20 @1081,-39",
+   "button[button] \"Vinyl cutter sheet: marks OFF\" 320x44 @1081,132",
+   "select[select-one] \"Job History row density\" 115x44 @1164,424",
+   "button[button] \"Print 0 Stickers (1 Page)\" 356x56 @1068,832"
+  ]
+ },
+ "verify": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "title": "Print Queue",
+  "subtitle": "Nothing queued",
+  "activeEl": "BUTTON#.app-nav-item app-nav-item--child",
+  "current": [
+   "Print Queue"
+  ],
+  "headings": [
+   "H1:Print Queue",
+   "H2:Job status",
+   "H2:Print Queue (0 Labels)",
+   "H3:Print a selection",
+   "H2:Sheet setup",
+   "H3:Paper & stock",
+   "H3:Layout",
+   "H2:Outputs"
+  ],
+  "buttons": [
+   "button[button] \"Previous page\" 44x44 @1155,-1813",
+   "button[button] \"Next page\" 44x44 @1203,-1813",
+   "button[button] \"Zoom out\" 44x44 @1258,-1813",
+   "button[button] \"Zoom in\" 44x44 @1358,-1813",
+   "button[button] \"Fit page\" 76x44 @1080,-1761",
+   "button[button] \"Actual size\" 95x44 @1161,-1761",
+   "button[button] \"Reset zoom\" 99x44 @1260,-1761",
+   "input[checkbox] \"\" 20x20 @1080,-1697",
+   "button[button] \"Queue actions\" 156x44 @1245,-1567",
+   "select[select-one] \"Print Queue row density\" 115x44 @1160,-1479",
+   "button[button] \"Go to Library\" 121x44 @1109,-1241",
+   "button[button] \"Add test labels\" 134x44 @1239,-1241",
+   "button[button] \"Prepare selected rows (0)\" 320x44 @1081,-1029",
+   "button[button] \"Prepare labels on this page (0)\" 320x44 @1081,-977",
+   "select[select-one] \"A4 Sheet (Sheet Packing) A3 Sheet (297 × 420 mm) U\" 320x44 @1081,-742",
+   "select[select-one] \"Portrait Landscape\" 320x44 @1081,-664",
+   "select[select-one] \"Inkjet sticker sheet, A4\" 320x44 @1081,-587",
+   "select[select-one] \"As designed Black White Yellow (hazard)\" 320x44 @1081,-425",
+   "input[range] \"Sticker gap in mm\" 320x44 @1081,-272",
+   "input[range] \"Sheet margin in mm\" 320x44 @1081,-192",
+   "button[button] \"Cut Guides OFF\" 320x44 @1081,-116",
+   "input[checkbox] \"\" 20x20 @1081,-39",
+   "button[button] \"Vinyl cutter sheet: marks OFF\" 320x44 @1081,132",
+   "select[select-one] \"Job History row density\" 115x44 @1164,424",
+   "button[button] \"Print 0 Stickers (1 Page)\" 356x56 @1068,832"
+  ]
+ },
+ "import": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "title": "Import",
+  "subtitle": "Spreadsheet, OS unit labels or label catalog",
+  "activeEl": "MAIN#main.app-main",
+  "current": [
+   "Import"
+  ],
+  "headings": [
+   "H1:Import",
+   "H2:Import equipment data",
+   "H3:Other import sources"
+  ],
+  "buttons": [
+   "button[button] \"Choose file\" 124x56 @821,363",
+   "button[button] \"Download CSV template\" 198x44 @953,369",
+   "input[file] \"\" 1x1 @986,282",
+   "button[button] \"Use pasted rows\" 147x44 @714,767",
+   "button[button] \"View Library\" 141x44 @727,903",
+   "input[file] \"\" 1x1 @487,417"
+  ]
+ },
+ "production": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "title": "Production",
+  "subtitle": "Verify, dimensions, costs, placement and layout",
+  "activeEl": "MAIN#main.app-main",
+  "current": [
+   "Production"
+  ],
+  "headings": [
+   "H1:Production",
+   "H2:Production workspace",
+   "H3:Recorded production totals"
+  ],
+  "buttons": [
+   "button[button] \"Overview\" 195x44 @1233,113",
+   "button[button] \"Verify / lookup\" 195x44 @1233,161",
+   "button[button] \"Dimensions\" 195x44 @1233,209",
+   "button[button] \"Costs\" 195x44 @1233,257",
+   "button[button] \"Placement\" 195x44 @1233,305",
+   "button[button] \"Layout draft\" 195x44 @1233,353",
+   "select[select-one] \"Production row density\" 115x44 @315,156",
+   "button[button] \"Open print queue & job history\" 240x44 @249,266"
+  ]
+ },
+ "errors": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ]
+}

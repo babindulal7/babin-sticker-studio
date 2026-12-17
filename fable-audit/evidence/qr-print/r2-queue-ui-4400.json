@@ -1,0 +1,395 @@
+[
+ {
+  "step": "A0 initial rows",
+  "observed": [
+   {
+    "sku": "CAM-FX3-01",
+    "qtyInput": "2",
+    "qtyDisabled": false,
+    "buttons": [
+     "Numbering",
+     "Edit this label: Sony FX3 Body Studio Fl",
+     "Decrease quantity of Sony FX3 Body",
+     "Increase quantity of Sony FX3 Body",
+     "Remove Sony FX3 Body from queue"
+    ],
+    "thumb": true,
+    "checkbox": true,
+    "text": "Sony FX3 Body CAM-FX3-01 babinrentals.com Sony FX3 Body CAM-FX3-01 Studio Flagship (70 x 30 mm) Numbering Edit this label"
+   },
+   {
+    "sku": "LNS-2470",
+    "qtyInput": "1",
+    "qtyDisabled": false,
+    "buttons": [
+     "Numbering",
+     "Edit this label: Sigma 24-70 Equipment T",
+     "Decrease quantity of Sigma 24-70",
+     "Increase quantity of Sigma 24-70",
+     "Remove Sigma 24-70 from queue"
+    ],
+    "thumb": true,
+    "checkbox": true,
+    "text": "Sigma 24-70 LNS-2470 babinrentals.com Sigma 24-70 LNS-2470 Equipment Tag (51 x 25 mm) Numbering Edit this label"
+   },
+   {
+    "sku": "BAT-VM-01",
+    "qtyInput": "1",
+    "qtyDisabled": false,
+    "buttons": [
+     "Numbering",
+     "Edit this label: V-Mount Battery Standar",
+     "Decrease quantity of V-Mount Battery",
+     "Increase quantity of V-Mount Battery",
+     "Remove V-Mount Battery from queue"
+    ],
+    "thumb": true,
+    "checkbox": true,
+    "text": "V-Mount Battery BAT-VM-01 babinrentals.com V-Mount Battery BAT-VM-01 Standard Roll (62 x 29 mm) Numbering Edit this label"
+   }
+  ]
+ },
+ {
+  "step": "A1 plus button -> qty",
+  "observed": "3 | title: Print Queue (5 Labels)"
+ },
+ {
+  "step": "A2 typed qty",
+  "observed": {
+   "typed": 7,
+   "shown": "7",
+   "stored": 7,
+   "error": null,
+   "title": "Print Queue (9 Labels)"
+  }
+ },
+ {
+  "step": "A2 typed qty",
+  "observed": {
+   "typed": 0,
+   "shown": "7",
+   "stored": 7,
+   "error": "Choose a valid quantity for this label.",
+   "title": "Print Queue (9 Labels)"
+  }
+ },
+ {
+  "step": "A2 typed qty",
+  "observed": {
+   "typed": -3,
+   "shown": "7",
+   "stored": 7,
+   "error": "Choose a valid quantity for this label.",
+   "title": "Print Queue (9 Labels)"
+  }
+ },
+ {
+  "step": "A2 typed qty",
+  "observed": {
+   "typed": 2.5,
+   "shown": "7",
+   "stored": 7,
+   "error": "Choose a valid quantity for this label.",
+   "title": "Print Queue (9 Labels)"
+  }
+ },
+ {
+  "step": "A2 typed qty",
+  "observed": {
+   "typed": 501,
+   "shown": "7",
+   "stored": 7,
+   "error": "Choose a valid quantity for this label.",
+   "title": "Print Queue (9 Labels)"
+  }
+ },
+ {
+  "step": "A2 typed qty",
+  "observed": {
+   "typed": 500,
+   "shown": "500",
+   "stored": 500,
+   "error": null,
+   "title": "Print Queue (502 Labels)"
+  }
+ },
+ {
+  "step": "A2 typed qty",
+  "observed": {
+   "typed": "",
+   "shown": "500",
+   "stored": 500,
+   "error": "Choose a valid quantity for this label.",
+   "title": "Print Queue (502 Labels)"
+  }
+ },
+ {
+  "step": "A2 typed qty",
+  "observed": {
+   "typed": 3,
+   "shown": "3",
+   "stored": 3,
+   "error": null,
+   "title": "Print Queue (5 Labels)"
+  }
+ },
+ {
+  "step": "A3 minus at qty 1",
+  "observed": {
+   "rows": [
+    "LNS-2470",
+    "BAT-VM-01"
+   ],
+   "undo": "Removed Sony FX3 Body from the queue.\nUndo",
+   "dialog": false
+  }
+ },
+ {
+  "step": "A3 after undo",
+  "observed": [
+   "CAM-FX3-01 x1",
+   "LNS-2470 x1",
+   "BAT-VM-01 x1"
+  ]
+ },
+ {
+  "step": "A4 remove (X)",
+  "observed": {
+   "rows": [
+    "CAM-FX3-01",
+    "BAT-VM-01"
+   ],
+   "undo": "Removed Sigma 24-70 from the queue.\nUndo"
+  }
+ },
+ {
+  "step": "A4 undo after 6.5 s",
+  "observed": "undo bar gone"
+ },
+ {
+  "step": "A5 numbering editor opened",
+  "observed": {
+   "text": "Number each unit Save numbering Cancel numbering",
+   "inputs": [
+    "checkbox::false"
+   ]
+  }
+ },
+ {
+  "step": "A5 save without ticking",
+  "observed": {
+   "toast": "Numbering updated. Review the generated codes before printing.",
+   "seq": {
+    "enabled": false
+   }
+  }
+ },
+ {
+  "step": "A5 numbering saved",
+  "observed": {
+   "row": "Sony FX3 Body CAM-FX3-005 babinrentals.com Sony FX3 Body CAM-FX3-01 Studio Flagship (70 x 30 mm) CAM-FX3-005 → CAM-FX3-005 Numbering Edit this label",
+   "stored": {
+    "item": {
+     "id": "a1",
+     "sku": "CAM-FX3-01",
+     "name": "Sony FX3 Body",
+     "category": "Camera"
+    },
+    "templateId": "t3",
+    "qty": 1,
+    "copies": false,
+    "options": {
+     "theme": "light",
+     "codeType": "qr"
+    },
+    "sequenceConfig": {
+     "enabled": true,
+     "prefix": "CAM-FX3-",
+     "start": 5,
+     "pad": 3
+    }
+   },
+   "err": null,
+   "status": "Job status | Ready: 2 labels on 1 sheet | Job J-20261216-oed9rs · paper use 6% · waste 585 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm."
+  }
+ },
+ {
+  "step": "A5 numbered x3",
+  "observed": {
+   "row": "Sony FX3 Body CAM-FX3-005 babinrentals.com Sony FX3 Body CAM-FX3-01 Studio Flagship (70 x 30 mm) CAM-FX3-005 → CAM-FX3-007 Numbering Edit this label",
+   "preview": [
+    "CAM-FX3-005",
+    "CAM-FX3-006",
+    "CAM-FX3-007",
+    "BAT-VM-01"
+   ]
+  }
+ },
+ {
+  "step": "A6 line style",
+  "observed": {
+   "row": "Sony FX3 Body CAM-FX3-005 babinrentals.com Sony FX3 Body CAM-FX3-01 Studio Flagship (70 x 30 mm) Edited CAM-FX3-005 → CAM-FX3-007 Numbering Edit this label",
+   "themes": [
+    "CAM-FX3-005:warning",
+    "CAM-FX3-006:warning",
+    "CAM-FX3-007:warning",
+    "BAT-VM-01:light"
+   ],
+   "stored": {
+    "theme": "warning"
+   },
+   "summary": "1 line has its own style.\nReset all edits"
+  }
+ },
+ {
+  "step": "A console",
+  "observed": []
+ },
+ {
+  "step": "B1 rows selection",
+  "observed": {
+   "rows": [
+    {
+     "sku": "LNS-2470",
+     "qtyInput": null,
+     "qtyDisabled": null,
+     "buttons": [],
+     "thumb": true,
+     "checkbox": false,
+     "text": "Sigma 24-70 LNS-2470 babinrentals.com Sigma 24-70 LNS-2470 Equipment Tag (51 x 25 mm)"
+    }
+   ],
+   "marker": "Selected-label job · remaining queue unchanged",
+   "st": {
+    "button": "Print 1 Stickers (1 Page)",
+    "disabled": false,
+    "reason": null,
+    "jobStatus": "Job status\nReady: 1 label on 1 sheet\n\nJob J-20261216-sgo0j9 · paper use 2% · waste 611 cm²\n\nStock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm.",
+    "rows": 1,
+    "queueTitle": "Print Queue (1 Label)"
+   },
+   "explain": [
+    "Selected labels are repacked into a new job; check this preview before printing.",
+    "Job bundles and cut files appear here once the queue has labels.",
+    "Printing selected labels only · original queue retained."
+   ]
+  }
+ },
+ {
+  "step": "B1 selection print doc",
+  "observed": [
+   "LNS-2470@t2x"
+  ]
+ },
+ {
+  "step": "B1 after print (selection)",
+  "observed": {
+   "st": {
+    "button": "Print 1 Stickers (1 Page)",
+    "disabled": true,
+    "reason": "One or more labels are waiting for the printer result. Confirm printed or Did not print before retrying.",
+    "jobStatus": "Job status\nReady: 1 label on 1 sheet\n\nJob J-20261216-sgo0j9 · paper use 2% · waste 611 cm²\n\nStock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm.\n\n1 label sent to the printer, unknown until confirmed. Did they come out?\n\nUntick any label that did not print. Nothing is counted until you confirm it.\n\nJob J-20261216-sgo0j9\n\nLNS-2470, copy 1\nConfirm printed (1)\nDid not print (0)",
+    "rows": 1,
+    "queueTitle": "Print Queue (1 Label)"
+   },
+   "queueStored": [
+    "CAM-FX3-01 x2",
+    "LNS-2470 x1",
+    "BAT-VM-01 x1"
+   ]
+  }
+ },
+ {
+  "step": "B2 back to full queue",
+  "observed": {
+   "rows": [
+    "CAM-FX3-01 x2",
+    "LNS-2470 x1",
+    "BAT-VM-01 x1"
+   ],
+   "st": "Print 4 Stickers (1 Page)",
+   "reason": "One or more labels are waiting for the printer result. Confirm printed or Did not print before retrying."
+  }
+ },
+ {
+  "step": "B3 page selection",
+  "observed": {
+   "marker": "Selected-label job · remaining queue unchanged",
+   "button": "Print 4 Stickers (1 Page)",
+   "rows": [
+    "Sony FX3 Body CAM-FX3-01 babinrentals.com Sony FX3 Body CAM-FX3-01 Studio Flagship (70 x 30 mm)",
+    "Sony FX3 Body CAM-FX3-01 babinrentals.com Sony FX3 Body CAM-FX3-01 Studio Flagship (70 x 30 mm)",
+    "Sigma 24-70 LNS-2470 babinrentals.com Sigma 24-70 LNS-2470 Equipment Tag (51 x 25 mm)",
+    "V-Mount Battery BAT-VM-01 babinrentals.com V-Mount Battery BAT-VM-01 Standard Roll (62 x 29 mm)"
+   ]
+  }
+ },
+ {
+  "step": "B4 individual label list",
+  "observed": [
+   "CAM-FX3-01 · 70 x 30 mm · copy 1",
+   "CAM-FX3-01 · 70 x 30 mm · copy 2",
+   "LNS-2470 · 51 x 25 mm · copy 1",
+   "BAT-VM-01 · 62 x 29 mm · copy 1"
+  ]
+ },
+ {
+  "step": "B4 label selection",
+  "observed": {
+   "button": "Print 1 Stickers (1 Page)",
+   "rows": [
+    "Sony FX3 Body CAM-FX3-01 babinrentals.com Sony FX3 Body CAM-FX3-01 Studio Flagship (70 x 30 mm)"
+   ]
+  }
+ },
+ {
+  "step": "C1 thumbnails / pages",
+  "observed": {
+   "rows": 30,
+   "thumbs": 30,
+   "pager": "Page 1 of 3",
+   "sheetThumbs": 1,
+   "button": "Print 30 Stickers (3 Pages)"
+  }
+ },
+ {
+  "step": "C2 next page",
+  "observed": {
+   "pager": "Page 2 of 3",
+   "page1": 10,
+   "page2": 10,
+   "overlap": 0
+  }
+ },
+ {
+  "step": "C2 go to page 3",
+  "observed": {
+   "pager": "Page 2 of 3",
+   "labels": 10,
+   "nextDisabled": false
+  }
+ },
+ {
+  "step": "C3 clear queue dialog",
+  "observed": "Clear the print queue? Remove 30 queue entries (30 labels)? Keep queue Clear queue"
+ },
+ {
+  "step": "C3 keep",
+  "observed": 30
+ },
+ {
+  "step": "C3 cleared",
+  "observed": {
+   "stored": 0,
+   "st": {
+    "button": "Print 0 Stickers (1 Page)",
+    "disabled": true,
+    "reason": "Add stickers to the queue first.",
+    "jobStatus": "Job status\nNothing in the queue yet",
+    "rows": 0,
+    "queueTitle": "Print Queue (0 Labels)"
+   },
+   "undo": "no undo offered"
+  }
+ }
+]

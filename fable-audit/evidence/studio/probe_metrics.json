@@ -1,0 +1,150 @@
+{
+  "customLogoLatch": {
+    "before": {
+      "isValidCustom": true,
+      "srcPrefix": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+    },
+    "after": {
+      "isValidCustom": true,
+      "srcPrefix": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+    }
+  },
+  "bars": [
+    {
+      "id": "bar-t2m",
+      "wAttr": "264px",
+      "hAttr": "15.011953357827839px",
+      "viewBox": "0 0 264 15.011953357827839",
+      "styleHeight": "auto",
+      "wPx": 211.5,
+      "hPx": 12,
+      "wMm": 55.95,
+      "hMm": 3.18,
+      "parentWMm": 56.48,
+      "parentHMm": 3.71,
+      "rectCount": 56,
+      "svgClipped": false
+    },
+    {
+      "id": "bar-t3",
+      "wAttr": "264px",
+      "hAttr": "15.748209500609011px",
+      "viewBox": "0 0 264 15.748209500609011",
+      "styleHeight": "auto",
+      "wPx": 241.7,
+      "hPx": 14.4,
+      "wMm": 63.95,
+      "hMm": 3.81,
+      "parentWMm": 64.48,
+      "parentHMm": 4.34,
+      "rectCount": 56,
+      "svgClipped": false
+    },
+    {
+      "id": "bar-t4",
+      "wAttr": "220px",
+      "hAttr": "20.411999999999995px",
+      "viewBox": "0 0 220 20.411999999999995",
+      "styleHeight": "auto",
+      "wPx": 206.6,
+      "hPx": 19.2,
+      "wMm": 54.67,
+      "hMm": 5.07,
+      "parentWMm": 55.2,
+      "parentHMm": 5.6,
+      "rectCount": 56,
+      "svgClipped": false
+    },
+    {
+      "id": "bar-t2m-short",
+      "wAttr": "106px",
+      "hAttr": "15.011953357827839px",
+      "viewBox": "0 0 106 15.011953357827839",
+      "styleHeight": "auto",
+      "wPx": 106,
+      "hPx": 15,
+      "wMm": 28.04,
+      "hMm": 3.97,
+      "parentWMm": 28.57,
+      "parentHMm": 4.5,
+      "rectCount": 20,
+      "svgClipped": false
+    }
+  ],
+  "clips": [
+    {
+      "id": "clip-rounded",
+      "frameMm": "55x30",
+      "overflows": []
+    },
+    {
+      "id": "clip-t4",
+      "frameMm": "100x45",
+      "overflows": [
+        {
+          "text": "PROPERTY OF BABIN RENTALS",
+          "pastFrameRightMm": -42.46,
+          "selfOverflowMm": 8.47
+        }
+      ]
+    },
+    {
+      "id": "clip-tall",
+      "frameMm": "45x100",
+      "overflows": [
+        {
+          "text": "CAMERA",
+          "pastFrameRightMm": 11.57,
+          "selfOverflowMm": 0
+        },
+        {
+          "text": "PROPERTY OF BABIN RENTALS",
+          "pastFrameRightMm": -25.26,
+          "selfOverflowMm": 79.63
+        },
+        {
+          "text": "IF FOUND, PLEASE CALL",
+          "pastFrameRightMm": -25.26,
+          "selfOverflowMm": 58.73
+        },
+        {
+          "text": "9712052571",
+          "pastFrameRightMm": -25.26,
+          "selfOverflowMm": 20.11
+        }
+      ]
+    }
+  ],
+  "headerIdentical": {
+    "t3": true,
+    "t4": true
+  },
+  "footerToggles": {
+    "noWebT3Text": [
+      "Sony FX3A Camera Kit",
+      "CAM-FX3-01",
+      "S/N FX3-0048291",
+      "9712052571"
+    ],
+    "noPhoneT3Text": [
+      "Sony FX3A Camera Kit",
+      "CAM-FX3-01",
+      "S/N FX3-0048291",
+      "babinrentals.com"
+    ]
+  },
+  "qrEc": [
+    {
+      "id": "tcr-long-h",
+      "viewBox": "0 0 49 49",
+      "wMm": 13.87,
+      "moduleMm": 0.283
+    },
+    {
+      "id": "tov-long-h",
+      "viewBox": "0 0 49 49",
+      "wMm": 11.07,
+      "moduleMm": 0.226
+    }
+  ]
+}

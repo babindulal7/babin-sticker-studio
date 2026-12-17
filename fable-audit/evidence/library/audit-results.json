@@ -1,0 +1,644 @@
+{
+  "timestamp": "2026-12-16T16:09:49.993Z",
+  "node": "v24.19.0",
+  "mainCommit": "f621d49",
+  "pr92Commit": "d60d2e2",
+  "edgeCaseCount": 60,
+  "failedEdgeCases": [
+    "CSV-INJ-02",
+    "CSV-INJ-03",
+    "CSV-EXP-BOM",
+    "CSV-RT-01",
+    "CSV-EXP-LF",
+    "XLSX-INJ-01",
+    "QTY-ZERO",
+    "QTY-NEG",
+    "QTY-DEC",
+    "QTY-TXT",
+    "QTY-0U",
+    "QTY-501",
+    "QR-MAL-01",
+    "IMP-QR-WIPE-01",
+    "IMP-QR-WIPE-02",
+    "OS-02"
+  ],
+  "results": [
+    {
+      "id": "LZ-CSV-01",
+      "category": "Leading zeros CSV",
+      "input": "SKU=\"00123\", Serial=\"0007\"",
+      "expected": "Preserved as \"00123\" and \"0007\"",
+      "actual": "SKU=\"00123\", Serial=\"0007\"",
+      "pass": true
+    },
+    {
+      "id": "UNI-CSV-01",
+      "category": "Unicode/Nepali/emoji CSV",
+      "input": "SKU=\"00007\", Name=\"क्यामेरा लेन्स\", Row3=\"Sony α7S III 🎥\" / \"नेपाली-01\"",
+      "expected": "Unicode preserved cleanly across name, sku, category, notes",
+      "actual": "row0=\"Sony α7S III 🎥 Camera\", row1=\"क्यामेरा लेन्स\", row2.sku=\"नेपाली-01\"",
+      "pass": true
+    },
+    {
+      "id": "BOM-CSV-01",
+      "category": "UTF-8 BOM CSV header mapping",
+      "input": "\\uFEFFSKU,Item Name,...",
+      "expected": "autoMapHeaders maps sku -> \"SKU\" (or strips BOM)",
+      "actual": "fields[0]=\"SKU\", mapping.sku=\"SKU\"",
+      "pass": true
+    },
+    {
+      "id": "LZ-XLSX-01",
+      "category": "Leading zeros XLSX text cell",
+      "input": "A2=\"00123\" (text), D2=\"0007\" (text)",
+      "expected": "Preserved as \"00123\" and \"0007\"",
+      "actual": "SKU=\"00123\", Serial=\"0007\"",
+      "pass": true
+    },
+    {
+      "id": "LZ-XLSX-02",
+      "category": "Leading zeros XLSX formatted numeric cell",
+      "input": "A3=123 fmt \"00000\", D3=7 fmt \"0000\"",
+      "expected": "Preserved as \"00123\" and \"0007\" via raw:false",
+      "actual": "SKU=\"00123\", Serial=\"0007\"",
+      "pass": true
+    },
+    {
+      "id": "LZ-XLSX-03",
+      "category": "XLSX unformatted numeric cell",
+      "input": "A4=456 general, D4=9 general",
+      "expected": "Coerced as string \"456\", \"9\" (Excel already dropped zeros if saved unformatted)",
+      "actual": "SKU=\"456\", Serial=\"9\"",
+      "pass": true
+    },
+    {
+      "id": "UNI-SKU-01",
+      "category": "Nepali-only auto SKU",
+      "input": "name=\"क्यामेरा लेन्स\", category=\"अन्य\"",
+      "expected": "Generates valid unique ASCII fallback SKU",
+      "actual": "ACC-001",
+      "pass": true
+    },
+    {
+      "id": "CSV-INJ-01",
+      "category": "csvSafeText formula prefixes",
+      "input": "=HYPERLINK, +CMD, -2+3, @SUM, \\t=1+1, \\r\\n=1+1",
+      "expected": "All 6 prefixed with single quote",
+      "actual": "\"=HYPERLINK(\\\"http://evil.example\\\",\\\"Click\\\")\"->\"'=HYPERLINK(\\\"http://evil.example\\\",\\\"Click\\\")\"; \"+CMD|' /C calc'!A0\"->\"'+CMD|' /C calc'!A0\"; \"-2+3\"->\"'-2+3\"; \"@SUM(1+1)\"->\"'@SUM(1+1)\"; \"\\t=1+1\"->\"'\\t=1+1\"; \"\\r\\n=1+1\"->\"'\\r\\n=1+1\"",
+      "pass": true
+    },
+    {
+      "id": "CSV-INJ-02",
+      "category": "csvSafeText leading LF (\\n=1+1)",
+      "input": "\"\\n=1+1\"",
+      "expected": "Prefixed with single quote",
+      "actual": "\"\\n=1+1\"",
+      "pass": false
+    },
+    {
+      "id": "CSV-INJ-03",
+      "category": "csvSafeText leading space ( =1+1)",
+      "input": "\" =1+1\"",
+      "expected": "Neutralized (prefixed) or documented",
+      "actual": "\" =1+1\"",
+      "pass": false
+    },
+    {
+      "id": "CSV-EXP-BOM",
+      "category": "buildInventoryCsv UTF-8 BOM",
+      "input": "Exported CSV with Unicode/Nepali items",
+      "expected": "Contains UTF-8 BOM (\\uFEFF) for Excel Unicode decoding",
+      "actual": "startsWithBOM=false",
+      "pass": false
+    },
+    {
+      "id": "CSV-RT-01",
+      "category": "CSV export->import round-trip formula quote",
+      "input": "name=\"=HYPERLINK(...)\" exported then reimported",
+      "expected": "Leading apostrophe stripped on reimport OR documented",
+      "actual": "reimported=\"'=HYPERLINK(\"http://evil.example\",\"Click\")\"",
+      "pass": false
+    },
+    {
+      "id": "CSV-EXP-LF",
+      "category": "buildInventoryCsv \\n=1+1 cell",
+      "input": "name=\"\\n=1+1\"",
+      "expected": "Neutralized with leading apostrophe in CSV output",
+      "actual": "\"\\n=1+1\"",
+      "pass": false
+    },
+    {
+      "id": "XLSX-INJ-01",
+      "category": "exportItemsToExcel formula-like strings",
+      "input": "=HYPERLINK, +CMD, -2+3, @SUM, \\t=1+1, \\r\\n=1+1, \\n=1+1",
+      "expected": "Either sanitized via csvSafeRow or stored strictly as non-formula string cells (t='s', no .f)",
+      "actual": "done=true, B2={t:s,v:\"=HYPERLINK(\\\"http://evil.example\\\",\\\"Click\\\")\",f:undefined}, B3={t:s,v:\"+CMD|' /C calc'!A0\"}, B8={t:s,v:\"\\n=1+1\"}",
+      "pass": false
+    },
+    {
+      "id": "XLSX-INJ-02",
+      "category": "exportItemsToExcel sheet cell type (no .f formula)",
+      "input": "All 8 formula-like payloads written via XLSX.utils.json_to_sheet",
+      "expected": "No cell has Excel formula property (.f)",
+      "actual": "B2:t=s,f=false B3:t=s,f=false B4:t=s,f=false B5:t=s,f=false B6:t=s,f=false B7:t=s,f=false B8:t=s,f=false B9:t=s,f=false",
+      "pass": true
+    },
+    {
+      "id": "DUP-01",
+      "category": "Duplicate SKU case/whitespace variant",
+      "input": "Row1 \"CAM-01\", Row2 \" cam-01 \" (matches existing ex-1)",
+      "expected": "Row1 selected update, Row2 duplicate unselected; summary.updateCount counts unique updates (1)",
+      "actual": "row1._changeType=unchanged, row1._selected=true, row2._isDuplicateInFile=true, row2._selected=false, summary.updateCount=1, summary.duplicateInFileCount=2",
+      "pass": true
+    },
+    {
+      "id": "DUP-02",
+      "category": "Duplicate blank-SKU rows matching library name",
+      "input": "Row3 & Row4 blank SKU, name=\"Sony FX3\"",
+      "expected": "Both get unique generated SKUs, flagged as possible match, left unselected",
+      "actual": "row3={sku:CAM-FX3-01,gen:true,sel:false,match:[\"CAM-01\"]}, row4={sku:CAM-FX3-02,sel:false,match:[\"CAM-01\"]}, possibleMatchCount=2",
+      "pass": true
+    },
+    {
+      "id": "QTY-ZERO",
+      "category": "Bad/special quantity \"0\"",
+      "input": "quantity=\"0\"",
+      "expected": "Rejected or preserved as 0 (not silently 1)",
+      "actual": "_changeType=new, quantity=\"1\", labelCountFor=1",
+      "pass": false
+    },
+    {
+      "id": "QTY-NEG",
+      "category": "Bad/special quantity \"-5\"",
+      "input": "quantity=\"-5\"",
+      "expected": "Rejected as invalid quantity",
+      "actual": "_changeType=new, quantity=\"-5\", labelCountFor=1",
+      "pass": false
+    },
+    {
+      "id": "QTY-DEC",
+      "category": "Bad/special quantity \"2.5\"",
+      "input": "quantity=\"2.5\"",
+      "expected": "Rejected or warned (not silently coerced to 1)",
+      "actual": "_changeType=new, quantity=\"1\", labelCountFor=1",
+      "pass": false
+    },
+    {
+      "id": "QTY-TXT",
+      "category": "Bad/special quantity \"abc\"",
+      "input": "quantity=\"abc\"",
+      "expected": "Rejected as invalid quantity",
+      "actual": "_changeType=new, quantity=\"abc\", labelCountFor=1",
+      "pass": false
+    },
+    {
+      "id": "QTY-COM",
+      "category": "Bad/special quantity \"1,200\"",
+      "input": "quantity=\"1,200\"",
+      "expected": "Normalized to '1200'",
+      "actual": "_changeType=new, quantity=\"1200\", labelCountFor=1200",
+      "pass": true
+    },
+    {
+      "id": "QTY-OS",
+      "category": "Bad/special quantity \"3 units · 1 retired\"",
+      "input": "quantity=\"3 units · 1 retired\"",
+      "expected": "Normalized to '3'",
+      "actual": "_changeType=new, quantity=\"3\", labelCountFor=3",
+      "pass": true
+    },
+    {
+      "id": "QTY-MTR",
+      "category": "Bad/special quantity \"120 metres\"",
+      "input": "quantity=\"120 metres\"",
+      "expected": "Normalized to '1'",
+      "actual": "_changeType=new, quantity=\"1\", labelCountFor=1",
+      "pass": true
+    },
+    {
+      "id": "QTY-0U",
+      "category": "Bad/special quantity \"0 units\"",
+      "input": "quantity=\"0 units\"",
+      "expected": "Rejected or preserved as 0 (not silently 1)",
+      "actual": "_changeType=new, quantity=\"1\", labelCountFor=1",
+      "pass": false
+    },
+    {
+      "id": "QTY-501",
+      "category": "Bad/special quantity \"501\"",
+      "input": "quantity=\"501\"",
+      "expected": "Rejected (>500 max) or flagged",
+      "actual": "_changeType=new, quantity=\"501\", labelCountFor=501",
+      "pass": false
+    },
+    {
+      "id": "CPY-0",
+      "category": "Copies \"0\"",
+      "input": "copies=\"0\"",
+      "expected": "Marked invalid",
+      "actual": "_changeType=invalid, _copies=undefined, _error=\"Row 14: Copies must be a whole number from 1 to 500, not \\\"0\\\".\"",
+      "pass": true
+    },
+    {
+      "id": "CPY-NEG",
+      "category": "Copies \"-1\"",
+      "input": "copies=\"-1\"",
+      "expected": "Marked invalid",
+      "actual": "_changeType=invalid, _copies=undefined, _error=\"Row 15: Copies must be a whole number from 1 to 500, not \\\"-1\\\".\"",
+      "pass": true
+    },
+    {
+      "id": "CPY-DEC",
+      "category": "Copies \"2.5\"",
+      "input": "copies=\"2.5\"",
+      "expected": "Marked invalid",
+      "actual": "_changeType=invalid, _copies=undefined, _error=\"Row 16: Copies must be a whole number from 1 to 500, not \\\"2.5\\\".\"",
+      "pass": true
+    },
+    {
+      "id": "CPY-501",
+      "category": "Copies \"501\"",
+      "input": "copies=\"501\"",
+      "expected": "Marked invalid",
+      "actual": "_changeType=invalid, _copies=undefined, _error=\"Row 17: Copies must be a whole number from 1 to 500, not \\\"501\\\".\"",
+      "pass": true
+    },
+    {
+      "id": "CPY-TXT",
+      "category": "Copies \"three\"",
+      "input": "copies=\"three\"",
+      "expected": "Marked invalid",
+      "actual": "_changeType=invalid, _copies=undefined, _error=\"Row 18: Copies must be a whole number from 1 to 500, not \\\"three\\\".\"",
+      "pass": true
+    },
+    {
+      "id": "CPY-005",
+      "category": "Copies \"005\"",
+      "input": "copies=\"005\"",
+      "expected": "Parsed as 5",
+      "actual": "_changeType=new, _copies=5, _error=undefined",
+      "pass": true
+    },
+    {
+      "id": "SER-01",
+      "category": "Serialized new item copies > 1",
+      "input": "SER-NEW, copies=2, serial_number=\"SN-ABC-01\"",
+      "expected": "Marked invalid",
+      "actual": "_changeType=invalid, _error=\"Row 20: SER-NEW has a serial number, so it prints one label. Set its copies to 1.\"",
+      "pass": true
+    },
+    {
+      "id": "SER-02",
+      "category": "Serialized existing item blank incoming serial copies > 1",
+      "input": "SER-EX (existing serial SN-EXIST-99), copies=2, incoming serial=\"\"",
+      "expected": "Marked invalid",
+      "actual": "_changeType=invalid, _error=\"Row 21: SER-EX has a serial number, so it prints one label. Set its copies to 1.\"",
+      "pass": true
+    },
+    {
+      "id": "QR-MAL-01",
+      "category": "QR payload validation",
+      "input": "https://babinrentals.com/items/%E0%A4%A",
+      "expected": "Returns { valid: false, kind: 'malformed_url' } without throwing",
+      "actual": "{\"thrown\":\"URIError: URI malformed\"}",
+      "pass": false
+    },
+    {
+      "id": "QR-XSS-01",
+      "category": "QR payload validation",
+      "input": "javascript:alert(1)",
+      "expected": "Returns { valid: false, kind: 'unsafe_scheme' }",
+      "actual": "{\"valid\":false,\"kind\":\"unsafe_scheme\",\"raw\":\"javascript:alert(1)\",\"error\":\"Blocked unsafe URL scheme \\\"javascript:\\\".\"}",
+      "pass": true
+    },
+    {
+      "id": "QR-HTTP-01",
+      "category": "QR payload validation",
+      "input": "http://babinrentals.com/e/AbCd12345678",
+      "expected": "Returns { valid: false, kind: 'unsafe_scheme' }",
+      "actual": "{\"valid\":false,\"kind\":\"unsafe_scheme\",\"raw\":\"http://babinrentals.com/e/AbCd12345678\",\"error\":\"Blocked non-HTTPS QR link.\"}",
+      "pass": true
+    },
+    {
+      "id": "QR-HOST-01",
+      "category": "QR payload validation",
+      "input": "https://babinrentals.com.evil.com/e/AbCd12345678",
+      "expected": "Returns { valid: false, kind: 'hostile_origin' }",
+      "actual": "{\"valid\":false,\"kind\":\"hostile_origin\",\"raw\":\"https://babinrentals.com.evil.com/e/AbCd12345678\",\"url\":\"https://babinrentals.com.evil.com/e/AbCd12345678\",\"error\":\"Rejected unapproved origin \\\"https://babinrentals.com.evil.com\\\". Expected \\\"https://babinrentals.com\\\".\"}",
+      "pass": true
+    },
+    {
+      "id": "QR-CRED-01",
+      "category": "QR payload validation",
+      "input": "https://user:pass@babinrentals.com/e/AbCd12345678",
+      "expected": "Returns { valid: false, kind: 'unsafe_url' }",
+      "actual": "{\"valid\":false,\"kind\":\"unsafe_url\",\"raw\":\"https://user:pass@babinrentals.com/e/AbCd12345678\",\"error\":\"Blocked URL containing credentials.\"}",
+      "pass": true
+    },
+    {
+      "id": "QR-PROD-01",
+      "category": "QR payload validation",
+      "input": "https://babinrentals.com/products/fx3?sku=CAM-FX3-01",
+      "expected": "Returns { valid: true, kind: 'legacy_url', sku: 'CAM-FX3-01' }",
+      "actual": "{\"valid\":true,\"kind\":\"legacy_url\",\"sku\":\"CAM-FX3-01\",\"url\":\"https://babinrentals.com/products/fx3?sku=CAM-FX3-01\",\"raw\":\"https://babinrentals.com/products/fx3?sku=CAM-FX3-01\"}",
+      "pass": true
+    },
+    {
+      "id": "QR-SAVE-01",
+      "category": "savedProductQrPayload rejects non-/products/ and http",
+      "input": "qr_url=\"http://babinrentals.com/products/fx3\" & \"https://evil.com/products/fx3\"",
+      "expected": "Falls back to bare SKU",
+      "actual": "http->FX3; evil->FX3",
+      "pass": true
+    },
+    {
+      "id": "IMP-QR-WIPE-01",
+      "category": "sku-only reimport wipes existing qr_url (ImportView.jsx:348-349)",
+      "input": "Existing CAM-QR-1 has valid https qr_url; CSV omits qr_url column; qrLinkMode='sku-only'",
+      "expected": "Existing qr_url preserved",
+      "actual": "before=\"https://babinrentals.com/products/sony-fx3\", after=\"\"",
+      "pass": false
+    },
+    {
+      "id": "IMP-QR-WIPE-02",
+      "category": "dual-purpose reimport wipes existing http qr_url (ImportView.jsx:351-354)",
+      "input": "Existing CAM-QR-2 has http:// qr_url; CSV omits qr_url column; qrLinkMode='dual-purpose'",
+      "expected": "Untouched existing qr_url preserved (or explicitly warned before clearing)",
+      "actual": "before=\"http://babinrentals.com/products/a7s3\", after=\"\"",
+      "pass": false
+    },
+    {
+      "id": "QR-BULK-01",
+      "category": "ensureBulkQrIdentities duplicate item token",
+      "input": "Two items share AbCdEfGh1234",
+      "expected": "Throws conflict error",
+      "actual": "Existing QR tokens conflict. Review their identities before assigning links.",
+      "pass": true
+    },
+    {
+      "id": "QR-BULK-02",
+      "category": "ensureBulkQrIdentities item vs unitQrTokens collision",
+      "input": "item A qrToken matches item B unitQrTokens",
+      "expected": "Throws conflict error",
+      "actual": "Existing QR tokens conflict. Review their identities before assigning links.",
+      "pass": true
+    },
+    {
+      "id": "QR-BULK-03",
+      "category": "ensureBulkQrIdentities retired token collision",
+      "input": "item A holds retired token",
+      "expected": "Throws conflict error",
+      "actual": "Existing QR tokens conflict. Review their identities before assigning links.",
+      "pass": true
+    },
+    {
+      "id": "QR-BULK-04",
+      "category": "ensureBulkQrIdentities idempotency",
+      "input": "Run twice on 2 items",
+      "expected": "Second run changed=false, identical tokens",
+      "actual": "changed=false, same=true",
+      "pass": true
+    },
+    {
+      "id": "OS-01",
+      "category": "OS unit import valid active + retired",
+      "input": "1 active unit, 1 RETIRED unit",
+      "expected": "labels.length=1, skipped=1",
+      "actual": "labels=1, skipped=1",
+      "pass": true
+    },
+    {
+      "id": "OS-02",
+      "category": "OS unit import retired_at='' (empty string)",
+      "input": "status=\"ACTIVE\", retired_at=\"\"",
+      "expected": "Treated as active (empty string is not a timestamp)",
+      "actual": "labels=0, skipped=1",
+      "pass": false
+    },
+    {
+      "id": "OS-OVERSIZE",
+      "category": "OS unit import validation",
+      "input": "OS-OVERSIZE",
+      "expected": "Throws matching /oversized/i",
+      "actual": "Invalid or oversized file.",
+      "pass": true
+    },
+    {
+      "id": "OS-DUP-TAG",
+      "category": "OS unit import validation",
+      "input": "OS-DUP-TAG",
+      "expected": "Throws matching /duplicate/i",
+      "actual": "Duplicate or ambiguous physical-unit identity.",
+      "pass": true
+    },
+    {
+      "id": "OS-TAG-CODE",
+      "category": "OS unit import validation",
+      "input": "OS-TAG-CODE",
+      "expected": "Throws matching /duplicate|ambiguous/i",
+      "actual": "Duplicate or ambiguous physical-unit identity.",
+      "pass": true
+    },
+    {
+      "id": "OS-CROSS-CODE",
+      "category": "OS unit import validation",
+      "input": "OS-CROSS-CODE",
+      "expected": "Throws matching /product code/i",
+      "actual": "A physical-unit tag matches a product code in this export.",
+      "pass": true
+    },
+    {
+      "id": "OS-MISSING",
+      "category": "OS unit import validation",
+      "input": "OS-MISSING",
+      "expected": "Throws matching /invalid/i",
+      "actual": "Invalid product ID",
+      "pass": true
+    },
+    {
+      "id": "OS-TAG-119",
+      "category": "OS unit import validation",
+      "input": "OS-TAG-119",
+      "expected": "Throws matching /118/i",
+      "actual": "Asset tag exceeds the print history limit (118 characters).",
+      "pass": true
+    },
+    {
+      "id": "OS-BATCH-501",
+      "category": "OS unit import validation",
+      "input": "OS-BATCH-501",
+      "expected": "Throws matching /500/i",
+      "actual": "Expected a Rental OS unit-label JSON file with at most 500 units.",
+      "pass": true
+    },
+    {
+      "id": "OS-RO-01",
+      "category": "OS unit read-only enforcement",
+      "input": "4 mutating library helpers called on os-unit",
+      "expected": "All 4 blocked",
+      "actual": "togglePreferredSize:BLOCKED, editCustomPreferredSize:BLOCKED, quickEditMetadata:BLOCKED, appendLibraryBatch:BLOCKED",
+      "pass": true
+    },
+    {
+      "id": "LEG-01",
+      "category": "Legacy migration preview guards",
+      "input": "5 items (1 valid, 1 qty 501, 2 dup SKU, 1 os-unit), 2 queue lines (qty 2, qty 8)",
+      "expected": "addedItems=1, held=4; qty 8 held",
+      "actual": "addedItems=1, addedLines=0, t5Mapped=null, itemStatuses=ready,held,held,held,held, queueStatuses=held,held",
+      "pass": true
+    },
+    {
+      "id": "UNIT-01",
+      "category": "unitFieldsForCount max 500 cap",
+      "input": "quantity=501",
+      "expected": "Throws error",
+      "actual": "Enter a whole quantity from 1 to 500.",
+      "pass": true
+    },
+    {
+      "id": "UNIT-02",
+      "category": "Multi-unit serial storage shape",
+      "input": "qty=2, unit1=SN-U1, unit2=SN-U2",
+      "expected": "serial_number='' and serials in units[0..1].serial (not searched by LibraryView.matchesSearch!)",
+      "actual": "{\"quantity\":2,\"units\":[{\"id\":\"m1-u1\",\"serial\":\"SN-U1\"},{\"id\":\"m1-u2\",\"serial\":\"SN-U2\"}],\"unitsVersion\":1,\"serial_number\":\"\"}",
+      "pass": true
+    }
+  ],
+  "bench": [
+    {
+      "n": 100,
+      "analyzeImport": {
+        "ms": 2.98,
+        "heapDeltaMB": 0.23
+      },
+      "mergeImportedItems": {
+        "ms": 0.96,
+        "heapDeltaMB": 0.06
+      },
+      "sortLibraryItems": {
+        "ms": 53.54,
+        "heapDeltaMB": 0.2
+      },
+      "sortItemsLibraryView": {
+        "ms": 15.58,
+        "heapDeltaMB": 0.2
+      },
+      "takenSkus": {
+        "ms": 0.45,
+        "heapDeltaMB": 0.01
+      },
+      "makeSkuDiverse": {
+        "ms": 4.46,
+        "heapDeltaMB": 0.34
+      },
+      "fillMissingSkusSameModel": {
+        "ms": 2.99,
+        "heapDeltaMB": 0.33
+      },
+      "ensureBulkQrIdentities": {
+        "ms": 2.79,
+        "heapDeltaMB": 0.28
+      },
+      "buildInventoryCsv": {
+        "ms": 8.85,
+        "heapDeltaMB": 0.97,
+        "bytes": 13368
+      },
+      "queueImportedCopies": {
+        "ms": 17.29,
+        "heapDeltaMB": 0.99,
+        "added": 100
+      }
+    },
+    {
+      "n": 1000,
+      "analyzeImport": {
+        "ms": 15.86,
+        "heapDeltaMB": 1.95
+      },
+      "mergeImportedItems": {
+        "ms": 4.18,
+        "heapDeltaMB": 0.48
+      },
+      "sortLibraryItems": {
+        "ms": 112.22,
+        "heapDeltaMB": 2.07
+      },
+      "sortItemsLibraryView": {
+        "ms": 126.3,
+        "heapDeltaMB": 2.04
+      },
+      "takenSkus": {
+        "ms": 0.53,
+        "heapDeltaMB": 0.08
+      },
+      "makeSkuDiverse": {
+        "ms": 32.57,
+        "heapDeltaMB": 7.5
+      },
+      "fillMissingSkusSameModel": {
+        "ms": 47.29,
+        "heapDeltaMB": 7.65
+      },
+      "ensureBulkQrIdentities": {
+        "ms": 23.96,
+        "heapDeltaMB": 2.66
+      },
+      "buildInventoryCsv": {
+        "ms": 58.94,
+        "heapDeltaMB": 8.92,
+        "bytes": 135728
+      },
+      "queueImportedCopies": {
+        "ms": 314.48,
+        "heapDeltaMB": 7.9,
+        "added": 1000
+      }
+    },
+    {
+      "n": 5000,
+      "analyzeImport": {
+        "ms": 97.31,
+        "heapDeltaMB": 5.25
+      },
+      "mergeImportedItems": {
+        "ms": 21.44,
+        "heapDeltaMB": 2.96
+      },
+      "sortLibraryItems": {
+        "ms": 608.72,
+        "heapDeltaMB": 10.65
+      },
+      "sortItemsLibraryView": {
+        "ms": 641.17,
+        "heapDeltaMB": 10.65
+      },
+      "takenSkus": {
+        "ms": 2.78,
+        "heapDeltaMB": 0.51
+      },
+      "makeSkuDiverse": {
+        "ms": 1230.98,
+        "heapDeltaMB": 8.31
+      },
+      "fillMissingSkusSameModel": {
+        "ms": 888.77,
+        "heapDeltaMB": 5.96
+      },
+      "ensureBulkQrIdentities": {
+        "ms": 73.11,
+        "heapDeltaMB": 11.25
+      },
+      "buildInventoryCsv": {
+        "ms": 361.12,
+        "heapDeltaMB": 20.68,
+        "bytes": 691532
+      },
+      "queueImportedCopies": {
+        "ms": 9038,
+        "heapDeltaMB": 11.38,
+        "added": 5000
+      }
+    }
+  ]
+}
