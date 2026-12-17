@@ -75,19 +75,29 @@ export function takenSkus(items = []) {
   return taken;
 }
 
+// The base of a made SKU ("CAM-FX3") and the width of its number: two digits after a model, three without.
+function skuPattern({ name = "", category = "" } = {}) {
+  const model = skuModelCode(name);
+  const base = [skuCategoryCode(category, name), model].filter(Boolean).join("-");
+  return { base, width: model ? 2 : 3 };
+}
+
+// The first free SKU for `base` whose number is at least `from`, with that number.
+function freeSkuFrom(base, width, taken, from) {
+  for (let n = from; n < 100000; n++) {
+    const sku = `${base}-${String(n).padStart(width, "0")}`;
+    if (!taken.has(normalizeSku(sku))) return { sku, n };
+  }
+  throw new Error(`No free SKU left for ${base}`);
+}
+
 /**
  * A new SKU for an item, unique against `taken` (a Set of normalised SKUs). The number counts up from 01
  * (001 when there is no model part) until the SKU is free. The new SKU is not added to `taken`.
  */
-export function makeSku({ name = "", category = "" } = {}, taken = new Set()) {
-  const model = skuModelCode(name);
-  const base = [skuCategoryCode(category, name), model].filter(Boolean).join("-");
-  const width = model ? 2 : 3;
-  for (let n = 1; n < 100000; n++) {
-    const sku = `${base}-${String(n).padStart(width, "0")}`;
-    if (!taken.has(normalizeSku(sku))) return sku;
-  }
-  throw new Error(`No free SKU left for ${base}`);
+export function makeSku(item = {}, taken = new Set()) {
+  const { base, width } = skuPattern(item);
+  return freeSkuFrom(base, width, taken, 1).sku;
 }
 
 /**
@@ -97,10 +107,15 @@ export function makeSku({ name = "", category = "" } = {}, taken = new Set()) {
  */
 export function fillMissingSkus(items = [], existingItems = []) {
   const taken = takenSkus([...existingItems, ...items]);
+  // Within one batch a SKU is never freed, so every number below the last one made for a base stays taken.
+  // Each search starts after that number; without this, a long batch rescans from 01 for every item.
+  const nextNumber = new Map();
   return items.map((item) => {
     if (normalizeSku(item?.sku)) return item;
-    const sku = makeSku(item, taken);
+    const { base, width } = skuPattern(item);
+    const { sku, n } = freeSkuFrom(base, width, taken, nextNumber.get(base) ?? 1);
     taken.add(normalizeSku(sku));
+    nextNumber.set(base, n + 1);
     return { ...item, sku, skuGenerated: true };
   });
 }

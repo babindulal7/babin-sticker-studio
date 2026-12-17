@@ -173,3 +173,31 @@ describe("import with blank SKUs", () => {
     expect(analysis.preparedRows[1].skuGenerated).toBe(true);
   });
 });
+
+describe("fillMissingSkus in one batch", () => {
+  it("numbers a long batch in order without repeats, skipping SKUs already in the library", () => {
+    const batch = Array.from({ length: 400 }, () => ({ name: "Sony FX3 Camera Body", category: "Camera", sku: "" }));
+    const existing = [{ name: "Old FX3", category: "Camera", sku: "CAM-FX3-02" }];
+    const out = fillMissingSkus(batch, existing).map((item) => item.sku);
+    // 02 is taken by the library, so the batch starts at 01, then 03, 04 and on.
+    const expected = [];
+    for (let n = 1; expected.length < 400; n++) {
+      if (n !== 2) expected.push(`CAM-FX3-${String(n).padStart(2, "0")}`);
+    }
+    expect(out).toEqual(expected);
+    expect(new Set(out.map((sku) => sku.toUpperCase())).size).toBe(400);
+  });
+
+  it("keeps separate numbers for different bases in one batch", () => {
+    const out = fillMissingSkus(
+      [
+        { name: "Sony FX3 Camera Body", category: "Camera", sku: "" },
+        { name: "Sony FX6 Camera Body", category: "Camera", sku: "" },
+        { name: "Sony FX3 Camera Body", category: "Camera", sku: "" },
+        { name: "Sony FX6 Camera Body", category: "Camera", sku: "" },
+      ],
+      []
+    ).map((item) => item.sku);
+    expect(out).toEqual(["CAM-FX3-01", "CAM-FX6-01", "CAM-FX3-02", "CAM-FX6-02"]);
+  });
+});
