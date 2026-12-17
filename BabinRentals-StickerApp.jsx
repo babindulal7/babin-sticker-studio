@@ -1,7 +1,13 @@
 import React, { Suspense, lazy, useState, useEffect, useRef, useCallback, useMemo, useReducer } from "react";
 import { EMPTY_TOASTS, SUCCESS_TOAST_MS, makeToast, toastReducer } from "./src/utils/toastSlots.js";
 import { PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
-import { isDialogOpen, isEditableTarget, isSettingsShortcut, pageForShortcut } from "./src/utils/navigation.js";
+import {
+  PRINT_SECTIONS,
+  isDialogOpen,
+  isEditableTarget,
+  isSettingsShortcut,
+  pageForShortcut,
+} from "./src/utils/navigation.js";
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
 import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
@@ -110,8 +116,6 @@ export default function App() {
   const [toasts, dispatchToast] = useReducer(toastReducer, EMPTY_TOASTS);
   const [theme, setTheme] = useState(() => initialAppTheme());
   const toastTimerRef = useRef(null);
-  // The phone bar's More sheet (held here so the keyboard shortcuts can stay out of its way).
-  const [moreOpen, setMoreOpen] = useState(false);
   // Storage: "idle" before the first save, "saved" with the time of the last one, "error" while a save is failing.
   const [saveState, setSaveState] = useState({ status: "idle" });
   const failedKeysRef = useRef(new Map());
@@ -357,11 +361,6 @@ export default function App() {
     setSaveNonce((n) => n + 1);
   }, []);
 
-  // The More sheet only exists on the phone bar.
-  useEffect(() => {
-    if (navMode !== "bar") setMoreOpen(false);
-  }, [navMode]);
-
   // Global Keyboard Shortcuts: "/" or Ctrl+/ (Cmd+/ on a Mac) opens Quick Search & Barcode Scanner, the key the Quick
   // Scan hint shows. Outside text fields a bare "/" types nothing, so it opens the search too. It ignores Alt
   // combinations, stays off while any dialog is open so it never stacks on one, and never steals the key from a
@@ -369,20 +368,20 @@ export default function App() {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key !== "/" || e.altKey) return;
-      if (isSettingsOpen || isSearchOpen || moreOpen || isDialogOpen(document)) return;
+      if (isSettingsOpen || isSearchOpen || isDialogOpen(document)) return;
       if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
       e.preventDefault();
       setIsSearchOpen(true);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isSettingsOpen, isSearchOpen, moreOpen]);
+  }, [isSettingsOpen, isSearchOpen]);
 
-  // ST-20: Alt+1 to Alt+5 switch pages, Ctrl+, opens App Settings. Ignored while any dialog is open, including ones a
+  // ST-20: Alt+1 to Alt+4 switch pages, Ctrl+, opens App Settings. Ignored while any dialog is open, including ones a
   // page owns (the item editor), so a shortcut never discards what is being typed there.
   useEffect(() => {
     const handleNavShortcut = (e) => {
-      if (isSettingsOpen || isSearchOpen || moreOpen || isDialogOpen(document)) return;
+      if (isSettingsOpen || isSearchOpen || isDialogOpen(document)) return;
       // Page shortcuts never steal keys from a text field (Option+digit types a character on a Mac).
       const target = isEditableTarget(e.target) ? null : pageForShortcut(e);
       if (target) {
@@ -398,10 +397,10 @@ export default function App() {
     };
     window.addEventListener("keydown", handleNavShortcut);
     return () => window.removeEventListener("keydown", handleNavShortcut);
-  }, [isSettingsOpen, isSearchOpen, moreOpen]);
+  }, [isSettingsOpen, isSearchOpen]);
 
-  // ST-20: the header's Job history and Verify entries open the print page with that section expanded. The
-  // sequence number makes a repeat click open it again. The request is cleared when another page is shown, so a
+  // ST-20: a deep link opens the Print Queue page on one of its tabs (Job history or Verify, see PRINT_SECTIONS). The
+  // sequence number makes a repeat request open it again. The request is cleared when another page is shown, so a
   // later visit to the print page does not reopen it.
   const [printSection, setPrintSection] = useState(null);
   const sectionSeqRef = useRef(0);
@@ -896,9 +895,6 @@ export default function App() {
         onOpenSettings={() => openSettingsTab("brand")}
         onGoHome={() => setPage("library")}
         onNavigate={setPage}
-        onOpenSection={openPrintSection}
-        moreOpen={moreOpen}
-        onMoreOpenChange={setMoreOpen}
         navCollapsed={navCollapsed}
         onToggleNavCollapsed={isCompact ? undefined : toggleNavCollapsed}
         saveState={loaded ? saveState : { status: "idle" }}
@@ -1199,7 +1195,7 @@ export default function App() {
             {page === "production" && (
               <ProductionWorkspace
                 items={items}
-                onOpenPrint={() => setPage("print")}
+                onOpenPrint={() => openPrintSection(PRINT_SECTIONS.JOB_HISTORY)}
                 rollDpi={loadedRollDpi(mediaStore)}
                 onQueueArtwork={handleAddToQueue}
                 settings={settings}

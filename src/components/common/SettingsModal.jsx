@@ -8,6 +8,7 @@ import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { exportBackupJson } from "../../utils/exportUtils.js";
 import { validateBackupPayload, createPreRestoreSnapshot, getPreRestoreSnapshot } from "../../utils/backupUtils.js";
 import { MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM } from "../../utils/cutterUtils.js";
+import { PRINT_DEFAULT_KEYS, STICKER_DEFAULT_KEYS, resetSettings } from "../../utils/settingsDefaults.js";
 import {
   collectJobHistoryBackup,
   collectProfileBackupWithNotes,
@@ -25,11 +26,28 @@ import { StatusChip } from "./StatusChip.jsx";
 import { SoftwareUpdatePanel } from "./SoftwareUpdatePanel.jsx";
 
 const SETTINGS_TABS = [
-  { id: "brand", label: "Brand", icon: User },
+  { id: "brand", label: "Brand & stickers", icon: User },
   { id: "printing", label: "Printing", icon: Printer },
   { id: "backup", label: "Backup", icon: HardDrive },
   { id: "updates", label: "Updates", icon: RefreshCw },
 ];
+
+// The two resets. Each names what it changes and what it leaves alone, and asks first.
+const RESET_GROUPS = {
+  stickers: {
+    keys: STICKER_DEFAULT_KEYS,
+    title: "Reset sticker defaults?",
+    message:
+      "Colour, code type, text size, logo position and what shows on the sticker go back to the app defaults. Your business details, uploaded logo and QR link stay as they are.",
+    done: "Sticker defaults restored.",
+  },
+  printing: {
+    keys: PRINT_DEFAULT_KEYS,
+    title: "Reset paper and cutter defaults?",
+    message: `Paper goes back to ${DEFAULT_SETTINGS.paperSize}, cutter bleed to ${DEFAULT_SETTINGS.cutterBleedMm} mm, cutter gap to ${DEFAULT_SETTINGS.cutterGapMm} mm, and cut marks are turned off. Your saved printer and cutter calibration stays as it is.`,
+    done: "Paper and cutter defaults restored.",
+  },
+};
 
 // One clearly named group of settings: a card with a legend, shared by every tab.
 function SettingsSection({ title, children }) {
@@ -88,7 +106,8 @@ function NumberSetting({ label, value, min, max, step, onCommit }) {
 }
 
 /**
- * App & sticker settings: four tabs (Brand, Printing, Backup, Updates). Calibration sits at the end of Printing.
+ * App & sticker settings: four tabs, one subject each. Brand & stickers: the business details and how a sticker
+ * looks. Printing: paper, cutter and calibration. Backup: export, import and roll back. Updates: the app's version.
  * Settings save as they change.
  * Props are unchanged from the earlier modal; errors are shown inline and success is a toast.
  */
@@ -137,6 +156,10 @@ export function SettingsModal({
     setReplaceAcknowledged(false);
   };
   const [rollbackSnapshot, setRollbackSnapshot] = useState(null);
+  // The reset waiting for a yes ("stickers" or "printing"). The count remounts the number fields after a reset, so a
+  // half-typed or refused number does not stay behind when the saved value was already the default.
+  const [resetGroup, setResetGroup] = useState(null);
+  const [resetCount, setResetCount] = useState(0);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -157,6 +180,14 @@ export function SettingsModal({
   const handleChange = (key, value) => {
     onSaveSettings({ ...currentSettings, [key]: value });
     setShowSaved(true);
+  };
+
+  const confirmReset = () => {
+    onSaveSettings(resetSettings(currentSettings, RESET_GROUPS[resetGroup].keys));
+    setResetCount((n) => n + 1);
+    setResetGroup(null);
+    setShowSaved(true);
+    showToast?.(RESET_GROUPS[resetGroup].done);
   };
 
   const handleLogoUpload = (e) => {
@@ -373,7 +404,7 @@ export function SettingsModal({
 
   const renderBrandTab = () => (
     <div className="dsg-stack">
-      <SettingsSection title="Brand & contact">
+      <SettingsSection title="Business details">
         <Input
           label="Brand Name"
           value={currentSettings.brand}
@@ -399,28 +430,6 @@ export function SettingsModal({
           value={currentSettings.propertyText}
           onChange={(v) => handleChange("propertyText", v)}
           placeholder="PROPERTY OF BABIN RENTALS"
-        />
-      </SettingsSection>
-
-      <SettingsSection title="Dual-purpose QR link">
-        <Input
-          label="Approved QR Base URL"
-          value={currentSettings.qrBaseUrl || DEFAULT_QR_BASE_URL}
-          onChange={(v) => handleChange("qrBaseUrl", v)}
-          placeholder="https://babinrentals.com"
-          error={!qrBaseDraftCheck.ok ? qrBaseDraftCheck.error : null}
-          help="HTTPS origin used for dual-purpose QR links (/e/<token>). Only approved origins are accepted on scan."
-        />
-        <Select
-          label="Public resolver status"
-          name="qr-resolver-status"
-          value={currentSettings.qrResolverStatus || QR_RESOLVER_STATUS.unverified}
-          onChange={(v) => handleChange("qrResolverStatus", v)}
-          options={[
-            { value: QR_RESOLVER_STATUS.unverified, label: "Unverified (warn before printing links)" },
-            { value: QR_RESOLVER_STATUS.staging, label: "Staging / Test route" },
-            { value: QR_RESOLVER_STATUS.verified, label: "Verified production resolver" },
-          ]}
         />
       </SettingsSection>
 
@@ -468,9 +477,23 @@ export function SettingsModal({
           </div>
         </div>
         <p className="ui-help">Use black artwork on a white or transparent background so it prints clearly.</p>
+        <div className="dsg-grid2">
+          <Select
+            label="Logo Placement"
+            id="settings-logo-placement"
+            name="logo-placement"
+            value={currentSettings.logoPlacement}
+            onChange={(v) => handleChange("logoPlacement", v)}
+            options={[
+              { value: "left", label: "Left" },
+              { value: "header", label: "Header" },
+              { value: "hidden", label: "Hidden" },
+            ]}
+          />
+        </div>
       </SettingsSection>
 
-      <SettingsSection title="Sticker colours">
+      <SettingsSection title="Sticker look">
         <div role="radiogroup" aria-label="Default sticker colour" className="dsg-colour-grid">
           {STICKER_COLOURS.map((colour, index) => {
             const picked = currentSettings.defaultTheme === colour.id;
@@ -503,13 +526,6 @@ export function SettingsModal({
             );
           })}
         </div>
-      </SettingsSection>
-    </div>
-  );
-
-  const renderPrintingTab = () => (
-    <div className="dsg-stack">
-      <SettingsSection title="Default code & layout">
         <div className="dsg-grid2">
           <Select
             label="Default Code Type"
@@ -520,18 +536,6 @@ export function SettingsModal({
               { value: "qr", label: "QR Code" },
               { value: "barcode", label: "Barcode" },
               { value: "none", label: "No Code" },
-            ]}
-          />
-          <Select
-            label="Logo Placement"
-            id="settings-logo-placement"
-            name="logo-placement"
-            value={currentSettings.logoPlacement}
-            onChange={(v) => handleChange("logoPlacement", v)}
-            options={[
-              { value: "left", label: "Left" },
-              { value: "header", label: "Header" },
-              { value: "hidden", label: "Hidden" },
             ]}
           />
           <Select
@@ -547,29 +551,60 @@ export function SettingsModal({
             ]}
           />
         </div>
-        <div className="dsg-row">
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<RotateCcw size={14} />}
-            onClick={() => {
-              onSaveSettings({
-                ...currentSettings,
-                defaultCodeType: DEFAULT_SETTINGS.defaultCodeType,
-                logoPlacement: DEFAULT_SETTINGS.logoPlacement,
-                fontScale: DEFAULT_SETTINGS.fontScale,
-                paperSize: DEFAULT_SETTINGS.paperSize,
-                cutterBleedMm: DEFAULT_SETTINGS.cutterBleedMm,
-                cutterGapMm: DEFAULT_SETTINGS.cutterGapMm,
-              });
-              showToast?.("Printing defaults restored.");
-            }}
-          >
-            Reset printing defaults
-          </Button>
-        </div>
       </SettingsSection>
 
+      <SettingsSection title="Shown on the sticker">
+        <CheckRow checked={currentSettings.showPhone} onChange={(v) => handleChange("showPhone", v)}>
+          Show phone number on stickers
+        </CheckRow>
+        <CheckRow checked={currentSettings.showCategoryBadge} onChange={(v) => handleChange("showCategoryBadge", v)}>
+          Show category badge
+        </CheckRow>
+        <CheckRow checked={currentSettings.showIfFound} onChange={(v) => handleChange("showIfFound", v)}>
+          Show &quot;If found&quot; on flight case labels
+        </CheckRow>
+        <CheckRow checked={currentSettings.codeOnSmallLabels} onChange={(v) => handleChange("codeOnSmallLabels", v)}>
+          Codes on small labels (≤19mm)
+        </CheckRow>
+      </SettingsSection>
+
+      <SettingsSection title="QR link">
+        <Input
+          label="Approved QR Base URL"
+          value={currentSettings.qrBaseUrl || DEFAULT_QR_BASE_URL}
+          onChange={(v) => handleChange("qrBaseUrl", v)}
+          placeholder="https://babinrentals.com"
+          error={!qrBaseDraftCheck.ok ? qrBaseDraftCheck.error : null}
+          help="HTTPS origin used for dual-purpose QR links (/e/<token>). Only approved origins are accepted on scan."
+        />
+        <Select
+          label="Public resolver status"
+          name="qr-resolver-status"
+          value={currentSettings.qrResolverStatus || QR_RESOLVER_STATUS.unverified}
+          onChange={(v) => handleChange("qrResolverStatus", v)}
+          options={[
+            { value: QR_RESOLVER_STATUS.unverified, label: "Unverified (warn before printing links)" },
+            { value: QR_RESOLVER_STATUS.staging, label: "Staging / Test route" },
+            { value: QR_RESOLVER_STATUS.verified, label: "Verified production resolver" },
+          ]}
+        />
+      </SettingsSection>
+
+      <div className="dsg-row">
+        <Button
+          variant="secondary"
+          size="sm"
+          leftIcon={<RotateCcw size={14} />}
+          onClick={() => setResetGroup("stickers")}
+        >
+          Reset sticker defaults
+        </Button>
+      </div>
+    </div>
+  );
+
+  const renderPrintingTab = () => (
+    <div className="dsg-stack">
       <SettingsSection title="Paper & cutting">
         <div className="dsg-grid2">
           <Select
@@ -585,6 +620,7 @@ export function SettingsModal({
             ]}
           />
           <NumberSetting
+            key={`bleed-${resetCount}`}
             label="Cutter Bleed (mm)"
             value={Number(currentSettings.cutterBleedMm)}
             min={0}
@@ -593,6 +629,7 @@ export function SettingsModal({
             onCommit={(n) => handleChange("cutterBleedMm", n)}
           />
           <NumberSetting
+            key={`gap-${resetCount}`}
             label="Cutter Gap (mm)"
             value={Number(currentSettings.cutterGapMm)}
             min={0}
@@ -605,25 +642,21 @@ export function SettingsModal({
           Bleed: colour printed past each cut line, so a slightly off cut shows no white edge (0 to {MAX_CUT_BLEED_MM}{" "}
           mm). Gap: space between labels, never less than two bleeds. Used only on vinyl cutter sheets.
         </p>
-      </SettingsSection>
-
-      <SettingsSection title="Toggles">
-        <CheckRow checked={currentSettings.showPhone} onChange={(v) => handleChange("showPhone", v)}>
-          Show phone number on stickers
-        </CheckRow>
-        <CheckRow checked={currentSettings.showCategoryBadge} onChange={(v) => handleChange("showCategoryBadge", v)}>
-          Show category badge
-        </CheckRow>
         <CheckRow checked={currentSettings.showCutMarks} onChange={(v) => handleChange("showCutMarks", v)}>
           Show cut marks
         </CheckRow>
-        <CheckRow checked={currentSettings.showIfFound} onChange={(v) => handleChange("showIfFound", v)}>
-          Show &quot;If found&quot; on flight case labels
-        </CheckRow>
-        <CheckRow checked={currentSettings.codeOnSmallLabels} onChange={(v) => handleChange("codeOnSmallLabels", v)}>
-          Codes on small labels (≤19mm)
-        </CheckRow>
       </SettingsSection>
+
+      <div className="dsg-row">
+        <Button
+          variant="secondary"
+          size="sm"
+          leftIcon={<RotateCcw size={14} />}
+          onClick={() => setResetGroup("printing")}
+        >
+          Reset paper and cutter defaults
+        </Button>
+      </div>
 
       <p className="ui-help">
         Measure a printed test sheet and a cut test once, and save the correction. Printing and cutting use it from then
@@ -668,14 +701,6 @@ export function SettingsModal({
             {backupNote}
           </InlineAlert>
         )}
-      </SettingsSection>
-
-      <SettingsSection title="Software update">
-        <p className="ui-help">Current application version: {appVersion}</p>
-        <p className="ui-help">
-          Automatic updates are not enabled. Export a backup before installing a reviewed desktop release. Do not
-          install test-only packages or unverified downloads.
-        </p>
       </SettingsSection>
 
       <SettingsSection title="Import backup">
@@ -812,7 +837,7 @@ export function SettingsModal({
       isOpen={isOpen}
       onClose={onClose}
       title="App & Sticker Settings"
-      description="Configure branding, printing defaults, hardware calibration, and backup"
+      description="Brand and sticker look, printing, backup and updates"
       size="lg"
       closeOnOverlayClick
       closeOnEscape
@@ -903,6 +928,16 @@ export function SettingsModal({
           </span>
         </label>
       </ConfirmDialog>
+
+      <ConfirmDialog
+        isOpen={Boolean(resetGroup)}
+        onClose={() => setResetGroup(null)}
+        title={RESET_GROUPS[resetGroup]?.title}
+        message={RESET_GROUPS[resetGroup]?.message}
+        confirmText="Reset"
+        cancelText="Keep my settings"
+        onConfirm={confirmReset}
+      />
 
       <ConfirmDialog
         isOpen={Boolean(rollbackSnapshot)}

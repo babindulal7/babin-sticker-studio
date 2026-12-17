@@ -2,6 +2,12 @@ import { test, expect } from "@playwright/test";
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
+// Import is an action on the Library page now, not a navigation destination.
+const openImport = async (page) => {
+  await nav(page, /^Library$/).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+};
+
 // Pasted spreadsheet rows follow the same path as a file: the mapping table shows sample values from the rows,
 // and the leading zeros of a code are kept all the way into the library.
 test("paste spreadsheet rows, see sample values while mapping, and import them with their codes intact", async ({
@@ -9,7 +15,7 @@ test("paste spreadsheet rows, see sample values while mapping, and import them w
 }) => {
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-  await nav(page, /Import/).click();
+  await openImport(page);
 
   await page
     .getByLabel("Or paste rows from a spreadsheet")

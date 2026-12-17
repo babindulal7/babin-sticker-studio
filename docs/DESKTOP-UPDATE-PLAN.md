@@ -2,7 +2,7 @@
 
 ## Current candidate
 
-The consolidated PR #64 contains the initial Skin transfer and feature integration. The consolidated candidate adds screen-only compact spacing and a read-only Software update section in Settings > Backup. It does not install updates, modify the Electron trust boundary, contact a release service or claim full Skin visual parity. Existing control placement and touch targets remain unchanged.
+The consolidated PR #64 contains the initial Skin transfer and feature integration. The consolidated candidate adds screen-only compact spacing and a read-only Software update section in Settings > Backup (since 2026-12-17 on Settings > Updates only). It does not install updates, modify the Electron trust boundary, contact a release service or claim full Skin visual parity. Existing control placement and touch targets remain unchanged.
 
 ## Release gates
 

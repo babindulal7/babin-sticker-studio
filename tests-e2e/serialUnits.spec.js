@@ -4,6 +4,12 @@ import { test, expect } from "@playwright/test";
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
+// Import is an action on the Library page now, not a navigation destination.
+const openImport = async (page) => {
+  await nav(page, /^Library$/).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+};
+
 test("the import refuses copies above 1 of an item with a serial number, and says why", async ({ page }) => {
   await page.goto("/");
   await expect(
@@ -12,7 +18,7 @@ test("the import refuses copies above 1 of an item with a serial number, and say
       .or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" }))
       .first()
   ).toBeVisible();
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page
     .getByLabel("Or paste rows from a spreadsheet")
     .fill("Item Name\tSKU\tCategory\tSerial Number\tCopies\nSerial Lens\tSN-LENS-2\tLens\tS-4471\t2\n");
@@ -35,7 +41,7 @@ test("the designer prints one label of a serialized item until its copies are nu
       .or(page.getByRole("textbox", { name: "SKU of Sony FX3 Cinema Line Camera Kit" }))
       .first()
   ).toBeVisible();
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page
     .getByLabel("Or paste rows from a spreadsheet")
     .fill("Item Name\tSKU\tCategory\tSerial Number\nSerial Lens\tSN-LENS-1\tLens\tS-4471\n");

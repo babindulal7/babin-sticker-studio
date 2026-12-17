@@ -5,13 +5,12 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import App from "../BabinRentals-StickerApp.jsx";
 import { AppShell, formatClock } from "../src/components/shell/AppShell.jsx";
-import { MoreSheet } from "../src/components/shell/MoreSheet.jsx";
 import { ToastRegion } from "../src/components/shell/ToastRegion.jsx";
-import { MORE_ITEMS, NAV_ITEMS, navTitle, pageHeading } from "../src/components/shell/navItems.js";
+import { NAV_ITEMS, menuPage, pageHeading } from "../src/components/shell/navItems.js";
 import { APP_CSS } from "../src/config/theme.js";
 
 const noop = () => {};
-const LABELS = ["Library", "Designer", "Print Queue", "Job history", "Verify", "Import", "Production"];
+const LABELS = ["Library", "Designer", "Print Queue", "Production"];
 
 function shell(props = {}) {
   return renderToStaticMarkup(
@@ -28,9 +27,6 @@ function shell(props = {}) {
       onOpenSettings={noop}
       onGoHome={noop}
       onNavigate={noop}
-      onOpenSection={noop}
-      moreOpen={false}
-      onMoreOpenChange={noop}
       {...props}
     >
       <p>page body</p>
@@ -49,21 +45,19 @@ describe("AppShell landmarks", () => {
     expect(html).toContain('aria-label="Go to Library"');
   });
 
-  it("names the seven destinations exactly, plus More", () => {
+  it("names the four destinations exactly, with no More entry", () => {
     const nav = navMarkup(shell());
     for (const label of LABELS) expect(nav, label).toContain(`aria-label="${label}"`);
-    expect(nav.match(/<button\b/g)).toHaveLength(LABELS.length + 1);
-    expect(nav).toContain("app-nav-more");
+    expect(nav.match(/<button\b/g)).toHaveLength(LABELS.length);
+    expect(nav).not.toContain("app-nav-more");
     expect(NAV_ITEMS.map((item) => item.label)).toEqual(LABELS);
   });
 
-  it("marks only the current page with aria-current", () => {
-    for (const page of ["library", "designer", "print", "import", "production"]) {
+  it("marks only the current destination with aria-current", () => {
+    for (const page of ["library", "designer", "print", "production"]) {
       const nav = navMarkup(shell({ page }));
       expect(nav.match(/aria-current="page"/g), page).toHaveLength(1);
     }
-    // Job history and Verify open sections of the print page, so they never become current.
-    expect(navMarkup(shell({ page: "print" }))).not.toMatch(/aria-label="Job history"[^>]*aria-current/);
     expect(navMarkup(shell({ page: "none" })).match(/aria-current/g)).toBeNull();
   });
 
@@ -107,13 +101,12 @@ describe("AppShell landmarks", () => {
     expect(navMarkup(shell({ counts: { library: 0, print: 0 } }))).not.toContain("app-nav-count");
   });
 
-  it("keeps the Alt+N hint in the tooltip of the five shortcut pages", () => {
+  it("keeps the Alt+N hint in the tooltip of the four shortcut destinations", () => {
     const nav = navMarkup(shell());
     expect(nav).toContain('title="Library (Alt+1)"');
-    expect(nav).toContain('title="Production (Alt+5)"');
-    expect(navTitle(NAV_ITEMS.find((item) => item.id === "job-history"))).toBe(
-      "Job history on the print page (Print Queue)"
-    );
+    expect(nav).toContain('title="Designer (Alt+2)"');
+    expect(nav).toContain('title="Print Queue (Alt+3)"');
+    expect(nav).toContain('title="Production (Alt+4)"');
   });
 
   it("shows the short Print label on the phone bar, and keeps the full name for assistive technology", () => {
@@ -123,10 +116,18 @@ describe("AppShell landmarks", () => {
     expect(navMarkup(shell({ navMode: "full" }))).toContain('<span class="app-nav-label">Print Queue</span>');
   });
 
-  it("lists Job history, Import and Production as the phone More items, and hides them on the bar", () => {
-    expect(MORE_ITEMS.map((item) => item.label)).toEqual(["Job history", "Import", "Production"]);
+  it("shows exactly the four destinations on the phone bar, with no More button", () => {
     const nav = navMarkup(shell({ navMode: "bar" }));
-    expect(nav.match(/data-bar="hide"/g)).toHaveLength(3);
+    expect(nav.match(/<button\b/g)).toHaveLength(4);
+    expect(nav).not.toContain("data-bar");
+  });
+
+  it("keeps Library marked while the Import page is open, because Import is opened from the Library", () => {
+    expect(menuPage("import")).toBe("library");
+    expect(menuPage("print")).toBe("print");
+    const nav = navMarkup(shell({ page: "import" }));
+    expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(nav).toMatch(/aria-label="Library"[^>]*aria-current="page"/);
   });
 
   it("shows the save status only once something has been saved, and a plain word on failure", () => {
@@ -161,25 +162,6 @@ describe("the collapsible sidebar", () => {
   it("styles the footer toggle for the rail as well as the full sidebar", () => {
     expect(APP_CSS).toMatch(/\.app\[data-nav="rail"\] \.app-side-toggle\{/);
     expect(APP_CSS).toMatch(/\.app-side-foot\{[^}]*padding:8px;/);
-  });
-});
-
-describe("the More sheet", () => {
-  it("renders nothing while closed and a dialog (not a nav) while open", () => {
-    const closed = renderToStaticMarkup(<MoreSheet isOpen={false} onClose={noop} page="library" onSelect={noop} />);
-    expect(closed).toBe("");
-    const open = renderToStaticMarkup(<MoreSheet isOpen onClose={noop} page="import" onSelect={noop} />);
-    expect(open).toContain('role="dialog"');
-    expect(open).not.toContain("<nav");
-    for (const item of MORE_ITEMS) expect(open).toContain(item.label);
-    expect(open.match(/aria-current="page"/g)).toHaveLength(1);
-  });
-
-  it("is mounted by the shell only as an open dialog, never as a second nav", () => {
-    const html = shell({ navMode: "bar", moreOpen: true });
-    expect(html.match(/<nav\b/g)).toHaveLength(1);
-    expect(html).toContain('role="dialog"');
-    expect(html).toContain('aria-expanded="true"');
   });
 });
 
