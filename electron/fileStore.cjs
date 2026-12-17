@@ -52,6 +52,18 @@ async function renameWithRetry(from, to, attempts = 5) {
   }
 }
 
+// Writes the file and flushes it to disk before returning. A rename of the file after this cannot leave an empty or
+// partly written file behind a power cut, because the new bytes are already on disk when it happens.
+async function writeFileSynced(filePath, content) {
+  const handle = await fs.open(filePath, "w");
+  try {
+    await handle.writeFile(content, "utf8");
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+}
+
 /**
  * getDir: function returning (or resolving to) the folder that holds the save file.
  * log: optional function for warnings (defaults to console.warn).
@@ -103,7 +115,11 @@ function createFileStore({ getDir, fileName = DEFAULT_FILE_NAME, log = console.w
     } catch (err) {
       if (err && err.code === "ENOENT") {
         const fromBackup = await readBackup(p.bak);
-        if (fromBackup) log(`Save file missing; using backup copy ${p.bak}`);
+        if (fromBackup) {
+          log(`Save file missing; using backup copy ${p.bak}`);
+          // Put the good copy back in place so the next start also finds it.
+          await fs.copyFile(p.bak, p.main).catch(() => {});
+        }
         cache = fromBackup || {};
         return cache;
       }
@@ -140,7 +156,7 @@ function createFileStore({ getDir, fileName = DEFAULT_FILE_NAME, log = console.w
     const p = await paths();
     const tmpPath = `${p.main}.tmp-${process.pid}-${crypto.randomUUID()}`;
     try {
-      await fs.writeFile(tmpPath, JSON.stringify(nextStore, null, 2), "utf8");
+      await writeFileSynced(tmpPath, JSON.stringify(nextStore, null, 2));
       // Keep the current file as the last good copy before replacing it.
       try {
         await fs.copyFile(p.main, p.bak);
@@ -172,4 +188,5 @@ module.exports = {
   corruptNameFor,
   parseStoreText,
   createFileStore,
+  writeFileSynced,
 };

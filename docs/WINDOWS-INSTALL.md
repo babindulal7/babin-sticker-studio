@@ -24,7 +24,7 @@ The installer is not code-signed, so Windows shows a warning the first time it r
 
 - **Install:** run the `.exe` and follow the steps. Desktop and Start menu shortcuts are created.
 - **Uninstall:** Settings > Apps > Installed apps > Babin Rentals Sticker App > Uninstall.
-- **Saved data is kept on uninstall.** It is in `%APPDATA%\Babin Rentals Sticker App\`: `app-storage.json` (the save file) and `app-storage.bak.json` (the last good copy).
+- **Saved data is kept on uninstall.** It is in `%APPDATA%\Babin Rentals Sticker App\`: `app-storage.json` (the save file) and `app-storage.bak.json` (the last good copy). Electron names this folder from `productName` in `package.json`, not from the lowercase package `name`, so a build run from a source checkout (`npm run desktop:start`) uses the same folder.
 
 ## Save file safety
 
@@ -37,4 +37,5 @@ The installer is not code-signed, so Windows shows a warning the first time it r
 - [ ] Add an item, close the app and reopen it. The item is still there.
 - [ ] Print Now and the Print page open the native print dialog. Test-print one label on A4 or on the roll.
 - [ ] Uninstall, then reinstall. The saved data is still there.
+- [ ] Open `%APPDATA%\Babin Rentals Sticker App\` (type it into Run). After adding an item it holds `app-storage.json`. If the data is in a folder with another name, note that name in the ST-07 evidence before changing anything.
 - [ ] Build Mac App still produces a working app (Mac regression check).

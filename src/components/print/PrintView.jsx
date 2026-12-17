@@ -217,6 +217,7 @@ export function PrintView({
   focusSection = null,
   onOpenLibrary,
   dialogOpen = false,
+  onBusyChange, // told true while a print or PDF export runs, so the update guard can wait for it
 }) {
   // ST-20: the header can ask for the job history or the scan check. Their sections are controlled so the request
   // can open them; a request for a section that is not on screen (no valid print job) says so.
@@ -834,6 +835,7 @@ export function PrintView({
     let reservedWin = null,
       recorded = null,
       html;
+    onBusyChange?.(true);
     try {
       // Capture the exact artwork synchronously before awaiting storage; never print a changed selection.
       html = printDocument();
@@ -874,6 +876,7 @@ export function PrintView({
     } finally {
       dispatchLock.current = false;
       setPrinting(false);
+      onBusyChange?.(false);
     }
   };
 
@@ -897,6 +900,7 @@ export function PrintView({
     if (dispatchLock.current) return;
     dispatchLock.current = true;
     setExporting(true);
+    onBusyChange?.(true);
     try {
       const html = printDocument({ forPdf: true });
       const sheetEls = Array.from(
@@ -957,6 +961,7 @@ export function PrintView({
     } finally {
       dispatchLock.current = false;
       setExporting(false);
+      onBusyChange?.(false);
     }
   };
 

@@ -101,6 +101,7 @@ export function SettingsModal({
   allItems = [],
   allQueue = [],
   onRestoreBackup,
+  onBackupBusyChange, // told true while a backup export or a restore runs, so the update guard waits for it
   updater = null,
   initialTab = "brand",
   isPhone = false,
@@ -169,7 +170,7 @@ export function SettingsModal({
   };
 
   // Resolves to true when the export ran. A browser download cannot confirm that the file was saved.
-  const handleBackupExport = async () => {
+  const runBackupExport = async () => {
     setBackupError(null);
     setBackupNote(null);
     let profiles;
@@ -220,6 +221,16 @@ export function SettingsModal({
     return true;
   };
 
+  // The export counts as busy for its whole run, including when the modal closes mid-way.
+  const handleBackupExport = async () => {
+    onBackupBusyChange?.(true);
+    try {
+      return await runBackupExport();
+    } finally {
+      onBackupBusyChange?.(false);
+    }
+  };
+
   const handleBackupFileSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -257,7 +268,7 @@ export function SettingsModal({
     reader.readAsText(file);
   };
 
-  const handleConfirmRestore = async (mode) => {
+  const runConfirmRestore = async (mode) => {
     if (!restoreCandidate?.data) return;
 
     // 1. Save a safety snapshot before live data is changed. The items, queue and settings are always kept. The stock
@@ -309,6 +320,17 @@ export function SettingsModal({
     // 2. Restore. The snapshot warning is not cleared here: it stays until the user dismisses it or a new snapshot replaces it.
     onRestoreBackup(restoreCandidate.data, mode);
     setRestoreCandidate(null);
+  };
+
+  // The safety snapshot and the restore count as busy until the restore has been handed to the app (the app counts
+  // the apply itself).
+  const handleConfirmRestore = async (mode) => {
+    onBackupBusyChange?.(true);
+    try {
+      await runConfirmRestore(mode);
+    } finally {
+      onBackupBusyChange?.(false);
+    }
   };
 
   const requestRollback = async () => {
