@@ -96,6 +96,16 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
   let next = [...queue],
     added = 0;
   const warnings = [];
+  const indexBySku = () => {
+    const map = new Map();
+    for (const entry of next) {
+      const key = String(entry.item?.sku).trim().toUpperCase();
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(entry);
+    }
+    return map;
+  };
+  let bySku = indexBySku();
   const seen = new Set();
   for (const { item, sizes, mode = "copies", quantities = {} } of requests) {
     if (isOsUnit(item)) throw Error("Use Rental OS unit-label import for authoritative unit tags.");
@@ -119,6 +129,7 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
     if (sizes.length > 1) {
       const r = appendMultiSizeQueue(next, { item, templateIds: sizes, qtyBySize: counts, options });
       next = r.queue;
+      bySku = indexBySku();
       added += r.added;
       continue;
     }
@@ -129,7 +140,8 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
     // A serialized item is one physical unit: several copies of it are refused. A numbered series is not copies.
     const refused = serializedCopiesError(item, qty, seq.enabled);
     if (refused) throw Error(refused);
-    const matches = next.filter((e) => String(e.item?.sku).trim().toUpperCase() === item.sku.trim().toUpperCase());
+    const skuKey = item.sku.trim().toUpperCase();
+    const matches = bySku.get(skuKey) || [];
     if (matches.length) {
       const exactMatch = matches.some(
         (q) =>
@@ -147,7 +159,7 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
       }
       warnings.push(`${item.sku} already has another queued line; added as a separate print line.`);
     }
-    next.push({
+    const addedEntry = {
       item: { ...item },
       templateId,
       qty,
@@ -155,7 +167,10 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
       options: { ...options },
       ...(item.isPrinted ? { duplicateWarning: "Already printed" } : {}),
       ...(!seq.enabled && qty > 1 ? { copies: true } : {}),
-    });
+    };
+    next.push(addedEntry);
+    if (!bySku.has(skuKey)) bySku.set(skuKey, []);
+    bySku.get(skuKey).push(addedEntry);
     added += qty;
   }
   const total = next.reduce((n, e) => n + (Number(e.qty) || 1), 0);

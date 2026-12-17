@@ -44,8 +44,13 @@ export function queueImportedCopies(queue = [], preparedRows = [], items = [], s
       `The copies add ${total} labels, and one batch holds at most ${QUEUE_LABEL_LIMIT}. Lower the copies, or untick the copies option.`
     );
   }
+  const itemsBySku = new Map();
+  for (const candidate of items) {
+    const key = normalizeSku(candidate.sku);
+    if (!itemsBySku.has(key)) itemsBySku.set(key, candidate);
+  }
   const requests = rows.map((row) => {
-    const item = items.find((i) => normalizeSku(i.sku) === normalizeSku(row.sku));
+    const item = itemsBySku.get(normalizeSku(row.sku));
     if (!item) throw Error(`${row.sku} is not in the library after the import.`);
     if (isOsUnit(item)) {
       throw Error(

@@ -19,7 +19,8 @@ export function LegacyMigration({ items, queue, setItems, setQueue, settings, sh
     [includeQueue, Include] = useState(false),
     [ack, Ack] = useState(false),
     [busy, Busy] = useState(false),
-    [error, ErrorText] = useState("");
+    [error, ErrorText] = useState(""),
+    [showAllRows, ShowAllRows] = useState(false);
   const lock = useRef(false),
     latest = useRef({ items, queue, settings });
   latest.current = { items, queue, settings };
@@ -186,16 +187,21 @@ export function LegacyMigration({ items, queue, setItems, setQueue, settings, sh
             variants, ambiguous identities and conflicting lines stay held; no silent Smart 7-step conversion.
           </p>
           <div className="imp-legacy-list">
-            {preview.itemRows.map((row) => (
+            {(showAllRows ? preview.itemRows : preview.itemRows.slice(0, 100)).map((row) => (
               <div key={"i" + row.index}>
                 {row.sku || "Missing SKU"} · {row.name} — {row.status}: {row.reason} {row.preferenceWarning || ""}
               </div>
             ))}
-            {preview.queueRows.map((row) => (
+            {(showAllRows ? preview.queueRows : preview.queueRows.slice(0, 100)).map((row) => (
               <div key={"q" + row.index}>
                 Queue {row.sku || "unknown"} · {row.templateId} · {String(row.qty ?? "")} — {row.status}: {row.reason}
               </div>
             ))}
+            {!showAllRows && (preview.itemRows.length > 100 || preview.queueRows.length > 100) && (
+              <Button variant="ghost" size="sm" onClick={() => ShowAllRows(true)}>
+                Show all {preview.itemRows.length + preview.queueRows.length} rows
+              </Button>
+            )}
           </div>
           <label className="imp-legacy-label">
             <input type="checkbox" checked={ack} disabled={busy} onChange={(e) => Ack(e.target.checked)} /> I reviewed

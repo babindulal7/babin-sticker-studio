@@ -205,8 +205,10 @@ export function ImportView({
   const [confirmError, setConfirmError] = useState("");
   const [queueCopies, setQueueCopies] = useState(true);
   const [qrLinkMode, setQrLinkMode] = useState("dual-purpose");
+  const PREVIEW_PAGE_SIZE = 200;
   const [previewFilter, setPreviewFilter] = useState("all");
   const [previewSearch, setPreviewSearch] = useState("");
+  const [previewLimit, setPreviewLimit] = useState(PREVIEW_PAGE_SIZE);
   // The row drawn as a label, by its index in the preview. Null when no label is open.
   const [labelIndex, setLabelIndex] = useState(null);
   const fileRef = useRef(null);
@@ -233,6 +235,8 @@ export function ImportView({
   const importable = new Set(importRows);
   const filterCounts = countPreviewFilters(preview, importable);
   const shownRows = visiblePreviewRows(preview, previewFilter, previewSearch, importable);
+  const renderedRows = shownRows.slice(0, previewLimit);
+  const remainingPreviewRows = Math.max(0, shownRows.length - renderedRows.length);
   const shownSelectable = shownRows.filter(({ row }) => row._changeType !== "invalid");
   const allShownSelected = shownSelectable.length > 0 && shownSelectable.every(({ row }) => row._selected);
   const setShownSelected = (selected) => {
@@ -338,6 +342,7 @@ export function ImportView({
     setPreview(result.preparedRows);
     setPreviewFilter("all");
     setPreviewSearch("");
+    setPreviewLimit(PREVIEW_PAGE_SIZE);
     // The acknowledgement covers the duplicates in one file, so a new file starts unacknowledged.
     setAcknowledgedDuplicates(false);
     setLabelIndex(null);
@@ -774,7 +779,7 @@ export function ImportView({
               ]}
             >
               <tbody>
-                {shownRows.map(({ row: r, index: i }) => {
+                {renderedRows.map(({ row: r, index: i }) => {
                   const isInvalid = r._changeType === "invalid";
                   return (
                     <tr key={`${i}-${r.sku ?? ""}`} data-off={r._selected ? undefined : "true"}>
@@ -854,6 +859,18 @@ export function ImportView({
                 )}
               </tbody>
             </AdjustableImportTable>
+
+            {remainingPreviewRows > 0 && (
+              <div style={{ display: "flex", justifyContent: "center", margin: "10px 0" }}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setPreviewLimit((limit) => limit + PREVIEW_PAGE_SIZE)}
+                >
+                  Show {Math.min(PREVIEW_PAGE_SIZE, remainingPreviewRows)} more rows ({remainingPreviewRows} remaining)
+                </Button>
+              </div>
+            )}
 
             <div className="ui-actionbar ui-actionbar--page">
               <div style={{ marginBottom: 10 }}>
