@@ -474,8 +474,11 @@ test("light grey workspace keeps controls on right and preview available at all 
     .click();
   const controls = page.getByTestId("designer-controls"),
     preview = page.getByTestId("designer-preview");
-  await expect(controls.getByRole("button", { name: "Zoom in", exact: true })).toBeVisible();
-  await expect(preview.getByRole("button")).toHaveCount(0);
+  // The undo and zoom tools sit above the drawing, and the drawing itself holds no button.
+  await expect(
+    preview.getByTestId("designer-toolbar").getByRole("button", { name: "Zoom in", exact: true })
+  ).toBeVisible();
+  await expect(page.getByTestId("designer-preview-canvas").getByRole("button")).toHaveCount(0);
   await page.getByLabel("Select multiple sticker sizes", { exact: true }).check();
   await page.getByRole("button", { name: /Lens \/ monitor/ }).click();
   await expect(preview.getByText(/51 × 25\s*mm/)).toBeVisible();

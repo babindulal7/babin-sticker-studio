@@ -8,7 +8,7 @@ test.describe("Dual-purpose QR workflows (QR-02, QR-03, QR-04)", () => {
     // Quick says what the code holds, and leads to the details.
     const notes = page.getByTestId("quick-qr-notes");
     await expect(notes).toContainText("No valid saved product link.");
-    await notes.getByRole("button", { name: "QR details" }).click();
+    await notes.getByRole("button", { name: "QR and layout details" }).click();
     const qrSection = page.getByTestId("qr-settings-section");
     await expect(qrSection).toBeVisible();
     await expect(page.getByTestId("qr-unverified-resolver-alert")).toBeVisible();
