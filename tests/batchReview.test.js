@@ -77,9 +77,9 @@ describe("the look of a batch", () => {
   });
 
   it("shares a size chosen by hand, and several sizes", () => {
-    const round = lookOf(CAMERA, design("dark", { sizes: ["tr"] }));
+    const round = lookOf(CAMERA, design("dark", { sizes: ["tcr"] }));
     expect(round.suggested).toBe(false);
-    expect(wearLook(round, CABLE).sizes).toEqual(["tr"]);
+    expect(wearLook(round, CABLE).sizes).toEqual(["tcr"]);
     expect(wearLook(lookOf(CAMERA, design("dark", { sizes: ["t3", "t2x"] })), CABLE).sizes).toEqual(["t3", "t2x"]);
   });
 
@@ -114,7 +114,7 @@ describe("checkRows", () => {
 
   it("counts the labels of each product: copies for every size", () => {
     const own = new Map([["b", design("light", { sizes: ["t3", "t2x"], quantity: 2 })]]);
-    const rows = checkRows({ queue: [], rows: rowsFor([CAMERA, LENS], own), items: selected });
+    const { rows } = checkRows({ queue: [], rows: rowsFor([CAMERA, LENS], own), items: selected });
     expect(rows.map((r) => [r.item.sku, r.labels, r.problem])).toEqual([
       ["CAM-A", 3, null],
       ["LNS-B", 4, null],
@@ -124,7 +124,11 @@ describe("checkRows", () => {
   it("says why one product cannot be queued, and still passes the ones after it", () => {
     const serial = { ...LENS, serial: "SN-1", units: [{ serial: "SN-1" }] };
     const own = new Map([["b", design("light", { quantity: 501 })]]);
-    const rows = checkRows({ queue: [], rows: rowsFor([CAMERA, serial, LIGHT], own), items: [CAMERA, serial, LIGHT] });
+    const { rows } = checkRows({
+      queue: [],
+      rows: rowsFor([CAMERA, serial, LIGHT], own),
+      items: [CAMERA, serial, LIGHT],
+    });
     expect(rows[0].problem).toBeNull();
     expect(rows[1].problem).toMatch(/copies/);
     expect(rows[2].problem).toBeNull();
@@ -135,7 +139,7 @@ describe("checkRows", () => {
     const long = { ...CAMERA_2, name: "Cinema camera package with every accessory we own included" };
     const custom = design("light");
     custom.options.editableArtworkBySize = { t3: tiny };
-    const rows = checkRows({
+    const { rows } = checkRows({
       queue: [],
       rows: rowsFor([LENS, long, LIGHT], new Map([["a2", custom]])),
       items: [LENS, long, LIGHT],
@@ -160,14 +164,58 @@ describe("checkRows", () => {
   });
 
   it("does not queue a product that has left the Library", () => {
-    const rows = checkRows({ queue: [], rows: rowsFor([CAMERA, LENS]), items: [CAMERA] });
+    const { rows } = checkRows({ queue: [], rows: rowsFor([CAMERA, LENS]), items: [CAMERA] });
     expect(rows[1].problem).toMatch(/identity/);
   });
 
   it("marks a product the queue already holds with this design", () => {
     const rows = rowsFor([CAMERA, LENS]);
     const { queue } = appendDesignerDrafts([], [CAMERA], new Map([["a", current]]), selected);
-    expect(checkRows({ queue, rows, items: selected }).map((r) => r.already)).toEqual([true, false]);
+    expect(checkRows({ queue, rows, items: selected }).rows.map((r) => r.already)).toEqual([true, false]);
+  });
+
+  it("gives the same answer group by group as all at once, and the queue the real add makes", () => {
+    const items = Array.from({ length: 30 }, (_, i) => ({
+      ...CAMERA,
+      id: `n${i}`,
+      sku: `N-${i}`,
+      name: `Camera ${i}`,
+    }));
+    const rows = rowsFor(items, new Map([["n7", design("light", { quantity: 501 })]]));
+    const whole = checkRows({ queue: [], rows, items });
+    const first = checkRows({ queue: [], rows: rows.slice(0, 12), items });
+    const rest = checkRows({ queue: first.queue, rows: rows.slice(12), items });
+    expect([...first.rows, ...rest.rows]).toEqual(whole.rows);
+    const ok = whole.rows.filter((r) => !r.problem);
+    expect(ok).toHaveLength(29);
+    const real = appendDesignerDrafts(
+      [],
+      ok.map((r) => r.item),
+      new Map(ok.map((r) => [r.key, r.draft])),
+      items
+    );
+    expect(rest.queue).toEqual(real.queue);
+  });
+
+  it("finds the one product that breaks a rule of the whole queue, and passes the rest", () => {
+    // 9,990 labels are waiting, so a product with 20 copies goes over the limit of 10,000.
+    const filler = Array.from({ length: 20 }, (_, i) => ({
+      id: `f${i}`,
+      sku: `F-${i}`,
+      name: `Filler ${i}`,
+      category: "Camera",
+    }));
+    const queue = filler.map((item, i) => ({ item, templateId: "t3", qty: i ? 500 : 490, copies: true, options: {} }));
+    const own = new Map([["b", design("light", { quantity: 20 })]]);
+    const { rows } = checkRows({
+      queue,
+      rows: rowsFor([{ ...CAMERA }, LENS, LIGHT], own).map((r) => ({
+        ...r,
+        draft: { ...r.draft, quantity: r.key === "b" ? 20 : 1 },
+      })),
+      items: [...filler, ...selected],
+    });
+    expect(rows.map((r) => r.problem)).toEqual([null, expect.stringMatching(/10,000/), null]);
   });
 
   it("does not change the queue it is given", () => {

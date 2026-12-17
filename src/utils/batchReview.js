@@ -4,6 +4,7 @@ import { suggestTemplate } from "../config/tokens.js";
 import { batchKey } from "./designerBatch.js";
 import { appendDesignerDrafts, sharedDesign } from "./designerDrafts.js";
 import { categoryDraft } from "./categoryDesigns.js";
+import { checkLibraryQueue } from "./libraryBatch.js";
 import { designProblems } from "./qrCheck.js";
 
 const suggestedSize = (item) => suggestTemplate(item.category, item.name);
@@ -59,24 +60,50 @@ export function batchRows({ selected, drafts, current, currentKey, look, categor
   });
 }
 
-/**
- * The rows with the labels each adds, the reason it cannot be queued (`problem`), whether the queue already holds it
- * with this design (`already`), and why its QR code may not scan (`codeProblems`). Every row is tried on the queue as it
- * grows, so a row that clashes with one before it is named, and a refused row does not stop the rest. A design that would
- * stop the print job is refused here, before it can hold up the others.
- */
-export function checkRows({ queue, rows, items, settings = null }) {
+// Adds the rows to the queue and checks it once. When a rule of the whole queue is broken, the group is halved until the
+// row that breaks it is alone, so only that one is refused.
+function addRows(queue, rows, items) {
   let next = queue;
-  return rows.map((row) => {
-    const { blocking, scan: codeProblems } = designProblems({ item: row.item, draft: row.draft, settings });
-    const refused = (problem) => ({ ...row, codeProblems, labels: 0, already: false, problem });
-    if (blocking.length) return refused(blocking.join(" "));
+  const results = rows.map((row) => {
     try {
-      const result = appendDesignerDrafts(next, [row.item], new Map([[row.key, row.draft]]), items);
+      const result = appendDesignerDrafts(next, [row.item], new Map([[row.key, row.draft]]), items, { check: false });
       next = result.queue;
-      return { ...row, codeProblems, labels: result.added, already: result.added === 0, problem: null };
+      return { labels: result.added, already: result.added === 0, problem: null };
     } catch (error) {
-      return refused(error.message || "This product cannot be queued.");
+      return { labels: 0, already: false, problem: error.message || "This product cannot be queued." };
     }
   });
+  if (next === queue) return { queue, results };
+  try {
+    checkLibraryQueue(next, items);
+    return { queue: next, results };
+  } catch (error) {
+    if (rows.length === 1) return { queue, results: [{ labels: 0, already: false, problem: error.message }] };
+    const half = Math.ceil(rows.length / 2);
+    const first = addRows(queue, rows.slice(0, half), items);
+    const second = addRows(first.queue, rows.slice(half), items);
+    return { queue: second.queue, results: [...first.results, ...second.results] };
+  }
+}
+
+/**
+ * Checks a group of rows against the queue and hands on the queue with them in it, so a large batch can be checked group
+ * by group. Each row gets the labels it adds, the reason it cannot be queued (`problem`), whether the queue already holds
+ * it with this design (`already`), and why its QR code may not scan (`codeProblems`). A refused row does not stop the
+ * rest. A design that would stop the print job is refused here, before it can hold up the others.
+ * @returns {{ rows: object[], queue: object[] }}
+ */
+export function checkRows({ queue, rows, items, settings = null }) {
+  const designs = rows.map((row) => designProblems({ item: row.item, draft: row.draft, settings }));
+  const fine = rows.filter((_, i) => !designs[i].blocking.length);
+  const added = addRows(queue, fine, items);
+  const results = new Map(fine.map((row, i) => [row, added.results[i]]));
+  return {
+    queue: added.queue,
+    rows: rows.map((row, i) => ({
+      ...row,
+      codeProblems: designs[i].scan,
+      ...(results.get(row) ?? { labels: 0, already: false, problem: designs[i].blocking.join(" ") }),
+    })),
+  };
 }

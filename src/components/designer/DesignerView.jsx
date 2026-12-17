@@ -28,7 +28,7 @@ import { reservePrintWindow } from "../../utils/printUtils.js";
 import { labelCodeType } from "../../utils/codeGeometry.js";
 import { batchKey } from "../../utils/designerBatch.js";
 import { sharedDesign } from "../../utils/designerDrafts.js";
-import { batchRows, checkRows, lookOf, wearLook } from "../../utils/batchReview.js";
+import { batchRows, lookOf, wearLook } from "../../utils/batchReview.js";
 import { categoryDraft } from "../../utils/categoryDesigns.js";
 import { designProblems, qrDesignCheck } from "../../utils/qrCheck.js";
 import { isDialogOpen, isEditableTarget } from "../../utils/navigation.js";
@@ -895,37 +895,20 @@ export function DesignerView({
   const reviewRows = useMemo(
     () =>
       reviewOpen && isBatch
-        ? checkRows({
-            queue,
-            settings,
-            items,
-            rows: batchRows({
-              selected: selectedProducts,
-              drafts,
-              current: { ...design, numbered: false, smart: false },
-              currentKey: ownerKey,
-              look: keptLook && keptLook.key !== ownerKey ? keptLook : lookOf(currentItem, design),
-              categoryDesigns,
-              sameForAll,
-            }),
+        ? batchRows({
+            selected: selectedProducts,
+            drafts,
+            current: { ...design, numbered: false, smart: false },
+            currentKey: ownerKey,
+            look: keptLook && keptLook.key !== ownerKey ? keptLook : lookOf(currentItem, design),
+            categoryDesigns,
+            sameForAll,
           })
         : [],
-    // The selected products and the kept look are worked out on every render, from the batch and the look listed here.
+    // The selected products, the product on screen and the kept look are worked out on every render, from the batch, its
+    // key and the look listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      reviewOpen,
-      isBatch,
-      queue,
-      settings,
-      items,
-      batch,
-      batchLook,
-      drafts,
-      design,
-      ownerKey,
-      categoryDesigns,
-      sameForAll,
-    ]
+    [reviewOpen, isBatch, batch, batchLook, drafts, design, ownerKey, categoryDesigns, sameForAll]
   );
   const addReviewed = (rows) => {
     const added = onQueueProductDrafts(
@@ -2088,6 +2071,8 @@ export function DesignerView({
         isOpen={reviewOpen && isBatch}
         onClose={() => setReviewOpen(false)}
         rows={reviewRows}
+        queue={queue}
+        items={items}
         sameForAll={sameForAll}
         onSameForAll={setSameForAll}
         settings={settings}

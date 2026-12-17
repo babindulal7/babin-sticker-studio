@@ -115,9 +115,9 @@ test("Edit opens the sticker that was shown, and the other products keep theirs"
   await expect
     .poll(async () => (await queued(page)).map((e) => [e.item.sku, e.options.theme, e.templateId]))
     .toEqual([
-      ["CAM-001", "dark", "tr"],
-      ["CAM-002", "light", "tr"],
-      ["LNS-001", "dark", "tr"],
+      ["CAM-001", "dark", "tcr"],
+      ["CAM-002", "light", "tcr"],
+      ["LNS-001", "dark", "tcr"],
     ]);
 });
 

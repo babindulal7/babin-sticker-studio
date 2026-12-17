@@ -1,16 +1,17 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Pencil } from "lucide-react";
 import { TEMPLATES } from "../../config/tokens.js";
 import { Button } from "../common/Button.jsx";
 import { Modal } from "../common/Modal.jsx";
 import { StatusChip } from "../common/StatusChip.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
+import { checkRows } from "../../utils/batchReview.js";
 import { designCategory } from "../../utils/categoryDesigns.js";
 import { resolveSizeOptions } from "../../utils/designerDrafts.js";
 import { markShortenedText, onLabelSettled } from "../../utils/textFit.js";
 
-// Stickers are drawn this many products at a time, so a large batch does not freeze the page.
-const CHUNK = 24;
+// Products are checked and drawn this many at a time, so a large batch does not freeze the page.
+const CHUNK = 12;
 // Every sticker is laid out at this scale, where its text is measured, and shown smaller to fit its card.
 const DRAW_PX_PER_MM = 6;
 const CARD_W_PX = 220;
@@ -127,16 +128,16 @@ const ReviewCard = memo(function ReviewCard({ row, settings, cut, hidden, onCut,
 
 const NO_CUT = [];
 
-function BatchReview({ onClose, rows, sameForAll, onSameForAll, settings, onEdit, onAdd }) {
-  const [drawn, setDrawn] = useState(CHUNK);
+/**
+ * What the check shows: the products checked so far, what needs attention, and one button to add them.
+ * @param {Object} props
+ * @param {object[]} props.rows the rows checked so far, from checkRows
+ * @param {number} props.total how many products there are
+ */
+export function BatchReviewScreen({ onClose, rows, total, sameForAll, onSameForAll, settings, onEdit, onAdd }) {
   const [cutByKey, setCutByKey] = useState({});
   const [onlyIssues, setOnlyIssues] = useState(false);
-  const done = drawn >= rows.length;
-  useEffect(() => {
-    if (done) return undefined;
-    const timer = setTimeout(() => setDrawn((n) => n + CHUNK), 0);
-    return () => clearTimeout(timer);
-  }, [done, drawn]);
+  const done = rows.length >= total;
   // What is cut short on each size, kept with the design it was measured on: a new design starts with nothing known.
   const onCut = useCallback((key, draft, templateId, found) => {
     const lines = found.map((line) => line.full);
@@ -153,9 +154,8 @@ function BatchReview({ onClose, rows, sameForAll, onSameForAll, settings, onEdit
     const lines = [...new Set(Object.values(known.sizes).flat())];
     return lines.length ? lines : NO_CUT;
   };
-  // Every sticker changes with this, so the check starts again.
+  // Every sticker changes with this, so the check starts again with nothing filtered out.
   const chooseSameForAll = (on) => {
-    setDrawn(CHUNK);
     setOnlyIssues(false);
     onSameForAll(on);
   };
@@ -166,7 +166,7 @@ function BatchReview({ onClose, rows, sameForAll, onSameForAll, settings, onEdit
   const hasOther = sameForAll || rows.some((row) => row.source === "own" || row.source === "category");
   const filtering = onlyIssues && issues.length > 0;
 
-  let addText = `Checking ${Math.min(drawn, rows.length)} of ${rows.length}`;
+  let addText = `Checking ${rows.length} of ${total}`;
   if (done) {
     if (!ready.length) addText = "Nothing to add";
     else if (ready.length === rows.length) {
@@ -179,7 +179,7 @@ function BatchReview({ onClose, rows, sameForAll, onSameForAll, settings, onEdit
       isOpen
       onClose={onClose}
       size="xl"
-      title={`Check ${rows.length} products`}
+      title={`Check ${total} products`}
       description="Each sticker as it will print. Nothing is queued until you add them."
       footer={
         <>
@@ -195,7 +195,7 @@ function BatchReview({ onClose, rows, sameForAll, onSameForAll, settings, onEdit
       <div className="dsg-stack" data-testid="batch-review">
         <p className="dsg-review-summary" role="status">
           {!done
-            ? "Drawing the stickers…"
+            ? `Checking the stickers: ${rows.length} of ${total}…`
             : issues.length
               ? `${plural(issues.length, "product needs", "products need")} attention.`
               : ready.length
@@ -216,7 +216,7 @@ function BatchReview({ onClose, rows, sameForAll, onSameForAll, settings, onEdit
           </label>
         )}
         <ul className="dsg-review-grid">
-          {rows.slice(0, drawn).map((row) => (
+          {rows.map((row) => (
             <ReviewCard
               key={row.key}
               row={row}
@@ -233,14 +233,41 @@ function BatchReview({ onClose, rows, sameForAll, onSameForAll, settings, onEdit
   );
 }
 
+const startCheck = (source) => ({ source, ...checkRows({ ...source, rows: source.rows.slice(0, CHUNK) }) });
+
+// Checks the rows group by group, each group on the queue the one before it made. It starts again when the rows, the queue,
+// the Library or the settings change.
+function useBatchCheck(rows, queue, items, settings) {
+  const source = useMemo(() => ({ rows, queue, items, settings }), [rows, queue, items, settings]);
+  const [state, setState] = useState(() => startCheck(source));
+  if (state.source !== source) setState(startCheck(source));
+  const current = state.source === source ? state : null;
+  const checked = current?.rows.length ?? 0;
+  useEffect(() => {
+    if (!current || checked >= rows.length) return undefined;
+    const timer = setTimeout(() => {
+      const part = checkRows({ ...source, queue: current.queue, rows: rows.slice(checked, checked + CHUNK) });
+      setState((old) => (old === current ? { source, queue: part.queue, rows: [...old.rows, ...part.rows] } : old));
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [current, checked, rows, source]);
+  return current?.rows ?? [];
+}
+
+function BatchReview({ rows, queue, items, ...props }) {
+  const checked = useBatchCheck(rows, queue, items, props.settings);
+  return <BatchReviewScreen {...props} rows={checked} total={rows.length} />;
+}
+
 /**
- * The check before a batch is queued: every selected product's sticker, what needs attention, and one button to add
- * them. It holds no design of its own: the rows come from batchRows and checkRows.
+ * The check before a batch is queued: every selected product's sticker as it will be queued.
  * @param {Object} props
  * @param {boolean} props.isOpen
  * @param {() => void} props.onClose
- * @param {object[]} props.rows
- * @param {boolean} props.sameForAll every product takes the look on screen, for this queueing only
+ * @param {object[]} props.rows from batchRows. Keep the array between renders: a new one starts the check again.
+ * @param {object[]} props.queue the print queue now
+ * @param {object[]} props.items the Library
+ * @param {boolean} props.sameForAll every product takes the sizes and look on screen, for this queueing only
  * @param {(on: boolean) => void} props.onSameForAll
  * @param {object} props.settings
  * @param {(item: object) => void} props.onEdit opens that product in the Designer. Keep it stable between renders.

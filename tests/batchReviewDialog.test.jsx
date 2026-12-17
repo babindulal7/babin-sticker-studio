@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BatchReviewDialog } from "../src/components/designer/BatchReviewDialog.jsx";
+import { BatchReviewDialog, BatchReviewScreen } from "../src/components/designer/BatchReviewDialog.jsx";
 import { DEFAULT_SETTINGS } from "../src/config/tokens.js";
 
 const draft = {
@@ -24,10 +24,10 @@ const row = (id, over = {}) => ({
 });
 const render = (rows, props = {}) =>
   renderToStaticMarkup(
-    <BatchReviewDialog
-      isOpen
+    <BatchReviewScreen
       onClose={() => {}}
       rows={rows}
+      total={rows.length}
       sameForAll={false}
       onSameForAll={() => {}}
       settings={DEFAULT_SETTINGS}
@@ -39,7 +39,7 @@ const render = (rows, props = {}) =>
 
 describe("BatchReviewDialog", () => {
   it("renders nothing while closed", () => {
-    expect(render([row("a")], { isOpen: false })).toBe("");
+    expect(renderToStaticMarkup(<BatchReviewDialog isOpen={false} rows={[]} queue={[]} items={[]} />)).toBe("");
   });
 
   it("shows each product once, with its labels and where its look comes from", () => {
@@ -98,9 +98,32 @@ describe("BatchReviewDialog", () => {
     expect(html).toContain("untick this first");
   });
 
-  it("waits for a large batch to be drawn before anything can be added", () => {
-    const html = render(Array.from({ length: 60 }, (_, i) => row(`n${i}`)));
+  it("waits for a large batch to be checked before anything can be added", () => {
+    const html = render(
+      Array.from({ length: 24 }, (_, i) => row(`n${i}`)),
+      { total: 60 }
+    );
+    expect(html).toContain("Check 60 products");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Checking 24 of 60<\/button>/);
-    expect(html).toContain("Drawing the stickers…");
+    expect(html).toContain("Checking the stickers: 24 of 60…");
+  });
+
+  it("checks the first products at once, so a small batch opens ready", () => {
+    const { key, item, source } = row("a");
+    const html = renderToStaticMarkup(
+      <BatchReviewDialog
+        isOpen
+        onClose={() => {}}
+        rows={[{ key, item, source, draft, lookName: null }]}
+        queue={[]}
+        items={[item]}
+        sameForAll={false}
+        onSameForAll={() => {}}
+        settings={DEFAULT_SETTINGS}
+        onEdit={() => {}}
+        onAdd={() => {}}
+      />
+    );
+    expect(html).toContain("Add 1 product (2 labels)");
   });
 });

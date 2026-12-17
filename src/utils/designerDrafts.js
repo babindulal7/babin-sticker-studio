@@ -1,7 +1,7 @@
 import { TEMPLATES } from "../config/tokens.js";
 import { batchKey } from "./designerBatch.js";
 import { artworkItemSupported, artworkTemplateSupported, snapshotArtwork } from "./layoutArtwork.js";
-import { appendLibraryBatch } from "./libraryBatch.js";
+import { appendLibraryBatch, checkLibraryQueue } from "./libraryBatch.js";
 import { isOsUnit } from "./osUnitImport.js";
 
 function cloneArtworkBySize(bySize) {
@@ -52,8 +52,11 @@ export function sharedDesign(draft, previous = null) {
   };
 }
 
-/** All-or-nothing queue update using the existing identity and serialized-item validation. */
-export function appendDesignerDrafts(queue, selected, drafts, items) {
+/**
+ * All-or-nothing queue update using the existing identity and serialized-item validation. The whole queue is checked once,
+ * after the last product; with `check: false` the caller does that (checkLibraryQueue).
+ */
+export function appendDesignerDrafts(queue, selected, drafts, items, { check = true } = {}) {
   if (!selected.length) throw Error("Select products first.");
   let next = queue;
   let added = 0;
@@ -90,7 +93,8 @@ export function appendDesignerDrafts(queue, selected, drafts, items) {
             },
           ],
           resolveSizeOptions(draft.options, sizeId, live),
-          items
+          items,
+          { check: false }
         );
         next = result.queue;
         added += result.added;
@@ -114,11 +118,13 @@ export function appendDesignerDrafts(queue, selected, drafts, items) {
           },
         ],
         options,
-        items
+        items,
+        { check: false }
       );
       next = result.queue;
       added += result.added;
     }
   }
+  if (check) checkLibraryQueue(next, items);
   return { queue: next, added };
 }
