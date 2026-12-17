@@ -219,6 +219,11 @@ const sortValue = (item, key) => {
   return String(item.sku ?? "");
 };
 
+// Collators are built once: localeCompare with options creates a new collator on every call, which made sorting a
+// 5,000-item library slow. The orders are the same as localeCompare with these options.
+const textCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+const nameTieCollator = new Intl.Collator(undefined, { numeric: true });
+
 // Sorts a copy of the list by one column. Equal values keep their order, so the list stays steady when reversed.
 export function sortItems(list, { key, dir }) {
   if (!key) return list;
@@ -228,12 +233,11 @@ export function sortItems(list, { key, dir }) {
     .sort((a, b) => {
       const x = sortValue(a.item, key);
       const y = sortValue(b.item, key);
-      const order =
-        typeof x === "number" ? x - y : x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" });
+      const order = typeof x === "number" ? x - y : textCollator.compare(x, y);
       if (order !== 0) return order * sign;
       // Equal categories read in name order whichever way the column runs; any other tie keeps the list's own order.
       if (key === "category") {
-        const byName = String(a.item.name ?? "").localeCompare(String(b.item.name ?? ""), undefined, { numeric: true });
+        const byName = nameTieCollator.compare(String(a.item.name ?? ""), String(b.item.name ?? ""));
         if (byName !== 0) return byName;
       }
       return a.index - b.index;

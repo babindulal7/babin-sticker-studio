@@ -14,7 +14,10 @@ export const LIBRARY_SORTS = Object.freeze([
 export const LIBRARY_SORT_IDS = LIBRARY_SORTS.map((sort) => sort.id);
 
 const textOf = (value) => String(value ?? "").trim();
-const compareText = (a, b) => textOf(a).localeCompare(textOf(b), undefined, { numeric: true, sensitivity: "base" });
+// One collator for the whole list. localeCompare with options builds a new collator on every call, which made
+// sorting a 5,000-item library slow. A shared collator gives the same order.
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+const compareText = (a, b) => collator.compare(textOf(a), textOf(b));
 const unitsOf = (item) => Number(item?.quantity) || 0;
 
 // Each sort is a comparison on two items; ties keep the order they already had.
