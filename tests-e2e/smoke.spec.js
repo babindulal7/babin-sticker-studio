@@ -481,8 +481,9 @@ test("light grey workspace keeps controls on right and preview available at all 
   await expect(page.getByTestId("designer-preview-canvas").getByRole("button")).toHaveCount(0);
   await page.getByLabel("Select multiple sticker sizes", { exact: true }).check();
   await page.getByRole("button", { name: /Lens \/ monitor/ }).click();
-  await expect(preview.getByText(/51 × 25\s*mm/)).toBeVisible();
-  await expect(preview.getByText(/70 × 30\s*mm/)).toBeVisible();
+  // The size and its unit are joined by a no-break space, which a regex does not match as a plain space.
+  await expect(preview.getByText(/51 × 25\smm/)).toBeVisible();
+  await expect(preview.getByText(/70 × 30\smm/)).toBeVisible();
   for (const size of [
     { width: 1440, height: 900 },
     { width: 1024, height: 600 },

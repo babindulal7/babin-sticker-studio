@@ -810,6 +810,8 @@ export function codeQuietZoneMm(theme: string | null | undefined, labelHeightMm:
 
 // Inner padding of a label, by height: the general layouts (not the micro, cable or tag layouts).
 export function labelPadMm(t: Template, hasContents = false): number {
+  // The 20 mm square keeps the 1.5 mm margin of the smallest labels, so its name clears the wider code beside it.
+  if (t.id === "tsq20") return 1.5;
   return t.h <= 19 ? 1.5 : t.h <= 30 ? 2.5 : hasContents ? 3 : 4;
 }
 
@@ -823,6 +825,8 @@ export function qrOuterMm(templateId: string, { hasContents = false } = {}): num
   if (t.id === "tc") return t.h - 3;
   if (isRoundTemplate(t)) return roundCodeMm(t);
   const inner = t.h - labelPadMm(t, hasContents) * 2;
+  // The 20 mm square takes a larger share of its width, so its squares print at 0.25 mm or more.
+  if (t.id === "tsq20") return Math.min(inner, t.w * 0.42);
   return Math.min(inner, t.w * (t.h <= 25 && t.w <= 45 ? 0.38 : 0.44));
 }
 
