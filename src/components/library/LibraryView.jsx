@@ -46,7 +46,7 @@ import {
 } from "../common/index.js";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import { batchFromSelection } from "../../utils/designerBatch.js";
-import { LIBRARY_SORTS } from "../../utils/librarySort.js";
+import { LIBRARY_SORTS, compareLibraryName, compareLibraryText } from "../../utils/librarySort.js";
 import {
   LIBRARY_COLUMNS,
   OPTIONAL_LIBRARY_COLUMNS,
@@ -227,12 +227,11 @@ export function sortItems(list, { key, dir }) {
     .sort((a, b) => {
       const x = sortValue(a.item, key);
       const y = sortValue(b.item, key);
-      const order =
-        typeof x === "number" ? x - y : x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" });
+      const order = typeof x === "number" ? x - y : compareLibraryText(x, y);
       if (order !== 0) return order * sign;
       // Equal categories read in name order whichever way the column runs; any other tie keeps the list's own order.
       if (key === "category") {
-        const byName = String(a.item.name ?? "").localeCompare(String(b.item.name ?? ""), undefined, { numeric: true });
+        const byName = compareLibraryName(a.item.name, b.item.name);
         if (byName !== 0) return byName;
       }
       return a.index - b.index;
