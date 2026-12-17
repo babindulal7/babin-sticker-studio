@@ -148,7 +148,9 @@ const parent = await fs.realpath(os.tmpdir());
 const root = await fs.realpath(await fs.mkdtemp(path.join(parent, "babin-close-save-")));
 try {
   if (await runCheck(parent, root, executablePath)) {
-    await fs.rm(root, { recursive: true, force: true });
+    // On Windows a profile file can stay locked for a moment after the app closes, so retry the removal
+    // rather than fail a check whose assertions already passed.
+    await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
     console.log("PASS: the change was saved when the window closed and is shown after relaunch.");
   } else {
     process.exitCode = 1;
