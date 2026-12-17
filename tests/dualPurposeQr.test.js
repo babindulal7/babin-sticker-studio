@@ -16,6 +16,7 @@ import {
   resolveQrPayload,
   resolveScannedPayload,
   validateCustomQrUrl,
+  validateSavedProductUrl,
   validateQrBaseUrl,
   validateQrPrintability,
 } from "../src/utils/qrIdentity.js";
@@ -414,5 +415,27 @@ describe("unverified live resolver fallback", () => {
     expect(markup).toContain(item.shortName);
     expect(markup.replace(/\r?\n/g, "")).toContain(item.sku);
     expect(decodeQrSvg(qrSvgFrom(markup)).text).toBe(item.sku);
+  });
+});
+
+describe("Saved product link reaches the dual-purpose QR", () => {
+  const request = { templateId: "t1", settings: {}, qrConfig: { mode: "dual-purpose" } };
+  const link = "https://babinrentals.com/products/cam-1";
+
+  it("encodes a link saved from the Designer (qr_url, product_url and public_url together)", () => {
+    const item = { sku: "CAM-1", qr_url: link, product_url: link, public_url: link };
+    expect(resolveQrPayload({ ...request, item })).toBe(`${link}?sku=CAM-1`);
+  });
+
+  it("still encodes a link an older Designer save left only in product_url or public_url", () => {
+    expect(resolveQrPayload({ ...request, item: { sku: "CAM-1", product_url: link } })).toBe(`${link}?sku=CAM-1`);
+    expect(resolveQrPayload({ ...request, item: { sku: "CAM-1", public_url: link } })).toBe(`${link}?sku=CAM-1`);
+  });
+
+  it("explains why the Designer refuses a link the QR could not hold", () => {
+    expect(validateSavedProductUrl(link)).toMatchObject({ ok: true, url: link });
+    expect(validateSavedProductUrl("https://babinrentals.com/equipment/cam-1").error).toMatch(/\/products\//);
+    expect(validateSavedProductUrl("https://example.com/products/cam-1").error).toMatch(/babinrentals\.com/);
+    expect(validateSavedProductUrl("http://babinrentals.com/products/cam-1").ok).toBe(false);
   });
 });

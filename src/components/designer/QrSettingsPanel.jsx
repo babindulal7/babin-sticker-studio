@@ -2,11 +2,14 @@ import React, { useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { CheckCircle2, Copy, ShieldAlert } from "lucide-react";
 import {
+  DEFAULT_QR_BASE_URL,
   DEFAULT_QR_DESIGN_CONFIG,
   normalizeQrDesignConfig,
   resolveQrPayload,
+  savedProductUrl,
   validateCustomQrUrl,
   validateQrPrintability,
+  validateSavedProductUrl,
 } from "../../utils/qrIdentity.js";
 import { decodeQrMatrix, matrixFromQrModel } from "../../utils/codeDecode.js";
 import { Button } from "../common/Button.jsx";
@@ -85,7 +88,10 @@ export function QrSettingsPanel({
   );
 
   const usesPublicLink = cfg.mode === "dual-purpose" || cfg.mode === "website-only";
-  const savedItemUrl = String(item?.product_url || item?.public_url || "").trim();
+  const savedItemUrl = savedProductUrl(item);
+  const savedLinkCheck = savedItemUrl
+    ? validateSavedProductUrl(savedItemUrl, { baseUrl: settings?.qrBaseUrl || DEFAULT_QR_BASE_URL })
+    : null;
   const linkCandidate = payload !== String(item?.sku ?? "").trim() ? payload : savedItemUrl;
   const canOpenProductLink = usesPublicLink && !item?.manual && Boolean(linkCandidate);
   const productLink = canOpenProductLink ? validateCustomQrUrl(linkCandidate) : null;
@@ -167,7 +173,10 @@ export function QrSettingsPanel({
 
         {usesPublicLink && payload === String(item?.sku ?? "").trim() && (
           <InlineAlert tone="warn" data-testid="qr-unverified-resolver-alert">
-            No valid saved product link. This sticker uses the SKU only. You can still print it.
+            {savedLinkCheck && !savedLinkCheck.ok
+              ? `The saved link can't go in the QR. ${savedLinkCheck.error} `
+              : "No valid saved product link. "}
+            This sticker uses the SKU only. You can still print it.
           </InlineAlert>
         )}
 
@@ -191,12 +200,12 @@ export function QrSettingsPanel({
                 className="ui-link"
                 style={{ fontSize: 12 }}
                 onClick={() => {
-                  setUrlDraft(item?.product_url || item?.public_url || "");
+                  setUrlDraft(savedItemUrl);
                   setUrlError("");
                   setEditingUrl(true);
                 }}
               >
-                {item?.product_url || item?.public_url ? "Edit saved product URL" : "Set saved product URL"}
+                {savedItemUrl ? "Edit saved product URL" : "Set saved product URL"}
               </button>
             )}
           </div>
@@ -211,7 +220,7 @@ export function QrSettingsPanel({
                 setUrlDraft(v);
                 setUrlError("");
               }}
-              placeholder="https://babinrentals.com/equipment/..."
+              placeholder={`${settings?.qrBaseUrl || DEFAULT_QR_BASE_URL}/products/...`}
               error={urlError || null}
             />
             <div className="dsg-row">
@@ -221,7 +230,10 @@ export function QrSettingsPanel({
                 onClick={() => {
                   const trimmed = urlDraft.trim();
                   if (trimmed) {
-                    const check = validateCustomQrUrl(trimmed);
+                    // Same rule the QR applies, so a link that would be dropped is refused here with the reason.
+                    const check = validateSavedProductUrl(trimmed, {
+                      baseUrl: settings?.qrBaseUrl || DEFAULT_QR_BASE_URL,
+                    });
                     if (!check.ok) {
                       setUrlError(check.error || "Enter a valid HTTPS URL.");
                       return;

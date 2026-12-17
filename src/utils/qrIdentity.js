@@ -323,6 +323,30 @@ export function normalizeQrDesignConfig(config) {
   };
 }
 
+/** The saved product link on an item. `qr_url` is canonical; `product_url`/`public_url` were written by older Designer saves. */
+export function savedProductUrl(item) {
+  return String(item?.qr_url || item?.product_url || item?.public_url || "").trim();
+}
+
+/**
+ * Checks a link against what a sticker QR accepts: HTTPS, the approved shop origin, and a /products/<handle> page.
+ * Returns the reason when it is refused, so the Designer can tell the user instead of silently printing the SKU.
+ */
+export function validateSavedProductUrl(rawUrl, { baseUrl = DEFAULT_QR_BASE_URL } = {}) {
+  const approved = validateQrBaseUrl(baseUrl);
+  if (!approved.ok) return { ok: false, url: "", error: approved.error };
+  const checked = validateCustomQrUrl(rawUrl);
+  if (!checked.ok) return checked;
+  const url = new URL(checked.url);
+  if (url.origin.toLowerCase() !== approved.origin) {
+    return { ok: false, url: "", error: `The link must be on ${approved.origin} to be stored in the QR.` };
+  }
+  if (!/^\/products\/[^/]+\/?$/.test(url.pathname)) {
+    return { ok: false, url: "", error: `Use a product page link like ${approved.origin}/products/<product-name>.` };
+  }
+  return { ok: true, url: checked.url, error: null };
+}
+
 // Public product labels use only explicitly saved same-shop product links.
 // Permanent tokens are retained for existing stickers and scan resolution.
 export function savedProductQrPayload(item, templateId, { baseUrl = DEFAULT_QR_BASE_URL, includeSku = true } = {}) {
@@ -331,7 +355,7 @@ export function savedProductQrPayload(item, templateId, { baseUrl = DEFAULT_QR_B
   const approved = validateQrBaseUrl(baseUrl);
   if (!approved.ok) return sku;
   try {
-    const url = new URL(String(item?.qr_url ?? "").trim());
+    const url = new URL(savedProductUrl(item));
     if (
       url.protocol !== "https:" ||
       url.username ||
