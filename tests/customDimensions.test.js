@@ -268,8 +268,21 @@ describe("codeSizeCheck", () => {
 describe("existing templates", () => {
   it("keeps the nine sticker sizes and the two text-only tags", () => {
     // The 11 shared sizes come first, unchanged. The three shapes are Studio-only and listed after them.
+    // The owner-approved presets (wave 3B) are appended after the shapes, in the order of the audit brief.
     expect(TEMPLATE_IDS.slice(0, 11)).toEqual(["t1", "t1l", "t2", "t2x", "t2l", "tc", "t2m", "t3", "t4", "tp", "tq"]);
-    expect(TEMPLATE_IDS.slice(11)).toEqual(["tsq", "tcr", "tov"]);
+    expect(TEMPLATE_IDS.slice(11)).toEqual([
+      "tsq",
+      "tcr",
+      "tov",
+      "t5025",
+      "t5030",
+      "t6020",
+      "t7550",
+      "t10060",
+      "t10040",
+      "tcr40",
+      "tcr50",
+    ]);
     const sizes = {
       t1: [32, 10],
       t1l: [45, 15],

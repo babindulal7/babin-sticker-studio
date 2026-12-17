@@ -56,8 +56,9 @@ const ITEM = {
 };
 
 describe("Sticker Studio V1 Final Consolidation", () => {
-  it("verifies all 14 editable sticker formats through Designer, queue, preview, and print rendering", () => {
-    expect(TEMPLATE_IDS).toHaveLength(14);
+  it("verifies every editable sticker format through Designer, queue, preview, and print rendering", () => {
+    // 14 shared presets plus the 8 owner-approved presets added in wave 3B.
+    expect(TEMPLATE_IDS).toHaveLength(22);
     for (const templateId of TEMPLATE_IDS) {
       const testItem = isStandardRect(templateId) ? ITEM : COMPACT_ITEM;
       const caps = artworkCapabilities(templateId);
