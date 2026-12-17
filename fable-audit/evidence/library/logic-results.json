@@ -1,0 +1,923 @@
+{
+  "normalizeQuantity": {
+    "0": "1",
+    "": "",
+    "-5": "-5",
+    "abc": "abc",
+    "2.5": "1",
+    "1e5": "1",
+    "1,000": "1000",
+    "99999999999999999999": "100000000000000000000",
+    "3 units · 1 retired": "3",
+    "120 metres": "1",
+    " 7 ": "7",
+    "007": "7",
+    "5 pcs": "5",
+    "+3": "+3"
+  },
+  "parseCopies": {
+    "0": {
+      "error": "Copies must be a whole number from 1 to 500, not \"0\"."
+    },
+    "500": {
+      "copies": 500
+    },
+    "501": {
+      "error": "Copies must be a whole number from 1 to 500, not \"501\"."
+    },
+    "": {
+      "copies": 1
+    },
+    "-1": {
+      "error": "Copies must be a whole number from 1 to 500, not \"-1\"."
+    },
+    "2.5": {
+      "error": "Copies must be a whole number from 1 to 500, not \"2.5\"."
+    },
+    "three": {
+      "error": "Copies must be a whole number from 1 to 500, not \"three\"."
+    },
+    "007": {
+      "copies": 7
+    },
+    "1e2": {
+      "error": "Copies must be a whole number from 1 to 500, not \"1e2\"."
+    },
+    " 3 ": {
+      "copies": 3
+    }
+  },
+  "autoMap": {
+    "standard": {
+      "name": "Item Name",
+      "sku": "SKU",
+      "category": "Category",
+      "quantity": "Quantity",
+      "serial_number": "Serial Number",
+      "qr_url": "QR URL",
+      "notes": "Notes",
+      "copies": "Copies"
+    },
+    "booqable": {
+      "name": "name",
+      "category": "product_type",
+      "sku": "sku",
+      "quantity": "quantity",
+      "software_id": "id",
+      "notes": "description",
+      "serial_number": "stock_identifier",
+      "status": "available"
+    },
+    "babinOs": {
+      "name": "Equipment",
+      "sku": "Asset Code",
+      "quantity": "Stock",
+      "category": "Category"
+    },
+    "variants": {
+      "qr_url": "Link",
+      "notes": "Description"
+    },
+    "bomHeader": {
+      "name": "﻿Item Name",
+      "sku": "SKU"
+    },
+    "spaced": {
+      "name": " Item Name ",
+      "sku": "sku ",
+      "category": "CATEGORY"
+    },
+    "both": {
+      "name": "Item Name",
+      "sku": "sku"
+    }
+  },
+  "categoryFromNameWhenBlank": {
+    "C-Stand 40in": "Lens",
+    "Sandbag 15lb": "Lens",
+    "Atomos Ninja V Monitor": "Wireless",
+    "SmallHD 7in Monitor": "Wireless",
+    "HDMI Cable 2m": "Other",
+    "Pelican 1510 Case": "Other",
+    "DJI RS3 Gimbal": "Other",
+    "Widget Zorblax": "Other",
+    "Sony FX6": "Other",
+    "V-Mount Battery 98Wh": "Battery / Power",
+    "Handheld Rig": "Lens",
+    "ND Filter 0.9": "Lens",
+    "Canon EF 50mm": "Other",
+    "Rode NTG3": "Audio",
+    "Teradek Bolt 500 TX": "Wireless",
+    "XLR 5m": "Other",
+    "Blackmagic Pocket 6K": "Other",
+    "SD Card 128GB": "Other",
+    "Second Hand Tripod": "Lens",
+    "Extension Cord 10m": "Other",
+    "Sennheiser G4 Wireless Lav": "Wireless"
+  },
+  "categoryGiven": {
+    "Monitor | SmallHD 702": {
+      "type": "Wireless",
+      "tpl": "t3"
+    },
+    "Camera | Sony FX6": {
+      "type": "Camera",
+      "tpl": "t3"
+    },
+    "Lens | Canon 50": {
+      "type": "Lens",
+      "tpl": "t2x"
+    },
+    "Drones | DJI Mavic 3": {
+      "type": "Accessories",
+      "tpl": "t1"
+    },
+    "Zorblax | Widget": {
+      "type": "Accessories",
+      "tpl": "t1"
+    },
+    "Battery | BP-U60": {
+      "type": "Battery / Power",
+      "tpl": "t2"
+    },
+    "Cable | SDI 3m": {
+      "type": "Accessories",
+      "tpl": "tc"
+    },
+    "Case | Pelican": {
+      "type": "Accessories",
+      "tpl": "t1"
+    },
+    "monitor | x": {
+      "type": "Wireless",
+      "tpl": "t3"
+    }
+  },
+  "analyze": {
+    "summary": {
+      "totalRows": 11,
+      "newCount": 5,
+      "updateCount": 3,
+      "unchangedCount": 0,
+      "duplicateInFileCount": 4,
+      "possibleMatchCount": 1,
+      "invalidCount": 1
+    },
+    "rows": [
+      {
+        "row": 1,
+        "sku": "00123",
+        "name": "Sony FX6 Body (renamed)",
+        "type": "update",
+        "sel": true,
+        "dup": false,
+        "sub": false,
+        "qty": "2",
+        "cat": "Camera",
+        "changes": {
+          "name": {
+            "from": "Sony FX6 Body",
+            "to": "Sony FX6 Body (renamed)"
+          }
+        },
+        "qr": "https://babinrentals.com/items/00123",
+        "serial": "000456",
+        "id": "a1"
+      },
+      {
+        "row": 2,
+        "sku": "CAM-A7S3",
+        "name": "Sony A7S III",
+        "type": "update",
+        "sel": true,
+        "dup": true,
+        "sub": false,
+        "cat": "Camera",
+        "changes": {
+          "sku": {
+            "from": "cam-a7s3",
+            "to": "CAM-A7S3"
+          }
+        },
+        "qr": "http://legacy.example/a7s3",
+        "id": "a2"
+      },
+      {
+        "row": 3,
+        "sku": "Cam-A7S3",
+        "name": "Sony A7S III dup-case",
+        "type": "update",
+        "sel": false,
+        "dup": true,
+        "sub": true,
+        "cat": "Camera",
+        "changes": {
+          "name": {
+            "from": "Sony A7S III",
+            "to": "Sony A7S III dup-case"
+          },
+          "sku": {
+            "from": "cam-a7s3",
+            "to": "Cam-A7S3"
+          }
+        },
+        "qr": "http://legacy.example/a7s3",
+        "id": "a2"
+      },
+      {
+        "row": 4,
+        "sku": "BAT-1",
+        "name": "Battery NP-F970",
+        "type": "new",
+        "sel": true,
+        "dup": false,
+        "sub": false,
+        "qty": "1",
+        "cat": "Battery / Power",
+        "changes": {},
+        "qr": "javascript:alert(1)",
+        "serial": "",
+        "id": "08wl455c"
+      },
+      {
+        "row": 5,
+        "sku": "BAT-2",
+        "name": "Battery NP-F970",
+        "type": "new",
+        "sel": true,
+        "dup": false,
+        "sub": false,
+        "qty": "-5",
+        "cat": "Battery / Power",
+        "changes": {},
+        "qr": "http://insecure.example/x",
+        "serial": "",
+        "id": "bf577sfb"
+      },
+      {
+        "row": 6,
+        "sku": "BAT-3",
+        "name": "Battery NP-F970",
+        "type": "new",
+        "sel": true,
+        "dup": false,
+        "sub": false,
+        "qty": "abc",
+        "cat": "Battery / Power",
+        "changes": {},
+        "qr": "not a url",
+        "serial": "",
+        "id": "h4uxb91w"
+      },
+      {
+        "row": 7,
+        "sku": "BAT-4",
+        "name": "Battery NP-F970",
+        "type": "new",
+        "sel": true,
+        "dup": false,
+        "sub": false,
+        "qty": "100000000000000000000",
+        "cat": "Battery / Power",
+        "changes": {},
+        "qr": "https://x.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "serial": "",
+        "id": "ntiu60v5"
+      },
+      {
+        "row": 8,
+        "sku": "FX3",
+        "name": "FX3 unit",
+        "type": "new",
+        "sel": true,
+        "dup": true,
+        "sub": false,
+        "qty": "1",
+        "cat": "Camera",
+        "changes": {},
+        "qr": "",
+        "serial": "SN-A",
+        "id": "27o2mm6s"
+      },
+      {
+        "row": 9,
+        "sku": "FX3",
+        "name": "FX3 unit",
+        "type": "new",
+        "sel": false,
+        "dup": true,
+        "sub": true,
+        "qty": "1",
+        "cat": "Camera",
+        "changes": {},
+        "qr": "",
+        "serial": "SN-B",
+        "id": "amxlbvd3"
+      },
+      {
+        "row": 10,
+        "sku": "NONAME",
+        "name": "[Unnamed Item]",
+        "type": "invalid",
+        "sel": false,
+        "cat": "Other",
+        "err": "Row 10: Missing Item Name",
+        "qr": ""
+      },
+      {
+        "row": 11,
+        "sku": "LGT-300D-01",
+        "name": "Aputure 300d",
+        "type": "new",
+        "sel": false,
+        "dup": false,
+        "sub": false,
+        "qty": "1",
+        "cat": "Lighting",
+        "changes": {},
+        "qr": "",
+        "serial": "",
+        "pm": [
+          "LGT-001"
+        ],
+        "id": "iuxqkn0r"
+      }
+    ]
+  },
+  "reimportIdentical": {
+    "dual-purpose": {
+      "types": [
+        "unchanged",
+        "unchanged",
+        "unchanged"
+      ],
+      "before": [
+        {
+          "sku": "00123",
+          "qr_url": "https://babinrentals.com/items/00123",
+          "qrToken": "7Kp4mN9xQ2aB"
+        },
+        {
+          "sku": "cam-a7s3",
+          "qr_url": "http://legacy.example/a7s3"
+        },
+        {
+          "sku": "LGT-001",
+          "qr_url": "https://shop.example/custom/300d"
+        }
+      ],
+      "after": [
+        {
+          "id": "a1",
+          "sku": "00123",
+          "name": "Sony FX6 Body",
+          "qr_url": "https://babinrentals.com/items/00123",
+          "qrToken": "7Kp4mN9xQ2aB",
+          "isPrinted": true,
+          "notes": "keep me",
+          "customField": "x",
+          "preferredTemplates": [
+            "t3"
+          ]
+        },
+        {
+          "id": "a2",
+          "sku": "cam-a7s3",
+          "name": "Sony A7S III",
+          "qr_url": "",
+          "qrToken": "eDiwFUUtsNVj",
+          "isPrinted": true
+        },
+        {
+          "id": "a3",
+          "sku": "LGT-001",
+          "name": "Aputure 300d",
+          "qr_url": "https://shop.example/custom/300d",
+          "qrToken": "w9VciTNyGzfU"
+        }
+      ]
+    },
+    "keep-mapped": {
+      "types": [
+        "unchanged",
+        "unchanged",
+        "unchanged"
+      ],
+      "before": [
+        {
+          "sku": "00123",
+          "qr_url": "https://babinrentals.com/items/00123",
+          "qrToken": "7Kp4mN9xQ2aB"
+        },
+        {
+          "sku": "cam-a7s3",
+          "qr_url": "http://legacy.example/a7s3"
+        },
+        {
+          "sku": "LGT-001",
+          "qr_url": "https://shop.example/custom/300d"
+        }
+      ],
+      "after": [
+        {
+          "id": "a1",
+          "sku": "00123",
+          "name": "Sony FX6 Body",
+          "qr_url": "https://babinrentals.com/items/00123",
+          "qrToken": "7Kp4mN9xQ2aB",
+          "isPrinted": true,
+          "notes": "keep me",
+          "customField": "x",
+          "preferredTemplates": [
+            "t3"
+          ]
+        },
+        {
+          "id": "a2",
+          "sku": "cam-a7s3",
+          "name": "Sony A7S III",
+          "qr_url": "",
+          "isPrinted": true
+        },
+        {
+          "id": "a3",
+          "sku": "LGT-001",
+          "name": "Aputure 300d",
+          "qr_url": "https://shop.example/custom/300d"
+        }
+      ]
+    },
+    "sku-only": {
+      "types": [
+        "unchanged",
+        "unchanged",
+        "unchanged"
+      ],
+      "before": [
+        {
+          "sku": "00123",
+          "qr_url": "https://babinrentals.com/items/00123",
+          "qrToken": "7Kp4mN9xQ2aB"
+        },
+        {
+          "sku": "cam-a7s3",
+          "qr_url": "http://legacy.example/a7s3"
+        },
+        {
+          "sku": "LGT-001",
+          "qr_url": "https://shop.example/custom/300d"
+        }
+      ],
+      "after": [
+        {
+          "id": "a1",
+          "sku": "00123",
+          "name": "Sony FX6 Body",
+          "qr_url": "",
+          "qrToken": "7Kp4mN9xQ2aB",
+          "isPrinted": true,
+          "notes": "keep me",
+          "customField": "x",
+          "preferredTemplates": [
+            "t3"
+          ]
+        },
+        {
+          "id": "a2",
+          "sku": "cam-a7s3",
+          "name": "Sony A7S III",
+          "qr_url": "",
+          "isPrinted": true
+        },
+        {
+          "id": "a3",
+          "sku": "LGT-001",
+          "name": "Aputure 300d",
+          "qr_url": ""
+        }
+      ]
+    }
+  },
+  "skuCaseReimport": [
+    {
+      "type": "update",
+      "sku": "CAM-A7S3",
+      "changes": {
+        "sku": {
+          "from": "cam-a7s3",
+          "to": "CAM-A7S3"
+        }
+      }
+    }
+  ],
+  "paste": {
+    "tab": {
+      "headers": [
+        "Item Name",
+        "SKU",
+        "Serial"
+      ],
+      "rows": [
+        {
+          "Item Name": "Sony FX3",
+          "SKU": "00123",
+          "Serial": "000456"
+        }
+      ],
+      "auto": {
+        "name": "Item Name",
+        "sku": "SKU"
+      }
+    },
+    "semicolon": {
+      "headers": [
+        "Item Name",
+        "SKU"
+      ],
+      "rows": [
+        {
+          "Item Name": "Sony FX3",
+          "SKU": "00123"
+        }
+      ],
+      "auto": {
+        "name": "Item Name",
+        "sku": "SKU"
+      }
+    },
+    "comma_quoted": {
+      "headers": [
+        "Item Name",
+        "SKU",
+        "Notes"
+      ],
+      "rows": [
+        {
+          "Item Name": "Lens, 24-70mm \"Art\"",
+          "SKU": "L-1",
+          "Notes": "line1\nline2"
+        }
+      ],
+      "auto": {
+        "name": "Item Name",
+        "sku": "SKU",
+        "notes": "Notes"
+      }
+    },
+    "crlf": {
+      "headers": [
+        "Item Name",
+        "SKU"
+      ],
+      "rows": [
+        {
+          "Item Name": "Sony FX3",
+          "SKU": "00123"
+        }
+      ],
+      "auto": {
+        "name": "Item Name",
+        "sku": "SKU"
+      }
+    },
+    "bom": {
+      "headers": [
+        "Item Name",
+        "SKU"
+      ],
+      "rows": [
+        {
+          "Item Name": "Sony FX3",
+          "SKU": "00123"
+        }
+      ],
+      "auto": {
+        "name": "Item Name",
+        "sku": "SKU"
+      }
+    },
+    "headerOnly": {
+      "error": "The pasted text has column headers but no rows."
+    },
+    "empty": {
+      "error": "Paste the rows first."
+    },
+    "single_col": {
+      "headers": [
+        "Item Name"
+      ],
+      "rows": [
+        {
+          "Item Name": "Sony FX3"
+        },
+        {
+          "Item Name": "Sony FX6"
+        }
+      ],
+      "auto": {
+        "name": "Item Name"
+      }
+    },
+    "dupHeaders": {
+      "headers": [
+        "Item Name",
+        "SKU",
+        "SKU_1"
+      ],
+      "rows": [
+        {
+          "Item Name": "Sony FX3",
+          "SKU": "A1",
+          "SKU_1": "B2"
+        }
+      ],
+      "auto": {
+        "name": "Item Name",
+        "sku": "SKU"
+      }
+    },
+    "ragged": {
+      "headers": [
+        "Item Name",
+        "SKU"
+      ],
+      "rows": [
+        {
+          "Item Name": "Sony FX3",
+          "SKU": "A1",
+          "__parsed_extra": [
+            "EXTRA",
+            "MORE"
+          ]
+        },
+        {
+          "Item Name": "OnlyName"
+        }
+      ],
+      "auto": {
+        "name": "Item Name",
+        "sku": "SKU"
+      }
+    },
+    "devanagari": {
+      "headers": [
+        "Item Name",
+        "SKU"
+      ],
+      "rows": [
+        {
+          "Item Name": "क्यामेरा सोनी",
+          "SKU": "NP-001"
+        },
+        {
+          "Item Name": "Café Lumière 🎥",
+          "SKU": "NP-002"
+        }
+      ],
+      "auto": {
+        "name": "Item Name",
+        "sku": "SKU"
+      }
+    },
+    "pipe": {
+      "headers": [
+        "Item Name|SKU"
+      ],
+      "rows": [
+        {
+          "Item Name|SKU": "Sony FX3|A1"
+        }
+      ],
+      "auto": {}
+    }
+  },
+  "papaRaggedErrors": [
+    {
+      "type": "FieldMismatch",
+      "code": "TooManyFields",
+      "message": "Too many fields: expected 2 fields but parsed 4",
+      "row": 0
+    },
+    {
+      "type": "FieldMismatch",
+      "code": "TooFewFields",
+      "message": "Too few fields: expected 2 fields but parsed 1",
+      "row": 1
+    }
+  ],
+  "papaDupHeaders": {
+    "delimiter": ",",
+    "linebreak": "\n",
+    "aborted": false,
+    "truncated": false,
+    "cursor": 33,
+    "renamedHeaders": {
+      "SKU_1": "SKU"
+    },
+    "fields": [
+      "Item Name",
+      "SKU",
+      "SKU_1"
+    ]
+  },
+  "papaUnterminatedQuote": {
+    "data": [
+      {
+        "Item Name": "Sony FX3,A1\nSony FX6,A2\nSony FX9,A3\n"
+      }
+    ],
+    "errors": [
+      {
+        "type": "Quotes",
+        "code": "MissingQuotes",
+        "message": "Quoted field unterminated",
+        "row": 1,
+        "index": 15
+      },
+      {
+        "type": "Delimiter",
+        "code": "UndetectableDelimiter",
+        "message": "Unable to auto-detect delimiting character; defaulted to ','"
+      },
+      {
+        "type": "FieldMismatch",
+        "code": "TooFewFields",
+        "message": "Too few fields: expected 2 fields but parsed 1",
+        "row": 0
+      }
+    ]
+  },
+  "exportRoundTrip": {
+    "csv": "SKU,Item Name,Short Name,Serial Number,Cable Length,Category,Recommended Template,QR URL,Print Status,Notes\n00123,\"'=HYPERLINK(\"\"http://evil.example\"\",\"\"click\"\")\",,000456,,Camera,t3,,Not Printed,'@SUM(A1)\n'+1DIOP,'+1 Diopter 4x5.65,,,,Lens,t2x,,Not Printed,'-6dB pad\n'-ND6,\"'-2 Stop ND, \"\"Glass\"\"\",,,,Lens,t2x,,Not Printed,\"line1\nline2\"\nNP-1,क्यामेरा Café 🎥,,,,Camera,t3,,Not Printed, =1+1\nT1,'\t=1+1,,,,Other,t3,,Not Printed,\"a,b;c\"",
+    "hasBom": false,
+    "autoMap": {
+      "sku": "SKU",
+      "name": "Item Name",
+      "shortName": "Short Name",
+      "serial_number": "Serial Number",
+      "cableLength": "Cable Length",
+      "category": "Category",
+      "qr_url": "QR URL",
+      "notes": "Notes"
+    },
+    "summary": {
+      "totalRows": 5,
+      "newCount": 2,
+      "updateCount": 2,
+      "unchangedCount": 1,
+      "duplicateInFileCount": 0,
+      "possibleMatchCount": 0,
+      "invalidCount": 0
+    },
+    "rows": [
+      {
+        "sku": "00123",
+        "type": "update",
+        "changes": {
+          "name": {
+            "from": "=HYPERLINK(\"http://evil.example\",\"click\")",
+            "to": "'=HYPERLINK(\"http://evil.example\",\"click\")"
+          },
+          "notes": {
+            "from": "@SUM(A1)",
+            "to": "'@SUM(A1)"
+          }
+        }
+      },
+      {
+        "sku": "'+1DIOP",
+        "type": "new",
+        "changes": {}
+      },
+      {
+        "sku": "'-ND6",
+        "type": "new",
+        "changes": {}
+      },
+      {
+        "sku": "NP-1",
+        "type": "unchanged",
+        "changes": {}
+      },
+      {
+        "sku": "T1",
+        "type": "update",
+        "changes": {
+          "name": {
+            "from": "=1+1",
+            "to": "'\t=1+1"
+          }
+        }
+      }
+    ]
+  },
+  "backupMerge": [
+    {
+      "id": "a1",
+      "sku": "00123",
+      "name": "Backup name",
+      "isPrinted": true,
+      "qrToken": "ZZZZZZZZ9999",
+      "notes": "",
+      "preferredTemplates": [
+        "t1"
+      ]
+    },
+    {
+      "id": "n1",
+      "sku": "NEW-1",
+      "name": "New"
+    }
+  ],
+  "backupValidate": {
+    "ok": {
+      "isValid": true,
+      "errors": [],
+      "summary": {
+        "version": "1",
+        "timestamp": null,
+        "itemsCount": 2,
+        "queueCount": 0,
+        "brand": "Babin Rentals",
+        "hasSettings": true,
+        "duplicateSkusCount": 0,
+        "duplicateSkus": [],
+        "stockProfilesCount": 0,
+        "printerProfilesCount": 0,
+        "hasCutterProfile": false,
+        "jobEventsCount": 0
+      }
+    },
+    "noItems": {
+      "isValid": true,
+      "errors": [],
+      "summary": {
+        "version": "1.0",
+        "timestamp": null,
+        "itemsCount": 0,
+        "queueCount": 0,
+        "brand": "Babin Rentals",
+        "hasSettings": false,
+        "duplicateSkusCount": 0,
+        "duplicateSkus": [],
+        "stockProfilesCount": 0,
+        "printerProfilesCount": 0,
+        "hasCutterProfile": false,
+        "jobEventsCount": 0
+      }
+    },
+    "dupIds": {
+      "isValid": true,
+      "errors": [],
+      "summary": {
+        "version": "1.0",
+        "timestamp": null,
+        "itemsCount": 2,
+        "queueCount": 0,
+        "brand": "Babin Rentals",
+        "hasSettings": false,
+        "duplicateSkusCount": 0,
+        "duplicateSkus": [],
+        "stockProfilesCount": 0,
+        "printerProfilesCount": 0,
+        "hasCutterProfile": false,
+        "jobEventsCount": 0
+      }
+    },
+    "badItem": {
+      "isValid": false,
+      "errors": [
+        "Item at index 0 is missing a valid 'name'.",
+        "Item at index 0 (\"Unnamed\") is missing a valid 'sku'.",
+        "Item at index 1 is not a valid object.",
+        "Item at index 2 is not a valid object."
+      ],
+      "summary": {
+        "version": "1.0",
+        "timestamp": null,
+        "itemsCount": 3,
+        "queueCount": 0,
+        "brand": "Babin Rentals",
+        "hasSettings": false,
+        "duplicateSkusCount": 0,
+        "duplicateSkus": [],
+        "stockProfilesCount": 0,
+        "printerProfilesCount": 0,
+        "hasCutterProfile": false,
+        "jobEventsCount": 0
+      }
+    }
+  },
+  "analyzeMs5000": {
+    "withSkuAgainst5000Library": [
+      27.5,
+      20.7,
+      34.1
+    ],
+    "blankSkuGenerated": [
+      63.8,
+      77.7,
+      93.3
+    ]
+  }
+}

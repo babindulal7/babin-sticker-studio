@@ -1,0 +1,2997 @@
+{
+ "contrast-light-Library": {
+  "total": 22,
+  "fails": [],
+  "lowestPassing": [
+   {
+    "key": "#17703d on #e6f4eb 13px/600",
+    "ratio": 5.41,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Printed"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#ffffff on #c8141b 12px/600",
+    "ratio": 5.88,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 6,
+    "samples": [
+     "70×30",
+     "★",
+     "51×25"
+    ],
+    "cls": [
+     "button.library-size-chip"
+    ]
+   },
+   {
+    "key": "#545c67 on #f1f2f4 13px/600",
+    "ratio": 6.04,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 4,
+    "samples": [
+     "Saved 10:53 PM",
+     "3",
+     "Not printed"
+    ],
+    "cls": [
+     "span.ui-status",
+     "span.ui-n"
+    ]
+   },
+   {
+    "key": "#545c67 on #f7f7f8 13px/400",
+    "ratio": 6.32,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Row density"
+    ],
+    "cls": [
+     "label."
+    ]
+   }
+  ],
+  "extra": [
+   {
+    "border": "#7d8591 vs #ffffff = 3.73",
+    "placeholder": "#545c67 on #ffffff = 6.77"
+   }
+  ]
+ },
+ "contrast-light-Designer": {
+  "total": 36,
+  "fails": [],
+  "lowestPassing": [
+   {
+    "key": "#2456d6 on #e7f0fc 12px/600",
+    "ratio": 5.41,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Suggested"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#17703d on #e6f4eb 13px/600",
+    "ratio": 5.41,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "v1 · 0.58 mm"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#545c67 on #e6e8eb 12px/400",
+    "ratio": 5.51,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "All text fits this label."
+    ],
+    "cls": [
+     "p.dsg-shortened"
+    ]
+   },
+   {
+    "key": "#545c67 on #e6e8eb 12px/600",
+    "ratio": 5.51,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 6,
+    "samples": [
+     "Studio Flagship",
+     "·",
+     "70"
+    ],
+    "cls": [
+     "p.dsg-caption"
+    ]
+   }
+  ],
+  "extra": [
+   {
+    "border": "#7d8591 vs #ffffff = 3.73",
+    "placeholder": "#17191d on #ffffff = 17.60"
+   }
+  ]
+ },
+ "contrast-light-Print Queue": {
+  "total": 124,
+  "fails": [
+   {
+    "key": "#ffffff on #ffffff 11.2393px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 3,
+    "samples": [
+     "CAMERA",
+     "PROPERTY OF BABIN RENTALS",
+     "IF FOUND, PLEASE CALL"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 15.2979px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 100 x 45 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 18.2894px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-100X45"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 7.58756px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "9712052571 · babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 11.9054px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 70 x 30 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 13.6062px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "TEST-70X30",
+     "TEST-62X29"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 7.14326px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 11.5086px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 62 x 29 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 6.90515px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 5.48028px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 32 x 10 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 7.74797px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-\n32X10"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 5.51968px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "PROPERTY OF BABIN RENTALS"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 9.0708px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-32X10"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 6.42515px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "9712052571",
+     "9712052571"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 9.92119px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 51 x 25 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 11.1255px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-51X25"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 5.95271px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "babinrentals.com",
+     "babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 12.0944px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "PREP CHECKED",
+     "TEST-98X15"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 10.5826px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-51X25"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 7.559px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "BY",
+     "DATE"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#000000 on #000000 9.92119px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 51 x 25 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#000000 on #000000 11.1255px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-51X25"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#000000 on #000000 5.95271px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 6.61412px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "Test label 38 x 19 mm",
+     "Test label 45 x 15 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 9.8267px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 3,
+    "samples": [
+     "TEST-38X19",
+     "TEST-98X15",
+     "TEST-45X15"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#f5c542 on #f5c542 9.92119px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 51 x 25 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#f5c542 on #f5c542 11.1255px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-51X25"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#f5c542 on #f5c542 5.95271px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 9.54324px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 45 x 25 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 9.39829px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-45X25"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 7.18105px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 98 x 15 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 7.93695px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "BABIN RENTALS 9712052571",
+     "babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 6.23618px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "9712052571"
+    ],
+    "cls": [
+     "div."
+    ]
+   }
+  ],
+  "lowestPassing": [
+   {
+    "key": "#17703d on #e6f4eb 13px/600",
+    "ratio": 5.41,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Ready: 13 labels on 1 sheet"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#545c67 on #e6e8ec 14px/600 (disabled)",
+    "ratio": 5.52,
+    "need": 4.5,
+    "fail": false,
+    "disabled": true,
+    "img": false,
+    "n": 3,
+    "samples": [
+     "Prepare selected rows (",
+     "0",
+     ")"
+    ],
+    "cls": [
+     "button.ui-btn"
+    ]
+   },
+   {
+    "key": "#ffffff on #c8141b 12px/600",
+    "ratio": 5.88,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "13"
+    ],
+    "cls": [
+     "span.app-nav-count"
+    ]
+   },
+   {
+    "key": "#545c67 on #f1f2f4 13px/600",
+    "ratio": 6.04,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 53,
+    "samples": [
+     "Saved 10:53 PM",
+     "Micro Tag",
+     "("
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   }
+  ],
+  "extra": [
+   {
+    "border": "#7d8591 vs #ffffff = 3.73",
+    "placeholder": "#17191d on #ffffff = 17.60"
+   }
+  ]
+ },
+ "contrast-light-Import": {
+  "total": 26,
+  "fails": [],
+  "lowestPassing": [
+   {
+    "key": "#545c67 on #e6e8ec 14px/600 (disabled)",
+    "ratio": 5.52,
+    "need": 4.5,
+    "fail": false,
+    "disabled": true,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Use pasted rows"
+    ],
+    "cls": [
+     "button.ui-btn"
+    ]
+   },
+   {
+    "key": "#ffffff on #c8141b 12px/600",
+    "ratio": 5.88,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "13"
+    ],
+    "cls": [
+     "span.app-nav-count"
+    ]
+   },
+   {
+    "key": "#545c67 on #f1f2f4 13px/600",
+    "ratio": 6.04,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Saved 10:53 PM"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#545c67 on #f7f7f8 12px/600",
+    "ratio": 6.32,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "2",
+     "3"
+    ],
+    "cls": [
+     "span.ui-step-n"
+    ]
+   }
+  ],
+  "extra": [
+   {
+    "border": "#7d8591 vs #f7f7f8 = 3.48",
+    "placeholder": "#545c67 on #ffffff = 6.77"
+   }
+  ]
+ },
+ "contrast-light-Production": {
+  "total": 23,
+  "fails": [],
+  "lowestPassing": [
+   {
+    "key": "#b93232 on #fceaeb 13px/600",
+    "ratio": 5.08,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Print failed"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#8a5a00 on #fdf3dc 13px/600",
+    "ratio": 5.37,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Awaiting reprint"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#17703d on #e6f4eb 13px/600",
+    "ratio": 5.41,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "Verified",
+     "Applied"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#ffffff on #c8141b 12px/600",
+    "ratio": 5.88,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "13"
+    ],
+    "cls": [
+     "span.app-nav-count"
+    ]
+   }
+  ],
+  "extra": [
+   {
+    "border": "#7d8591 vs #f7f7f8 = 3.48",
+    "placeholder": "#17191d on #ffffff = 17.60"
+   }
+  ]
+ },
+ "contrast-light-Settings-Brand": {
+  "total": 27,
+  "fails": []
+ },
+ "contrast-light-Settings-Printing": {
+  "total": 28,
+  "fails": []
+ },
+ "contrast-light-Settings-Backup": {
+  "total": 24,
+  "fails": []
+ },
+ "contrast-light-Settings-Updates": {
+  "total": 26,
+  "fails": []
+ },
+ "tokens-light": {
+  "canvas": "#F7F7F8",
+  "surface": "#FFFFFF",
+  "surface-2": "#F1F2F4",
+  "surface-3": "#E6E8EC",
+  "text": "#17191D",
+  "text-2": "#545C67",
+  "disabled": "#7A828C",
+  "border": "#D8DBE0",
+  "input-line": "#7D8591",
+  "link": "#2456D6",
+  "red": "#C8141B",
+  "st-red-fg": "#B93232",
+  "st-green-fg": "#17703D",
+  "st-amber-fg": "#8A5A00",
+  "st-orange-fg": "#A2500F",
+  "tint-gray": "#F1F2F4",
+  "preview-bg": "#E6E8EB"
+ },
+ "contrast-dark-Library": {
+  "total": 22,
+  "fails": [],
+  "lowestPassing": [
+   {
+    "key": "#ffffff on #d71920 12px/600",
+    "ratio": 5.19,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 6,
+    "samples": [
+     "70×30",
+     "★",
+     "51×25"
+    ],
+    "cls": [
+     "button.library-size-chip"
+    ]
+   },
+   {
+    "key": "#4fbf7f on #16261b 13px/600",
+    "ratio": 6.85,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Printed"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#b0b7c2 on #23262c 13px/600",
+    "ratio": 7.51,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 4,
+    "samples": [
+     "Saved 10:53 PM",
+     "3",
+     "Not printed"
+    ],
+    "cls": [
+     "span.ui-status",
+     "span.ui-n"
+    ]
+   },
+   {
+    "key": "#b0b7c2 on #17191d 13px/600",
+    "ratio": 8.71,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 22,
+    "samples": [
+     "Sticker Studio",
+     "3",
+     "1"
+    ],
+    "cls": [
+     "span.app-brand-word",
+     "span.ui-n",
+     "button.lib-sort",
+     "th.lib-col-sizes"
+    ]
+   }
+  ],
+  "extra": [
+   {
+    "border": "#858d99 vs #17191d = 5.25",
+    "placeholder": "#b0b7c2 on #17191d = 8.71"
+   }
+  ]
+ },
+ "contrast-dark-Designer": {
+  "total": 36,
+  "fails": [],
+  "lowestPassing": [
+   {
+    "key": "#b0b7c2 on #2e323a 13px/600 (disabled)",
+    "ratio": 6.37,
+    "need": 4.5,
+    "fail": false,
+    "disabled": true,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Previous"
+    ],
+    "cls": [
+     "button.ui-btn"
+    ]
+   },
+   {
+    "key": "#b0b7c2 on #2e323a 14px/600 (disabled)",
+    "ratio": 6.37,
+    "need": 4.5,
+    "fail": false,
+    "disabled": true,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Save design as new style"
+    ],
+    "cls": [
+     "button.ui-btn"
+    ]
+   },
+   {
+    "key": "#4fbf7f on #16261b 13px/600",
+    "ratio": 6.85,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "v1 · 0.58 mm"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#8db7ff on #23262c 11px/600",
+    "ratio": 7.47,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Copy"
+    ],
+    "cls": [
+     "button.ui-link"
+    ]
+   }
+  ],
+  "extra": [
+   {
+    "border": "#858d99 vs #17191d = 5.25",
+    "placeholder": "#f7f8fa on #17191d = 16.56"
+   }
+  ]
+ },
+ "contrast-dark-Print Queue": {
+  "total": 124,
+  "fails": [
+   {
+    "key": "#ffffff on #ffffff 11.2393px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 3,
+    "samples": [
+     "CAMERA",
+     "PROPERTY OF BABIN RENTALS",
+     "IF FOUND, PLEASE CALL"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 15.2979px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 100 x 45 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 18.2894px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-100X45"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 7.58756px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "9712052571 · babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 11.9054px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 70 x 30 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 13.6062px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "TEST-70X30",
+     "TEST-62X29"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 7.14326px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 11.5086px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 62 x 29 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 6.90515px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 5.48028px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 32 x 10 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 7.74797px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-\n32X10"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 5.51968px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "PROPERTY OF BABIN RENTALS"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 9.0708px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-32X10"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 6.42515px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "9712052571",
+     "9712052571"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 9.92119px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 51 x 25 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 11.1255px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-51X25"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 5.95271px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "babinrentals.com",
+     "babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 12.0944px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "PREP CHECKED",
+     "TEST-98X15"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 10.5826px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-51X25"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 7.559px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "BY",
+     "DATE"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#000000 on #000000 9.92119px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 51 x 25 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#000000 on #000000 11.1255px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-51X25"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#000000 on #000000 5.95271px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 6.61412px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "Test label 38 x 19 mm",
+     "Test label 45 x 15 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 9.8267px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 3,
+    "samples": [
+     "TEST-38X19",
+     "TEST-98X15",
+     "TEST-45X15"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#f5c542 on #f5c542 9.92119px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 51 x 25 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#f5c542 on #f5c542 11.1255px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-51X25"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#f5c542 on #f5c542 5.95271px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 9.54324px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 45 x 25 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 9.39829px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "TEST-45X25"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 7.18105px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Test label 98 x 15 mm"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 7.93695px/800",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "BABIN RENTALS 9712052571",
+     "babinrentals.com"
+    ],
+    "cls": [
+     "div."
+    ]
+   },
+   {
+    "key": "#ffffff on #ffffff 6.23618px/700",
+    "ratio": 1,
+    "need": 4.5,
+    "fail": true,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "9712052571"
+    ],
+    "cls": [
+     "div."
+    ]
+   }
+  ],
+  "lowestPassing": [
+   {
+    "key": "#ffffff on #d71920 12px/600",
+    "ratio": 5.19,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "13"
+    ],
+    "cls": [
+     "span.app-nav-count"
+    ]
+   },
+   {
+    "key": "#b0b7c2 on #2e323a 14px/600 (disabled)",
+    "ratio": 6.37,
+    "need": 4.5,
+    "fail": false,
+    "disabled": true,
+    "img": false,
+    "n": 3,
+    "samples": [
+     "Prepare selected rows (",
+     "0",
+     ")"
+    ],
+    "cls": [
+     "button.ui-btn"
+    ]
+   },
+   {
+    "key": "#4fbf7f on #16261b 13px/600",
+    "ratio": 6.85,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Ready: 13 labels on 1 sheet"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#b0b7c2 on #23262c 13px/600",
+    "ratio": 7.51,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 53,
+    "samples": [
+     "Saved 10:53 PM",
+     "Micro Tag",
+     "("
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   }
+  ],
+  "extra": [
+   {
+    "border": "#858d99 vs #17191d = 5.25",
+    "placeholder": "#f7f8fa on #17191d = 16.56"
+   }
+  ]
+ },
+ "contrast-dark-Import": {
+  "total": 26,
+  "fails": [],
+  "lowestPassing": [
+   {
+    "key": "#ffffff on #d71920 12px/600",
+    "ratio": 5.19,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "13"
+    ],
+    "cls": [
+     "span.app-nav-count"
+    ]
+   },
+   {
+    "key": "#b0b7c2 on #2e323a 14px/600 (disabled)",
+    "ratio": 6.37,
+    "need": 4.5,
+    "fail": false,
+    "disabled": true,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Use pasted rows"
+    ],
+    "cls": [
+     "button.ui-btn"
+    ]
+   },
+   {
+    "key": "#b0b7c2 on #23262c 13px/600",
+    "ratio": 7.51,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Saved 10:53 PM"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#b0b7c2 on #17191d 13px/600",
+    "ratio": 8.71,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Sticker Studio"
+    ],
+    "cls": [
+     "span.app-brand-word"
+    ]
+   }
+  ],
+  "extra": [
+   {
+    "border": "#858d99 vs #090a0d = 5.91",
+    "placeholder": "#b0b7c2 on #17191d = 8.71"
+   }
+  ]
+ },
+ "contrast-dark-Production": {
+  "total": 23,
+  "fails": [],
+  "lowestPassing": [
+   {
+    "key": "#ffffff on #d71920 12px/600",
+    "ratio": 5.19,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "13"
+    ],
+    "cls": [
+     "span.app-nav-count"
+    ]
+   },
+   {
+    "key": "#4fbf7f on #16261b 13px/600",
+    "ratio": 6.85,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 2,
+    "samples": [
+     "Verified",
+     "Applied"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#f08a8a on #2b1618 13px/600",
+    "ratio": 7.08,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 1,
+    "samples": [
+     "Print failed"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   },
+   {
+    "key": "#b0b7c2 on #23262c 13px/600",
+    "ratio": 7.51,
+    "need": 4.5,
+    "fail": false,
+    "disabled": false,
+    "img": false,
+    "n": 5,
+    "samples": [
+     "Saved 10:53 PM",
+     "Recorded queued",
+     "In print"
+    ],
+    "cls": [
+     "span.ui-status"
+    ]
+   }
+  ],
+  "extra": [
+   {
+    "border": "#858d99 vs #090a0d = 5.91",
+    "placeholder": "#f7f8fa on #17191d = 16.56"
+   }
+  ]
+ },
+ "contrast-dark-Settings-Brand": {
+  "total": 27,
+  "fails": []
+ },
+ "contrast-dark-Settings-Printing": {
+  "total": 28,
+  "fails": []
+ },
+ "contrast-dark-Settings-Backup": {
+  "total": 24,
+  "fails": []
+ },
+ "contrast-dark-Settings-Updates": {
+  "total": 26,
+  "fails": []
+ },
+ "tokens-dark": {
+  "canvas": "#090A0D",
+  "surface": "#17191D",
+  "surface-2": "#23262C",
+  "surface-3": "#2E323A",
+  "text": "#F7F8FA",
+  "text-2": "#B0B7C2",
+  "disabled": "#6B7280",
+  "border": "#3A4049",
+  "input-line": "#858D99",
+  "link": "#8DB7FF",
+  "red": "#D71920",
+  "st-red-fg": "#F08A8A",
+  "st-green-fg": "#4FBF7F",
+  "st-amber-fg": "#F5C542",
+  "st-orange-fg": "#E8913F",
+  "tint-gray": "#23262C",
+  "preview-bg": "#0D0E11"
+ },
+ "kbd-Library": {
+  "tabStopsWalked": 112,
+  "firstMainStop": 13,
+  "primaryActionAtStop": 37,
+  "noRing": [
+   "input \"Name of CAM-FX3-01\"",
+   "input \"Category of CAM-FX3-01\"",
+   "input \"Units owned of CAM-FX3-01\"",
+   "input \"Name of LNS-SIG-2470\"",
+   "input \"Category of LNS-SIG-2470\"",
+   "input \"Units owned of LNS-SIG-2470\"",
+   "input \"Name of LGT-APU-MC8\"",
+   "input \"Category of LGT-APU-MC8\"",
+   "input \"Units owned of LGT-APU-MC8\""
+  ],
+  "offscreenAfterFocus": 0,
+  "first30": [
+   "button \"Go to Library\"",
+   "button \"Library\"",
+   "button \"Designer\"",
+   "button \"Print Queue\"",
+   "button \"Job history\"",
+   "button \"Verify\"",
+   "button \"Import\"",
+   "button \"Production\"",
+   "button \"Collapse sidebar\"",
+   "button \"Quick Scan\"",
+   "button \"Switch to dark mode\"",
+   "button \"App Settings & Branding\"",
+   "button \"Hide filters\"",
+   "input \"Search library\"",
+   "button \"All 3\"",
+   "button \"Not printed 2\"",
+   "button \"Printed 1\"",
+   "button \"Needs reprint 0\"",
+   "button \"Categories\"",
+   "button \"All 3\"",
+   "button \"Camera 1\"",
+   "button \"Lens 1\"",
+   "button \"Lighting 1\"",
+   "button \"Grip 0\"",
+   "button \"Audio 0\"",
+   "button \"Wireless 0\"",
+   "button \"Battery / Power 0\"",
+   "button \"Monitor 0\"",
+   "button \"Accessories 0\"",
+   "button \"Other 0\""
+  ]
+ },
+ "kbd-Designer": {
+  "tabStopsWalked": 52,
+  "firstMainStop": 13,
+  "primaryActionAtStop": 48,
+  "noRing": [],
+  "offscreenAfterFocus": 0,
+  "first30": [
+   "button \"Go to Library\"",
+   "button \"Library\"",
+   "button \"Designer\"",
+   "button \"Print Queue\"",
+   "button \"Job history\"",
+   "button \"Verify\"",
+   "button \"Import\"",
+   "button \"Production\"",
+   "button \"Collapse sidebar\"",
+   "button \"Quick Scan\"",
+   "button \"Switch to dark mode\"",
+   "button \"App Settings & Branding\"",
+   "button \"Add from Library\"",
+   "button \"Save current design\"",
+   "button \"Products\"",
+   "button \"Rack & Shelf\"",
+   "button \"Other Stickers\"",
+   "button \"Next equipment record\"",
+   "summary \"Change equipment\"",
+   "input \"\"",
+   "button \"Camera / light · 70×30 mm Suggested\"",
+   "select \"More sizes… Micro Tag (32 x 10 mm) C\"",
+   "summary \"More sizes (6)\"",
+   "button[radio] \"White\"",
+   "select \"QR code Barcode Text only\"",
+   "summary \"Logo, text and guides\"",
+   "select \"Dual-purpose (Link + SKU) SKU only (\"",
+   "button \"Set saved product URL\"",
+   "select \"L — Low (7% recovery, smallest) M — \"",
+   "select \"Auto (recommended) Compact Standard \""
+  ]
+ },
+ "kbd-Print Queue": {
+  "tabStopsWalked": 21,
+  "firstMainStop": 13,
+  "primaryActionAtStop": -1,
+  "noRing": [],
+  "offscreenAfterFocus": 0,
+  "first30": [
+   "button \"Go to Library\"",
+   "button \"Library\"",
+   "button \"Designer\"",
+   "button \"Print Queue\"",
+   "button \"Job history\"",
+   "button \"Verify\"",
+   "button \"Import\"",
+   "button \"Production\"",
+   "button \"Collapse sidebar\"",
+   "button \"Quick Scan\"",
+   "button \"Switch to dark mode\"",
+   "button \"App Settings & Branding\"",
+   "button \"Zoom out\"",
+   "button \"Zoom in\"",
+   "button \"Fit page\"",
+   "button \"Actual size\"",
+   "button \"Reset zoom\"",
+   "input \"\"",
+   "button \"Queue actions\"",
+   "select \"Print Queue row density\"",
+   "button \"Go to Library\""
+  ]
+ },
+ "kbd-Import": {
+  "tabStopsWalked": 20,
+  "firstMainStop": 13,
+  "primaryActionAtStop": 13,
+  "noRing": [],
+  "offscreenAfterFocus": 0,
+  "first30": [
+   "button \"Go to Library\"",
+   "button \"Library\"",
+   "button \"Designer\"",
+   "button \"Print Queue\"",
+   "button \"Job history\"",
+   "button \"Verify\"",
+   "button \"Import\"",
+   "button \"Production\"",
+   "button \"Collapse sidebar\"",
+   "button \"Quick Scan\"",
+   "button \"Switch to dark mode\"",
+   "button \"App Settings & Branding\"",
+   "button \"Choose file\"",
+   "button \"Download CSV template\"",
+   "textarea \"Item Name SKU Category\"",
+   "button \"View Library\"",
+   "input \"\"",
+   "summary \"Equipment & location label preview\"",
+   "summary \"Legacy app migration\"",
+   "(body)"
+  ]
+ },
+ "kbd-Production": {
+  "tabStopsWalked": 21,
+  "firstMainStop": 13,
+  "primaryActionAtStop": 20,
+  "noRing": [],
+  "offscreenAfterFocus": 0,
+  "first30": [
+   "button \"Go to Library\"",
+   "button \"Library\"",
+   "button \"Designer\"",
+   "button \"Print Queue\"",
+   "button \"Job history\"",
+   "button \"Verify\"",
+   "button \"Import\"",
+   "button \"Production\"",
+   "button \"Collapse sidebar\"",
+   "button \"Quick Scan\"",
+   "button \"Switch to dark mode\"",
+   "button \"App Settings & Branding\"",
+   "button \"Overview\"",
+   "button \"Verify / lookup\"",
+   "button \"Dimensions\"",
+   "button \"Costs\"",
+   "button \"Placement\"",
+   "button \"Layout draft\"",
+   "select \"Production row density\"",
+   "button \"Open print queue & job history\"",
+   "(body)"
+  ]
+ },
+ "kbd-library-row": {
+  "tabStopsPerRow": 19,
+  "names": [
+   "",
+   "Edit SKU of Sony FX3 Cinema Li",
+   "Name of CAM-FX3-01",
+   "0/1 serials",
+   "Category of CAM-FX3-01",
+   "Units owned of CAM-FX3-01",
+   "Cable Wrap Flag for CAM-FX3-01",
+   "Mini Equipment for CAM-FX3-01",
+   "Equipment Tag for CAM-FX3-01",
+   "Studio Flagship for CAM-FX3-01",
+   "Flight Case / Gear for CAM-FX3",
+   "Round 30 mm for CAM-FX3-01",
+   "Square 40 mm for CAM-FX3-01",
+   "Oval 51 x 25 mm for CAM-FX3-01",
+   "Add a custom size for CAM-FX3-",
+   "Design",
+   "Add Sony FX3 Cinema Line Camer",
+   "Sizes",
+   "Edit Sony FX3 Cinema Line Came"
+  ]
+ },
+ "names-1440x900-Library": {
+  "controls": 105,
+  "unnamed": [],
+  "placeholderOnly": 0,
+  "iconOnlyCount": 11,
+  "iconOnlyWithoutName": 0,
+  "small": [],
+  "smallCount": 0,
+  "imgs": [
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   }
+  ],
+  "statuses": [
+   {
+    "t": "Saved 10:53 PM",
+    "icon": true
+   },
+   {
+    "t": "Printed",
+    "icon": true
+   },
+   {
+    "t": "Not printed",
+    "icon": true
+   },
+   {
+    "t": "Not printed",
+    "icon": true
+   }
+  ],
+  "statusWithoutIcon": 0,
+  "landmarks": {
+   "nav": 1,
+   "main": 1,
+   "aside": [
+    "Sidebar",
+    "Library filters"
+   ],
+   "header": 1,
+   "h1": [
+    "Library"
+   ]
+  },
+  "headingSkips": 0,
+  "tables": [
+   {
+    "caption": "Equipment library, 3 items shown",
+    "thScope": 8,
+    "th": 8,
+    "sortAttr": 5
+   }
+  ],
+  "lang": "en",
+  "title": "Babin Rentals Sticker App"
+ },
+ "names-1440x900-Designer": {
+  "controls": 62,
+  "unnamed": [],
+  "placeholderOnly": 0,
+  "iconOnlyCount": 6,
+  "iconOnlyWithoutName": 0,
+  "small": [],
+  "smallCount": 0,
+  "imgs": [
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   }
+  ],
+  "statuses": [
+   {
+    "t": "Saved 10:53 PM",
+    "icon": true
+   },
+   {
+    "t": "Suggested",
+    "icon": true
+   },
+   {
+    "t": "v1 · 0.58 mm",
+    "icon": true
+   }
+  ],
+  "statusWithoutIcon": 0,
+  "landmarks": {
+   "nav": 1,
+   "main": 1,
+   "aside": [
+    "Sidebar",
+    "Selected products",
+    "Designer controls"
+   ],
+   "header": 1,
+   "h1": [
+    "Designer"
+   ]
+  },
+  "headingSkips": 0,
+  "tables": [],
+  "lang": "en",
+  "title": "Babin Rentals Sticker App"
+ },
+ "names-1440x900-Print Queue": {
+  "controls": 137,
+  "unnamed": [],
+  "placeholderOnly": 0,
+  "iconOnlyCount": 46,
+  "iconOnlyWithoutName": 0,
+  "small": [],
+  "smallCount": 0,
+  "imgs": [
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   }
+  ],
+  "statuses": [
+   {
+    "t": "Saved 10:53 PM",
+    "icon": true
+   },
+   {
+    "t": "Ready: 13 labels on 1 sheet",
+    "icon": true
+   },
+   {
+    "t": "Micro Tag (32 x 10 mm)",
+    "icon": true
+   },
+   {
+    "t": "Mini Equipment (45 x 15 mm)",
+    "icon": true
+   },
+   {
+    "t": "Compact Tag (38 x 19 mm)",
+    "icon": true
+   },
+   {
+    "t": "Equipment Tag (51 x 25 mm)",
+    "icon": true
+   },
+   {
+    "t": "Medium Square (45 x 25 mm)",
+    "icon": true
+   },
+   {
+    "t": "Standard Roll (62 x 29 mm)",
+    "icon": true
+   },
+   {
+    "t": "Studio Flagship (70 x 30 mm)",
+    "icon": true
+   },
+   {
+    "t": "Flight Case / Gear (100 x 45 mm)",
+    "icon": true
+   },
+   {
+    "t": "Cable Wrap Flag (98 x 15 mm)",
+    "icon": true
+   },
+   {
+    "t": "Hidden Property Tag (32 x 10 mm)",
+    "icon": true
+   }
+  ],
+  "statusWithoutIcon": 0,
+  "landmarks": {
+   "nav": 1,
+   "main": 1,
+   "aside": [
+    "Sidebar",
+    "Print controls"
+   ],
+   "header": 1,
+   "h1": [
+    "Print Queue"
+   ]
+  },
+  "headingSkips": 0,
+  "tables": [],
+  "lang": "en",
+  "title": "Babin Rentals Sticker App"
+ },
+ "names-1440x900-Import": {
+  "controls": 21,
+  "unnamed": [],
+  "placeholderOnly": 0,
+  "iconOnlyCount": 3,
+  "iconOnlyWithoutName": 0,
+  "small": [],
+  "smallCount": 0,
+  "imgs": [
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   }
+  ],
+  "statuses": [
+   {
+    "t": "Saved 10:53 PM",
+    "icon": true
+   }
+  ],
+  "statusWithoutIcon": 0,
+  "landmarks": {
+   "nav": 1,
+   "main": 1,
+   "aside": [
+    "Sidebar"
+   ],
+   "header": 1,
+   "h1": [
+    "Import"
+   ]
+  },
+  "headingSkips": 0,
+  "tables": [],
+  "lang": "en",
+  "title": "Babin Rentals Sticker App"
+ },
+ "names-1440x900-Production": {
+  "controls": 22,
+  "unnamed": [],
+  "placeholderOnly": 0,
+  "iconOnlyCount": 3,
+  "iconOnlyWithoutName": 0,
+  "small": [],
+  "smallCount": 0,
+  "imgs": [
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   }
+  ],
+  "statuses": [
+   {
+    "t": "Saved 10:53 PM",
+    "icon": true
+   },
+   {
+    "t": "Recorded queued",
+    "icon": true
+   },
+   {
+    "t": "Print failed",
+    "icon": true
+   },
+   {
+    "t": "In print",
+    "icon": true
+   },
+   {
+    "t": "Printed",
+    "icon": true
+   },
+   {
+    "t": "Cut confirmed",
+    "icon": true
+   },
+   {
+    "t": "Verified",
+    "icon": true
+   },
+   {
+    "t": "Applied",
+    "icon": true
+   },
+   {
+    "t": "Awaiting reprint",
+    "icon": true
+   }
+  ],
+  "statusWithoutIcon": 0,
+  "landmarks": {
+   "nav": 1,
+   "main": 1,
+   "aside": [
+    "Sidebar",
+    "Production sections"
+   ],
+   "header": 1,
+   "h1": [
+    "Production"
+   ]
+  },
+  "headingSkips": 0,
+  "tables": [],
+  "lang": "en",
+  "title": "Babin Rentals Sticker App"
+ },
+ "names-390x844-Library": {
+  "controls": 64,
+  "unnamed": [],
+  "placeholderOnly": 0,
+  "iconOnlyCount": 6,
+  "iconOnlyWithoutName": 0,
+  "small": [],
+  "smallCount": 0,
+  "imgs": [],
+  "statuses": [
+   {
+    "t": "Printed",
+    "icon": true
+   },
+   {
+    "t": "Not printed",
+    "icon": true
+   },
+   {
+    "t": "Not printed",
+    "icon": true
+   }
+  ],
+  "statusWithoutIcon": 0,
+  "landmarks": {
+   "nav": 1,
+   "main": 1,
+   "aside": [
+    "Sidebar",
+    "Library filters"
+   ],
+   "header": 1,
+   "h1": [
+    "Library"
+   ]
+  },
+  "headingSkips": 0,
+  "tables": [],
+  "lang": "en",
+  "title": "Babin Rentals Sticker App"
+ },
+ "names-390x844-Designer": {
+  "controls": 57,
+  "unnamed": [],
+  "placeholderOnly": 0,
+  "iconOnlyCount": 7,
+  "iconOnlyWithoutName": 0,
+  "small": [],
+  "smallCount": 0,
+  "imgs": [
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   }
+  ],
+  "statuses": [
+   {
+    "t": "Suggested",
+    "icon": true
+   },
+   {
+    "t": "v1 · 0.58 mm",
+    "icon": true
+   }
+  ],
+  "statusWithoutIcon": 0,
+  "landmarks": {
+   "nav": 1,
+   "main": 1,
+   "aside": [
+    "Sidebar",
+    "Selected products",
+    "Designer controls"
+   ],
+   "header": 1,
+   "h1": [
+    "Designer"
+   ]
+  },
+  "headingSkips": 0,
+  "tables": [],
+  "lang": "en",
+  "title": "Babin Rentals Sticker App"
+ },
+ "names-390x844-Print Queue": {
+  "controls": 133,
+  "unnamed": [],
+  "placeholderOnly": 0,
+  "iconOnlyCount": 47,
+  "iconOnlyWithoutName": 0,
+  "small": [],
+  "smallCount": 0,
+  "imgs": [
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   },
+   {
+    "alt": "Babin Rentals",
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%"
+   }
+  ],
+  "statuses": [
+   {
+    "t": "Ready: 13 labels on 1 sheet",
+    "icon": true
+   },
+   {
+    "t": "Micro Tag (32 x 10 mm)",
+    "icon": true
+   },
+   {
+    "t": "Mini Equipment (45 x 15 mm)",
+    "icon": true
+   },
+   {
+    "t": "Compact Tag (38 x 19 mm)",
+    "icon": true
+   },
+   {
+    "t": "Equipment Tag (51 x 25 mm)",
+    "icon": true
+   },
+   {
+    "t": "Medium Square (45 x 25 mm)",
+    "icon": true
+   },
+   {
+    "t": "Standard Roll (62 x 29 mm)",
+    "icon": true
+   },
+   {
+    "t": "Studio Flagship (70 x 30 mm)",
+    "icon": true
+   },
+   {
+    "t": "Flight Case / Gear (100 x 45 mm)",
+    "icon": true
+   },
+   {
+    "t": "Cable Wrap Flag (98 x 15 mm)",
+    "icon": true
+   },
+   {
+    "t": "Hidden Property Tag (32 x 10 mm)",
+    "icon": true
+   },
+   {
+    "t": "Prep Check Tag (51 x 25 mm)",
+    "icon": true
+   }
+  ],
+  "statusWithoutIcon": 0,
+  "landmarks": {
+   "nav": 1,
+   "main": 1,
+   "aside": [
+    "Sidebar",
+    "Print controls"
+   ],
+   "header": 1,
+   "h1": [
+    "Print Queue"
+   ]
+  },
+  "headingSkips": 0,
+  "tables": [],
+  "lang": "en",
+  "title": "Babin Rentals Sticker App"
+ },
+ "names-390x844-Import": {
+  "controls": 17,
+  "unnamed": [],
+  "placeholderOnly": 0,
+  "iconOnlyCount": 4,
+  "iconOnlyWithoutName": 0,
+  "small": [],
+  "smallCount": 0,
+  "imgs": [],
+  "statuses": [],
+  "statusWithoutIcon": 0,
+  "landmarks": {
+   "nav": 1,
+   "main": 1,
+   "aside": [
+    "Sidebar"
+   ],
+   "header": 1,
+   "h1": [
+    "Import"
+   ]
+  },
+  "headingSkips": 0,
+  "tables": [],
+  "lang": "en",
+  "title": "Babin Rentals Sticker App"
+ },
+ "names-390x844-Production": {
+  "controls": 18,
+  "unnamed": [],
+  "placeholderOnly": 0,
+  "iconOnlyCount": 4,
+  "iconOnlyWithoutName": 0,
+  "small": [],
+  "smallCount": 0,
+  "imgs": [],
+  "statuses": [
+   {
+    "t": "Recorded queued",
+    "icon": true
+   },
+   {
+    "t": "Print failed",
+    "icon": true
+   },
+   {
+    "t": "In print",
+    "icon": true
+   },
+   {
+    "t": "Printed",
+    "icon": true
+   },
+   {
+    "t": "Cut confirmed",
+    "icon": true
+   },
+   {
+    "t": "Verified",
+    "icon": true
+   },
+   {
+    "t": "Applied",
+    "icon": true
+   },
+   {
+    "t": "Awaiting reprint",
+    "icon": true
+   }
+  ],
+  "statusWithoutIcon": 0,
+  "landmarks": {
+   "nav": 1,
+   "main": 1,
+   "aside": [
+    "Sidebar",
+    "Production sections"
+   ],
+   "header": 1,
+   "h1": [
+    "Production"
+   ]
+  },
+  "headingSkips": 0,
+  "tables": [],
+  "lang": "en",
+  "title": "Babin Rentals Sticker App"
+ },
+ "colourOnly": {
+  "chips": [
+   {
+    "t": "98×15",
+    "label": "Cable Wrap Flag for CAM-FX3-01",
+    "pressed": "false",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(84, 92, 103)",
+    "hasGlyph": 1,
+    "title": "Cable Wrap Flag (98 x 15 mm)"
+   },
+   {
+    "t": "45×15",
+    "label": "Mini Equipment for CAM-FX3-01",
+    "pressed": "false",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(84, 92, 103)",
+    "hasGlyph": 1,
+    "title": "Mini Equipment (45 x 15 mm)"
+   },
+   {
+    "t": "51×25",
+    "label": "Equipment Tag for CAM-FX3-01",
+    "pressed": "false",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(84, 92, 103)",
+    "hasGlyph": 1,
+    "title": "Equipment Tag (51 x 25 mm)"
+   },
+   {
+    "t": "70×30 ★",
+    "label": "Studio Flagship for CAM-FX3-01",
+    "pressed": "true",
+    "bg": "rgb(200, 20, 27)",
+    "color": "rgb(255, 255, 255)",
+    "hasGlyph": true,
+    "title": "Studio Flagship (70 x 30 mm) · suggested"
+   },
+   {
+    "t": "100×45",
+    "label": "Flight Case / Gear for CAM-FX3-01",
+    "pressed": "false",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(84, 92, 103)",
+    "hasGlyph": 1,
+    "title": "Flight Case / Gear (100 x 45 mm)"
+   },
+   {
+    "t": "Round 30",
+    "label": "Round 30 mm for CAM-FX3-01",
+    "pressed": "false",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(84, 92, 103)",
+    "hasGlyph": 1,
+    "title": "Round 30 mm (30 mm circle)"
+   },
+   {
+    "t": "Square 40",
+    "label": "Square 40 mm for CAM-FX3-01",
+    "pressed": "false",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(84, 92, 103)",
+    "hasGlyph": 1,
+    "title": "Square 40 mm (40 x 40 mm)"
+   },
+   {
+    "t": "Oval 51×25",
+    "label": "Oval 51 x 25 mm for CAM-FX3-01",
+    "pressed": "false",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(84, 92, 103)",
+    "hasGlyph": 1,
+    "title": "Oval 51 x 25 mm (51 x 25 mm oval)"
+   },
+   {
+    "t": "+ Custom Size",
+    "label": "Add a custom size for CAM-FX3-01",
+    "pressed": null,
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(84, 92, 103)",
+    "hasGlyph": 0,
+    "title": ""
+   }
+  ]
+ },
+ "reducedMotion": {
+  "noPreference": {
+   "navTransition": "0.12s, 0.12s",
+   "matches": false,
+   "dialogAnim": "dialogIn 0.16s",
+   "overlayAnim": "overlayIn 0.12s",
+   "inlineAnimatedNodes": 0
+  },
+  "reduce": {
+   "navTransition": "1e-05s",
+   "matches": true,
+   "dialogAnim": "dialogIn 1e-05s",
+   "overlayAnim": "overlayIn 1e-05s",
+   "inlineAnimatedNodes": 0
+  }
+ }
+}

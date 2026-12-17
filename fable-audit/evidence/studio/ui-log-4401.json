@@ -1,0 +1,436 @@
+[
+ {
+  "k": "initial",
+  "v": {
+   "caption": "Studio Flagship · 70 × 30 mm",
+   "zoom": "250%",
+   "size": [
+    662,
+    284
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "imgs": [
+    [
+     25,
+     88,
+     165,
+     108
+    ]
+   ],
+   "icon": 0,
+   "qr": [
+    [
+     485,
+     72,
+     139,
+     139
+    ]
+   ],
+   "text": "Sony FX3 Body | CAM-FX3-01 | babinrentals.com",
+   "overlay": false,
+   "pieces": 1,
+   "report": "All text fits this label.",
+   "nameFont": "29.7675px"
+  }
+ },
+ {
+  "k": "zoom",
+  "v": {
+   "start": "250%",
+   "afterZoomIn": "270%",
+   "actualSize": "100%",
+   "actualSizePx": [
+    265,
+    113
+   ],
+   "fit": "250%"
+  }
+ },
+ {
+  "k": "size t4",
+  "v": {
+   "caption": "Flight Case / Gear · 100 × 45 mm",
+   "zoom": "181%",
+   "size": [
+    684,
+    308
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "imgs": [
+    [
+     28,
+     111,
+     132,
+     86
+    ]
+   ],
+   "icon": 1,
+   "qr": [
+    [
+     413,
+     38,
+     233,
+     233
+    ]
+   ],
+   "text": "CAMERA | Sony FX3 Body | CAM-FX3-01 | PROPERTY OF BABIN RENTALS | IF FOUND, PLEASE CALL | 9712052571 · babinrentals.com",
+   "overlay": false,
+   "pieces": 1,
+   "report": "Cut short on this label: \"PROPERTY OF BABI…\" (value \"PROPERTY OF BABIN RENTALS\"), \"IF FOUND, PLEASE C…\" (value \"IF FOUND, PLEASE CALL\"). Shorten the value, or give this item a short name."
+  }
+ },
+ {
+  "k": "size tcr",
+  "v": {
+   "caption": "Round 30 mm · 30 × 30 mm",
+   "zoom": "250%",
+   "size": [
+    284,
+    284
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "imgs": [
+    [
+     35,
+     118,
+     48,
+     32
+    ]
+   ],
+   "icon": 0,
+   "qr": [
+    [
+     99,
+     63,
+     132,
+     132
+    ]
+   ],
+   "text": "Sony FX3 Body | CAM-FX3-01",
+   "overlay": false,
+   "pieces": 1,
+   "report": "All text fits this label.",
+   "nameFont": "13.7025px"
+  }
+ },
+ {
+  "k": "size t3",
+  "v": {
+   "caption": "Studio Flagship · 70 × 30 mm",
+   "zoom": "250%",
+   "size": [
+    662,
+    284
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "imgs": [
+    [
+     25,
+     88,
+     165,
+     108
+    ]
+   ],
+   "icon": 0,
+   "qr": [
+    [
+     485,
+     72,
+     139,
+     139
+    ]
+   ],
+   "text": "Sony FX3 Body | CAM-FX3-01 | babinrentals.com",
+   "overlay": false,
+   "pieces": 1,
+   "report": "All text fits this label.",
+   "nameFont": "29.7675px"
+  }
+ },
+ {
+  "k": "logo t3",
+  "v": {
+   "left": [
+    [
+     25,
+     88,
+     165,
+     108
+    ]
+   ],
+   "header": [
+    [
+     25,
+     88,
+     165,
+     108
+    ]
+   ],
+   "hidden": [
+    [
+     25,
+     88,
+     165,
+     108
+    ]
+   ],
+   "hiddenText": "Sony FX3 Body | CAM-FX3-01 | babinrentals.com"
+  }
+ },
+ {
+  "k": "logo hidden t4 code none",
+  "v": {
+   "imgs": [],
+   "text": "CAMERA | Sony FX3 Body | CAM-FX3-01 | PROPERTY OF BABIN RENTALS | IF FOUND, PLEASE CALL | 9712052571 · babinrentals.com"
+  }
+ },
+ {
+  "k": "logo hidden t2m barcode",
+  "v": {
+   "caption": "Standard Roll · 62 × 29 mm",
+   "imgs": [],
+   "text": "CAMERA | Sony FX3 Body | CAM-FX3-01 | 9712052571 · babinrentals.com",
+   "brandPresent": false
+  }
+ },
+ {
+  "k": "font scale name px",
+  "v": {
+   "standard": "29.7675px",
+   "large": "32.7443px",
+   "compact": "26.7907px"
+  }
+ },
+ {
+  "k": "colour",
+  "v": {
+   "black": "rgb(0, 0, 0)",
+   "yellow": "rgb(245, 197, 66)",
+   "white": "rgb(255, 255, 255)"
+  }
+ },
+ {
+  "k": "qr placement/size t3",
+  "v": {
+   "right": [
+    [
+     485,
+     72,
+     139,
+     139
+    ]
+   ],
+   "leftSel": [
+    [
+     485,
+     72,
+     139,
+     139
+    ]
+   ],
+   "leftLarge": [
+    [
+     38,
+     37,
+     210,
+     210
+    ]
+   ],
+   "imgsLarge": [
+    [
+     282,
+     34,
+     87,
+     57
+    ]
+   ],
+   "icon": 1,
+   "text": "CAMERA | Sony FX3 Body | CAM-FX3-01 | 9712052571 · babinrentals.com"
+  }
+ },
+ {
+  "k": "multi-size",
+  "v": {
+   "pieces": 3,
+   "bar": "3 sizes · 3 stickers\n\nAdd 3 to Print Queue"
+  }
+ },
+ {
+  "k": "numbering",
+  "v": {
+   "label": "Number each copy CAM-FX3-01 → CAM-FX3-03",
+   "layerEditorState": "Smart layout & layers\nCustomize layer layout for this size\nSwitch Code type to QR code and turn off numbering to edit layers."
+  }
+ },
+ {
+  "k": "ISSUE93 t4 auto vs layers",
+  "v": {
+   "autoIcon": 1,
+   "autoText": "CAMERA | Sony FX3 Body | CAM-FX3-01 | PROPERTY OF BABIN RENTALS | IF FOUND, PLEASE CALL | 9712052571 · babinrentals.com",
+   "layerIcon": 0,
+   "layerText": "Sony FX3 Body | CAM-FX3-01 | Property of Babin Rentals",
+   "overlay": true,
+   "report": "All text fits this label."
+  }
+ },
+ {
+  "k": "layer editor text",
+  "v": "Smart layout & layers | Fit OK | Customize layer layout for this size | Balanced | Large QR | Compact top | Logo | Name | SKU | Custom text | QR code | Undo | Redo | Lock | Reset | Center X | Center Y | X (mm) | Y (mm) | Width (mm) | Height (mm) | Reusable design drafts | Save new version | Load selected version | Save as new / clone | Choose a saved design to add a version to it. | Name the design to save a clone of it. | Saved design | New design | Design name | Local, versioned 70 × 30 mm designs. Export JSON for backup or transfer; not a printable template. Legacy presets remain unchanged. | Backup and transfer"
+ },
+ {
+  "k": "drag logo",
+  "v": {
+   "before": [
+    548,
+    508
+   ],
+   "after": [
+    557,
+    538
+   ],
+   "notice": []
+  }
+ },
+ {
+  "k": "drag logo onto QR",
+  "v": {
+   "after": [
+    557,
+    538
+   ],
+   "editorMsg": null
+  }
+ },
+ {
+  "k": "resize name",
+  "v": "no resize handle found (select first?)"
+ },
+ {
+  "k": "undo/redo",
+  "v": {
+   "before": [
+    557,
+    538
+   ],
+   "afterUndo": [
+    548,
+    508
+   ],
+   "afterRedo": [
+    557,
+    538
+   ],
+   "buttons": [
+    "Balanced",
+    "Large QR",
+    "Compact top",
+    "Logo",
+    "Name",
+    "SKU",
+    "Custom text",
+    "QR code",
+    "Undo",
+    "Redo",
+    "Lock",
+    "Reset",
+    "Center X",
+    "Center Y",
+    "Save new version",
+    "Load selected version",
+    "Save as new / clone"
+   ]
+  }
+ },
+ {
+  "k": "switch size keeps per-size layout",
+  "v": {
+   "t4pos": [
+    557,
+    538
+   ],
+   "t3CustomChecked": false,
+   "t3Overlay": false,
+   "backT4Checked": true,
+   "backPos": [
+    557,
+    538
+   ]
+  }
+ },
+ {
+  "k": "before leaving",
+  "v": {
+   "custom": true,
+   "p": {
+    "caption": "Flight Case / Gear · 100 × 45 mm",
+    "bg": "rgb(0, 0, 0)",
+    "overlay": true
+   },
+   "stored": "{\"version\":1,\"rows\":[]}"
+  }
+ },
+ {
+  "k": "after Library->Designer (no save)",
+  "v": {
+   "custom": false,
+   "p": {
+    "caption": "Flight Case / Gear · 100 × 45 mm",
+    "bg": "rgb(0, 0, 0)",
+    "overlay": false
+   },
+   "stored": "{\"version\":1,\"rows\":[]}"
+  }
+ },
+ {
+  "k": "after reload (no save)",
+  "v": {
+   "custom": false,
+   "p": {
+    "caption": "Flight Case / Gear · 100 × 45 mm",
+    "bg": "rgb(0, 0, 0)",
+    "overlay": false
+   },
+   "stored": "{\"version\":1,\"rows\":[]}"
+  }
+ },
+ {
+  "k": "save button",
+  "v": {
+   "count": 1,
+   "enabled": true
+  }
+ },
+ {
+  "k": "after Save",
+  "v": {
+   "custom": true,
+   "p": {
+    "caption": "Flight Case / Gear · 100 × 45 mm",
+    "bg": "rgb(245, 197, 66)",
+    "overlay": true
+   },
+   "stored": "{\"version\":1,\"rows\":[{\"key\":\"i1\",\"sku\":\"CAM-FX3-01\",\"draft\":{\"sizes\":[\"t4\"],\"quantity\":1,\"options\":{\"theme\":\"warning\",\"codeType\":\"qr\",\"logoPlacement\":\"left\",\"fontScale\":\"standard\",\"qrConfig\":{\"version\":2,\"mode\":\"dual-purpose\",\"errorCorrectionLevel\":\"M\",\"sizePreset\":\"auto\",\"placement\":\"right\",\"custom",
+   "logo": [
+    548,
+    538
+   ],
+   "toast": "No valid saved product link. This sticker uses the SKU only. You can still print it. / All text fits this label."
+  }
+ },
+ {
+  "k": "after Save + reload",
+  "v": {
+   "custom": true,
+   "p": {
+    "caption": "Flight Case / Gear · 100 × 45 mm",
+    "bg": "rgb(245, 197, 66)",
+    "overlay": true
+   },
+   "stored": "{\"version\":1,\"rows\":[{\"key\":\"i1\",\"sku\":\"CAM-FX3-01\",\"draft\":{\"sizes\":[\"t4\"],\"quantity\":1,\"options\":{\"theme\":\"warning\",\"codeType\":\"qr\",\"logoPlacement\":\"left\",\"fontScale\":\"standard\",\"qrConfig\":{\"version\":2,\"mode\":\"dual-purpose\",\"errorCorrectionLevel\":\"M\",\"sizePreset\":\"auto\",\"placement\":\"right\",\"custom",
+   "logo": [
+    548,
+    538
+   ]
+  }
+ }
+]

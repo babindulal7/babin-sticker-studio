@@ -1,0 +1,71 @@
+{
+  "4294967295": {
+    "exception": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /Confirm Safe Merge/ })\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" class=\"ui-btn ui-btn-primary ui-btn--tall\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - ",
+    "console": []
+  },
+  "4294967296": {
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "crashedAfterImport": 1,
+    "stored": "4294967296",
+    "crashedAfterTryAgain": 1,
+    "crashedAfterReload": 1,
+    "page_Print Queue": "ok",
+    "page_Designer": "ok",
+    "page_Import": "ok",
+    "page_Production": "ok",
+    "recoveryToasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "crashedAfterFixImport": 0,
+    "storedAfterFix": "2",
+    "console": [
+      "error: RangeError: Invalid array length\n    at Array.from (<anonymous>)\n    at Nd (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1711:650)\n    at aq (http://12",
+      "error: ErrorBoundary caught: RangeError: Invalid array length\n    at Array.from (<anonymous>)\n    at Nd (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1711:650"
+    ]
+  },
+  "99999999999": {
+    "toasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "crashedAfterImport": 1,
+    "stored": "99999999999",
+    "crashedAfterTryAgain": 1,
+    "crashedAfterReload": 1,
+    "page_Print Queue": "ok",
+    "page_Designer": "ok",
+    "page_Import": "ok",
+    "page_Production": "ok",
+    "recoveryToasts": [
+      "Successfully processed 1 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "crashedAfterFixImport": 0,
+    "storedAfterFix": "2",
+    "console": [
+      "error: RangeError: Invalid array length\n    at Array.from (<anonymous>)\n    at Nd (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1711:650)\n    at aq (http://12",
+      "error: ErrorBoundary caught: RangeError: Invalid array length\n    at Array.from (<anonymous>)\n    at Nd (http://127.0.0.1:4400/assets/index-BU4jcmj3.js:1711:650"
+    ]
+  },
+  "slow_501": {
+    "crashed": 0,
+    "searchMs": 129,
+    "totalMs": 1986,
+    "units": "501",
+    "rowText": "Select Synthetic Cable Drum CBL-MANY 0/501 serials Other 98×15 ★ 45×15 51×25 70×30 100×45 Round 30 Square 40 Oval 51×25 + Custom Size Not printed Add to queue"
+  },
+  "slow_100000": {
+    "crashed": 0,
+    "searchMs": 127,
+    "totalMs": 2186,
+    "units": "100000",
+    "rowText": "Select Synthetic Cable Drum CBL-MANY 0/100000 serials Other 98×15 ★ 45×15 51×25 70×30 100×45 Round 30 Square 40 Oval 51×25 + Custom Size Not printed Add to queue"
+  },
+  "slow_2000000": {
+    "crashed": 0,
+    "searchMs": 2929,
+    "totalMs": 9498,
+    "units": "2000000",
+    "rowText": "Select Synthetic Cable Drum CBL-MANY 0/2000000 serials Other 98×15 ★ 45×15 51×25 70×30 100×45 Round 30 Square 40 Oval 51×25 + Custom Size Not printed Add to queue"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "import5000": [],
+  "backupRoundTrip": {
+    "fileName": "babin-rentals-backup-2026-12-16.json",
+    "backupKeys": [
+      "version",
+      "timestamp",
+      "settings",
+      "items",
+      "queue",
+      "manualLabels",
+      "productDesigns",
+      "layoutDrafts",
+      "mediaProfiles",
+      "printerCalibration",
+      "cutterCalibration",
+      "jobHistory"
+    ],
+    "itemsEqualInFile": true,
+    "summary": "Valid backup file (Babin Rentals) Inventory items: 2 Queued labels: 0 Backup date: 12/16/2026, 11:09:30 PM Stock profiles: 8 Before applying, a safety snapshot of your current data is saved. If that snapshot cannot be saved, Replace still goes ahead after you confirm, and a note says it cannot be rolled back. Safe Merge with Current Data Replace All Current Data Cancel",
+    "replaceDialog": "Replace all local data? This overwrites every item, setting, queued label, stock profile and calibration on this computer with the backup file. Job history is merged, not replaced. A complete safety snapshot is required before replacing data. I understand the safety snapshot stays on this computer and is not a backup file. I have a backup of anything I need to keep. Keep local data Replace all data",
+    "toasts": [
+      "Restored 2 item(s) from backup"
+    ],
+    "itemsEqualAfterRestore": true
+  }
+}

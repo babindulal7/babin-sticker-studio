@@ -1,0 +1,3824 @@
+[
+ {
+  "setup": "a4-cutguides-on",
+  "button": "Print 42 Stickers (2 Pages)",
+  "reason": null,
+  "ui": {
+   "margin": "5 mm",
+   "gap": "1.5 mm",
+   "cut": "Cut Guides ON",
+   "pager": "Page 1 of 2"
+  },
+  "jobStatus": "Job status | Ready: 42 labels on 2 sheets | Job J-20261216-n97evc · paper use 47% · waste 667 cm² | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm.",
+  "console": [],
+  "pageRules": [
+   "@page { size: 210mm 297mm; margin: 0mm; }"
+  ],
+  "pdf": {
+   "file": "r2-geo-a4-cutguides-on.pdf",
+   "bytes": 757869,
+   "pageCount": 2,
+   "boxes": [
+    {
+     "wMm": 209.889,
+     "hMm": 297.011
+    },
+    {
+     "wMm": 209.889,
+     "hMm": 297.011
+    }
+   ],
+   "fonts": [
+    "AAAAAA+AtkinsonHyperlegibleNext-ExtraBold",
+    "BAAAAA+AtkinsonHyperlegibleNext-Bold"
+   ],
+   "fontFiles": 2,
+   "images": 30
+  },
+  "sheets": [
+   {
+    "w": 209.9965,
+    "h": 296.9989,
+    "page": null,
+    "labels": 29
+   },
+   {
+    "w": 209.9965,
+    "h": 296.9989,
+    "page": null,
+    "labels": 13
+   }
+  ],
+  "labels": 42,
+  "problems": [],
+  "maxDev": {
+   "dW": 0.0043,
+   "dH": 0.0043
+  },
+  "rotated": 0,
+  "dashedEls": 45,
+  "qrDecoded": {
+   "true": 36
+  },
+  "fonts": {
+   "faces": 7,
+   "allData": true,
+   "labelFont": [
+    "\"BR Atkinson\", Arial, sans-serif"
+   ]
+  },
+  "logos": {
+   "total": 42,
+   "ok": 42
+  },
+  "externalRequests": [],
+  "transforms": [],
+  "previewParity": {
+   "previewLabels": 29,
+   "printPage1Labels": 29,
+   "unmatched": 0,
+   "maxDiffMm": 0.007
+  },
+  "rows": [
+   {
+    "si": 0,
+    "tid": "t4",
+    "sku": "GEO-T4-01",
+    "rotated": false,
+    "nominal": "100 x 45",
+    "x": 4.9981,
+    "y": 4.9981,
+    "w": 99.996,
+    "h": 44.9957,
+    "dW": -0.004,
+    "dH": -0.0043,
+    "innerW": 99.996,
+    "innerH": 44.9957,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tsq",
+    "sku": "GEO-TSQ-01",
+    "rotated": false,
+    "nominal": "40 x 40",
+    "x": 106.4989,
+    "y": 4.9981,
+    "w": 39.9976,
+    "h": 39.9976,
+    "dW": -0.0024,
+    "dH": -0.0024,
+    "innerW": 39.9976,
+    "innerH": 39.9976,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tsq",
+    "sku": "GEO-TSQ-01",
+    "rotated": false,
+    "nominal": "40 x 40",
+    "x": 147.9972,
+    "y": 4.9981,
+    "w": 39.9976,
+    "h": 39.9976,
+    "dW": -0.0024,
+    "dH": -0.0024,
+    "innerW": 39.9976,
+    "innerH": 39.9976,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tsq",
+    "sku": "GEO-TSQ-01",
+    "rotated": false,
+    "nominal": "40 x 40",
+    "x": 106.4989,
+    "y": 46.4964,
+    "w": 39.9976,
+    "h": 39.9976,
+    "dW": -0.0024,
+    "dH": -0.0024,
+    "innerW": 39.9976,
+    "innerH": 39.9976,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tcr",
+    "sku": "GEO-TCR-01",
+    "rotated": false,
+    "nominal": "30 x 30",
+    "x": 147.9972,
+    "y": 46.4964,
+    "w": 29.9971,
+    "h": 29.9971,
+    "dW": -0.0029,
+    "dH": -0.0029,
+    "innerW": 29.9971,
+    "innerH": 29.9971,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t4",
+    "sku": "GEO-T4-01",
+    "rotated": false,
+    "nominal": "100 x 45",
+    "x": 4.9981,
+    "y": 51.4987,
+    "w": 99.996,
+    "h": 44.9957,
+    "dW": -0.004,
+    "dH": -0.0043,
+    "innerW": 99.996,
+    "innerH": 44.9957,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t3",
+    "sku": "GEO-T3-01",
+    "rotated": false,
+    "nominal": "70 x 30",
+    "x": 106.4989,
+    "y": 87.9988,
+    "w": 69.9988,
+    "h": 29.9971,
+    "dW": -0.0012,
+    "dH": -0.0029,
+    "innerW": 69.9988,
+    "innerH": 29.9971,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t4",
+    "sku": "GEO-T4-01",
+    "rotated": false,
+    "nominal": "100 x 45",
+    "x": 4.9981,
+    "y": 97.9992,
+    "w": 99.996,
+    "h": 44.9957,
+    "dW": -0.004,
+    "dH": -0.0043,
+    "innerW": 99.996,
+    "innerH": 44.9957,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t3",
+    "sku": "GEO-T3-01",
+    "rotated": false,
+    "nominal": "70 x 30",
+    "x": 106.4989,
+    "y": 119.4966,
+    "w": 69.9988,
+    "h": 29.9971,
+    "dW": -0.0012,
+    "dH": -0.0029,
+    "innerW": 69.9988,
+    "innerH": 29.9971,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t3",
+    "sku": "GEO-T3-01",
+    "rotated": false,
+    "nominal": "70 x 30",
+    "x": 4.9981,
+    "y": 144.4956,
+    "w": 69.9988,
+    "h": 29.9971,
+    "dW": -0.0012,
+    "dH": -0.0029,
+    "innerW": 69.9988,
+    "innerH": 29.9971,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tcr",
+    "sku": "GEO-TCR-01",
+    "rotated": false,
+    "nominal": "30 x 30",
+    "x": 76.4977,
+    "y": 150.9985,
+    "w": 29.9971,
+    "h": 29.9971,
+    "dW": -0.0029,
+    "dH": -0.0029,
+    "innerW": 29.9971,
+    "innerH": 29.9971,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tcr",
+    "sku": "GEO-TCR-01",
+    "rotated": false,
+    "nominal": "30 x 30",
+    "x": 107.9955,
+    "y": 150.9985,
+    "w": 29.9971,
+    "h": 29.9971,
+    "dW": -0.0029,
+    "dH": -0.0029,
+    "innerW": 29.9971,
+    "innerH": 29.9971,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t2m",
+    "sku": "GEO-T2M-01",
+    "rotated": false,
+    "nominal": "62 x 29",
+    "x": 139.4974,
+    "y": 150.9985,
+    "w": 61.9993,
+    "h": 28.9967,
+    "dW": -0.0007,
+    "dH": -0.0033,
+    "innerW": 61.9993,
+    "innerH": 28.9967,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t2m",
+    "sku": "GEO-T2M-01",
+    "rotated": false,
+    "nominal": "62 x 29",
+    "x": 4.9981,
+    "y": 175.9975,
+    "w": 61.9993,
+    "h": 28.9967,
+    "dW": -0.0007,
+    "dH": -0.0033,
+    "innerW": 61.9993,
+    "innerH": 28.9967,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t2m",
+    "sku": "GEO-T2M-01",
+    "rotated": false,
+    "nominal": "62 x 29",
+    "x": 139.4974,
+    "y": 181.4959,
+    "w": 61.9993,
+    "h": 28.9967,
+    "dW": -0.0007,
+    "dH": -0.0033,
+    "innerW": 61.9993,
+    "innerH": 28.9967,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t2x",
+    "sku": "GEO-T2X-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 68.4981,
+    "y": 182.4964,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t2x",
+    "sku": "GEO-T2X-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 4.9981,
+    "y": 206.4949,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t2x",
+    "sku": "GEO-T2X-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 57.4973,
+    "y": 208.996,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tq",
+    "sku": "GEO-TQ-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 109.9964,
+    "y": 211.9974,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t2",
+    "sku": "GEO-T2-01",
+    "rotated": false,
+    "nominal": "38 x 19",
+    "x": 162.4955,
+    "y": 211.9974,
+    "w": 37.9966,
+    "h": 18.9963,
+    "dW": -0.0034,
+    "dH": -0.0037,
+    "innerW": 37.9966,
+    "innerH": 18.9963,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t2",
+    "sku": "GEO-T2-01",
+    "rotated": false,
+    "nominal": "38 x 19",
+    "x": 162.4955,
+    "y": 232.4943,
+    "w": 37.9966,
+    "h": 18.9963,
+    "dW": -0.0034,
+    "dH": -0.0037,
+    "innerW": 37.9966,
+    "innerH": 18.9963,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tq",
+    "sku": "GEO-TQ-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 4.9981,
+    "y": 232.9946,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tq",
+    "sku": "GEO-TQ-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 57.4973,
+    "y": 235.4957,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tov",
+    "sku": "GEO-TOV-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 109.9964,
+    "y": 238.4971,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t1",
+    "sku": "GEO-T1-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 162.4955,
+    "y": 252.9954,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tov",
+    "sku": "GEO-TOV-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 4.9981,
+    "y": 259.4942,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tov",
+    "sku": "GEO-TOV-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 57.4973,
+    "y": 261.9954,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t2l",
+    "sku": "GEO-T2L-01",
+    "rotated": false,
+    "nominal": "45 x 25",
+    "x": 109.9964,
+    "y": 264.9967,
+    "w": 44.9957,
+    "h": 24.999,
+    "dW": -0.0043,
+    "dH": -0.001,
+    "innerW": 44.9957,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t2l",
+    "sku": "GEO-T2L-01",
+    "rotated": false,
+    "nominal": "45 x 25",
+    "x": 156.4969,
+    "y": 264.9967,
+    "w": 44.9957,
+    "h": 24.999,
+    "dW": -0.0043,
+    "dH": -0.001,
+    "innerW": 44.9957,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 1,
+    "tid": "t2l",
+    "sku": "GEO-T2L-01",
+    "rotated": false,
+    "nominal": "45 x 25",
+    "x": 4.9981,
+    "y": 4.9981,
+    "w": 44.9957,
+    "h": 24.999,
+    "dW": -0.0043,
+    "dH": -0.001,
+    "innerW": 44.9957,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 1,
+    "tid": "t2",
+    "sku": "GEO-T2-01",
+    "rotated": false,
+    "nominal": "38 x 19",
+    "x": 51.4987,
+    "y": 4.9981,
+    "w": 37.9966,
+    "h": 18.9963,
+    "dW": -0.0034,
+    "dH": -0.0037,
+    "innerW": 37.9966,
+    "innerH": 18.9963,
+    "dashed": 1
+   },
+   {
+    "si": 1,
+    "tid": "tc",
+    "sku": "GEO-TC-01",
+    "rotated": false,
+    "nominal": "98 x 15",
+    "x": 90.996,
+    "y": 4.9981,
+    "w": 97.9992,
+    "h": 14.9986,
+    "dW": -0.0008,
+    "dH": -0.0014,
+    "innerW": 97.9992,
+    "innerH": 14.9986,
+    "dashed": 2
+   },
+   {
+    "si": 1,
+    "tid": "tc",
+    "sku": "GEO-TC-01",
+    "rotated": false,
+    "nominal": "98 x 15",
+    "x": 90.996,
+    "y": 21.4974,
+    "w": 97.9992,
+    "h": 14.9986,
+    "dW": -0.0008,
+    "dH": -0.0014,
+    "innerW": 97.9992,
+    "innerH": 14.9986,
+    "dashed": 2
+   },
+   {
+    "si": 1,
+    "tid": "t1",
+    "sku": "GEO-T1-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 51.4987,
+    "y": 25.4992,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 1
+   },
+   {
+    "si": 1,
+    "tid": "tc",
+    "sku": "GEO-TC-01",
+    "rotated": false,
+    "nominal": "98 x 15",
+    "x": 4.9981,
+    "y": 37.9966,
+    "w": 97.9992,
+    "h": 14.9986,
+    "dW": -0.0008,
+    "dH": -0.0014,
+    "innerW": 97.9992,
+    "innerH": 14.9986,
+    "dashed": 2
+   },
+   {
+    "si": 1,
+    "tid": "t1l",
+    "sku": "GEO-T1L-01",
+    "rotated": false,
+    "nominal": "45 x 15",
+    "x": 104.498,
+    "y": 37.9966,
+    "w": 44.9957,
+    "h": 14.9986,
+    "dW": -0.0043,
+    "dH": -0.0014,
+    "innerW": 44.9957,
+    "innerH": 14.9986,
+    "dashed": 1
+   },
+   {
+    "si": 1,
+    "tid": "t1l",
+    "sku": "GEO-T1L-01",
+    "rotated": false,
+    "nominal": "45 x 15",
+    "x": 150.9985,
+    "y": 37.9966,
+    "w": 44.9957,
+    "h": 14.9986,
+    "dW": -0.0043,
+    "dH": -0.0014,
+    "innerW": 44.9957,
+    "innerH": 14.9986,
+    "dashed": 1
+   },
+   {
+    "si": 1,
+    "tid": "t1l",
+    "sku": "GEO-T1L-01",
+    "rotated": false,
+    "nominal": "45 x 15",
+    "x": 4.9981,
+    "y": 54.4959,
+    "w": 44.9957,
+    "h": 14.9986,
+    "dW": -0.0043,
+    "dH": -0.0014,
+    "innerW": 44.9957,
+    "innerH": 14.9986,
+    "dashed": 1
+   },
+   {
+    "si": 1,
+    "tid": "t1",
+    "sku": "GEO-T1-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 51.4987,
+    "y": 54.4959,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 1
+   },
+   {
+    "si": 1,
+    "tid": "tp",
+    "sku": "GEO-TP-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 84.9974,
+    "y": 54.4959,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 1
+   },
+   {
+    "si": 1,
+    "tid": "tp",
+    "sku": "GEO-TP-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 118.4961,
+    "y": 54.4959,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 1
+   },
+   {
+    "si": 1,
+    "tid": "tp",
+    "sku": "GEO-TP-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 151.9949,
+    "y": 54.4959,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 1
+   }
+  ]
+ },
+ {
+  "setup": "a4-margin0-gap0",
+  "button": "Print 42 Stickers (1 Page)",
+  "reason": null,
+  "ui": {
+   "margin": "0 mm",
+   "gap": "0 mm",
+   "cut": "Cut Guides OFF",
+   "pager": "Page 1 of 1"
+  },
+  "jobStatus": "Job status | Ready: 42 labels on 1 sheet | Job J-20261216-n97evc · paper use 93% · waste 43 cm² · 10 turned | Stock: Inkjet sticker sheet, A4, version 1. A4 sticker sheet. Margin 5 mm, gap 1.5 mm.",
+  "console": [],
+  "pageRules": [
+   "@page { size: 210mm 297mm; margin: 0mm; }"
+  ],
+  "pdf": {
+   "file": "r2-geo-a4-margin0-gap0.pdf",
+   "bytes": 648851,
+   "pageCount": 1,
+   "boxes": [
+    {
+     "wMm": 209.889,
+     "hMm": 297.011
+    }
+   ],
+   "fonts": [
+    "AAAAAA+AtkinsonHyperlegibleNext-ExtraBold",
+    "BAAAAA+AtkinsonHyperlegibleNext-Bold"
+   ],
+   "fontFiles": 2,
+   "images": 30
+  },
+  "sheets": [
+   {
+    "w": 209.9965,
+    "h": 296.9989,
+    "page": null,
+    "labels": 42
+   }
+  ],
+  "labels": 42,
+  "problems": [],
+  "maxDev": {
+   "dW": 0.0043,
+   "dH": 0.0043
+  },
+  "rotated": 10,
+  "dashedEls": 3,
+  "qrDecoded": {
+   "true": 36
+  },
+  "fonts": {
+   "faces": 7,
+   "allData": true,
+   "labelFont": [
+    "\"BR Atkinson\", Arial, sans-serif"
+   ]
+  },
+  "logos": {
+   "total": 42,
+   "ok": 42
+  },
+  "externalRequests": [],
+  "transforms": [],
+  "previewParity": {
+   "previewLabels": 42,
+   "printPage1Labels": 42,
+   "unmatched": 0,
+   "maxDiffMm": 0.008
+  },
+  "rows": [
+   {
+    "si": 0,
+    "tid": "t4",
+    "sku": "GEO-T4-01",
+    "rotated": false,
+    "nominal": "100 x 45",
+    "x": 0,
+    "y": 0,
+    "w": 99.996,
+    "h": 44.9957,
+    "dW": -0.004,
+    "dH": -0.0043,
+    "innerW": 99.996,
+    "innerH": 44.9957,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t4",
+    "sku": "GEO-T4-01",
+    "rotated": false,
+    "nominal": "100 x 45",
+    "x": 99.996,
+    "y": 0,
+    "w": 99.996,
+    "h": 44.9957,
+    "dW": -0.004,
+    "dH": -0.0043,
+    "innerW": 99.996,
+    "innerH": 44.9957,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t1",
+    "sku": "GEO-T1-01",
+    "rotated": true,
+    "nominal": "32 x 10",
+    "x": 199.9961,
+    "y": 0,
+    "w": 9.9963,
+    "h": 31.998,
+    "dW": -0.0037,
+    "dH": -0.002,
+    "innerW": 9.9963,
+    "innerH": 31.998,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t4",
+    "sku": "GEO-T4-01",
+    "rotated": false,
+    "nominal": "100 x 45",
+    "x": 0,
+    "y": 44.9957,
+    "w": 99.996,
+    "h": 44.9957,
+    "dW": -0.004,
+    "dH": -0.0043,
+    "innerW": 99.996,
+    "innerH": 44.9957,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tsq",
+    "sku": "GEO-TSQ-01",
+    "rotated": false,
+    "nominal": "40 x 40",
+    "x": 99.996,
+    "y": 44.9957,
+    "w": 39.9976,
+    "h": 39.9976,
+    "dW": -0.0024,
+    "dH": -0.0024,
+    "innerW": 39.9976,
+    "innerH": 39.9976,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tsq",
+    "sku": "GEO-TSQ-01",
+    "rotated": false,
+    "nominal": "40 x 40",
+    "x": 139.9977,
+    "y": 44.9957,
+    "w": 39.9976,
+    "h": 39.9976,
+    "dW": -0.0024,
+    "dH": -0.0024,
+    "innerW": 39.9976,
+    "innerH": 39.9976,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tcr",
+    "sku": "GEO-TCR-01",
+    "rotated": false,
+    "nominal": "30 x 30",
+    "x": 179.9952,
+    "y": 44.9957,
+    "w": 29.9971,
+    "h": 29.9971,
+    "dW": -0.0029,
+    "dH": -0.0029,
+    "innerW": 29.9971,
+    "innerH": 29.9971,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tsq",
+    "sku": "GEO-TSQ-01",
+    "rotated": false,
+    "nominal": "40 x 40",
+    "x": 99.996,
+    "y": 84.9974,
+    "w": 39.9976,
+    "h": 39.9976,
+    "dW": -0.0024,
+    "dH": -0.0024,
+    "innerW": 39.9976,
+    "innerH": 39.9976,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t3",
+    "sku": "GEO-T3-01",
+    "rotated": false,
+    "nominal": "70 x 30",
+    "x": 139.9977,
+    "y": 84.9974,
+    "w": 69.9988,
+    "h": 29.9971,
+    "dW": -0.0012,
+    "dH": -0.0029,
+    "innerW": 69.9988,
+    "innerH": 29.9971,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t3",
+    "sku": "GEO-T3-01",
+    "rotated": false,
+    "nominal": "70 x 30",
+    "x": 0,
+    "y": 89.9955,
+    "w": 69.9988,
+    "h": 29.9971,
+    "dW": -0.0012,
+    "dH": -0.0029,
+    "innerW": 69.9988,
+    "innerH": 29.9971,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tcr",
+    "sku": "GEO-TCR-01",
+    "rotated": false,
+    "nominal": "30 x 30",
+    "x": 69.9988,
+    "y": 89.9955,
+    "w": 29.9971,
+    "h": 29.9971,
+    "dW": -0.0029,
+    "dH": -0.0029,
+    "innerW": 29.9971,
+    "innerH": 29.9971,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t3",
+    "sku": "GEO-T3-01",
+    "rotated": false,
+    "nominal": "70 x 30",
+    "x": 139.9977,
+    "y": 114.9987,
+    "w": 69.9988,
+    "h": 29.9971,
+    "dW": -0.0012,
+    "dH": -0.0029,
+    "innerW": 69.9988,
+    "innerH": 29.9971,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tcr",
+    "sku": "GEO-TCR-01",
+    "rotated": false,
+    "nominal": "30 x 30",
+    "x": 0,
+    "y": 119.9968,
+    "w": 29.9971,
+    "h": 29.9971,
+    "dW": -0.0029,
+    "dH": -0.0029,
+    "innerW": 29.9971,
+    "innerH": 29.9971,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t2m",
+    "sku": "GEO-T2M-01",
+    "rotated": false,
+    "nominal": "62 x 29",
+    "x": 29.9971,
+    "y": 119.9968,
+    "w": 61.9993,
+    "h": 28.9967,
+    "dW": -0.0007,
+    "dH": -0.0033,
+    "innerW": 61.9993,
+    "innerH": 28.9967,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t2m",
+    "sku": "GEO-T2M-01",
+    "rotated": true,
+    "nominal": "62 x 29",
+    "x": 91.9965,
+    "y": 124.9991,
+    "w": 28.9967,
+    "h": 61.9993,
+    "dW": -0.0033,
+    "dH": -0.0007,
+    "innerW": 28.9967,
+    "innerH": 61.9993,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tov",
+    "sku": "GEO-TOV-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 120.9973,
+    "y": 144.9958,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tov",
+    "sku": "GEO-TOV-01",
+    "rotated": true,
+    "nominal": "51 x 25",
+    "x": 171.9957,
+    "y": 144.9958,
+    "w": 24.999,
+    "h": 50.9984,
+    "dW": -0.001,
+    "dH": -0.0016,
+    "innerW": 24.999,
+    "innerH": 50.9984,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tp",
+    "sku": "GEO-TP-01",
+    "rotated": true,
+    "nominal": "32 x 10",
+    "x": 196.9947,
+    "y": 144.9958,
+    "w": 9.9963,
+    "h": 31.998,
+    "dW": -0.0037,
+    "dH": -0.002,
+    "innerW": 9.9963,
+    "innerH": 31.998,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t2m",
+    "sku": "GEO-T2M-01",
+    "rotated": false,
+    "nominal": "62 x 29",
+    "x": 29.9971,
+    "y": 148.9976,
+    "w": 61.9993,
+    "h": 28.9967,
+    "dW": -0.0007,
+    "dH": -0.0033,
+    "innerW": 61.9993,
+    "innerH": 28.9967,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t2x",
+    "sku": "GEO-T2X-01",
+    "rotated": true,
+    "nominal": "51 x 25",
+    "x": 0,
+    "y": 149.9981,
+    "w": 24.999,
+    "h": 50.9984,
+    "dW": -0.001,
+    "dH": -0.0016,
+    "innerW": 24.999,
+    "innerH": 50.9984,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tov",
+    "sku": "GEO-TOV-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 120.9973,
+    "y": 169.9948,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t2x",
+    "sku": "GEO-T2X-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 24.999,
+    "y": 177.9984,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t2l",
+    "sku": "GEO-T2L-01",
+    "rotated": false,
+    "nominal": "45 x 25",
+    "x": 75.9974,
+    "y": 186.9984,
+    "w": 44.9957,
+    "h": 24.999,
+    "dW": -0.0043,
+    "dH": -0.001,
+    "innerW": 44.9957,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t2l",
+    "sku": "GEO-T2L-01",
+    "rotated": false,
+    "nominal": "45 x 25",
+    "x": 120.9973,
+    "y": 194.9979,
+    "w": 44.9957,
+    "h": 24.999,
+    "dW": -0.0043,
+    "dH": -0.001,
+    "innerW": 44.9957,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t2",
+    "sku": "GEO-T2-01",
+    "rotated": false,
+    "nominal": "38 x 19",
+    "x": 165.9971,
+    "y": 195.9984,
+    "w": 37.9966,
+    "h": 18.9963,
+    "dW": -0.0034,
+    "dH": -0.0037,
+    "innerW": 37.9966,
+    "innerH": 18.9963,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t2x",
+    "sku": "GEO-T2X-01",
+    "rotated": true,
+    "nominal": "51 x 25",
+    "x": 0,
+    "y": 200.9965,
+    "w": 24.999,
+    "h": 50.9984,
+    "dW": -0.001,
+    "dH": -0.0016,
+    "innerW": 24.999,
+    "innerH": 50.9984,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tq",
+    "sku": "GEO-TQ-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 24.999,
+    "y": 202.9974,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t2l",
+    "sku": "GEO-T2L-01",
+    "rotated": false,
+    "nominal": "45 x 25",
+    "x": 75.9974,
+    "y": 211.9974,
+    "w": 44.9957,
+    "h": 24.999,
+    "dW": -0.0043,
+    "dH": -0.001,
+    "innerW": 44.9957,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t2",
+    "sku": "GEO-T2-01",
+    "rotated": false,
+    "nominal": "38 x 19",
+    "x": 165.9971,
+    "y": 214.9946,
+    "w": 37.9966,
+    "h": 18.9963,
+    "dW": -0.0034,
+    "dH": -0.0037,
+    "innerW": 37.9966,
+    "innerH": 18.9963,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t1l",
+    "sku": "GEO-T1L-01",
+    "rotated": false,
+    "nominal": "45 x 15",
+    "x": 120.9973,
+    "y": 219.9969,
+    "w": 44.9957,
+    "h": 14.9986,
+    "dW": -0.0043,
+    "dH": -0.0014,
+    "innerW": 44.9957,
+    "innerH": 14.9986,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tq",
+    "sku": "GEO-TQ-01",
+    "rotated": true,
+    "nominal": "51 x 25",
+    "x": 50.9984,
+    "y": 227.9964,
+    "w": 24.999,
+    "h": 50.9984,
+    "dW": -0.001,
+    "dH": -0.0016,
+    "innerW": 24.999,
+    "innerH": 50.9984,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t1",
+    "sku": "GEO-T1-01",
+    "rotated": true,
+    "nominal": "32 x 10",
+    "x": 173.9966,
+    "y": 233.995,
+    "w": 9.9963,
+    "h": 31.998,
+    "dW": -0.0037,
+    "dH": -0.002,
+    "innerW": 9.9963,
+    "innerH": 31.998,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tp",
+    "sku": "GEO-TP-01",
+    "rotated": true,
+    "nominal": "32 x 10",
+    "x": 183.997,
+    "y": 233.995,
+    "w": 9.9963,
+    "h": 31.998,
+    "dW": -0.0037,
+    "dH": -0.002,
+    "innerW": 9.9963,
+    "innerH": 31.998,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tp",
+    "sku": "GEO-TP-01",
+    "rotated": true,
+    "nominal": "32 x 10",
+    "x": 193.9975,
+    "y": 233.995,
+    "w": 9.9963,
+    "h": 31.998,
+    "dW": -0.0037,
+    "dH": -0.002,
+    "innerW": 9.9963,
+    "innerH": 31.998,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tc",
+    "sku": "GEO-TC-01",
+    "rotated": false,
+    "nominal": "98 x 15",
+    "x": 75.9974,
+    "y": 236.9964,
+    "w": 97.9992,
+    "h": 14.9986,
+    "dW": -0.0008,
+    "dH": -0.0014,
+    "innerW": 97.9992,
+    "innerH": 14.9986,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "tq",
+    "sku": "GEO-TQ-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 0,
+    "y": 251.995,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tc",
+    "sku": "GEO-TC-01",
+    "rotated": false,
+    "nominal": "98 x 15",
+    "x": 75.9974,
+    "y": 251.995,
+    "w": 97.9992,
+    "h": 14.9986,
+    "dW": -0.0008,
+    "dH": -0.0014,
+    "innerW": 97.9992,
+    "innerH": 14.9986,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t1",
+    "sku": "GEO-T1-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 75.9974,
+    "y": 266.9977,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t1l",
+    "sku": "GEO-T1L-01",
+    "rotated": false,
+    "nominal": "45 x 15",
+    "x": 135.9958,
+    "y": 266.9977,
+    "w": 44.9957,
+    "h": 14.9986,
+    "dW": -0.0043,
+    "dH": -0.0014,
+    "innerW": 44.9957,
+    "innerH": 14.9986,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "t2",
+    "sku": "GEO-T2-01",
+    "rotated": false,
+    "nominal": "38 x 19",
+    "x": 0,
+    "y": 276.9939,
+    "w": 37.9966,
+    "h": 18.9963,
+    "dW": -0.0034,
+    "dH": -0.0037,
+    "innerW": 37.9966,
+    "innerH": 18.9963,
+    "dashed": 0
+   },
+   {
+    "si": 0,
+    "tid": "tc",
+    "sku": "GEO-TC-01",
+    "rotated": false,
+    "nominal": "98 x 15",
+    "x": 37.9966,
+    "y": 278.9949,
+    "w": 97.9992,
+    "h": 14.9986,
+    "dW": -0.0008,
+    "dH": -0.0014,
+    "innerW": 97.9992,
+    "innerH": 14.9986,
+    "dashed": 1
+   },
+   {
+    "si": 0,
+    "tid": "t1l",
+    "sku": "GEO-T1L-01",
+    "rotated": false,
+    "nominal": "45 x 15",
+    "x": 135.9958,
+    "y": 281.9962,
+    "w": 44.9957,
+    "h": 14.9986,
+    "dW": -0.0043,
+    "dH": -0.0014,
+    "innerW": 44.9957,
+    "innerH": 14.9986,
+    "dashed": 0
+   }
+  ]
+ },
+ {
+  "setup": "roll",
+  "button": "Print 42 Stickers (42 Labels)",
+  "reason": null,
+  "ui": {
+   "cut": null,
+   "pager": "Label 1 of 42"
+  },
+  "jobStatus": "Job status | Ready: 42 labels on 42 roll labels | Job J-20261216-pk2rse · about 1.03 m of roll (estimate) | Stock: Thermal roll, continuous, version 1. Thermal roll, continuous. Any label width. | Black stickers: print on the A4 printer. | A thermal roll prints a full black fill patchy and wears the print head.",
+  "console": [],
+  "pageRules": [
+   "@page { size: 32mm 10mm; margin: 0mm; }",
+   "@page br-t1 { size: 32mm 10mm; margin: 0mm; }",
+   "@page br-t1l { size: 45mm 15mm; margin: 0mm; }",
+   "@page br-t2 { size: 38mm 19mm; margin: 0mm; }",
+   "@page br-t2x { size: 51mm 25mm; margin: 0mm; }",
+   "@page br-t2l { size: 45mm 25mm; margin: 0mm; }",
+   "@page br-tc { size: 98mm 15mm; margin: 0mm; }",
+   "@page br-t2m { size: 62mm 29mm; margin: 0mm; }",
+   "@page br-t3 { size: 70mm 30mm; margin: 0mm; }",
+   "@page br-t4 { size: 100mm 45mm; margin: 0mm; }",
+   "@page br-tp { size: 32mm 10mm; margin: 0mm; }",
+   "@page br-tq { size: 51mm 25mm; margin: 0mm; }",
+   "@page br-tsq { size: 40mm 40mm; margin: 0mm; }",
+   "@page br-tcr { size: 30mm 30mm; margin: 0mm; }",
+   "@page br-tov { size: 51mm 25mm; margin: 0mm; }"
+  ],
+  "pdf": {
+   "file": "r2-geo-roll.pdf",
+   "bytes": 707854,
+   "pageCount": 42,
+   "boxes": [
+    {
+     "wMm": 32.089,
+     "hMm": 9.906
+    },
+    {
+     "wMm": 32.089,
+     "hMm": 9.906
+    },
+    {
+     "wMm": 32.089,
+     "hMm": 9.906
+    },
+    {
+     "wMm": 45.127,
+     "hMm": 15.155
+    },
+    {
+     "wMm": 45.127,
+     "hMm": 15.155
+    },
+    {
+     "wMm": 45.127,
+     "hMm": 15.155
+    },
+    {
+     "wMm": 38.1,
+     "hMm": 19.05
+    },
+    {
+     "wMm": 38.1,
+     "hMm": 19.05
+    },
+    {
+     "wMm": 38.1,
+     "hMm": 19.05
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 45.127,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 45.127,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 45.127,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 98.044,
+     "hMm": 15.155
+    },
+    {
+     "wMm": 98.044,
+     "hMm": 15.155
+    },
+    {
+     "wMm": 98.044,
+     "hMm": 15.155
+    },
+    {
+     "wMm": 62.061,
+     "hMm": 28.956
+    },
+    {
+     "wMm": 62.061,
+     "hMm": 28.956
+    },
+    {
+     "wMm": 62.061,
+     "hMm": 28.956
+    },
+    {
+     "wMm": 69.85,
+     "hMm": 29.972
+    },
+    {
+     "wMm": 69.85,
+     "hMm": 29.972
+    },
+    {
+     "wMm": 69.85,
+     "hMm": 29.972
+    },
+    {
+     "wMm": 99.822,
+     "hMm": 45.127
+    },
+    {
+     "wMm": 99.822,
+     "hMm": 45.127
+    },
+    {
+     "wMm": 99.822,
+     "hMm": 45.127
+    },
+    {
+     "wMm": 32.089,
+     "hMm": 9.906
+    },
+    {
+     "wMm": 32.089,
+     "hMm": 9.906
+    },
+    {
+     "wMm": 32.089,
+     "hMm": 9.906
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 39.878,
+     "hMm": 39.878
+    },
+    {
+     "wMm": 39.878,
+     "hMm": 39.878
+    },
+    {
+     "wMm": 39.878,
+     "hMm": 39.878
+    },
+    {
+     "wMm": 29.972,
+     "hMm": 29.972
+    },
+    {
+     "wMm": 29.972,
+     "hMm": 29.972
+    },
+    {
+     "wMm": 29.972,
+     "hMm": 29.972
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    }
+   ],
+   "fonts": [
+    "AAAAAA+AtkinsonHyperlegibleNext-Bold",
+    "BAAAAA+AtkinsonHyperlegibleNext-ExtraBold"
+   ],
+   "fontFiles": 2,
+   "images": 30
+  },
+  "sheets": [
+   {
+    "w": 370.4167,
+    "h": 9.9963,
+    "page": "br-t1",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 9.9963,
+    "page": "br-t1",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 9.9963,
+    "page": "br-t1",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 14.9986,
+    "page": "br-t1l",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 14.9986,
+    "page": "br-t1l",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 14.9986,
+    "page": "br-t1l",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 18.9963,
+    "page": "br-t2",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 18.9963,
+    "page": "br-t2",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 18.9963,
+    "page": "br-t2",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-t2x",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-t2x",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-t2x",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-t2l",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-t2l",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-t2l",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 14.9986,
+    "page": "br-tc",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 14.9986,
+    "page": "br-tc",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 14.9986,
+    "page": "br-tc",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 28.9967,
+    "page": "br-t2m",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 28.9967,
+    "page": "br-t2m",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 28.9967,
+    "page": "br-t2m",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 29.9971,
+    "page": "br-t3",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 29.9971,
+    "page": "br-t3",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 29.9971,
+    "page": "br-t3",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 44.9957,
+    "page": "br-t4",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 44.9957,
+    "page": "br-t4",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 44.9957,
+    "page": "br-t4",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 9.9963,
+    "page": "br-tp",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 9.9963,
+    "page": "br-tp",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 9.9963,
+    "page": "br-tp",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-tq",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-tq",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-tq",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 39.9976,
+    "page": "br-tsq",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 39.9976,
+    "page": "br-tsq",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 39.9976,
+    "page": "br-tsq",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 29.9971,
+    "page": "br-tcr",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 29.9971,
+    "page": "br-tcr",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 29.9971,
+    "page": "br-tcr",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-tov",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-tov",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-tov",
+    "labels": 1
+   }
+  ],
+  "labels": 42,
+  "problems": [],
+  "maxDev": {
+   "dW": 0.0043,
+   "dH": 0.0043
+  },
+  "rotated": 0,
+  "dashedEls": 3,
+  "qrDecoded": {
+   "true": 36
+  },
+  "fonts": {
+   "faces": 7,
+   "allData": true,
+   "labelFont": [
+    "\"BR Atkinson\", Arial, sans-serif"
+   ]
+  },
+  "logos": {
+   "total": 42,
+   "ok": 42
+  },
+  "externalRequests": [],
+  "transforms": [],
+  "rows": [
+   {
+    "si": 0,
+    "tid": "t1",
+    "sku": "GEO-T1-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 169.2093,
+    "y": 0,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 0
+   },
+   {
+    "si": 1,
+    "tid": "t1",
+    "sku": "GEO-T1-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 169.2093,
+    "y": 0,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 0
+   },
+   {
+    "si": 2,
+    "tid": "t1",
+    "sku": "GEO-T1-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 169.2093,
+    "y": 0,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 0
+   },
+   {
+    "si": 3,
+    "tid": "t1l",
+    "sku": "GEO-T1L-01",
+    "rotated": false,
+    "nominal": "45 x 15",
+    "x": 162.7105,
+    "y": 0,
+    "w": 44.9957,
+    "h": 14.9986,
+    "dW": -0.0043,
+    "dH": -0.0014,
+    "innerW": 44.9957,
+    "innerH": 14.9986,
+    "dashed": 0
+   },
+   {
+    "si": 4,
+    "tid": "t1l",
+    "sku": "GEO-T1L-01",
+    "rotated": false,
+    "nominal": "45 x 15",
+    "x": 162.7105,
+    "y": 0,
+    "w": 44.9957,
+    "h": 14.9986,
+    "dW": -0.0043,
+    "dH": -0.0014,
+    "innerW": 44.9957,
+    "innerH": 14.9986,
+    "dashed": 0
+   },
+   {
+    "si": 5,
+    "tid": "t1l",
+    "sku": "GEO-T1L-01",
+    "rotated": false,
+    "nominal": "45 x 15",
+    "x": 162.7105,
+    "y": 0,
+    "w": 44.9957,
+    "h": 14.9986,
+    "dW": -0.0043,
+    "dH": -0.0014,
+    "innerW": 44.9957,
+    "innerH": 14.9986,
+    "dashed": 0
+   },
+   {
+    "si": 6,
+    "tid": "t2",
+    "sku": "GEO-T2-01",
+    "rotated": false,
+    "nominal": "38 x 19",
+    "x": 166.2079,
+    "y": 0,
+    "w": 37.9966,
+    "h": 18.9963,
+    "dW": -0.0034,
+    "dH": -0.0037,
+    "innerW": 37.9966,
+    "innerH": 18.9963,
+    "dashed": 0
+   },
+   {
+    "si": 7,
+    "tid": "t2",
+    "sku": "GEO-T2-01",
+    "rotated": false,
+    "nominal": "38 x 19",
+    "x": 166.2079,
+    "y": 0,
+    "w": 37.9966,
+    "h": 18.9963,
+    "dW": -0.0034,
+    "dH": -0.0037,
+    "innerW": 37.9966,
+    "innerH": 18.9963,
+    "dashed": 0
+   },
+   {
+    "si": 8,
+    "tid": "t2",
+    "sku": "GEO-T2-01",
+    "rotated": false,
+    "nominal": "38 x 19",
+    "x": 166.2079,
+    "y": 0,
+    "w": 37.9966,
+    "h": 18.9963,
+    "dW": -0.0034,
+    "dH": -0.0037,
+    "innerW": 37.9966,
+    "innerH": 18.9963,
+    "dashed": 0
+   },
+   {
+    "si": 9,
+    "tid": "t2x",
+    "sku": "GEO-T2X-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 10,
+    "tid": "t2x",
+    "sku": "GEO-T2X-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 11,
+    "tid": "t2x",
+    "sku": "GEO-T2X-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 12,
+    "tid": "t2l",
+    "sku": "GEO-T2L-01",
+    "rotated": false,
+    "nominal": "45 x 25",
+    "x": 162.7105,
+    "y": 0,
+    "w": 44.9957,
+    "h": 24.999,
+    "dW": -0.0043,
+    "dH": -0.001,
+    "innerW": 44.9957,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 13,
+    "tid": "t2l",
+    "sku": "GEO-T2L-01",
+    "rotated": false,
+    "nominal": "45 x 25",
+    "x": 162.7105,
+    "y": 0,
+    "w": 44.9957,
+    "h": 24.999,
+    "dW": -0.0043,
+    "dH": -0.001,
+    "innerW": 44.9957,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 14,
+    "tid": "t2l",
+    "sku": "GEO-T2L-01",
+    "rotated": false,
+    "nominal": "45 x 25",
+    "x": 162.7105,
+    "y": 0,
+    "w": 44.9957,
+    "h": 24.999,
+    "dW": -0.0043,
+    "dH": -0.001,
+    "innerW": 44.9957,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 15,
+    "tid": "tc",
+    "sku": "GEO-TC-01",
+    "rotated": false,
+    "nominal": "98 x 15",
+    "x": 136.2067,
+    "y": 0,
+    "w": 97.9992,
+    "h": 14.9986,
+    "dW": -0.0008,
+    "dH": -0.0014,
+    "innerW": 97.9992,
+    "innerH": 14.9986,
+    "dashed": 1
+   },
+   {
+    "si": 16,
+    "tid": "tc",
+    "sku": "GEO-TC-01",
+    "rotated": false,
+    "nominal": "98 x 15",
+    "x": 136.2067,
+    "y": 0,
+    "w": 97.9992,
+    "h": 14.9986,
+    "dW": -0.0008,
+    "dH": -0.0014,
+    "innerW": 97.9992,
+    "innerH": 14.9986,
+    "dashed": 1
+   },
+   {
+    "si": 17,
+    "tid": "tc",
+    "sku": "GEO-TC-01",
+    "rotated": false,
+    "nominal": "98 x 15",
+    "x": 136.2067,
+    "y": 0,
+    "w": 97.9992,
+    "h": 14.9986,
+    "dW": -0.0008,
+    "dH": -0.0014,
+    "innerW": 97.9992,
+    "innerH": 14.9986,
+    "dashed": 1
+   },
+   {
+    "si": 18,
+    "tid": "t2m",
+    "sku": "GEO-T2M-01",
+    "rotated": false,
+    "nominal": "62 x 29",
+    "x": 154.2066,
+    "y": 0,
+    "w": 61.9993,
+    "h": 28.9967,
+    "dW": -0.0007,
+    "dH": -0.0033,
+    "innerW": 61.9993,
+    "innerH": 28.9967,
+    "dashed": 0
+   },
+   {
+    "si": 19,
+    "tid": "t2m",
+    "sku": "GEO-T2M-01",
+    "rotated": false,
+    "nominal": "62 x 29",
+    "x": 154.2066,
+    "y": 0,
+    "w": 61.9993,
+    "h": 28.9967,
+    "dW": -0.0007,
+    "dH": -0.0033,
+    "innerW": 61.9993,
+    "innerH": 28.9967,
+    "dashed": 0
+   },
+   {
+    "si": 20,
+    "tid": "t2m",
+    "sku": "GEO-T2M-01",
+    "rotated": false,
+    "nominal": "62 x 29",
+    "x": 154.2066,
+    "y": 0,
+    "w": 61.9993,
+    "h": 28.9967,
+    "dW": -0.0007,
+    "dH": -0.0033,
+    "innerW": 61.9993,
+    "innerH": 28.9967,
+    "dashed": 0
+   },
+   {
+    "si": 21,
+    "tid": "t3",
+    "sku": "GEO-T3-01",
+    "rotated": false,
+    "nominal": "70 x 30",
+    "x": 150.2089,
+    "y": 0,
+    "w": 69.9988,
+    "h": 29.9971,
+    "dW": -0.0012,
+    "dH": -0.0029,
+    "innerW": 69.9988,
+    "innerH": 29.9971,
+    "dashed": 0
+   },
+   {
+    "si": 22,
+    "tid": "t3",
+    "sku": "GEO-T3-01",
+    "rotated": false,
+    "nominal": "70 x 30",
+    "x": 150.2089,
+    "y": 0,
+    "w": 69.9988,
+    "h": 29.9971,
+    "dW": -0.0012,
+    "dH": -0.0029,
+    "innerW": 69.9988,
+    "innerH": 29.9971,
+    "dashed": 0
+   },
+   {
+    "si": 23,
+    "tid": "t3",
+    "sku": "GEO-T3-01",
+    "rotated": false,
+    "nominal": "70 x 30",
+    "x": 150.2089,
+    "y": 0,
+    "w": 69.9988,
+    "h": 29.9971,
+    "dW": -0.0012,
+    "dH": -0.0029,
+    "innerW": 69.9988,
+    "innerH": 29.9971,
+    "dashed": 0
+   },
+   {
+    "si": 24,
+    "tid": "t4",
+    "sku": "GEO-T4-01",
+    "rotated": false,
+    "nominal": "100 x 45",
+    "x": 135.2104,
+    "y": 0,
+    "w": 99.996,
+    "h": 44.9957,
+    "dW": -0.004,
+    "dH": -0.0043,
+    "innerW": 99.996,
+    "innerH": 44.9957,
+    "dashed": 0
+   },
+   {
+    "si": 25,
+    "tid": "t4",
+    "sku": "GEO-T4-01",
+    "rotated": false,
+    "nominal": "100 x 45",
+    "x": 135.2104,
+    "y": 0,
+    "w": 99.996,
+    "h": 44.9957,
+    "dW": -0.004,
+    "dH": -0.0043,
+    "innerW": 99.996,
+    "innerH": 44.9957,
+    "dashed": 0
+   },
+   {
+    "si": 26,
+    "tid": "t4",
+    "sku": "GEO-T4-01",
+    "rotated": false,
+    "nominal": "100 x 45",
+    "x": 135.2104,
+    "y": 0,
+    "w": 99.996,
+    "h": 44.9957,
+    "dW": -0.004,
+    "dH": -0.0043,
+    "innerW": 99.996,
+    "innerH": 44.9957,
+    "dashed": 0
+   },
+   {
+    "si": 27,
+    "tid": "tp",
+    "sku": "GEO-TP-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 169.2093,
+    "y": 0,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 0
+   },
+   {
+    "si": 28,
+    "tid": "tp",
+    "sku": "GEO-TP-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 169.2093,
+    "y": 0,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 0
+   },
+   {
+    "si": 29,
+    "tid": "tp",
+    "sku": "GEO-TP-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 169.2093,
+    "y": 0,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 0
+   },
+   {
+    "si": 30,
+    "tid": "tq",
+    "sku": "GEO-TQ-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 31,
+    "tid": "tq",
+    "sku": "GEO-TQ-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 32,
+    "tid": "tq",
+    "sku": "GEO-TQ-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 33,
+    "tid": "tsq",
+    "sku": "GEO-TSQ-01",
+    "rotated": false,
+    "nominal": "40 x 40",
+    "x": 165.2075,
+    "y": 0,
+    "w": 39.9976,
+    "h": 39.9976,
+    "dW": -0.0024,
+    "dH": -0.0024,
+    "innerW": 39.9976,
+    "innerH": 39.9976,
+    "dashed": 0
+   },
+   {
+    "si": 34,
+    "tid": "tsq",
+    "sku": "GEO-TSQ-01",
+    "rotated": false,
+    "nominal": "40 x 40",
+    "x": 165.2075,
+    "y": 0,
+    "w": 39.9976,
+    "h": 39.9976,
+    "dW": -0.0024,
+    "dH": -0.0024,
+    "innerW": 39.9976,
+    "innerH": 39.9976,
+    "dashed": 0
+   },
+   {
+    "si": 35,
+    "tid": "tsq",
+    "sku": "GEO-TSQ-01",
+    "rotated": false,
+    "nominal": "40 x 40",
+    "x": 165.2075,
+    "y": 0,
+    "w": 39.9976,
+    "h": 39.9976,
+    "dW": -0.0024,
+    "dH": -0.0024,
+    "innerW": 39.9976,
+    "innerH": 39.9976,
+    "dashed": 0
+   },
+   {
+    "si": 36,
+    "tid": "tcr",
+    "sku": "GEO-TCR-01",
+    "rotated": false,
+    "nominal": "30 x 30",
+    "x": 170.2098,
+    "y": 0,
+    "w": 29.9971,
+    "h": 29.9971,
+    "dW": -0.0029,
+    "dH": -0.0029,
+    "innerW": 29.9971,
+    "innerH": 29.9971,
+    "dashed": 0
+   },
+   {
+    "si": 37,
+    "tid": "tcr",
+    "sku": "GEO-TCR-01",
+    "rotated": false,
+    "nominal": "30 x 30",
+    "x": 170.2098,
+    "y": 0,
+    "w": 29.9971,
+    "h": 29.9971,
+    "dW": -0.0029,
+    "dH": -0.0029,
+    "innerW": 29.9971,
+    "innerH": 29.9971,
+    "dashed": 0
+   },
+   {
+    "si": 38,
+    "tid": "tcr",
+    "sku": "GEO-TCR-01",
+    "rotated": false,
+    "nominal": "30 x 30",
+    "x": 170.2098,
+    "y": 0,
+    "w": 29.9971,
+    "h": 29.9971,
+    "dW": -0.0029,
+    "dH": -0.0029,
+    "innerW": 29.9971,
+    "innerH": 29.9971,
+    "dashed": 0
+   },
+   {
+    "si": 39,
+    "tid": "tov",
+    "sku": "GEO-TOV-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 40,
+    "tid": "tov",
+    "sku": "GEO-TOV-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   },
+   {
+    "si": 41,
+    "tid": "tov",
+    "sku": "GEO-TOV-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 0
+   }
+  ]
+ },
+ {
+  "setup": "a4-cutguides-then-roll",
+  "button": "Print 42 Stickers (42 Labels)",
+  "reason": null,
+  "ui": {
+   "cut": null,
+   "pager": "Label 1 of 42"
+  },
+  "jobStatus": "Job status | Ready: 42 labels on 42 roll labels | Job J-20261216-pk2rse · about 1.03 m of roll (estimate) | Stock: Thermal roll, continuous, version 1. Thermal roll, continuous. Any label width. | Black stickers: print on the A4 printer. | A thermal roll prints a full black fill patchy and wears the print head.",
+  "console": [],
+  "pageRules": [
+   "@page { size: 32mm 10mm; margin: 0mm; }",
+   "@page br-t1 { size: 32mm 10mm; margin: 0mm; }",
+   "@page br-t1l { size: 45mm 15mm; margin: 0mm; }",
+   "@page br-t2 { size: 38mm 19mm; margin: 0mm; }",
+   "@page br-t2x { size: 51mm 25mm; margin: 0mm; }",
+   "@page br-t2l { size: 45mm 25mm; margin: 0mm; }",
+   "@page br-tc { size: 98mm 15mm; margin: 0mm; }",
+   "@page br-t2m { size: 62mm 29mm; margin: 0mm; }",
+   "@page br-t3 { size: 70mm 30mm; margin: 0mm; }",
+   "@page br-t4 { size: 100mm 45mm; margin: 0mm; }",
+   "@page br-tp { size: 32mm 10mm; margin: 0mm; }",
+   "@page br-tq { size: 51mm 25mm; margin: 0mm; }",
+   "@page br-tsq { size: 40mm 40mm; margin: 0mm; }",
+   "@page br-tcr { size: 30mm 30mm; margin: 0mm; }",
+   "@page br-tov { size: 51mm 25mm; margin: 0mm; }"
+  ],
+  "pdf": {
+   "file": "r2-geo-a4-cutguides-then-roll.pdf",
+   "bytes": 821304,
+   "pageCount": 42,
+   "boxes": [
+    {
+     "wMm": 32.089,
+     "hMm": 9.906
+    },
+    {
+     "wMm": 32.089,
+     "hMm": 9.906
+    },
+    {
+     "wMm": 32.089,
+     "hMm": 9.906
+    },
+    {
+     "wMm": 45.127,
+     "hMm": 15.155
+    },
+    {
+     "wMm": 45.127,
+     "hMm": 15.155
+    },
+    {
+     "wMm": 45.127,
+     "hMm": 15.155
+    },
+    {
+     "wMm": 38.1,
+     "hMm": 19.05
+    },
+    {
+     "wMm": 38.1,
+     "hMm": 19.05
+    },
+    {
+     "wMm": 38.1,
+     "hMm": 19.05
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 45.127,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 45.127,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 45.127,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 98.044,
+     "hMm": 15.155
+    },
+    {
+     "wMm": 98.044,
+     "hMm": 15.155
+    },
+    {
+     "wMm": 98.044,
+     "hMm": 15.155
+    },
+    {
+     "wMm": 62.061,
+     "hMm": 28.956
+    },
+    {
+     "wMm": 62.061,
+     "hMm": 28.956
+    },
+    {
+     "wMm": 62.061,
+     "hMm": 28.956
+    },
+    {
+     "wMm": 69.85,
+     "hMm": 29.972
+    },
+    {
+     "wMm": 69.85,
+     "hMm": 29.972
+    },
+    {
+     "wMm": 69.85,
+     "hMm": 29.972
+    },
+    {
+     "wMm": 99.822,
+     "hMm": 45.127
+    },
+    {
+     "wMm": 99.822,
+     "hMm": 45.127
+    },
+    {
+     "wMm": 99.822,
+     "hMm": 45.127
+    },
+    {
+     "wMm": 32.089,
+     "hMm": 9.906
+    },
+    {
+     "wMm": 32.089,
+     "hMm": 9.906
+    },
+    {
+     "wMm": 32.089,
+     "hMm": 9.906
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 39.878,
+     "hMm": 39.878
+    },
+    {
+     "wMm": 39.878,
+     "hMm": 39.878
+    },
+    {
+     "wMm": 39.878,
+     "hMm": 39.878
+    },
+    {
+     "wMm": 29.972,
+     "hMm": 29.972
+    },
+    {
+     "wMm": 29.972,
+     "hMm": 29.972
+    },
+    {
+     "wMm": 29.972,
+     "hMm": 29.972
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    },
+    {
+     "wMm": 51.139,
+     "hMm": 25.061
+    }
+   ],
+   "fonts": [
+    "AAAAAA+AtkinsonHyperlegibleNext-Bold",
+    "BAAAAA+AtkinsonHyperlegibleNext-ExtraBold"
+   ],
+   "fontFiles": 2,
+   "images": 30
+  },
+  "sheets": [
+   {
+    "w": 370.4167,
+    "h": 9.9963,
+    "page": "br-t1",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 9.9963,
+    "page": "br-t1",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 9.9963,
+    "page": "br-t1",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 14.9986,
+    "page": "br-t1l",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 14.9986,
+    "page": "br-t1l",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 14.9986,
+    "page": "br-t1l",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 18.9963,
+    "page": "br-t2",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 18.9963,
+    "page": "br-t2",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 18.9963,
+    "page": "br-t2",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-t2x",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-t2x",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-t2x",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-t2l",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-t2l",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-t2l",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 14.9986,
+    "page": "br-tc",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 14.9986,
+    "page": "br-tc",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 14.9986,
+    "page": "br-tc",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 28.9967,
+    "page": "br-t2m",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 28.9967,
+    "page": "br-t2m",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 28.9967,
+    "page": "br-t2m",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 29.9971,
+    "page": "br-t3",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 29.9971,
+    "page": "br-t3",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 29.9971,
+    "page": "br-t3",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 44.9957,
+    "page": "br-t4",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 44.9957,
+    "page": "br-t4",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 44.9957,
+    "page": "br-t4",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 9.9963,
+    "page": "br-tp",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 9.9963,
+    "page": "br-tp",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 9.9963,
+    "page": "br-tp",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-tq",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-tq",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-tq",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 39.9976,
+    "page": "br-tsq",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 39.9976,
+    "page": "br-tsq",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 39.9976,
+    "page": "br-tsq",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 29.9971,
+    "page": "br-tcr",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 29.9971,
+    "page": "br-tcr",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 29.9971,
+    "page": "br-tcr",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-tov",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-tov",
+    "labels": 1
+   },
+   {
+    "w": 370.4167,
+    "h": 24.999,
+    "page": "br-tov",
+    "labels": 1
+   }
+  ],
+  "labels": 42,
+  "problems": [],
+  "maxDev": {
+   "dW": 0.0043,
+   "dH": 0.0043
+  },
+  "rotated": 0,
+  "dashedEls": 45,
+  "qrDecoded": {
+   "true": 36
+  },
+  "fonts": {
+   "faces": 7,
+   "allData": true,
+   "labelFont": [
+    "\"BR Atkinson\", Arial, sans-serif"
+   ]
+  },
+  "logos": {
+   "total": 42,
+   "ok": 42
+  },
+  "externalRequests": [],
+  "transforms": [],
+  "rows": [
+   {
+    "si": 0,
+    "tid": "t1",
+    "sku": "GEO-T1-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 169.2093,
+    "y": 0,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 1
+   },
+   {
+    "si": 1,
+    "tid": "t1",
+    "sku": "GEO-T1-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 169.2093,
+    "y": 0,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 1
+   },
+   {
+    "si": 2,
+    "tid": "t1",
+    "sku": "GEO-T1-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 169.2093,
+    "y": 0,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 1
+   },
+   {
+    "si": 3,
+    "tid": "t1l",
+    "sku": "GEO-T1L-01",
+    "rotated": false,
+    "nominal": "45 x 15",
+    "x": 162.7105,
+    "y": 0,
+    "w": 44.9957,
+    "h": 14.9986,
+    "dW": -0.0043,
+    "dH": -0.0014,
+    "innerW": 44.9957,
+    "innerH": 14.9986,
+    "dashed": 1
+   },
+   {
+    "si": 4,
+    "tid": "t1l",
+    "sku": "GEO-T1L-01",
+    "rotated": false,
+    "nominal": "45 x 15",
+    "x": 162.7105,
+    "y": 0,
+    "w": 44.9957,
+    "h": 14.9986,
+    "dW": -0.0043,
+    "dH": -0.0014,
+    "innerW": 44.9957,
+    "innerH": 14.9986,
+    "dashed": 1
+   },
+   {
+    "si": 5,
+    "tid": "t1l",
+    "sku": "GEO-T1L-01",
+    "rotated": false,
+    "nominal": "45 x 15",
+    "x": 162.7105,
+    "y": 0,
+    "w": 44.9957,
+    "h": 14.9986,
+    "dW": -0.0043,
+    "dH": -0.0014,
+    "innerW": 44.9957,
+    "innerH": 14.9986,
+    "dashed": 1
+   },
+   {
+    "si": 6,
+    "tid": "t2",
+    "sku": "GEO-T2-01",
+    "rotated": false,
+    "nominal": "38 x 19",
+    "x": 166.2079,
+    "y": 0,
+    "w": 37.9966,
+    "h": 18.9963,
+    "dW": -0.0034,
+    "dH": -0.0037,
+    "innerW": 37.9966,
+    "innerH": 18.9963,
+    "dashed": 1
+   },
+   {
+    "si": 7,
+    "tid": "t2",
+    "sku": "GEO-T2-01",
+    "rotated": false,
+    "nominal": "38 x 19",
+    "x": 166.2079,
+    "y": 0,
+    "w": 37.9966,
+    "h": 18.9963,
+    "dW": -0.0034,
+    "dH": -0.0037,
+    "innerW": 37.9966,
+    "innerH": 18.9963,
+    "dashed": 1
+   },
+   {
+    "si": 8,
+    "tid": "t2",
+    "sku": "GEO-T2-01",
+    "rotated": false,
+    "nominal": "38 x 19",
+    "x": 166.2079,
+    "y": 0,
+    "w": 37.9966,
+    "h": 18.9963,
+    "dW": -0.0034,
+    "dH": -0.0037,
+    "innerW": 37.9966,
+    "innerH": 18.9963,
+    "dashed": 1
+   },
+   {
+    "si": 9,
+    "tid": "t2x",
+    "sku": "GEO-T2X-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 10,
+    "tid": "t2x",
+    "sku": "GEO-T2X-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 11,
+    "tid": "t2x",
+    "sku": "GEO-T2X-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 12,
+    "tid": "t2l",
+    "sku": "GEO-T2L-01",
+    "rotated": false,
+    "nominal": "45 x 25",
+    "x": 162.7105,
+    "y": 0,
+    "w": 44.9957,
+    "h": 24.999,
+    "dW": -0.0043,
+    "dH": -0.001,
+    "innerW": 44.9957,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 13,
+    "tid": "t2l",
+    "sku": "GEO-T2L-01",
+    "rotated": false,
+    "nominal": "45 x 25",
+    "x": 162.7105,
+    "y": 0,
+    "w": 44.9957,
+    "h": 24.999,
+    "dW": -0.0043,
+    "dH": -0.001,
+    "innerW": 44.9957,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 14,
+    "tid": "t2l",
+    "sku": "GEO-T2L-01",
+    "rotated": false,
+    "nominal": "45 x 25",
+    "x": 162.7105,
+    "y": 0,
+    "w": 44.9957,
+    "h": 24.999,
+    "dW": -0.0043,
+    "dH": -0.001,
+    "innerW": 44.9957,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 15,
+    "tid": "tc",
+    "sku": "GEO-TC-01",
+    "rotated": false,
+    "nominal": "98 x 15",
+    "x": 136.2067,
+    "y": 0,
+    "w": 97.9992,
+    "h": 14.9986,
+    "dW": -0.0008,
+    "dH": -0.0014,
+    "innerW": 97.9992,
+    "innerH": 14.9986,
+    "dashed": 2
+   },
+   {
+    "si": 16,
+    "tid": "tc",
+    "sku": "GEO-TC-01",
+    "rotated": false,
+    "nominal": "98 x 15",
+    "x": 136.2067,
+    "y": 0,
+    "w": 97.9992,
+    "h": 14.9986,
+    "dW": -0.0008,
+    "dH": -0.0014,
+    "innerW": 97.9992,
+    "innerH": 14.9986,
+    "dashed": 2
+   },
+   {
+    "si": 17,
+    "tid": "tc",
+    "sku": "GEO-TC-01",
+    "rotated": false,
+    "nominal": "98 x 15",
+    "x": 136.2067,
+    "y": 0,
+    "w": 97.9992,
+    "h": 14.9986,
+    "dW": -0.0008,
+    "dH": -0.0014,
+    "innerW": 97.9992,
+    "innerH": 14.9986,
+    "dashed": 2
+   },
+   {
+    "si": 18,
+    "tid": "t2m",
+    "sku": "GEO-T2M-01",
+    "rotated": false,
+    "nominal": "62 x 29",
+    "x": 154.2066,
+    "y": 0,
+    "w": 61.9993,
+    "h": 28.9967,
+    "dW": -0.0007,
+    "dH": -0.0033,
+    "innerW": 61.9993,
+    "innerH": 28.9967,
+    "dashed": 1
+   },
+   {
+    "si": 19,
+    "tid": "t2m",
+    "sku": "GEO-T2M-01",
+    "rotated": false,
+    "nominal": "62 x 29",
+    "x": 154.2066,
+    "y": 0,
+    "w": 61.9993,
+    "h": 28.9967,
+    "dW": -0.0007,
+    "dH": -0.0033,
+    "innerW": 61.9993,
+    "innerH": 28.9967,
+    "dashed": 1
+   },
+   {
+    "si": 20,
+    "tid": "t2m",
+    "sku": "GEO-T2M-01",
+    "rotated": false,
+    "nominal": "62 x 29",
+    "x": 154.2066,
+    "y": 0,
+    "w": 61.9993,
+    "h": 28.9967,
+    "dW": -0.0007,
+    "dH": -0.0033,
+    "innerW": 61.9993,
+    "innerH": 28.9967,
+    "dashed": 1
+   },
+   {
+    "si": 21,
+    "tid": "t3",
+    "sku": "GEO-T3-01",
+    "rotated": false,
+    "nominal": "70 x 30",
+    "x": 150.2089,
+    "y": 0,
+    "w": 69.9988,
+    "h": 29.9971,
+    "dW": -0.0012,
+    "dH": -0.0029,
+    "innerW": 69.9988,
+    "innerH": 29.9971,
+    "dashed": 1
+   },
+   {
+    "si": 22,
+    "tid": "t3",
+    "sku": "GEO-T3-01",
+    "rotated": false,
+    "nominal": "70 x 30",
+    "x": 150.2089,
+    "y": 0,
+    "w": 69.9988,
+    "h": 29.9971,
+    "dW": -0.0012,
+    "dH": -0.0029,
+    "innerW": 69.9988,
+    "innerH": 29.9971,
+    "dashed": 1
+   },
+   {
+    "si": 23,
+    "tid": "t3",
+    "sku": "GEO-T3-01",
+    "rotated": false,
+    "nominal": "70 x 30",
+    "x": 150.2089,
+    "y": 0,
+    "w": 69.9988,
+    "h": 29.9971,
+    "dW": -0.0012,
+    "dH": -0.0029,
+    "innerW": 69.9988,
+    "innerH": 29.9971,
+    "dashed": 1
+   },
+   {
+    "si": 24,
+    "tid": "t4",
+    "sku": "GEO-T4-01",
+    "rotated": false,
+    "nominal": "100 x 45",
+    "x": 135.2104,
+    "y": 0,
+    "w": 99.996,
+    "h": 44.9957,
+    "dW": -0.004,
+    "dH": -0.0043,
+    "innerW": 99.996,
+    "innerH": 44.9957,
+    "dashed": 1
+   },
+   {
+    "si": 25,
+    "tid": "t4",
+    "sku": "GEO-T4-01",
+    "rotated": false,
+    "nominal": "100 x 45",
+    "x": 135.2104,
+    "y": 0,
+    "w": 99.996,
+    "h": 44.9957,
+    "dW": -0.004,
+    "dH": -0.0043,
+    "innerW": 99.996,
+    "innerH": 44.9957,
+    "dashed": 1
+   },
+   {
+    "si": 26,
+    "tid": "t4",
+    "sku": "GEO-T4-01",
+    "rotated": false,
+    "nominal": "100 x 45",
+    "x": 135.2104,
+    "y": 0,
+    "w": 99.996,
+    "h": 44.9957,
+    "dW": -0.004,
+    "dH": -0.0043,
+    "innerW": 99.996,
+    "innerH": 44.9957,
+    "dashed": 1
+   },
+   {
+    "si": 27,
+    "tid": "tp",
+    "sku": "GEO-TP-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 169.2093,
+    "y": 0,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 1
+   },
+   {
+    "si": 28,
+    "tid": "tp",
+    "sku": "GEO-TP-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 169.2093,
+    "y": 0,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 1
+   },
+   {
+    "si": 29,
+    "tid": "tp",
+    "sku": "GEO-TP-01",
+    "rotated": false,
+    "nominal": "32 x 10",
+    "x": 169.2093,
+    "y": 0,
+    "w": 31.998,
+    "h": 9.9963,
+    "dW": -0.002,
+    "dH": -0.0037,
+    "innerW": 31.998,
+    "innerH": 9.9963,
+    "dashed": 1
+   },
+   {
+    "si": 30,
+    "tid": "tq",
+    "sku": "GEO-TQ-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 31,
+    "tid": "tq",
+    "sku": "GEO-TQ-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 32,
+    "tid": "tq",
+    "sku": "GEO-TQ-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 33,
+    "tid": "tsq",
+    "sku": "GEO-TSQ-01",
+    "rotated": false,
+    "nominal": "40 x 40",
+    "x": 165.2075,
+    "y": 0,
+    "w": 39.9976,
+    "h": 39.9976,
+    "dW": -0.0024,
+    "dH": -0.0024,
+    "innerW": 39.9976,
+    "innerH": 39.9976,
+    "dashed": 1
+   },
+   {
+    "si": 34,
+    "tid": "tsq",
+    "sku": "GEO-TSQ-01",
+    "rotated": false,
+    "nominal": "40 x 40",
+    "x": 165.2075,
+    "y": 0,
+    "w": 39.9976,
+    "h": 39.9976,
+    "dW": -0.0024,
+    "dH": -0.0024,
+    "innerW": 39.9976,
+    "innerH": 39.9976,
+    "dashed": 1
+   },
+   {
+    "si": 35,
+    "tid": "tsq",
+    "sku": "GEO-TSQ-01",
+    "rotated": false,
+    "nominal": "40 x 40",
+    "x": 165.2075,
+    "y": 0,
+    "w": 39.9976,
+    "h": 39.9976,
+    "dW": -0.0024,
+    "dH": -0.0024,
+    "innerW": 39.9976,
+    "innerH": 39.9976,
+    "dashed": 1
+   },
+   {
+    "si": 36,
+    "tid": "tcr",
+    "sku": "GEO-TCR-01",
+    "rotated": false,
+    "nominal": "30 x 30",
+    "x": 170.2098,
+    "y": 0,
+    "w": 29.9971,
+    "h": 29.9971,
+    "dW": -0.0029,
+    "dH": -0.0029,
+    "innerW": 29.9971,
+    "innerH": 29.9971,
+    "dashed": 1
+   },
+   {
+    "si": 37,
+    "tid": "tcr",
+    "sku": "GEO-TCR-01",
+    "rotated": false,
+    "nominal": "30 x 30",
+    "x": 170.2098,
+    "y": 0,
+    "w": 29.9971,
+    "h": 29.9971,
+    "dW": -0.0029,
+    "dH": -0.0029,
+    "innerW": 29.9971,
+    "innerH": 29.9971,
+    "dashed": 1
+   },
+   {
+    "si": 38,
+    "tid": "tcr",
+    "sku": "GEO-TCR-01",
+    "rotated": false,
+    "nominal": "30 x 30",
+    "x": 170.2098,
+    "y": 0,
+    "w": 29.9971,
+    "h": 29.9971,
+    "dW": -0.0029,
+    "dH": -0.0029,
+    "innerW": 29.9971,
+    "innerH": 29.9971,
+    "dashed": 1
+   },
+   {
+    "si": 39,
+    "tid": "tov",
+    "sku": "GEO-TOV-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 40,
+    "tid": "tov",
+    "sku": "GEO-TOV-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   },
+   {
+    "si": 41,
+    "tid": "tov",
+    "sku": "GEO-TOV-01",
+    "rotated": false,
+    "nominal": "51 x 25",
+    "x": 159.7091,
+    "y": 0,
+    "w": 50.9984,
+    "h": 24.999,
+    "dW": -0.0016,
+    "dH": -0.001,
+    "innerW": 50.9984,
+    "innerH": 24.999,
+    "dashed": 1
+   }
+  ]
+ }
+]

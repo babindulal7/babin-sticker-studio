@@ -1,0 +1,98 @@
+{
+  "numericBarcodes": {
+    "tiles": [
+      "Total Rows3",
+      "New Items+2",
+      "Updates0",
+      "Unchanged0",
+      "Invalid / Skipped0"
+    ],
+    "alerts": [
+      "Duplicate SKUs Detected (2 duplicate rows)Multiple rows share the same SKU. To prevent acc"
+    ],
+    "rows": [
+      [
+        true,
+        "New",
+        "4.00638E+12Duplicate SKU",
+        "Synthetic Tripod A",
+        "Will add to library"
+      ],
+      [
+        false,
+        "New",
+        "4.00638E+12Duplicate SKU",
+        "Synthetic Tripod B",
+        "Duplicate in file (unselected)"
+      ],
+      [
+        true,
+        "New",
+        "4.00639E+12",
+        "Synthetic Light C",
+        "Will add to library"
+      ]
+    ],
+    "toasts": [
+      "Successfully processed 2 equipment item(s). Permanent dual-purpose QR links assigned."
+    ],
+    "items": [
+      {
+        "sku": "4.00638E+12",
+        "name": "Synthetic Tripod A",
+        "serial": "4.00638E+14"
+      },
+      {
+        "sku": "4.00639E+12",
+        "name": "Synthetic Light C",
+        "serial": "77"
+      }
+    ]
+  },
+  "categoryGuessUi": [
+    [
+      "GRP-1",
+      "C-Stand 40in",
+      "Lens"
+    ],
+    [
+      "GRP-2",
+      "Sandbag 15lb",
+      "Lens"
+    ],
+    [
+      "MON-1",
+      "SmallHD 702 Monitor",
+      "Wireless"
+    ],
+    [
+      "GRP-3",
+      "Second Hand Tripod",
+      "Lens"
+    ],
+    [
+      "ZZ-1",
+      "Zorblax Widget",
+      "Other"
+    ]
+  ],
+  "bulkBarButtons": [
+    "Clear",
+    "Design 2 selected",
+    "Add selected to Designer",
+    "Choose sizes for selected",
+    "Add to Print Queue",
+    "More",
+    "Delete"
+  ],
+  "afterBulkDesign": {
+    "title": "Designer",
+    "hasBoth": [
+      5,
+      2
+    ],
+    "toasts": [
+      "Successfully processed 5 equipment item(s). Permanent dual-purpose QR links assigned."
+    ]
+  }
+}

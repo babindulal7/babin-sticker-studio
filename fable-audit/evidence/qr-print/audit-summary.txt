@@ -1,0 +1,280 @@
+=== ALL PARITY MISMATCHES (sideLogo + sizePreset) ===
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t1","sizePreset":"auto","payload":"CAM-FX3-01","vpModuleMm":0.328,"srModuleMm":0.3905,"deltaMm":0.0625,"vpMargin":2,"srMargin":0,"srBranch":"fixed"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t1","sizePreset":"compact","payload":"CAM-FX3-01","vpModuleMm":0.2821,"srModuleMm":0.3905,"deltaMm":0.1084,"vpMargin":2,"srMargin":0,"srBranch":"fixed"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t1","sizePreset":"standard","payload":"CAM-FX3-01","vpModuleMm":0.328,"srModuleMm":0.3905,"deltaMm":0.0625,"vpMargin":2,"srMargin":0,"srBranch":"fixed"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t1","sizePreset":"large","payload":"CAM-FX3-01","vpModuleMm":0.3674,"srModuleMm":0.3905,"deltaMm":0.0231,"vpMargin":2,"srMargin":0,"srBranch":"fixed"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t1l","sizePreset":"compact","payload":"CAM-FX3-01","vpModuleMm":0.3664,"srModuleMm":0.4261,"deltaMm":0.0597,"vpMargin":1,"srMargin":1,"srBranch":"fixed"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t1l","sizePreset":"large","payload":"CAM-FX3-01","vpModuleMm":0.4772,"srModuleMm":0.4261,"deltaMm":0.0511,"vpMargin":1,"srMargin":1,"srBranch":"fixed"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t2","sizePreset":"compact","payload":"CAM-FX3-01","vpModuleMm":0.4685,"srModuleMm":0.5448,"deltaMm":0.0763,"vpMargin":0,"srMargin":0,"srBranch":"fixed"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t2","sizePreset":"large","payload":"CAM-FX3-01","vpModuleMm":0.5571,"srModuleMm":0.5448,"deltaMm":0.0123,"vpMargin":1,"srMargin":0,"srBranch":"fixed"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t2x","sizePreset":"compact","payload":"CAM-FX3-01","vpModuleMm":0.5848,"srModuleMm":0.5259,"deltaMm":0.0589,"vpMargin":2,"srMargin":3,"srBranch":"general"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t2x","sizePreset":"large","payload":"CAM-FX3-01","vpModuleMm":0.7052,"srModuleMm":0.6296,"deltaMm":0.0756,"vpMargin":3,"srMargin":3,"srBranch":"general"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t2l","sizePreset":"compact","payload":"CAM-FX3-01","vpModuleMm":0.485,"srModuleMm":0.4682,"deltaMm":0.0168,"vpMargin":2,"srMargin":2,"srBranch":"general"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t2l","sizePreset":"large","payload":"CAM-FX3-01","vpModuleMm":0.5849,"srModuleMm":0.6461,"deltaMm":0.0612,"vpMargin":3,"srMargin":2,"srBranch":"general"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t2m","sizePreset":"compact","payload":"CAM-FX3-01","vpModuleMm":0.6689,"srModuleMm":0.6533,"deltaMm":0.0156,"vpMargin":3,"srMargin":3,"srBranch":"general"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t2m","sizePreset":"large","payload":"CAM-FX3-01","vpModuleMm":0.8711,"srModuleMm":0.7778,"deltaMm":0.0933,"vpMargin":3,"srMargin":3,"srBranch":"general"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t3","sizePreset":"compact","payload":"CAM-FX3-01","vpModuleMm":0.7007,"srModuleMm":0.6852,"deltaMm":0.0156,"vpMargin":3,"srMargin":3,"srBranch":"general"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t3","sizePreset":"large","payload":"CAM-FX3-01","vpModuleMm":0.9126,"srModuleMm":0.8148,"deltaMm":0.0978,"vpMargin":3,"srMargin":3,"srBranch":"general"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t4","sizePreset":"compact","payload":"https://babinrentals.com/products/fx3-flight-case?sku=CASE-FX3-01","vpModuleMm":0.68,"srModuleMm":0.6702,"deltaMm":0.0098,"vpMargin":3,"srMargin":3,"srBranch":"general"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"t4","sizePreset":"large","payload":"https://babinrentals.com/products/fx3-flight-case?sku=CASE-FX3-01","vpModuleMm":0.8856,"srModuleMm":0.7907,"deltaMm":0.0949,"vpMargin":3,"srMargin":3,"srBranch":"general"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"tsq","sizePreset":"compact","payload":"CAM-FX3-01","vpModuleMm":0.5022,"srModuleMm":0.584,"deltaMm":0.0818,"vpMargin":2,"srMargin":2,"srBranch":"round/square"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"tsq","sizePreset":"large","payload":"CAM-FX3-01","vpModuleMm":0.6056,"srModuleMm":0.584,"deltaMm":0.0216,"vpMargin":3,"srMargin":2,"srBranch":"round/square"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"tcr","sizePreset":"compact","payload":"CAM-FX3-01","vpModuleMm":0.4747,"srModuleMm":0.552,"deltaMm":0.0773,"vpMargin":2,"srMargin":2,"srBranch":"round/square"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"tcr","sizePreset":"large","payload":"CAM-FX3-01","vpModuleMm":0.5724,"srModuleMm":0.552,"deltaMm":0.0204,"vpMargin":3,"srMargin":2,"srBranch":"round/square"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"tov","sizePreset":"compact","payload":"CAM-FX3-01","vpModuleMm":0.3784,"srModuleMm":0.44,"deltaMm":0.0616,"vpMargin":2,"srMargin":2,"srBranch":"round/square"}
+{"check":"validateQrPrintability_vs_StickerRender_sizePreset","templateId":"tov","sizePreset":"large","payload":"CAM-FX3-01","vpModuleMm":0.4928,"srModuleMm":0.44,"deltaMm":0.0528,"vpMargin":2,"srMargin":2,"srBranch":"round/square"}
+{"check":"sideLogo_settingsPaperSize_and_rollDpi_drift","templateId":"t2x","payload":"https://babinrentals.com/products/sony-fx3-cinema-camera?sku=CAM-FX3-01","planRoll203ModuleMm":0.3782,"planRoll203OuterMm":17.75,"planRoll300ModuleMm":0.2635,"stickerRenderWithSettingsA4ModuleMm":0.2635,"stickerRenderWithSettingsA4OuterMm":12.75,"stickerRenderWithRoll203NoDpiModuleMm":0.3782}
+{"check":"sideLogo_settingsPaperSize_and_rollDpi_drift","templateId":"t2x","payload":"https://babinrentals.com/e/7Kp4mN9xQ2aB","planRoll203ModuleMm":0.379,"planRoll203OuterMm":14.75,"planRoll300ModuleMm":0.3145,"stickerRenderWithSettingsA4ModuleMm":0.3145,"stickerRenderWithSettingsA4OuterMm":12.75,"stickerRenderWithRoll203NoDpiModuleMm":0.379}
+{"check":"sideLogo_settingsPaperSize_and_rollDpi_drift","templateId":"t2l","payload":"CAM-FX3-01","planRoll203ModuleMm":0.3804,"planRoll203OuterMm":11.75,"planRoll300ModuleMm":0.3587,"stickerRenderWithSettingsA4ModuleMm":0.3587,"stickerRenderWithSettingsA4OuterMm":11.25,"stickerRenderWithRoll203NoDpiModuleMm":0.3804}
+{"check":"sideLogo_settingsPaperSize_and_rollDpi_drift","templateId":"t2l","payload":"https://babinrentals.com/products/sony-fx3-cinema-camera?sku=CAM-FX3-01","planRoll203ModuleMm":0.3615,"planRoll203OuterMm":17.1,"planRoll300ModuleMm":0.2568,"stickerRenderWithSettingsA4ModuleMm":0.25,"stickerRenderWithSettingsA4OuterMm":12.25,"stickerRenderWithRoll203NoDpiModuleMm":0.3615}
+{"check":"sideLogo_settingsPaperSize_and_rollDpi_drift","templateId":"t2l","payload":"https://babinrentals.com/e/7Kp4mN9xQ2aB","planRoll203ModuleMm":0.379,"planRoll203OuterMm":14.75,"planRoll300ModuleMm":0.2845,"stickerRenderWithSettingsA4ModuleMm":0.2845,"stickerRenderWithSettingsA4OuterMm":11.25,"stickerRenderWithRoll203NoDpiModuleMm":0.379}
+{"check":"sideLogo_settingsPaperSize_and_rollDpi_drift","templateId":"t2m","payload":"https://babinrentals.com/products/sony-fx3-cinema-camera?sku=CAM-FX3-01","planRoll203ModuleMm":0.3782,"planRoll203OuterMm":17.75,"planRoll300ModuleMm":0.3205,"stickerRenderWithSettingsA4ModuleMm":0.3205,"stickerRenderWithSettingsA4OuterMm":15.5,"stickerRenderWithRoll203NoDpiModuleMm":0.3782}
+{"check":"sideLogo_settingsPaperSize_and_rollDpi_drift","templateId":"t3","payload":"https://babinrentals.com/products/sony-fx3-cinema-camera?sku=CAM-FX3-01","planRoll203ModuleMm":0.3782,"planRoll203OuterMm":17.75,"planRoll300ModuleMm":0.3718,"stickerRenderWithSettingsA4ModuleMm":0.3718,"stickerRenderWithSettingsA4OuterMm":17.5,"stickerRenderWithRoll203NoDpiModuleMm":0.3782}
+
+=== QR MATRIX EC=M LIGHT (key modes) ===
+t1|32 x 10 mm|sku-only|v1|21mod|m=2|sh=0.328|r203=0.328|r300=0.328|qz=2(tgt2)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=false
+t1|32 x 10 mm|dual-purpose-demo|v1|21mod|m=2|sh=0.328|r203=0.328|r300=0.328|qz=2(tgt2)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=false
+t1|32 x 10 mm|dual-purpose-product|v5|37mod|m=2|sh=0.2|r203=0.2|r300=0.2|qz=2(tgt2)|ok=true|shOK=false|r203OK=false|r300OK=false|iso4=false
+t1|32 x 10 mm|dual-purpose-token|v3|29mod|m=2|sh=0.2485|r203=0.2485|r300=0.2485|qz=2(tgt2)|ok=true|shOK=false|r203OK=false|r300OK=false|iso4=false
+t1|32 x 10 mm|custom-url|v5|37mod|m=2|sh=0.2|r203=0.2|r300=0.2|qz=2(tgt2)|ok=true|shOK=false|r203OK=false|r300OK=false|iso4=false
+t1l|45 x 15 mm|sku-only|v1|21mod|m=1|sh=0.4261|r203=0.4261|r300=0.4261|qz=2.88(tgt2)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=false
+t1l|45 x 15 mm|dual-purpose-demo|v1|21mod|m=1|sh=0.4261|r203=0.4261|r300=0.4261|qz=2.88(tgt2)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=false
+t1l|45 x 15 mm|dual-purpose-product|v5|37mod|m=0|sh=0.2649|r203=0.2649|r300=0.2649|qz=3.02(tgt2)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=false
+t1l|45 x 15 mm|dual-purpose-token|v3|29mod|m=0|sh=0.3379|r203=0.3379|r300=0.3379|qz=2.37(tgt2)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=false
+t1l|45 x 15 mm|custom-url|v5|37mod|m=0|sh=0.2649|r203=0.2649|r300=0.2649|qz=3.02(tgt2)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=false
+t2|38 x 19 mm|sku-only|v1|21mod|m=0|sh=0.5448|r203=0.5448|r300=0.5448|qz=2.2(tgt2)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=false
+t2|38 x 19 mm|dual-purpose-demo|v1|21mod|m=0|sh=0.5448|r203=0.5448|r300=0.5448|qz=2.2(tgt2)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=false
+t2|38 x 19 mm|dual-purpose-product|v5|37mod|m=0|sh=0.3092|r203=0.3092|r300=0.3092|qz=3.88(tgt2)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=false
+t2|38 x 19 mm|dual-purpose-token|v3|29mod|m=0|sh=0.3945|r203=0.3945|r300=0.3945|qz=3.04(tgt2)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=false
+t2|38 x 19 mm|custom-url|v5|37mod|m=0|sh=0.3092|r203=0.3092|r300=0.3092|qz=3.88(tgt2)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=false
+t2x|51 x 25 mm|sku-only|v1|21mod|m=2|sh=0.39|r203=0.39|r300=0.39|qz=5.08(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t2x|51 x 25 mm|dual-purpose-demo|v1|21mod|m=2|sh=0.39|r203=0.39|r300=0.39|qz=5.08(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t2x|51 x 25 mm|dual-purpose-product|v5|37mod|m=0|sh=0.2635|r203=0.3782|r300=0.2635|qz=4.55(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t2x|51 x 25 mm|dual-purpose-token|v3|29mod|m=1|sh=0.3145|r203=0.379|r300=0.3145|qz=4.82(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t2x|51 x 25 mm|custom-url|v5|37mod|m=0|sh=0.2635|r203=0.3782|r300=0.2635|qz=4.55(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t2l|45 x 25 mm|sku-only|v1|21mod|m=1|sh=0.3587|r203=0.3804|r300=0.3587|qz=4.35(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t2l|45 x 25 mm|dual-purpose-demo|v1|21mod|m=1|sh=0.3587|r203=0.3804|r300=0.3587|qz=4.35(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t2l|45 x 25 mm|dual-purpose-product|v5|37mod|m=0|sh=0.25|r203=0.3615|r300=0.2568|qz=4.8(tgt4)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=true
+t2l|45 x 25 mm|dual-purpose-token|v3|29mod|m=0|sh=0.2845|r203=0.379|r300=0.2845|qz=4.22(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t2l|45 x 25 mm|custom-url|v5|37mod|m=0|sh=0.25|r203=0.3615|r300=0.2568|qz=4.8(tgt4)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=true
+tc|98 x 15 mm|sku-only|v1|21mod|m=1|sh=0.4261|r203=0.4261|r300=0.4261|qz=2.88(tgt2)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=false
+tc|98 x 15 mm|dual-purpose-demo|v1|21mod|m=1|sh=0.4261|r203=0.4261|r300=0.4261|qz=2.88(tgt2)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=false
+tc|98 x 15 mm|dual-purpose-product|v5|37mod|m=0|sh=0.2649|r203=0.2649|r300=0.2649|qz=3.02(tgt2)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=false
+tc|98 x 15 mm|dual-purpose-token|v3|29mod|m=0|sh=0.3379|r203=0.3379|r300=0.3379|qz=2.37(tgt2)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=false
+tc|98 x 15 mm|custom-url|v5|37mod|m=0|sh=0.2649|r203=0.2649|r300=0.2649|qz=3.02(tgt2)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=false
+t2m|62 x 29 mm|sku-only|v1|21mod|m=2|sh=0.5|r203=0.5|r300=0.5|qz=4.4(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t2m|62 x 29 mm|dual-purpose-demo|v1|21mod|m=2|sh=0.5|r203=0.5|r300=0.5|qz=4.4(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t2m|62 x 29 mm|dual-purpose-product|v5|37mod|m=1|sh=0.3205|r203=0.3782|r300=0.3205|qz=4.74(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t2m|62 x 29 mm|dual-purpose-token|v3|29mod|m=2|sh=0.3788|r203=0.3788|r300=0.3788|qz=5.17(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t2m|62 x 29 mm|custom-url|v5|37mod|m=1|sh=0.3205|r203=0.3782|r300=0.3205|qz=4.74(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t3|70 x 30 mm|sku-only|v1|21mod|m=2|sh=0.58|r203=0.58|r300=0.58|qz=4.07(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t3|70 x 30 mm|dual-purpose-demo|v1|21mod|m=2|sh=0.58|r203=0.58|r300=0.58|qz=4.07(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t3|70 x 30 mm|dual-purpose-product|v5|37mod|m=1|sh=0.3718|r203=0.3782|r300=0.3718|qz=4.23(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t3|70 x 30 mm|dual-purpose-token|v3|29mod|m=2|sh=0.4394|r203=0.4394|r300=0.4394|qz=4.73(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t3|70 x 30 mm|custom-url|v5|37mod|m=1|sh=0.3718|r203=0.3782|r300=0.3718|qz=4.23(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t4|100 x 45 mm|sku-only|v1|21mod|m=4|sh=1.1724|r203=1.1724|r300=1.1724|qz=5.02(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t4|100 x 45 mm|dual-purpose-demo|v1|21mod|m=4|sh=1.1724|r203=1.1724|r300=1.1724|qz=5.02(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t4|100 x 45 mm|dual-purpose-product|v5|37mod|m=3|sh=0.7907|r203=0.7907|r300=0.7907|qz=4.52(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t4|100 x 45 mm|dual-purpose-token|v3|29mod|m=3|sh=0.9714|r203=0.9714|r300=0.9714|qz=4.24(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+t4|100 x 45 mm|custom-url|v5|37mod|m=3|sh=0.7907|r203=0.7907|r300=0.7907|qz=4.52(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+tp|32 x 10 mm|sku-only|v1|21mod|m=0|sh=0|r203=0|r300=0|qz=0(tgt2)|ok=N/A|shOK=N/A|r203OK=N/A|r300OK=N/A|iso4=N/A
+tp|32 x 10 mm|dual-purpose-demo|v1|21mod|m=0|sh=0|r203=0|r300=0|qz=0(tgt2)|ok=N/A|shOK=N/A|r203OK=N/A|r300OK=N/A|iso4=N/A
+tp|32 x 10 mm|dual-purpose-product|v5|37mod|m=0|sh=0|r203=0|r300=0|qz=0(tgt2)|ok=N/A|shOK=N/A|r203OK=N/A|r300OK=N/A|iso4=N/A
+tp|32 x 10 mm|dual-purpose-token|v3|29mod|m=0|sh=0|r203=0|r300=0|qz=0(tgt2)|ok=N/A|shOK=N/A|r203OK=N/A|r300OK=N/A|iso4=N/A
+tp|32 x 10 mm|custom-url|v5|37mod|m=0|sh=0|r203=0|r300=0|qz=0(tgt2)|ok=N/A|shOK=N/A|r203OK=N/A|r300OK=N/A|iso4=N/A
+tq|51 x 25 mm|sku-only|v1|21mod|m=0|sh=0|r203=0|r300=0|qz=0(tgt4)|ok=N/A|shOK=N/A|r203OK=N/A|r300OK=N/A|iso4=N/A
+tq|51 x 25 mm|dual-purpose-demo|v1|21mod|m=0|sh=0|r203=0|r300=0|qz=0(tgt4)|ok=N/A|shOK=N/A|r203OK=N/A|r300OK=N/A|iso4=N/A
+tq|51 x 25 mm|dual-purpose-product|v5|37mod|m=0|sh=0|r203=0|r300=0|qz=0(tgt4)|ok=N/A|shOK=N/A|r203OK=N/A|r300OK=N/A|iso4=N/A
+tq|51 x 25 mm|dual-purpose-token|v3|29mod|m=0|sh=0|r203=0|r300=0|qz=0(tgt4)|ok=N/A|shOK=N/A|r203OK=N/A|r300OK=N/A|iso4=N/A
+tq|51 x 25 mm|custom-url|v5|37mod|m=0|sh=0|r203=0|r300=0|qz=0(tgt4)|ok=N/A|shOK=N/A|r203OK=N/A|r300OK=N/A|iso4=N/A
+tsq|40 x 40 mm|sku-only|v1|21mod|m=2|sh=0.584|r203=0.584|r300=0.584|qz=4.05(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+tsq|40 x 40 mm|dual-purpose-demo|v1|21mod|m=2|sh=0.584|r203=0.584|r300=0.584|qz=4.05(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+tsq|40 x 40 mm|dual-purpose-product|v5|37mod|m=1|sh=0.3744|r203=0.3744|r300=0.3744|qz=4.21(tgt4)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=true
+tsq|40 x 40 mm|dual-purpose-token|v3|29mod|m=2|sh=0.4424|r203=0.4424|r300=0.4424|qz=4.71(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+tsq|40 x 40 mm|custom-url|v5|37mod|m=1|sh=0.3744|r203=0.3744|r300=0.3744|qz=4.21(tgt4)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=true
+tcr|30 mm circle|sku-only|v1|21mod|m=2|sh=0.552|r203=0.552|r300=0.552|qz=4.17(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+tcr|30 mm circle|dual-purpose-demo|v1|21mod|m=2|sh=0.552|r203=0.552|r300=0.552|qz=4.17(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+tcr|30 mm circle|dual-purpose-product|v5|37mod|m=1|sh=0.3538|r203=0.3538|r300=0.3538|qz=4.39(tgt4)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=true
+tcr|30 mm circle|dual-purpose-token|v3|29mod|m=2|sh=0.4182|r203=0.4182|r300=0.4182|qz=4.87(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+tcr|30 mm circle|custom-url|v5|37mod|m=1|sh=0.3538|r203=0.3538|r300=0.3538|qz=4.39(tgt4)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=true
+tov|51 x 25 mm oval|sku-only|v1|21mod|m=2|sh=0.44|r203=0.44|r300=0.44|qz=4.73(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+tov|51 x 25 mm oval|dual-purpose-demo|v1|21mod|m=2|sh=0.44|r203=0.44|r300=0.44|qz=4.73(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+tov|51 x 25 mm oval|dual-purpose-product|v5|37mod|m=0|sh=0.2973|r203=0.2973|r300=0.2973|qz=4.04(tgt4)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=true
+tov|51 x 25 mm oval|dual-purpose-token|v3|29mod|m=1|sh=0.3548|r203=0.3548|r300=0.3548|qz=4.38(tgt4)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=true
+tov|51 x 25 mm oval|custom-url|v5|37mod|m=0|sh=0.2973|r203=0.2973|r300=0.2973|qz=4.04(tgt4)|ok=true|shOK=true|r203OK=false|r300OK=true|iso4=true
+custom-rect-600-300-0|60 x 30 mm|sku-only|v1|21mod|m=3|sh=0.8148|r203=0.8148|r300=0.8148|qz=4.47(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-rect-600-300-0|60 x 30 mm|dual-purpose-demo|v1|21mod|m=3|sh=0.8148|r203=0.8148|r300=0.8148|qz=4.47(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-rect-600-300-0|60 x 30 mm|dual-purpose-product|v5|37mod|m=2|sh=0.5366|r203=0.5366|r300=0.5366|qz=4.24(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-rect-600-300-0|60 x 30 mm|dual-purpose-token|v3|29mod|m=3|sh=0.6286|r203=0.6286|r300=0.6286|qz=4.91(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-rect-600-300-0|60 x 30 mm|custom-url|v5|37mod|m=2|sh=0.5366|r203=0.5366|r300=0.5366|qz=4.24(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-rounded-600-300-15|60 x 30 mm|sku-only|v1|21mod|m=3|sh=0.8148|r203=0.8148|r300=0.8148|qz=4.47(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-rounded-600-300-15|60 x 30 mm|dual-purpose-demo|v1|21mod|m=3|sh=0.8148|r203=0.8148|r300=0.8148|qz=4.47(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-rounded-600-300-15|60 x 30 mm|dual-purpose-product|v5|37mod|m=2|sh=0.5366|r203=0.5366|r300=0.5366|qz=4.24(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-rounded-600-300-15|60 x 30 mm|dual-purpose-token|v3|29mod|m=3|sh=0.6286|r203=0.6286|r300=0.6286|qz=4.91(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-rounded-600-300-15|60 x 30 mm|custom-url|v5|37mod|m=2|sh=0.5366|r203=0.5366|r300=0.5366|qz=4.24(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-circle-500-500-0|50 mm circle|sku-only|v1|21mod|m=3|sh=0.9259|r203=0.9259|r300=0.9259|qz=4.3(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-circle-500-500-0|50 mm circle|dual-purpose-demo|v1|21mod|m=3|sh=0.9259|r203=0.9259|r300=0.9259|qz=4.3(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-circle-500-500-0|50 mm circle|dual-purpose-product|v5|37mod|m=3|sh=0.5814|r203=0.5814|r300=0.5814|qz=5.06(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-circle-500-500-0|50 mm circle|dual-purpose-token|v3|29mod|m=3|sh=0.7143|r203=0.7143|r300=0.7143|qz=4.68(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-circle-500-500-0|50 mm circle|custom-url|v5|37mod|m=3|sh=0.5814|r203=0.5814|r300=0.5814|qz=5.06(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-oval-600-350-0|60 x 35 mm|sku-only|v1|21mod|m=3|sh=0.6148|r203=0.6148|r300=0.6148|qz=4.95(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-oval-600-350-0|60 x 35 mm|dual-purpose-demo|v1|21mod|m=3|sh=0.6148|r203=0.6148|r300=0.6148|qz=4.95(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-oval-600-350-0|60 x 35 mm|dual-purpose-product|v5|37mod|m=2|sh=0.4049|r203=0.4049|r300=0.4049|qz=4.96(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-oval-600-350-0|60 x 35 mm|dual-purpose-token|v3|29mod|m=2|sh=0.503|r203=0.503|r300=0.503|qz=4.39(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+custom-oval-600-350-0|60 x 35 mm|custom-url|v5|37mod|m=2|sh=0.4049|r203=0.4049|r300=0.4049|qz=4.96(tgt4)|ok=true|shOK=true|r203OK=true|r300OK=true|iso4=true
+
+=== QR DARK/WARNING DELTA SAMPLES (EC=M, sku-only & dual-purpose-token) ===
+t1 sku-only :: light:sh=0.328,r203=0.328,m=2,qz=2 | dark:sh=0.3143,r203=0.3143,m=0,qz=2.55 | warning:sh=0.3143,r203=0.3143,m=0,qz=2.55
+t1 dual-purpose-token :: light:sh=0.2485,r203=0.2485,m=2,qz=2 | dark:sh=0.2276,r203=0.2276,m=0,qz=3.52 | warning:sh=0.2276,r203=0.2276,m=0,qz=3.52
+t1l sku-only :: light:sh=0.4261,r203=0.4261,m=1,qz=2.88 | dark:sh=0.4522,r203=0.4522,m=1,qz=2.77 | warning:sh=0.4261,r203=0.4261,m=1,qz=2.88
+t1l dual-purpose-token :: light:sh=0.3379,r203=0.3379,m=0,qz=2.37 | dark:sh=0.3586,r203=0.3586,m=0,qz=2.23 | warning:sh=0.3379,r203=0.3379,m=0,qz=2.37
+t2 sku-only :: light:sh=0.5448,r203=0.5448,m=0,qz=2.2 | dark:sh=0.5733,r203=0.5733,m=0,qz=2.09 | warning:sh=0.5448,r203=0.5448,m=0,qz=2.2
+t2 dual-purpose-token :: light:sh=0.3945,r203=0.3945,m=0,qz=3.04 | dark:sh=0.4152,r203=0.4152,m=0,qz=2.89 | warning:sh=0.3945,r203=0.3945,m=0,qz=3.04
+t2x sku-only :: light:sh=0.39,r203=0.39,m=2,qz=5.08 | dark:sh=0.414,r203=0.414,m=2,qz=4.9 | warning:sh=0.39,r203=0.39,m=2,qz=5.08
+t2x dual-purpose-token :: light:sh=0.3145,r203=0.379,m=1,qz=4.82 | dark:sh=0.3339,r203=0.3823,m=1,qz=4.59 | warning:sh=0.3145,r203=0.379,m=1,qz=4.82
+t2l sku-only :: light:sh=0.3587,r203=0.3804,m=1,qz=4.35 | dark:sh=0.3848,r203=0.3848,m=1,qz=4.12 | warning:sh=0.3587,r203=0.3804,m=1,qz=4.35
+t2l dual-purpose-token :: light:sh=0.2845,r203=0.379,m=0,qz=4.22 | dark:sh=0.2855,r203=0.3823,m=1,qz=5.2 | warning:sh=0.2845,r203=0.379,m=0,qz=4.22
+t2m sku-only :: light:sh=0.5,r203=0.5,m=2,qz=4.4 | dark:sh=0.524,r203=0.524,m=2,qz=4.29 | warning:sh=0.5,r203=0.5,m=2,qz=4.4
+t2m dual-purpose-token :: light:sh=0.3788,r203=0.3788,m=2,qz=5.17 | dark:sh=0.397,r203=0.397,m=2,qz=5.02 | warning:sh=0.3788,r203=0.3788,m=2,qz=5.17
+t3 sku-only :: light:sh=0.58,r203=0.58,m=2,qz=4.07 | dark:sh=0.5593,r203=0.5593,m=3,qz=5.15 | warning:sh=0.58,r203=0.58,m=2,qz=4.07
+t3 dual-purpose-token :: light:sh=0.4394,r203=0.4394,m=2,qz=4.73 | dark:sh=0.4576,r203=0.4576,m=2,qz=4.62 | warning:sh=0.4394,r203=0.4394,m=2,qz=4.73
+t4 sku-only :: light:sh=1.1724,r203=1.1724,m=4,qz=5.02 | dark:sh=1.1931,r203=1.1931,m=4,qz=5.01 | warning:sh=1.1724,r203=1.1724,m=4,qz=5.02
+t4 dual-purpose-token :: light:sh=0.9714,r203=0.9714,m=3,qz=4.24 | dark:sh=0.9886,r203=0.9886,m=3,qz=4.21 | warning:sh=0.9714,r203=0.9714,m=3,qz=4.24
+tc sku-only :: light:sh=0.4261,r203=0.4261,m=1,qz=2.88 | dark:sh=0.4522,r203=0.4522,m=1,qz=2.77 | warning:sh=0.4261,r203=0.4261,m=1,qz=2.88
+tc dual-purpose-token :: light:sh=0.3379,r203=0.3379,m=0,qz=2.37 | dark:sh=0.3586,r203=0.3586,m=0,qz=2.23 | warning:sh=0.3379,r203=0.3379,m=0,qz=2.37
+tsq sku-only :: light:sh=0.584,r203=0.584,m=2,qz=4.05 | dark:sh=0.563,r203=0.563,m=3,qz=5.13 | warning:sh=0.584,r203=0.584,m=2,qz=4.05
+tsq dual-purpose-token :: light:sh=0.4424,r203=0.4424,m=2,qz=4.71 | dark:sh=0.4606,r203=0.4606,m=2,qz=4.61 | warning:sh=0.4424,r203=0.4424,m=2,qz=4.71
+tcr sku-only :: light:sh=0.552,r203=0.552,m=2,qz=4.17 | dark:sh=0.576,r203=0.576,m=2,qz=4.08 | warning:sh=0.552,r203=0.552,m=2,qz=4.17
+tcr dual-purpose-token :: light:sh=0.4182,r203=0.4182,m=2,qz=4.87 | dark:sh=0.4364,r203=0.4364,m=2,qz=4.75 | warning:sh=0.4182,r203=0.4182,m=2,qz=4.87
+tov sku-only :: light:sh=0.44,r203=0.44,m=2,qz=4.73 | dark:sh=0.464,r203=0.464,m=2,qz=4.59 | warning:sh=0.44,r203=0.44,m=2,qz=4.73
+tov dual-purpose-token :: light:sh=0.3548,r203=0.3548,m=1,qz=4.38 | dark:sh=0.3742,r203=0.3742,m=1,qz=4.21 | warning:sh=0.3548,r203=0.3548,m=1,qz=4.38
+
+=== QR EC=L/M/Q/H (dual-purpose-token, light) ===
+t1 :: L:v3/29,sh=0.2485,r203=0.2485,r300=0.2485,qz=2 | M:v3/29,sh=0.2485,r203=0.2485,r300=0.2485,qz=2 | Q:v4/33,sh=0.2216,r203=0.2216,r300=0.2216,qz=2 | H:v5/37,sh=0.2,r203=0.2,r300=0.2,qz=2
+t1l :: L:v3/29,sh=0.3379,r203=0.3379,r300=0.3379,qz=2.37 | M:v3/29,sh=0.3379,r203=0.3379,r300=0.3379,qz=2.37 | Q:v4/33,sh=0.297,r203=0.297,r300=0.297,qz=2.69 | H:v5/37,sh=0.2649,r203=0.2649,r300=0.2649,qz=3.02
+t2 :: L:v3/29,sh=0.3945,r203=0.3945,r300=0.3945,qz=3.04 | M:v3/29,sh=0.3945,r203=0.3945,r300=0.3945,qz=3.04 | Q:v4/33,sh=0.3467,r203=0.3467,r300=0.3467,qz=3.46 | H:v5/37,sh=0.3092,r203=0.3092,r300=0.3092,qz=3.88
+t2x :: L:v3/29,sh=0.3145,r203=0.379,r300=0.3145,qz=4.82 | M:v3/29,sh=0.3145,r203=0.379,r300=0.3145,qz=4.82 | Q:v4/33,sh=0.2955,r203=0.3786,r300=0.2955,qz=4.06 | H:v5/37,sh=0.2635,r203=0.3782,r300=0.2635,qz=4.55
+t2l :: L:v3/29,sh=0.2845,r203=0.379,r300=0.2845,qz=4.22 | M:v3/29,sh=0.2845,r203=0.379,r300=0.2845,qz=4.22 | Q:v4/33,sh=0.25,r203=0.3786,r300=0.2576,qz=4.8 | H:v5/37,sh=0.25,r203=0.3615,r300=0.2568,qz=4.8
+t2m :: L:v3/29,sh=0.3788,r203=0.3788,r300=0.3788,qz=5.17 | M:v3/29,sh=0.3788,r203=0.3788,r300=0.3788,qz=5.17 | Q:v4/33,sh=0.3571,r203=0.3786,r300=0.3571,qz=4.36 | H:v5/37,sh=0.3205,r203=0.3782,r300=0.3205,qz=4.74
+t3 :: L:v3/29,sh=0.4394,r203=0.4394,r300=0.4394,qz=4.73 | M:v3/29,sh=0.4394,r203=0.4394,r300=0.4394,qz=4.73 | Q:v4/33,sh=0.3919,r203=0.3919,r300=0.3919,qz=5.06 | H:v5/37,sh=0.3718,r203=0.3782,r300=0.3718,qz=4.23
+t4 :: L:v3/29,sh=0.9714,r203=0.9714,r300=0.9714,qz=4.24 | M:v3/29,sh=0.9714,r203=0.9714,r300=0.9714,qz=4.24 | Q:v4/33,sh=0.8718,r203=0.8718,r300=0.8718,qz=4.38 | H:v5/37,sh=0.7907,r203=0.7907,r300=0.7907,qz=4.52
+tc :: L:v3/29,sh=0.3379,r203=0.3379,r300=0.3379,qz=2.37 | M:v3/29,sh=0.3379,r203=0.3379,r300=0.3379,qz=2.37 | Q:v4/33,sh=0.297,r203=0.297,r300=0.297,qz=2.69 | H:v5/37,sh=0.2649,r203=0.2649,r300=0.2649,qz=3.02
+tsq :: L:v3/29,sh=0.4424,r203=0.4424,r300=0.4424,qz=4.71 | M:v3/29,sh=0.4424,r203=0.4424,r300=0.4424,qz=4.71 | Q:v4/33,sh=0.3946,r203=0.3946,r300=0.3946,qz=5.04 | H:v5/37,sh=0.3744,r203=0.3744,r300=0.3744,qz=4.21
+tcr :: L:v3/29,sh=0.4182,r203=0.4182,r300=0.4182,qz=4.87 | M:v3/29,sh=0.4182,r203=0.4182,r300=0.4182,qz=4.87 | Q:v4/33,sh=0.3943,r203=0.3943,r300=0.3943,qz=4.04 | H:v5/37,sh=0.3538,r203=0.3538,r300=0.3538,qz=4.39
+tov :: L:v3/29,sh=0.3548,r203=0.3548,r300=0.3548,qz=4.38 | M:v3/29,sh=0.3548,r203=0.3548,r300=0.3548,qz=4.38 | Q:v4/33,sh=0.3143,r203=0.3143,r300=0.3143,qz=4.82 | H:v5/37,sh=0.2973,r203=0.2973,r300=0.2973,qz=4.04
+
+=== BARCODE SUMMARY (key templates) ===
+t1|32 x 10 mm|FX3-01->FX3-01(strip=false)|bar=0.2397mm|w=29mm|thin=true|resOff=none|resOn=qr|ok=true
+t1|32 x 10 mm|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.1758mm|w=29mm|thin=true|resOff=none|resOn=qr|ok=true
+t1|32 x 10 mm|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.1098mm|w=29mm|thin=true|resOff=none|resOn=qr|ok=true
+t1|32 x 10 mm|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.1883mm|w=29mm|thin=true|resOff=none|resOn=qr|ok=true
+t1l|45 x 15 mm|FX3-01->FX3-01(strip=false)|bar=0.2298mm|w=27.8mm|thin=true|resOff=none|resOn=qr|ok=true
+t1l|45 x 15 mm|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.1685mm|w=27.8mm|thin=true|resOff=none|resOn=qr|ok=true
+t1l|45 x 15 mm|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.1053mm|w=27.8mm|thin=true|resOff=none|resOn=qr|ok=true
+t1l|45 x 15 mm|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.1805mm|w=27.8mm|thin=true|resOff=none|resOn=qr|ok=true
+t2|38 x 19 mm|FX3-01->FX3-01(strip=false)|bar=0.2893mm|w=35mm|thin=false|resOff=none|resOn=barcode|ok=true
+t2|38 x 19 mm|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.2121mm|w=35mm|thin=true|resOff=none|resOn=qr|ok=true
+t2|38 x 19 mm|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.1326mm|w=35mm|thin=true|resOff=none|resOn=qr|ok=true
+t2|38 x 19 mm|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.2273mm|w=35mm|thin=true|resOff=none|resOn=qr|ok=true
+t2x|51 x 25 mm|FX3-01->FX3-01(strip=false)|bar=0.3175mm|w=38.417mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+t2x|51 x 25 mm|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.2788mm|w=46mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+t2x|51 x 25 mm|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.1742mm|w=46mm|thin=true|resOff=qr|resOn=qr|ok=true
+t2x|51 x 25 mm|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.2987mm|w=46mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+t2l|45 x 25 mm|FX3-01->FX3-01(strip=false)|bar=0.3175mm|w=38.417mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+t2l|45 x 25 mm|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.2424mm|w=40mm|thin=true|resOff=qr|resOn=qr|ok=true
+t2l|45 x 25 mm|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.1515mm|w=40mm|thin=true|resOff=qr|resOn=qr|ok=true
+t2l|45 x 25 mm|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.2597mm|w=40mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+tc|98 x 15 mm|FX3-01->FX3-01(strip=false)|bar=0.2646mm|w=32.015mm|thin=false|resOff=none|resOn=barcode|ok=true
+tc|98 x 15 mm|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.2455mm|w=40.5mm|thin=true|resOff=none|resOn=qr|ok=true
+tc|98 x 15 mm|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.1534mm|w=40.5mm|thin=true|resOff=none|resOn=qr|ok=true
+tc|98 x 15 mm|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.263mm|w=40.5mm|thin=false|resOff=none|resOn=barcode|ok=true
+t2m|62 x 29 mm|FX3-01->FX3-01(strip=false)|bar=0.3175mm|w=38.417mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+t2m|62 x 29 mm|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.3175mm|w=52.387mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+t2m|62 x 29 mm|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.2159mm|w=57mm|thin=true|resOff=qr|resOn=qr|ok=true
+t2m|62 x 29 mm|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.3175mm|w=48.895mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+t3|70 x 30 mm|FX3-01->FX3-01(strip=false)|bar=0.3175mm|w=38.417mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+t3|70 x 30 mm|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.3175mm|w=52.387mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+t3|70 x 30 mm|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.2462mm|w=65mm|thin=true|resOff=qr|resOn=qr|ok=true
+t3|70 x 30 mm|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.3175mm|w=48.895mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+t4|100 x 45 mm|FX3-01->FX3-01(strip=false)|bar=0.2646mm|w=32.015mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+t4|100 x 45 mm|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.2646mm|w=43.656mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+t4|100 x 45 mm|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.2136mm|w=56.4mm|thin=true|resOff=qr|resOn=qr|ok=true
+t4|100 x 45 mm|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.2646mm|w=40.746mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+tp|32 x 10 mm|FX3-01->FX3-01(strip=false)|bar=0.2397mm|w=29mm|thin=true|resOff=none|resOn=none|ok=true
+tp|32 x 10 mm|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.1758mm|w=29mm|thin=true|resOff=none|resOn=none|ok=true
+tp|32 x 10 mm|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.1098mm|w=29mm|thin=true|resOff=none|resOn=none|ok=true
+tp|32 x 10 mm|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.1883mm|w=29mm|thin=true|resOff=none|resOn=none|ok=true
+tq|51 x 25 mm|FX3-01->FX3-01(strip=false)|bar=0.3175mm|w=38.417mm|thin=false|resOff=none|resOn=none|ok=true
+tq|51 x 25 mm|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.2788mm|w=46mm|thin=false|resOff=none|resOn=none|ok=true
+tq|51 x 25 mm|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.1742mm|w=46mm|thin=true|resOff=none|resOn=none|ok=true
+tq|51 x 25 mm|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.2987mm|w=46mm|thin=false|resOff=none|resOn=none|ok=true
+tsq|40 x 40 mm|FX3-01->FX3-01(strip=false)|bar=0.2645mm|w=32mm|thin=false|resOff=barcode|resOn=barcode|ok=true
+tsq|40 x 40 mm|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.1939mm|w=32mm|thin=true|resOff=qr|resOn=qr|ok=true
+tsq|40 x 40 mm|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.1212mm|w=32mm|thin=true|resOff=qr|resOn=qr|ok=true
+tsq|40 x 40 mm|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.2078mm|w=32mm|thin=true|resOff=qr|resOn=qr|ok=true
+tcr|30 mm circle|FX3-01->FX3-01(strip=false)|bar=0.2066mm|w=25mm|thin=true|resOff=qr|resOn=qr|ok=true
+tcr|30 mm circle|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.1515mm|w=25mm|thin=true|resOff=qr|resOn=qr|ok=true
+tcr|30 mm circle|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.0947mm|w=25mm|thin=true|resOff=qr|resOn=qr|ok=true
+tcr|30 mm circle|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.1623mm|w=25mm|thin=true|resOff=qr|resOn=qr|ok=true
+tov|51 x 25 mm oval|FX3-01->FX3-01(strip=false)|bar=0.3175mm|w=38.417mm|thin=false|resOff=qr|resOn=qr|ok=true
+tov|51 x 25 mm oval|CAM-FX3-01->CAM-FX3-01(strip=false)|bar=0.2788mm|w=46mm|thin=false|resOff=qr|resOn=qr|ok=true
+tov|51 x 25 mm oval|LGT-APU-600D-PRO-01->LGT-APU-600D-PRO-01(strip=false)|bar=0.1742mm|w=46mm|thin=true|resOff=qr|resOn=qr|ok=true
+tov|51 x 25 mm oval|CAM-FX3–01->CAM-FX301(strip=true)|bar=0.2987mm|w=46mm|thin=false|resOff=qr|resOn=qr|ok=true
+
+=== NON-ASCII BARCODE IN PLANNER ===
+{"ok":true,"errors":[],"warnings":[]}
+
+=== BARCODE ON EMPTY AFTER STRIP (e.g. '—–') ===
+{"ok":true,"errors":[],"warnings":[],"code":"barcode","barGeom":null}
+
+=== parsePltPaths security checks ===
+REJECTED (OK): The cut file has the command LB, which a cut file may not hold.
+REJECTED (OK): The cut file has the command VS, which a cut file may not hold.
+REJECTED (OK): A cut file coordinate is not a whole number: 1.5
+
+=== Verify trimmed wide piece 160x100 vs 100x160 ===
+160x100: {"errors":["A trimmed piece must be at least 89 x 127 mm for the printer to feed it."],"used":[],"pageW":210,"pageH":297}
+100x160: {"errors":[],"used":[],"pageW":100,"pageH":160}
+
+=== Verify 2-page A4 sheet packing (t4 x20) ===
+{"ok":true,"pages":2,"perPage":[10,10],"placed":20}
+
+=== Side-logo t2x/t2l/t2m/t3 rollDpi=300 vs 203 vs settings A4 ===
+t2x: A4(outer=12.75,mod=0.2635,safe=true) | R203(outer=17.75,mod=0.3782,safe=true) | R300(outer=12.75,mod=0.2635,safe=true)
+t2l: A4(outer=12.25,mod=0.2500,safe=true) | R203(outer=17.1,mod=0.3615,safe=false) | R300(outer=12.5,mod=0.2568,safe=true)
+t2m: A4(outer=15.5,mod=0.3205,safe=true) | R203(outer=17.75,mod=0.3782,safe=true) | R300(outer=15.5,mod=0.3205,safe=true)
+t3: A4(outer=17.5,mod=0.3718,safe=true) | R203(outer=17.75,mod=0.3782,safe=true) | R300(outer=17.5,mod=0.3718,safe=true)
+
+=== t1/t1l/t2/tcr/tov planJob Roll 203 dpi warnings for dual-purpose token ===
+t1: ok=true warnings=["1 QR code is below the 0.375 mm per dot that scans reliably on a 203 dpi thermal printer (resolution not set for this stock): CAM-FX3-01 on 32 x 10 mm (0.20 mm per dot). Test-scan them, use a shorter SKU, or a bigger label."]
+t1l: ok=true warnings=["1 QR code is below the 0.375 mm per dot that scans reliably on a 203 dpi thermal printer (resolution not set for this stock): CAM-FX3-01 on 45 x 15 mm (0.26 mm per dot). Test-scan them, use a shorter SKU, or a bigger label."]
+t2: ok=true warnings=["1 QR code is below the 0.375 mm per dot that scans reliably on a 203 dpi thermal printer (resolution not set for this stock): CAM-FX3-01 on 38 x 19 mm (0.31 mm per dot). Test-scan them, use a shorter SKU, or a bigger label."]
+tcr: ok=true warnings=["1 QR code is below the 0.375 mm per dot that scans reliably on a 203 dpi thermal printer (resolution not set for this stock): CAM-FX3-01 on 30 x 30 mm (0.35 mm per dot). Test-scan them, use a shorter SKU, or a bigger label."]
+tov: ok=true warnings=["1 QR code is below the 0.375 mm per dot that scans reliably on a 203 dpi thermal printer (resolution not set for this stock): CAM-FX3-01 on 51 x 25 mm (0.30 mm per dot). Test-scan them, use a shorter SKU, or a bigger label."]
+tc: ok=true warnings=["1 QR code is below the 0.375 mm per dot that scans reliably on a 203 dpi thermal printer (resolution not set for this stock): CAM-FX3-01 on 98 x 15 mm (0.26 mm per dot). Test-scan them, use a shorter SKU, or a bigger label."]
+t2x: ok=true warnings=[]
+t3: ok=true warnings=[]
+t4: ok=true warnings=[]
+
+=== verify custom templates blocked in queueAdd ===
+queueAdd blocked custom: Custom sizes are preview-only for now. Choose a standard size.
+
+=== verify jobHistory trace details ===
+reject_printed_without_revision: ok=true err=That job revision is not in the history.
+submit_1: ok=true [{"jobId":"J-20261216-g0tmc7","stage":"print submitted","counts":{"labels":2,"good":0,"cut":0,"verified":0,"applied":0,"spoiled":0,"submitted":2,"pending":0}}]
+cancel_1: ok=true [{"jobId":"J-20261216-g0tmc7","stage":"ready","counts":{"labels":2,"good":0,"cut":0,"verified":0,"applied":0,"spoiled":0,"submitted":0,"pending":2}}]
+submit_2: ok=true [{"jobId":"J-20261216-g0tmc7","stage":"print submitted","counts":{"labels":2,"good":0,"cut":0,"verified":0,"applied":0,"spoiled":0,"submitted":2,"pending":0}}]
+fail_2: ok=true [{"jobId":"J-20261216-g0tmc7","stage":"ready","counts":{"labels":2,"good":0,"cut":0,"verified":0,"applied":0,"spoiled":0,"submitted":0,"pending":2}}]
+submit_3: ok=true [{"jobId":"J-20261216-g0tmc7","stage":"print submitted","counts":{"labels":2,"good":0,"cut":0,"verified":0,"applied":0,"spoiled":0,"submitted":2,"pending":0}}]
+confirm_printed: ok=true [{"jobId":"J-20261216-g0tmc7","stage":"printed","counts":{"labels":2,"good":2,"cut":0,"verified":0,"applied":0,"spoiled":0,"submitted":0,"pending":0}}]
+reject_double_printed: ok=true err=CAM-H1-01#1 was not in the last print sent for this revision, so it cannot be confirmed as printed.
+cut_confirmed: ok=true [{"jobId":"J-20261216-g0tmc7","stage":"cut","counts":{"labels":2,"good":2,"cut":2,"verified":0,"applied":0,"spoiled":0,"submitted":0,"pending":0}}]
+verified: ok=true [{"jobId":"J-20261216-g0tmc7","stage":"verified","counts":{"labels":2,"good":2,"cut":2,"verified":2,"applied":0,"spoiled":0,"submitted":0,"pending":0}}]
+applied: ok=true [{"jobId":"J-20261216-g0tmc7","stage":"applied","counts":{"labels":2,"good":2,"cut":2,"verified":2,"applied":2,"spoiled":0,"submitted":0,"pending":0}}]
+reject_reprint_no_reason: ok=true err=Write the reason for the reprint first.
+reprint_request_one: ok=true [{"jobId":"J-20261216-g0tmc7","stage":"needs reprint","counts":{"labels":2,"good":1,"cut":1,"verified":1,"applied":1,"spoiled":1,"submitted":0,"pending":0}}]
+reprint_submit: ok=true [{"jobId":"J-20261216-g0tmc7-R1","stage":"needs reprint","counts":{"labels":1,"good":0,"cut":0,"verified":0,"applied":0,"spoiled":1,"submitted":1,"pending":0}},{"jobId":"J-20261216-g0tmc7","stage":"needs reprint","counts":{"labels":2,"good":1,"cut":1,"verified":1,"applied":1,"spoiled":1,"submitted":0,"pending":0}}]
+reprint_confirm_printed: ok=true [{"jobId":"J-20261216-g0tmc7-R1","stage":"printed","counts":{"labels":1,"good":1,"cut":0,"verified":0,"applied":0,"spoiled":0,"submitted":0,"pending":0}},{"jobId":"J-20261216-g0tmc7","stage":"printed","counts":{"labels":2,"good":2,"cut":1,"verified":1,"applied":1,"spoiled":0,"submitted":0,"pending":0}}]
+no_cut_submit: ok=true [{"jobId":"J-20261216-fgyagq","stage":"print submitted","counts":{"labels":1,"good":0,"cut":0,"verified":0,"applied":0,"spoiled":0,"submitted":1,"pending":0}},{"jobId":"J-20261216-g0tmc7-R1","stage":"printed","counts":{"labels":1,"good":1,"cut":0,"verified":0,"applied":0,"spoiled":0,"submitted":0,"pending":0}},{"jobId":"J-20261216-g0tmc7","stage":"printed","counts":{"labels":2,"good":2,"cut":1,"verified":1,"applied":1,"spoiled":0,"submitted":0,"pending":0}}]
+no_cut_printed: ok=true [{"jobId":"J-20261216-fgyagq","stage":"printed","counts":{"labels":1,"good":1,"cut":0,"verified":0,"applied":0,"spoiled":0,"submitted":0,"pending":0}},{"jobId":"J-20261216-g0tmc7-R1","stage":"printed","counts":{"labels":1,"good":1,"cut":0,"verified":0,"applied":0,"spoiled":0,"submitted":0,"pending":0}},{"jobId":"J-20261216-g0tmc7","stage":"printed","counts":{"labels":2,"good":2,"cut":1,"verified":1,"applied":1,"spoiled":0,"submitted":0,"pending":0}}]
+reject_cut_on_no_cutter_job: ok=false err=This job has no cut to confirm.

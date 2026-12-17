@@ -1,0 +1,716 @@
+{
+ "roll-via-print-page (Settings paper A4)": {
+  "button": "Print 24 Stickers (24 Labels)",
+  "warnings": [
+   "Conflicting label identity for CAM-FX3-01#1. Separate print occurrences will be retained; scans may be ambiguous.",
+   "Conflicting label identity for URL-FX3-01#1. Separate print occurrences will be retained; scans may be ambiguous.",
+   "8 QR codes are below the 0.375 mm per dot that scans reliably on a 203 dpi thermal printer (resolution not set for this stock): URL-FX3-01 on 51 x 25 mm (0.26 mm per dot); CAM-FX3-01 on 45 x 25 mm (0.36 mm per dot); URL-FX3-01 on 45 x 25 mm (0.25 mm per dot). Test-scan them, use a shorter SKU, or a bigger label."
+  ],
+  "rows": [
+   {
+    "tid": "br-t1",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.3904,
+    "modules": 21,
+    "margin": 0,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 1.62
+   },
+   {
+    "tid": "br-t1",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.3904,
+    "modules": 21,
+    "margin": 0,
+    "decoded": "URL-FX3-01",
+    "quietMin": 1.62
+   },
+   {
+    "tid": "br-t1l",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.4292,
+    "modules": 21,
+    "margin": 1,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 2.86
+   },
+   {
+    "tid": "br-t1l",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.4292,
+    "modules": 21,
+    "margin": 1,
+    "decoded": "URL-FX3-01",
+    "quietMin": 2.86
+   },
+   {
+    "tid": "br-t2",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.5481,
+    "modules": 21,
+    "margin": 0,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 2.19
+   },
+   {
+    "tid": "br-t2",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.5481,
+    "modules": 21,
+    "margin": 0,
+    "decoded": "URL-FX3-01",
+    "quietMin": 2.19
+   },
+   {
+    "tid": "br-t2x",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.3929,
+    "modules": 21,
+    "margin": 2,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 5.05
+   },
+   {
+    "tid": "br-t2x",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.2655,
+    "modules": 37,
+    "margin": 0,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.52
+   },
+   {
+    "tid": "br-t2l",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.3618,
+    "modules": 21,
+    "margin": 1,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 4.31
+   },
+   {
+    "tid": "br-t2l",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.252,
+    "modules": 37,
+    "margin": 0,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.76
+   },
+   {
+    "tid": "br-tc",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.4292,
+    "modules": 21,
+    "margin": 1,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 2.86
+   },
+   {
+    "tid": "br-tc",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.4292,
+    "modules": 21,
+    "margin": 1,
+    "decoded": "URL-FX3-01",
+    "quietMin": 2.86
+   },
+   {
+    "tid": "br-t2m",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.5029,
+    "modules": 21,
+    "margin": 2,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 4.38
+   },
+   {
+    "tid": "br-t2m",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.3224,
+    "modules": 37,
+    "margin": 1,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.72
+   },
+   {
+    "tid": "br-t3",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.5829,
+    "modules": 21,
+    "margin": 2,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 4.06
+   },
+   {
+    "tid": "br-t3",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.3737,
+    "modules": 37,
+    "margin": 1,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.21
+   },
+   {
+    "tid": "br-t4",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 1.1748,
+    "modules": 21,
+    "margin": 4,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 5.02
+   },
+   {
+    "tid": "br-t4",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.7923,
+    "modules": 37,
+    "margin": 3,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.51
+   },
+   {
+    "tid": "br-tsq",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.5869,
+    "modules": 21,
+    "margin": 2,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 4.04
+   },
+   {
+    "tid": "br-tsq",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.3762,
+    "modules": 37,
+    "margin": 1,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.19
+   },
+   {
+    "tid": "br-tcr",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.5548,
+    "modules": 21,
+    "margin": 2,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 4.16
+   },
+   {
+    "tid": "br-tcr",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.3556,
+    "modules": 37,
+    "margin": 1,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.37
+   },
+   {
+    "tid": "br-tov",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.4428,
+    "modules": 21,
+    "margin": 2,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 4.71
+   },
+   {
+    "tid": "br-tov",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.2992,
+    "modules": 37,
+    "margin": 0,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.01
+   }
+  ]
+ },
+ "roll-via-settings (Settings paper Roll)": {
+  "button": "Print 24 Stickers (24 Labels)",
+  "warnings": [
+   "Conflicting label identity for CAM-FX3-01#1. Separate print occurrences will be retained; scans may be ambiguous.",
+   "Conflicting label identity for URL-FX3-01#1. Separate print occurrences will be retained; scans may be ambiguous.",
+   "8 QR codes are below the 0.375 mm per dot that scans reliably on a 203 dpi thermal printer (resolution not set for this stock): URL-FX3-01 on 51 x 25 mm (0.26 mm per dot); CAM-FX3-01 on 45 x 25 mm (0.36 mm per dot); URL-FX3-01 on 45 x 25 mm (0.25 mm per dot). Test-scan them, use a shorter SKU, or a bigger label."
+  ],
+  "rows": [
+   {
+    "tid": "br-t1",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.3904,
+    "modules": 21,
+    "margin": 0,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 1.62
+   },
+   {
+    "tid": "br-t1",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.3904,
+    "modules": 21,
+    "margin": 0,
+    "decoded": "URL-FX3-01",
+    "quietMin": 1.62
+   },
+   {
+    "tid": "br-t1l",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.4292,
+    "modules": 21,
+    "margin": 1,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 2.86
+   },
+   {
+    "tid": "br-t1l",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.4292,
+    "modules": 21,
+    "margin": 1,
+    "decoded": "URL-FX3-01",
+    "quietMin": 2.86
+   },
+   {
+    "tid": "br-t2",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.5481,
+    "modules": 21,
+    "margin": 0,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 2.19
+   },
+   {
+    "tid": "br-t2",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.5481,
+    "modules": 21,
+    "margin": 0,
+    "decoded": "URL-FX3-01",
+    "quietMin": 2.19
+   },
+   {
+    "tid": "br-t2x",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.3929,
+    "modules": 21,
+    "margin": 2,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 5.05
+   },
+   {
+    "tid": "br-t2x",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.38,
+    "modules": 37,
+    "margin": 1,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.15
+   },
+   {
+    "tid": "br-t2l",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.3836,
+    "modules": 21,
+    "margin": 1,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 4.13
+   },
+   {
+    "tid": "br-t2l",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.3634,
+    "modules": 37,
+    "margin": 1,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.3
+   },
+   {
+    "tid": "br-tc",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.4292,
+    "modules": 21,
+    "margin": 1,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 2.86
+   },
+   {
+    "tid": "br-tc",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.4292,
+    "modules": 21,
+    "margin": 1,
+    "decoded": "URL-FX3-01",
+    "quietMin": 2.86
+   },
+   {
+    "tid": "br-t2m",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.5029,
+    "modules": 21,
+    "margin": 2,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 4.38
+   },
+   {
+    "tid": "br-t2m",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.38,
+    "modules": 37,
+    "margin": 1,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.15
+   },
+   {
+    "tid": "br-t3",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.5829,
+    "modules": 21,
+    "margin": 2,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 4.06
+   },
+   {
+    "tid": "br-t3",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.38,
+    "modules": 37,
+    "margin": 1,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.15
+   },
+   {
+    "tid": "br-t4",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 1.1748,
+    "modules": 21,
+    "margin": 4,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 5.02
+   },
+   {
+    "tid": "br-t4",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.7923,
+    "modules": 37,
+    "margin": 3,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.51
+   },
+   {
+    "tid": "br-tsq",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.5869,
+    "modules": 21,
+    "margin": 2,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 4.04
+   },
+   {
+    "tid": "br-tsq",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.3762,
+    "modules": 37,
+    "margin": 1,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.19
+   },
+   {
+    "tid": "br-tcr",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.5548,
+    "modules": 21,
+    "margin": 2,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 4.16
+   },
+   {
+    "tid": "br-tcr",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.3556,
+    "modules": 37,
+    "margin": 1,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.37
+   },
+   {
+    "tid": "br-tov",
+    "sku": "CAM-FX3-01",
+    "moduleMm": 0.4428,
+    "modules": 21,
+    "margin": 2,
+    "decoded": "CAM-FX3-01",
+    "quietMin": 4.71
+   },
+   {
+    "tid": "br-tov",
+    "sku": "URL-FX3-01",
+    "moduleMm": 0.2992,
+    "modules": 37,
+    "margin": 0,
+    "decoded": "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=URL-FX3-01",
+    "quietMin": 4.01
+   }
+  ]
+ },
+ "cutter": {
+  "pageRules": [
+   "@page { size: 210mm 297mm; margin: 0mm; }"
+  ],
+  "pdf": {
+   "file": "r2-cutter-print.pdf",
+   "bytes": 225790,
+   "pageCount": 1,
+   "boxes": [
+    {
+     "wMm": 209.889,
+     "hMm": 297.011
+    }
+   ],
+   "fonts": [
+    "AAAAAA+AtkinsonHyperlegibleNext-ExtraBold",
+    "BAAAAA+AtkinsonHyperlegibleNext-Bold",
+    "CAAAAA+Arial-Black",
+    "DAAAAA+ArialMT"
+   ],
+   "fontFiles": 4,
+   "images": 8
+  },
+  "labels": [
+   {
+    "sku": "CUT-T4-01",
+    "tid": "t4",
+    "cut": {
+     "x": 16.995,
+     "y": 10.993,
+     "w": 99.996,
+     "h": 44.996
+    },
+    "bleedBox": {
+     "x": 15.999,
+     "y": 9.996,
+     "w": 101.997,
+     "h": 46.997
+    },
+    "bleedBg": "rgb(245, 197, 66)",
+    "outline": ""
+   },
+   {
+    "sku": "CUT-T3-01",
+    "tid": "t3",
+    "cut": {
+     "x": 118.992,
+     "y": 10.993,
+     "w": 69.999,
+     "h": 29.997
+    },
+    "bleedBox": {
+     "x": 117.996,
+     "y": 9.996,
+     "w": 71.996,
+     "h": 31.998
+    },
+    "bleedBg": "rgb(0, 0, 0)",
+    "outline": ""
+   },
+   {
+    "sku": "CUT-T3-01",
+    "tid": "t3",
+    "cut": {
+     "x": 118.992,
+     "y": 42.995,
+     "w": 69.999,
+     "h": 29.997
+    },
+    "bleedBox": {
+     "x": 117.996,
+     "y": 41.998,
+     "w": 71.996,
+     "h": 31.998
+    },
+    "bleedBg": "rgb(0, 0, 0)",
+    "outline": ""
+   },
+   {
+    "sku": "CUT-T4-01",
+    "tid": "t4",
+    "cut": {
+     "x": 10.993,
+     "y": 57.993,
+     "w": 99.996,
+     "h": 44.996
+    },
+    "bleedBox": {
+     "x": 9.996,
+     "y": 56.997,
+     "w": 101.997,
+     "h": 46.997
+    },
+    "bleedBg": "rgb(245, 197, 66)",
+    "outline": ""
+   },
+   {
+    "sku": "CUT-T2M-01",
+    "tid": "t2m",
+    "cut": {
+     "x": 112.994,
+     "y": 74.993,
+     "w": 61.999,
+     "h": 28.997
+    },
+    "bleedBox": {
+     "x": 111.997,
+     "y": 73.997,
+     "w": 63.996,
+     "h": 30.998
+    },
+    "bleedBg": "rgb(255, 255, 255)",
+    "outline": ""
+   },
+   {
+    "sku": "CUT-TC-01",
+    "tid": "tc",
+    "cut": {
+     "x": 10.993,
+     "y": 104.994,
+     "w": 97.999,
+     "h": 14.999
+    },
+    "bleedBox": {
+     "x": 9.996,
+     "y": 103.998,
+     "w": 99.996,
+     "h": 16.999
+    },
+    "bleedBg": "rgb(0, 0, 0)",
+    "outline": ""
+   },
+   {
+    "sku": "CUT-T2M-01",
+    "tid": "t2m",
+    "cut": {
+     "x": 110.993,
+     "y": 105.995,
+     "w": 61.999,
+     "h": 28.997
+    },
+    "bleedBox": {
+     "x": 109.996,
+     "y": 104.998,
+     "w": 63.996,
+     "h": 30.998
+    },
+    "bleedBg": "rgb(255, 255, 255)",
+    "outline": ""
+   },
+   {
+    "sku": "CUT-TC-01",
+    "tid": "tc",
+    "cut": {
+     "x": 10.993,
+     "y": 121.994,
+     "w": 97.999,
+     "h": 14.999
+    },
+    "bleedBox": {
+     "x": 9.996,
+     "y": 120.997,
+     "w": 99.996,
+     "h": 16.999
+    },
+    "bleedBg": "rgb(0, 0, 0)",
+    "outline": ""
+   },
+   {
+    "sku": "CUT-T2X-01",
+    "tid": "t2x",
+    "cut": {
+     "x": 110.993,
+     "y": 136.992,
+     "w": 50.998,
+     "h": 24.999
+    },
+    "bleedBox": {
+     "x": 109.996,
+     "y": 135.996,
+     "w": 52.999,
+     "h": 26.996
+    },
+    "bleedBg": "rgb(255, 255, 255)",
+    "outline": ""
+   },
+   {
+    "sku": "CUT-T2X-01",
+    "tid": "t2x",
+    "cut": {
+     "x": 10.993,
+     "y": 138.993,
+     "w": 50.998,
+     "h": 24.999
+    },
+    "bleedBox": {
+     "x": 9.996,
+     "y": 137.997,
+     "w": 52.999,
+     "h": 26.996
+    },
+    "bleedBg": "rgb(255, 255, 255)",
+    "outline": ""
+   },
+   {
+    "sku": "CUT-T1L-01",
+    "tid": "t1l",
+    "cut": {
+     "x": 63.992,
+     "y": 138.993,
+     "w": 44.996,
+     "h": 14.999
+    },
+    "bleedBox": {
+     "x": 62.996,
+     "y": 137.997,
+     "w": 46.997,
+     "h": 16.999
+    },
+    "bleedBg": "rgb(245, 197, 66)",
+    "outline": ""
+   },
+   {
+    "sku": "CUT-T1L-01",
+    "tid": "t1l",
+    "cut": {
+     "x": 63.992,
+     "y": 155.993,
+     "w": 44.996,
+     "h": 14.999
+    },
+    "bleedBox": {
+     "x": 62.996,
+     "y": 154.996,
+     "w": 46.997,
+     "h": 16.999
+    },
+    "bleedBg": "rgb(245, 197, 66)",
+    "outline": ""
+   }
+  ],
+  "marks": [
+   {
+    "tag": "svg",
+    "w": 209.996,
+    "h": 296.999,
+    "text": "XYORIGIN0100 mmPrint at 100% · this line must measure 100 mm · sheet 1 of 1",
+    "svgChildren": 36
+   }
+  ]
+ },
+ "cutSvg": {
+  "elements": 16,
+  "rects": [],
+  "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"210mm\" height=\"297mm\" viewBox=\"0 0 210 297\" data-job-id=\"J-20261216-vi5awc\" data-page-id=\"J-20261216-vi5awc-p1\">\n  <title>J-20261216-vi5awc-p1</title>\n  <desc>Babin Sticker Studio cut sheet. Job: J-20261216-vi5awc. Page: J-20261216-vi5awc-p1.</desc>\n  <g id=\"registration-marks\" fill=\"none\" stroke=\"#000000\" stroke"
+ },
+ "cutPlt": {
+  "bytes": 3340,
+  "head": "IN;\nPA;\nPU0,0;\nPU5240,4540;\nPD5240,3712,5238,3693,5230,3676,5219,3661,5204,3650,5187,3642,5168,3640,4712,3640,4693,3642,4676,3650,4661,3661,4650,3676,4642,3693,4640,3712,4640,5368,4642,5387,4650,5404,",
+  "pu": 0,
+  "pd": 0
+ }
+}
