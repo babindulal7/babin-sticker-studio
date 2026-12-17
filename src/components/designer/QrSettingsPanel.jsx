@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { CheckCircle2, Copy, ShieldAlert } from "lucide-react";
 import {
@@ -13,6 +13,7 @@ import {
 } from "../../utils/qrIdentity.js";
 import { decodeQrMatrix, matrixFromQrModel } from "../../utils/codeDecode.js";
 import { layoutTemplate, parseContents } from "../../config/tokens.js";
+import { qrToggleNote } from "../sticker/StickerRender.jsx";
 import { Button } from "../common/Button.jsx";
 import { InlineAlert } from "../common/InlineAlert.jsx";
 import { Input, Select } from "../common/Input.jsx";
@@ -59,6 +60,9 @@ export function QrSettingsPanel({
   const [editingUrl, setEditingUrl] = useState(false);
   const [urlDraft, setUrlDraft] = useState("");
   const [urlError, setUrlError] = useState("");
+  const nameNoteId = useId();
+  const nameNote = qrToggleNote(templateId, "name");
+  const placementNote = qrToggleNote(templateId, "placement");
 
   const patch = (updates) => {
     setVerifyResult(null);
@@ -293,6 +297,7 @@ export function QrSettingsPanel({
             value={cfg.placement}
             onChange={(placement) => patch({ placement })}
             options={PLACEMENT_OPTIONS}
+            helperText={placementNote}
           />
         </div>
 
@@ -303,10 +308,22 @@ export function QrSettingsPanel({
               <input type="checkbox" checked={cfg.showQr} onChange={(e) => patch({ showQr: e.target.checked })} />
               <span>Show QR code</span>
             </label>
-            <label className="ui-check">
-              <input type="checkbox" checked={cfg.showName} onChange={(e) => patch({ showName: e.target.checked })} />
-              <span>Show equipment name</span>
-            </label>
+            <div>
+              <label className="ui-check">
+                <input
+                  type="checkbox"
+                  checked={cfg.showName}
+                  onChange={(e) => patch({ showName: e.target.checked })}
+                  aria-describedby={nameNote ? nameNoteId : undefined}
+                />
+                <span>Show equipment name</span>
+              </label>
+              {nameNote && (
+                <p className="ui-help" id={nameNoteId} style={{ paddingLeft: 30 }}>
+                  {nameNote}
+                </p>
+              )}
+            </div>
             <label className="ui-check">
               <input type="checkbox" checked={cfg.showSku} onChange={(e) => patch({ showSku: e.target.checked })} />
               <span>Show SKU</span>

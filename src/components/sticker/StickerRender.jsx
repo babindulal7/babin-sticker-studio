@@ -68,6 +68,22 @@ export function logoPositionNote(kind, placement) {
   return null;
 }
 
+// The fixed compact and round layouts draw their own code and text. The QR placement moves nothing on any of them,
+// and a tp or tq tag draws no name line. The SKU toggle, and the name toggle on the other compact and round labels,
+// change what prints, so they get no note.
+const FIXED_COMPACT_IDS = ["t1", "t1l", "t2", "tc", "tp", "tq", "tsq"];
+const NO_NAME_LINE_IDS = ["tp", "tq"];
+
+// What a QR panel toggle says when this label's layout does not draw it, as logoPositionNote does for the logo.
+export function qrToggleNote(templateId, toggle) {
+  const id = resolveLayoutTemplateId(templateId);
+  const t = layoutTemplate(id);
+  if (!t || !(isRoundTemplate(t) || FIXED_COMPACT_IDS.includes(id))) return null;
+  if (toggle === "placement") return "Not used on this label's layout.";
+  if (toggle === "name" && NO_NAME_LINE_IDS.includes(id)) return "Not used on this label's layout.";
+  return null;
+}
+
 export function StickerRender({
   templateId,
   item,
