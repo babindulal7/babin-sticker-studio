@@ -1,5 +1,6 @@
 // The label lookup on the Print Queue page's Verify tab: find a printed label by its asset tag, record a scan against
 // it, and check a run of labels. It moved here from the Production page, so there is one Verify place.
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -33,6 +34,14 @@ describe("LabelLookup", () => {
     const out = renderToStaticMarkup(<LabelLookup items={[]} history={{ ...READY, status: "loading" }} />);
     expect(out).not.toContain("Find label");
     expect(out).not.toContain('role="alert"');
+  });
+});
+
+describe("the row density choice", () => {
+  it("is offered only when there is more than one label to space out", () => {
+    const source = readFileSync(new URL("../src/components/verify/LabelLookup.jsx", import.meta.url), "utf8");
+    expect(source).toMatch(/found\.labels\.length > 1 && \(?\s*<RowDensityControl/);
+    expect(renderToStaticMarkup(<LabelLookup items={[]} history={READY} />)).not.toContain("Row density");
   });
 });
 

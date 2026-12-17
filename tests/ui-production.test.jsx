@@ -53,18 +53,10 @@ describe("Production workspace markup", () => {
     expect(html(<ProductionWorkspace items={[]} />)).not.toContain("Row density");
   });
 
-  it("keeps the row density control on Verify", () => {
-    globalThis.window = { sessionStorage: { getItem: () => "verify", setItem() {} } };
-    try {
-      expect(html(<ProductionWorkspace items={[]} />)).toContain("Row density");
-    } finally {
-      delete globalThis.window;
-    }
-  });
-
   it("sizes Find label at the standard height, not as a tall primary verb", () => {
-    const source = read("production/ProductionWorkspace.jsx");
-    const at = source.indexOf("Find label");
+    const source = read("verify/LabelLookup.jsx");
+    const at = source.indexOf("Find label\n");
+    expect(at).toBeGreaterThan(0);
     const tag = source.slice(source.lastIndexOf("<Button", at), at);
     expect(tag).not.toMatch(/\btall\b/);
   });

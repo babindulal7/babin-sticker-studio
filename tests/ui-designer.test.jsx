@@ -212,7 +212,9 @@ describe("SettingsModal", () => {
   const settingsSource = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
 
   it("its header comment names the four tabs it renders", () => {
-    expect(settingsSource).toContain("four tabs (Brand, Printing, Backup, Updates)");
+    for (const name of ["four tabs", "Brand & stickers:", "Printing:", "Backup:", "Updates:"]) {
+      expect(settingsSource.slice(0, settingsSource.indexOf("export function SettingsModal"))).toContain(name);
+    }
     expect(settingsSource).not.toContain("three tabs");
   });
 
