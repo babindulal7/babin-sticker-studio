@@ -7,6 +7,8 @@ import { expect } from "@playwright/test";
 const ENTRY = /(?:"(.*?)"|nothing) \(value "(.*?)"\)(?=, |\. Shorten)/g;
 
 export async function expectPrintedStarts(page, testId = "shortened-report") {
+  // The label marks a cut line just before the report names it, so wait for the report before reading it once.
+  await expect(page.getByTestId(testId)).toContainText('(value "');
   const report = await page.getByTestId(testId).innerText();
   const cut = [...report.matchAll(ENTRY)];
   // Every entry must be matched: an entry the pattern misses would otherwise pass without being checked.
