@@ -623,6 +623,8 @@ export function StickerRender({
     const footerSize = fitMm(footer, textW, Math.max(1.5, t.h * 0.063));
     const serialSize = fitMm(`S/N ${serial}`, textW, 1.8);
     const showFooter = footer && footerSize >= 1.1;
+    const showIcon = !manual && showBadge;
+    const iconMm = Math.min(t.h * 0.22, 4.4);
     return frame(
       <>
         <div
@@ -653,6 +655,11 @@ export function StickerRender({
             gap: px(0.65),
           }}
         >
+          {showIcon && (
+            <div data-label-layer="category" style={{ display: "flex" }}>
+              <TypeBadge type={typeKey} size={px(iconMm)} ink={colors.fg} paper={colors.bg} />
+            </div>
+          )}
           <div
             data-label-layer="name"
             style={{
