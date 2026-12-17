@@ -49,12 +49,13 @@ import { batchFromSelection } from "../../utils/designerBatch.js";
 import { LIBRARY_SORTS } from "../../utils/librarySort.js";
 import {
   LIBRARY_COLUMNS,
+  LIBRARY_WIDE_MIN_WIDTH,
   OPTIONAL_LIBRARY_COLUMNS,
   clampLibraryWidth,
   fitLibraryWidths,
-  normalizeLibraryLayout,
-  readLibraryLayout,
-  writeLibraryLayout,
+  readLibraryChoices,
+  resolveLibraryLayout,
+  writeLibraryChoices,
 } from "../../utils/libraryLayout.js";
 import {
   editCustomPreferredSize,
@@ -295,22 +296,26 @@ export function LibraryView({
   onOpenImport,
 }) {
   const [sort, setSort] = useState({ key: null, dir: "asc" });
-  const [layout, setLayout] = useState(readLibraryLayout);
+  // Only the user's own choices are stored. Anything unset follows the width the Library opened at: below
+  // LIBRARY_WIDE_MIN_WIDTH the table starts narrow (optional columns hidden, minimum widths).
+  const [startsNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < LIBRARY_WIDE_MIN_WIDTH);
+  const [choices, setChoices] = useState(readLibraryChoices);
+  const layout = useMemo(() => resolveLibraryLayout(choices, startsNarrow), [choices, startsNarrow]);
   const dragColumn = useRef(null);
   useEffect(() => {
-    writeLibraryLayout(layout);
-  }, [layout]);
+    writeLibraryChoices(choices);
+  }, [choices]);
   const resizeColumn = (column, width) => {
-    setLayout((prev) => ({
+    setChoices((prev) => ({
       ...prev,
       widths: { ...prev.widths, [column]: clampLibraryWidth(column, width) },
     }));
   };
-  const resetLayout = () => setLayout(normalizeLibraryLayout(null));
+  const resetLayout = () => setChoices({});
   const toggleColumn = (column) => {
-    setLayout((prev) => ({
+    setChoices((prev) => ({
       ...prev,
-      hidden: prev.hidden.includes(column) ? prev.hidden.filter((key) => key !== column) : [...prev.hidden, column],
+      hidden: { ...prev.hidden, [column]: !resolveLibraryLayout(prev, startsNarrow).hidden.includes(column) },
     }));
   };
   const fitColumns = () => {
@@ -319,7 +324,7 @@ export function LibraryView({
     const visible = Object.keys(LIBRARY_COLUMNS).filter(
       (key) => !layout.hidden.includes(key) && (key !== "Category" || window.innerWidth >= 1280)
     );
-    setLayout((prev) => ({
+    setChoices((prev) => ({
       ...prev,
       widths: { ...prev.widths, ...fitLibraryWidths(wrapper.clientWidth, visible) },
     }));
@@ -381,13 +386,9 @@ export function LibraryView({
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [catsOpen, setCatsOpen] = useState(() => !isPhone); // the category chips can fold away
-  // Phones and tablets (1024 px and narrower) start with the filter card folded, so the first card and its queue action,
-  // or the table, get the room. A saved choice still wins.
-  const [filtersOpen, setFiltersOpen] = useState(() => {
-    if (isPhone) return false;
-    // Server rendering has no window; there the card starts open, as it always has.
-    return typeof window === "undefined" || window.innerWidth > 1024;
-  });
+  // Below LIBRARY_WIDE_MIN_WIDTH the filter card starts folded, so the table gets the room. A saved choice still wins.
+  // Server rendering has no window, so there the card starts open, as it always has.
+  const [filtersOpen, setFiltersOpen] = useState(() => !isPhone && !startsNarrow);
   const [customManager, setCustomManager] = useState(false); // the reusable custom sizes list, kept in the settings
   const [presetEditor, setPresetEditor] = useState(null); // null, or { id } where id is null for a new reusable size
   const [customEdit, setCustomEdit] = useState(null); // null, or { item, id } where id is null for a new custom size
@@ -519,7 +520,7 @@ export function LibraryView({
       if (typeof saved.search === "string") setSearch(saved.search);
       if (typeof saved.category === "string") setCatFilter(saved.category);
       if (STATUS_IDS.includes(saved.status)) setStatusFilter(saved.status);
-      if (typeof saved.filtersOpen === "boolean") setFiltersOpen(saved.filtersOpen);
+      if (typeof saved.filtersChoice === "boolean") setFiltersOpen(saved.filtersChoice);
       if (typeof saved.sort === "string") setSort(sortFromChoice(saved.sort));
       if (typeof saved.scrollTop === "number") pendingScrollRef.current = saved.scrollTop;
       // The stored sort keeps the names it has always had: "quantity" is the "qty" key here.
@@ -527,15 +528,15 @@ export function LibraryView({
       if (Object.values(SORT_KEYS).includes(savedSortKey))
         setSort({ key: savedSortKey, dir: saved.sortDir === "desc" ? "desc" : "asc" });
       if (typeof saved.categoriesOpen === "boolean") setCatsOpen(saved.categoriesOpen);
-      if (typeof saved.filtersOpen === "boolean") setFiltersOpen(saved.filtersOpen);
+      if (typeof saved.filtersChoice === "boolean") setFiltersOpen(saved.filtersChoice);
     }
     setHydrated(true);
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
-    writeSavedView({ search, category: catFilter, status: statusFilter, filtersOpen, sort: sortChoice(sort) });
-  }, [hydrated, search, catFilter, statusFilter, filtersOpen, sort]);
+    writeSavedView({ search, category: catFilter, status: statusFilter, sort: sortChoice(sort) });
+  }, [hydrated, search, catFilter, statusFilter, sort]);
 
   // The saved sticker-size defaults for bulk selections. A corrupt value is reported, and never overwritten here.
   useEffect(() => {
@@ -1468,7 +1469,11 @@ export function LibraryView({
             aria-controls="library-filter-body"
             aria-describedby={activeFilters.length > 0 ? "library-filter-applied-desc" : undefined}
             title={filtersOpen ? "Hide filters" : "Show filters"}
-            onClick={() => setFiltersOpen((open) => !open)}
+            onClick={() => {
+              const next = !filtersOpen;
+              setFiltersOpen(next);
+              writeSavedView({ filtersChoice: next }); // only the user's own toggle is saved; the width sets the default
+            }}
           >
             <SlidersHorizontal className="lib-filter-icon" size={18} aria-hidden="true" focusable="false" />
             {/* Folded on tablet and desktop, the title is screen-reader text only; on phones it stays visible. */}
@@ -1689,7 +1694,7 @@ export function LibraryView({
               <select
                 className="lib-density-select"
                 value={layout.density}
-                onChange={(event) => setLayout((prev) => ({ ...prev, density: event.target.value }))}
+                onChange={(event) => setChoices((prev) => ({ ...prev, density: event.target.value }))}
               >
                 <option value="compact">Compact</option>
                 <option value="standard">Standard</option>

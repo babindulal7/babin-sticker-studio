@@ -64,6 +64,69 @@ for (const width of [768, 1024]) {
   });
 }
 
+// UI-01 defaults below 1480 px: the filter rail folds, Category and Units hide, and the table fits with no horizontal
+// overflow. 1479 px is the top of that band. 1480 px and wider keep the usual defaults, in the block after this one.
+for (const width of [1280, 1440, 1479]) {
+  test(`UI-01 Library at ${width} px opens with the rail folded, Category and Units hidden and no table overflow`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openLibrary(page);
+    await expect(page.locator(".lib")).toHaveAttribute("data-filters", "collapsed");
+    await expect(page.locator(".lib-table")).toHaveAttribute("data-hide-category", "true");
+    await expect(page.locator(".lib-table")).toHaveAttribute("data-hide-units", "true");
+    const overflow = await page.locator(".ui-table-wrap").evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow, "table overflow in px").toBeLessThanOrEqual(1);
+    expect(await noHorizontalScroll(page), "page-wide horizontal scroll").toBe(true);
+  });
+}
+
+// UI-01 at 1480 px and wider keeps the usual defaults: the rail opens, and Category and Units show at their usual widths.
+for (const width of [1480, 1920]) {
+  test(`UI-01 Library at ${width} px keeps the usual defaults: rail open, Category and Units shown`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openLibrary(page);
+    await expect(page.locator(".lib")).toHaveAttribute("data-filters", "open");
+    await expect(page.locator(".lib-table")).not.toHaveAttribute("data-hide-category", "true");
+    await expect(page.locator(".lib-table")).not.toHaveAttribute("data-hide-units", "true");
+    const category = page.locator(".lib-table th.lib-col-cat");
+    const units = page.locator(".lib-table th.lib-col-units");
+    await expect(category).toBeVisible();
+    await expect(units).toBeVisible();
+    // The browser may widen columns when the table is wider than their sum, so the check is that they are not narrowed
+    // to their minimums, which is what the narrow default does.
+    expect(Math.round(await category.evaluate((el) => el.getBoundingClientRect().width))).toBeGreaterThanOrEqual(150);
+    expect(Math.round(await units.evaluate((el) => el.getBoundingClientRect().width))).toBeGreaterThanOrEqual(84);
+  });
+}
+
+// UI-01 at 1280 px: a choice the user makes wins over the narrow default and survives a reload. Reset layout brings the
+// narrow columns back. The rail toggle and the Columns menu remain the controls for both.
+test("UI-01 at 1280 px keeps saved column and rail choices across a reload, and Reset layout restores the narrow columns", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openLibrary(page);
+  await expect(page.locator(".lib")).toHaveAttribute("data-filters", "collapsed");
+  await expect(page.locator(".lib-table")).toHaveAttribute("data-hide-category", "true");
+  await page.locator(".lib-filter-toggle").click();
+  await page.locator(".lib-columns-menu > summary").click();
+  for (const column of ["Category", "Units"]) {
+    await page.getByRole("checkbox", { name: `${column} column` }).check();
+  }
+  await expect(page.locator(".lib-table")).not.toHaveAttribute("data-hide-category", "true");
+  await expect(page.locator(".lib-table")).not.toHaveAttribute("data-hide-units", "true");
+  await page.reload();
+  await expect(page.locator(".lib")).toHaveAttribute("data-filters", "open");
+  await expect(page.locator(".lib-table")).not.toHaveAttribute("data-hide-category", "true");
+  await expect(page.locator(".lib-table")).not.toHaveAttribute("data-hide-units", "true");
+  await page.getByRole("button", { name: "Reset layout" }).click();
+  await expect(page.locator(".lib-table")).toHaveAttribute("data-hide-category", "true");
+  await expect(page.locator(".lib-table")).toHaveAttribute("data-hide-units", "true");
+});
+
 // UI-11: the search field sits in the filter rail, and its placeholder is cut off in the narrow dock. At 768 and 1024 px
 // the folded rail keeps that field out of the dock until the user opens the filters.
 for (const width of [768, 1024]) {
