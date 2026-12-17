@@ -32,13 +32,13 @@ describe("labels reflow when an element is removed", () => {
     });
   }
 
-  it("the round label keeps its code where the logo is when the logo is hidden (hidden-logo layout)", () => {
+  it("the round label centres its code when the logo is hidden", () => {
     const left = (html) => Number(styleOf(html, "qr").match(/left:([\d.]+)px/)?.[1]);
     const withLogo = left(render({ templateId: "tcr" }));
     const without = left(render({ templateId: "tcr", logoPlacement: "hidden" }));
-    // 30 mm circle, 16.8 mm code: the code sits at 30% of the width, 9 mm from the left, with or without the logo.
+    // 30 mm circle, 16.8 mm code: centred is 6.6 mm from the left.
     expect(withLogo).toBeCloseTo(9, 1);
-    expect(without).toBeCloseTo(9, 1);
+    expect(without).toBeCloseTo(6.6, 1);
   });
 
   it("the round and square labels enlarge the logo when there is no code", () => {
@@ -95,12 +95,10 @@ describe("removed elements leave no hole: the rest fills the freed room", () => 
     });
   }
 
-  // With the logo hidden the text takes the logo's width but keeps its size (hidden-logo layout).
   for (const templateId of ["t1", "t1l", "t2", "tc"]) {
-    it(`${templateId} keeps its text size when the logo is hidden (hidden-logo layout)`, () => {
-      expect(layerSize(render({ templateId, logoPlacement: "hidden" }), "sku")).toBeCloseTo(
-        layerSize(render({ templateId }), "sku"),
-        6
+    it(`${templateId} sets its text larger when the logo is hidden`, () => {
+      expect(layerSize(render({ templateId, logoPlacement: "hidden" }), "sku")).toBeGreaterThan(
+        layerSize(render({ templateId }), "sku")
       );
     });
   }
