@@ -74,6 +74,61 @@ for (const width of [768, 1024]) {
   });
 }
 
+// UI-11: with the filter rail open, the whole expanded placeholder fits its search field. The rail is 240 px at 1024 px
+// and 244 px at 1280 px, so the placeholder is measured against the field's text area at each width.
+for (const [width, rail] of [
+  [1024, 240],
+  [1280, 244],
+]) {
+  test(`UI-11 Library at ${width} px shows the whole search placeholder with the filter rail open`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1024 });
+    await openLibrary(page);
+    const toggle = page.locator(".lib-filter-toggle");
+    if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+    const search = page.getByRole("textbox", { name: "Search library" });
+    await expect(search).toBeVisible();
+    const field = await search.evaluate((input) => {
+      const style = getComputedStyle(input);
+      const box = input.getBoundingClientRect();
+      const textArea =
+        box.width -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight) -
+        parseFloat(style.borderLeftWidth) -
+        parseFloat(style.borderRightWidth);
+      const probe = document.createElement("span");
+      probe.textContent = input.placeholder;
+      for (const property of [
+        "fontStyle",
+        "fontVariant",
+        "fontWeight",
+        "fontStretch",
+        "fontSize",
+        "fontFamily",
+        "letterSpacing",
+      ]) {
+        probe.style[property] = style[property];
+      }
+      probe.style.position = "absolute";
+      probe.style.visibility = "hidden";
+      probe.style.whiteSpace = "pre";
+      document.body.appendChild(probe);
+      const textWidth = probe.getBoundingClientRect().width;
+      probe.remove();
+      return {
+        placeholder: input.placeholder,
+        textArea,
+        textWidth,
+        rail: document.querySelector(".lib-controls").getBoundingClientRect().width,
+      };
+    });
+    expect(Math.round(field.rail), "filter rail width").toBe(rail);
+    expect(field.textWidth, `"${field.placeholder}" is wider than its field`).toBeLessThanOrEqual(field.textArea);
+  });
+}
+
 // UI-02: at 768 px the Selected products column is 140 px wide. Its buttons wrap inside it instead of running past the border.
 test("UI-02 Designer at 768 px keeps the Selected products buttons inside their column", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });

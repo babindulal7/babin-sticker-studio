@@ -204,10 +204,10 @@ describe("LibraryView: two-column layout", () => {
 
   it("uses the exact search placeholder in the left column", () => {
     const out = html(<LibraryView {...libraryProps()} />);
-    expect(out).toContain('placeholder="Search equipment by SKU or name..."');
+    expect(out).toContain('placeholder="SKU or name"');
     expect(out).not.toContain("Search name, SKU or category");
     const controls = out.indexOf('data-testid="library-controls"');
-    expect(out.indexOf('placeholder="Search equipment by SKU or name..."')).toBeGreaterThan(controls);
+    expect(out.indexOf('placeholder="SKU or name"')).toBeGreaterThan(controls);
   });
 
   it("sets the two columns in the library stylesheet, with no 900 or 640 px breakpoints", () => {
