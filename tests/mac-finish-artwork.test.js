@@ -28,8 +28,8 @@ describe("MAC-01 & MAC-02: shared artwork contract and preset matrix", () => {
   it("derives ARTWORK_TEMPLATES from TEMPLATE_IDS for every preset", () => {
     expect(ARTWORK_CONTRACT_VERSION).toBe(2);
     expect(ARTWORK_TEMPLATES).toEqual(TEMPLATE_IDS);
-    // 14 shared presets plus the 8 owner-approved presets added in wave 3B.
-    expect(ARTWORK_TEMPLATES).toHaveLength(22);
+    // 14 shared presets plus the 15 owner-approved presets added in wave 3B.
+    expect(ARTWORK_TEMPLATES).toHaveLength(29);
     for (const id of TEMPLATE_IDS) {
       expect(artworkTemplateSupported(id)).toBe(true);
       const caps = artworkCapabilities(id);

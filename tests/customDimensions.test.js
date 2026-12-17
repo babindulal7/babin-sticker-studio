@@ -45,8 +45,12 @@ describe("validateCustomSize", () => {
     expect(r.size).toEqual({ shape: "rect", w: 45, h: 25, radius: 0 });
   });
 
-  it("accepts every existing sticker and text template size", () => {
-    for (const id of TEMPLATE_IDS) {
+  it("accepts every existing sticker and text template size that a roll can carry", () => {
+    // 150 x 70 mm is wider than the 120 mm roll limit. It is a preset printed on sheets, not a custom size, so the
+    // custom roll limit does not apply to it; the print plan warns about it on a roll. Nothing else may be excepted.
+    const wider = TEMPLATE_IDS.filter((id) => TEMPLATES[id].w > ROLL_WIDTH_LIMIT_MM[1]);
+    expect(wider).toEqual(["t15070"]);
+    for (const id of TEMPLATE_IDS.filter((x) => !wider.includes(x))) {
       const t = TEMPLATES[id];
       expect(validateCustomSize({ w: t.w, h: t.h }).ok).toBe(true);
     }
@@ -282,6 +286,13 @@ describe("existing templates", () => {
       "t10040",
       "tcr40",
       "tcr50",
+      "tsq20",
+      "tsq25",
+      "t3020",
+      "t4025",
+      "t15070",
+      "tcr20",
+      "tcr25",
     ]);
     const sizes = {
       t1: [32, 10],
