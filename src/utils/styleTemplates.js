@@ -18,6 +18,7 @@
 import { TEMPLATES } from "../config/tokens.js";
 import { cleanDesignOptions } from "./productDesignStore.js";
 import { normalizeQrDesignConfig } from "./qrIdentity.js";
+import { randomUuid } from "./randomId.js";
 
 export const STYLE_TEMPLATES_SCHEMA = "babin.style-templates.v1";
 export const MAX_STYLES = 100;
@@ -137,7 +138,7 @@ function styleOf(lib, id) {
 }
 
 /** A new id for a style. */
-export function newStyleId(random = () => crypto.randomUUID()) {
+export function newStyleId(random = randomUuid) {
   return `style-${random()}`;
 }
 
