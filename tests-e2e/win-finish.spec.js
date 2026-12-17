@@ -33,11 +33,15 @@ test.describe("WIN finish acceptance", () => {
     const qrSection = page.getByTestId("qr-settings-section");
     await expect(qrSection).toBeVisible();
     await qrSection.getByRole("button", { name: /Set saved product URL|Edit saved product URL/ }).click();
+    // A link the QR cannot hold (not a /products/ page) is refused with the reason, not silently dropped.
     await qrSection.getByLabel("Saved product HTTPS URL").fill("https://babinrentals.com/equipment/cam-fx3-01");
+    await qrSection.getByRole("button", { name: "Save URL" }).click();
+    await expect(qrSection.getByText(/Use a product page link like/)).toBeVisible();
+    await qrSection.getByLabel("Saved product HTTPS URL").fill("https://babinrentals.com/products/cam-fx3-01");
     await qrSection.getByRole("button", { name: "Save URL" }).click();
     await expect(qrSection.getByTestId("qr-open-test-link")).toHaveAttribute(
       "href",
-      "https://babinrentals.com/equipment/cam-fx3-01"
+      "https://babinrentals.com/products/cam-fx3-01?sku=CAM-FX3-01"
     );
 
     // Save current design and queue it

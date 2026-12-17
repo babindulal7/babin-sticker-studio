@@ -332,9 +332,8 @@ export function normalizeQrDesignConfig(config) {
   };
 }
 
-/** The saved product link on an item. `qr_url` is canonical; `product_url`/`public_url` were written by older Designer saves. */
+/** The saved product link on an item. An explicit `qr_url` (even blank) wins; `product_url`/`public_url` come from older Designer saves. */
 export function savedProductUrl(item) {
-  // qr_url is canonical. An explicit empty qr_url (a cleared link) is not replaced by an older product_url or public_url.
   const raw = item?.qr_url != null ? item.qr_url : (item?.product_url ?? item?.public_url ?? "");
   return String(raw).trim();
 }

@@ -485,6 +485,10 @@ describe("Saved product link reaches the dual-purpose QR", () => {
     expect(resolveQrPayload({ ...request, item: { sku: "CAM-1", public_url: link } })).toBe(`${link}?sku=CAM-1`);
   });
 
+  it("keeps a cleared qr_url cleared instead of reviving an old product_url", () => {
+    expect(resolveQrPayload({ ...request, item: { sku: "CAM-1", qr_url: "", product_url: link } })).toBe("CAM-1");
+  });
+
   it("explains why the Designer refuses a link the QR could not hold", () => {
     expect(validateSavedProductUrl(link)).toMatchObject({ ok: true, url: link });
     expect(validateSavedProductUrl("https://babinrentals.com/equipment/cam-1").error).toMatch(/\/products\//);
