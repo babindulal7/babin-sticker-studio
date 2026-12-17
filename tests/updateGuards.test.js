@@ -39,6 +39,17 @@ describe("updateGuards", () => {
     expect(arrayNotes).toContain("v0.1.1\nMinor polish");
   });
 
+  it("decodes entities once and never turns encoded markup back into tags", () => {
+    // Double-encoded text stays text: "&amp;lt;" is the characters "&lt;", not "<".
+    expect(guards.sanitizeReleaseNotes("&amp;lt;b&amp;gt;bold&amp;lt;/b&amp;gt;")).toBe("&lt;b&gt;bold&lt;/b&gt;");
+    // An encoded tag is removed, not shown as markup.
+    const encoded = guards.sanitizeReleaseNotes("Notes &lt;img src=x onerror=alert(1)&gt; end");
+    expect(encoded).not.toMatch(/[<>]/);
+    expect(encoded).not.toContain("onerror");
+    expect(encoded).toContain("Notes");
+    expect(encoded).toContain("end");
+  });
+
   it("validates update preferences strictly", () => {
     expect(guards.validateUpdatePreferences({ checkOnStartup: false, autoDownload: true, channel: "stable" })).toEqual({
       ok: true,

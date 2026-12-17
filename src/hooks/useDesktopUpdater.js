@@ -40,6 +40,23 @@ export function getInstallBlockers({
   return blockers;
 }
 
+// What the install guard needs to know, built from live state. A print or PDF export, a backup or restore, and a save
+// that has not finished each hold the install. savesPending counts saves still in flight.
+export function buildUpdateSafetyContext({
+  printActive = false,
+  backupBusy = false,
+  savesPending = 0,
+  saveStatus = "idle",
+} = {}) {
+  const saving = savesPending > 0;
+  return {
+    isPrinting: Boolean(printActive),
+    isBackupBusy: Boolean(backupBusy),
+    hasUnsavedChanges: saving,
+    saveStatus: saveStatus === "error" ? "error" : saving ? "saving" : saveStatus,
+  };
+}
+
 export function useDesktopUpdater(safetyContext = {}) {
   const api = typeof window !== "undefined" ? window.desktopUpdate : null;
   const isDesktop = Boolean(api?.isSupported);

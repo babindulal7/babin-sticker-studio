@@ -32,7 +32,7 @@ import { LibraryView } from "./src/components/library/LibraryView.jsx";
 import { DesignerView } from "./src/components/designer/DesignerView.jsx";
 import { PrintView } from "./src/components/print/PrintView.jsx";
 import { SettingsModal } from "./src/components/common/SettingsModal.jsx";
-import { useDesktopUpdater } from "./src/hooks/useDesktopUpdater.js";
+import { buildUpdateSafetyContext, useDesktopUpdater } from "./src/hooks/useDesktopUpdater.js";
 import { QuickSearchModal } from "./src/components/common/QuickSearchModal.jsx";
 import { StickerRender } from "./src/components/sticker/StickerRender.jsx";
 import {
@@ -92,6 +92,12 @@ export default function App() {
   // Storage: "idle" before the first save, "saved" with the time of the last one, "error" while a save is failing.
   const [saveState, setSaveState] = useState({ status: "idle" });
   const failedKeysRef = useRef(new Map());
+  // Work the update guard waits for: saves still in flight, a print or PDF export in PrintView, and a backup or
+  // restore. The backup count goes up and down per run, so overlapping runs cannot clear each other.
+  const [savesPending, setSavesPending] = useState(0);
+  const [printBusy, setPrintBusy] = useState(false);
+  const [backupBusyCount, setBackupBusyCount] = useState(0);
+  const reportBackupBusy = useCallback((busy) => setBackupBusyCount((n) => Math.max(0, n + (busy ? 1 : -1))), []);
   // Bumped by "Try again" so every save effect below runs again with the current data.
   const [saveNonce, setSaveNonce] = useState(0);
 
@@ -148,12 +154,17 @@ export default function App() {
   // Every save goes through here, so the header can show "Saved 14:02". A failed save is reported by storeSave
   // itself (the storage error event below), which is what raises the banner.
   const persist = useCallback(async (key, data) => {
-    const result = await storeSave(key, data);
-    if (result?.ok) {
-      failedKeysRef.current.delete(key);
-      setSaveState({ status: failedKeysRef.current.size ? "error" : "saved", at: Date.now() });
+    setSavesPending((n) => n + 1);
+    try {
+      const result = await storeSave(key, data);
+      if (result?.ok) {
+        failedKeysRef.current.delete(key);
+        setSaveState({ status: failedKeysRef.current.size ? "error" : "saved", at: Date.now() });
+      }
+      return result;
+    } finally {
+      setSavesPending((n) => Math.max(0, n - 1));
     }
-    return result;
   }, []);
 
   // Load Persisted Data on Mount
@@ -763,12 +774,14 @@ export default function App() {
   const [settingsInitialTab, setSettingsInitialTab] = useState("brand");
   const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
 
-  const updater = useDesktopUpdater({
-    isPrinting: Boolean(directPrintJob),
-    isBackupBusy: false,
-    hasUnsavedChanges: saveState.status === "saving",
-    saveStatus: saveState.status,
-  });
+  const updater = useDesktopUpdater(
+    buildUpdateSafetyContext({
+      printActive: Boolean(directPrintJob) || printBusy,
+      backupBusy: backupBusyCount > 0,
+      savesPending,
+      saveStatus: saveState.status,
+    })
+  );
 
   if (loadError) {
     return (
@@ -888,6 +901,7 @@ export default function App() {
               allQueue={queue}
               updater={updater}
               initialTab={settingsInitialTab}
+              onBackupBusyChange={reportBackupBusy}
               onRestoreBackup={(backup, mode = "replace") => {
                 // Restore design state together with inventory. The existing persistence effect saves the result.
                 const mergedData =
@@ -918,6 +932,8 @@ export default function App() {
                     "Saved designs were not restored because local design storage could not be read."
                   );
                 }
+                // The apply counts as busy until it settles, even after the settings modal has closed.
+                reportBackupBusy(true);
                 // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
                 applyProfileBackup(backup, mode)
                   .then(({ written, skipped }) => {
@@ -939,7 +955,8 @@ export default function App() {
                       );
                     }
                   })
-                  .catch(() => showToast("The backup's stock profiles or calibration could not be saved.", "error"));
+                  .catch(() => showToast("The backup's stock profiles or calibration could not be saved.", "error"))
+                  .finally(() => reportBackupBusy(false));
                 if (mode === "merge") {
                   const merged = mergedData;
                   setSettings(merged.settings);
@@ -1141,6 +1158,7 @@ export default function App() {
               items={items}
               focusSection={printSection}
               dialogOpen={isSettingsOpen || isSearchOpen}
+              onBusyChange={setPrintBusy}
               onOpenLibrary={() => setPage("library")}
             />
           )}
