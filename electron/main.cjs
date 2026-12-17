@@ -124,6 +124,8 @@ ipcMain.handle("storage:get", async (event, key) => {
 // together) would each start from the same old store, and the later write would drop the other's change.
 let saveChain = Promise.resolve();
 const flushSaves = () => saveChain.catch(() => {});
+// Saves started and not yet finished. Quitting waits for them (see before-quit below).
+let savesInFlight = 0;
 
 const updateManager = createUpdateManager({
   app,
@@ -178,6 +180,7 @@ ipcMain.handle("storage:set", (event, key, value) => {
 
   const release = updateInterlock.beginOperation();
   if (!release) return updateBusy();
+  savesInFlight += 1;
   const run = saveChain
     .then(async () => {
       try {
@@ -192,9 +195,37 @@ ipcMain.handle("storage:set", (event, key, value) => {
         return { ok: false, error: (err && err.message) || "Could not save data" };
       }
     })
-    .finally(release);
+    .finally(() => {
+      savesInFlight -= 1;
+      release();
+    });
   saveChain = run.catch(() => {});
   return run;
+});
+
+// A save still being written when the app quits is cut off, because the process exits without finishing it. The
+// page-hide flush sends a change made just before the window closes, so quitting waits for the saves in flight, for
+// at most QUIT_SAVE_WAIT_MS so a stuck write cannot hang the app. Closing the last window quits through app.quit(),
+// so that case is covered too. With nothing in flight, quitting is unchanged.
+const QUIT_SAVE_WAIT_MS = 3000;
+let quitTimer = null;
+let quitMayProceed = false;
+function quitAfterSaves() {
+  if (!quitTimer) return;
+  clearTimeout(quitTimer);
+  quitTimer = null;
+  quitMayProceed = true;
+  app.quit();
+}
+app.on("before-quit", (event) => {
+  if (quitMayProceed || savesInFlight === 0) return;
+  event.preventDefault();
+  if (quitTimer) return;
+  quitTimer = setTimeout(() => {
+    if (savesInFlight > 0) console.warn("The app quit before a save finished; the previous save file is kept.");
+    quitAfterSaves();
+  }, QUIT_SAVE_WAIT_MS);
+  flushSaves().then(quitAfterSaves);
 });
 
 // Waits until a loaded print page has its document fonts and images, so a print or PDF has them all.
