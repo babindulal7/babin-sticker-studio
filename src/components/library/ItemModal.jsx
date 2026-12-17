@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { TEMPLATES, suggestTemplate, uid } from "../../config/tokens.js";
 import { libraryCategories } from "../../utils/libraryBatch.js";
+import { QUANTITY_MAX } from "../../utils/itemUnits.js";
 import { Button } from "../common/Button.jsx";
 import { Field } from "../common/Field.jsx";
 import { InlineAlert } from "../common/InlineAlert.jsx";
@@ -68,15 +69,12 @@ export function parseQuantity(draft) {
   return Number(text);
 }
 
-// The most labels one item may have. The queue allows the same 500 for a single size, so a larger item could
-// not be printed in inventory mode.
-export const MAX_ITEM_QUANTITY = 500;
-
 /** The problem with a quantity from parseQuantity, or "" when it is valid. */
 export function quantityProblem(quantity) {
   // null is anything that is not a plain number (for example "1,000"), so the message names the whole range.
-  if (quantity === null) return `Quantity must be a whole number from 1 to ${MAX_ITEM_QUANTITY}.`;
-  if (quantity > MAX_ITEM_QUANTITY) return `Quantity must be ${MAX_ITEM_QUANTITY} or fewer.`;
+  // QUANTITY_MAX is the same 500 the queue and unit rules use, so a larger item could not be printed in inventory mode.
+  if (quantity === null) return `Quantity must be a whole number from 1 to ${QUANTITY_MAX}.`;
+  if (quantity > QUANTITY_MAX) return `Quantity must be ${QUANTITY_MAX} or fewer.`;
   return "";
 }
 
