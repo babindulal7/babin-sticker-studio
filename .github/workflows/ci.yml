@@ -21,9 +21,9 @@ env:
   GIT_CONFIG_KEY_1: core.eol
   GIT_CONFIG_VALUE_1: lf
 
-# Trusted PRs and main: Mac static/unit/coverage/build lanes plus Mac browser acceptance.
-# Windows retains browser, unit and native Electron verification; forks retain hosted isolation.
-# All existing check names and mandatory steps are preserved.
+# Trusted PRs and main: everything cross-platform runs on the Mac runners, including the one full
+# browser run. The single Windows runner does only Windows work (unit suite, Electron, screenshots).
+# Forks stay on hosted Linux. Check names are kept for branch protection; see docs/SELF-HOSTED-CI.md.
 jobs:
   quality:
     name: Lint, format and typecheck
@@ -477,52 +477,79 @@ jobs:
 
   browser-acceptance:
     name: Browser acceptance (Chromium)
-    # Dedicated Windows for trusted branches; disposable Linux for other PRs.
+    # The only full browser run for a commit. Either Mac runner for trusted branches (they share one
+    # Chromium cache); disposable Linux for other PRs.
     runs-on: >-
-      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","Windows","X64"]' || '["ubuntu-24.04"]') }}
+      ${{ fromJSON(((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && '["self-hosted","macOS","ARM64"]' || '["ubuntu-24.04"]') }}
     timeout-minutes: 90
+    outputs:
+      passed-on: ${{ steps.receipt.outputs.passed-on }}
 
     steps:
-      - name: Verify dedicated Windows runner
-        if: runner.os == 'Windows'
-        shell: powershell
+      - name: Verify dedicated Mac runner (trusted CI)
+        if: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
+        shell: bash
         run: |
-          $ErrorActionPreference = 'Stop'
-          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
-            throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
-          }
-          Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
+          set -euo pipefail
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted || "$RUNNER_OS" != macOS || "$RUNNER_ARCH" != ARM64 ]]; then
+            echo "Unexpected runner platform; refusing Sticker Studio checks." >&2
+            exit 1
+          fi
+          case "$RUNNER_NAME" in
+            Babins-Mac-mini|BABIN-MAC-FULL-CI|BABIN-MAC-STICKER) ;;
+            *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
+          esac
+          printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: ${{ runner.os != 'Windows' && 'npm' || '' }}
-          package-manager-cache: false
-
-      - name: Verify LF checkout on Windows
-        if: runner.os == 'Windows'
-        run: node scripts/verify-ci-checkout-lf.mjs
-
+      # Do not reference setup-node in this job, even behind an if: the
+      # runner downloads referenced actions before any step runs.
+      - name: Select cached Node.js (macOS/Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          REQUESTED_NODE_MAJOR: "22"
+        run: |
+          set -euo pipefail
+          major="$REQUESTED_NODE_MAJOR"
+          case "$major" in 22|24) ;; *) exit 1 ;; esac
+          case "$RUNNER_ARCH" in ARM64) arch=arm64 ;; X64) arch=x64 ;; *) exit 1 ;; esac
+          root="$RUNNER_TOOL_CACHE/node"
+          selected=""
+          for candidate in "$root"/"$major".*/"$arch"; do
+            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
+            if "$candidate/bin/node" -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!==process.argv[2]) process.exit(1)' "$major" "$arch"; then
+              selected="$candidate/bin"
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo "::error::No complete local Node $major ($arch) tool-cache entry; provision it on this runner before retrying."
+            exit 1
+          fi
+          export PATH="$selected:$PATH"
+          node --version
+          npm --version
+          printf '%s\n' "$selected" >> "$GITHUB_PATH"
+          echo "Using verified local Node $major ($arch); no setup-node download." >> "$GITHUB_STEP_SUMMARY"
       - name: Install dependencies
         run: npm ci --ignore-scripts --prefer-offline
         env:
           HUSKY: "0"
 
       - name: Install the Electron binary (its install script is skipped above)
+        if: runner.os == 'Linux'
         run: node node_modules/electron/install.js
 
       - name: Install Chromium for Playwright (Linux)
         if: runner.os == 'Linux'
         run: npx playwright install --with-deps chromium
 
-      - name: Install Chromium for Playwright (Windows, no system dependencies)
-        if: runner.os == 'Windows'
+      # Downloads nothing when the runner already has the pinned Chromium.
+      - name: Install Chromium for Playwright (macOS)
+        if: runner.os == 'macOS'
         run: npx playwright install chromium
 
       - name: Build browser acceptance bundle
@@ -538,6 +565,11 @@ jobs:
           STICKER_E2E_PREBUILT: "1"
         run: npm run test:e2e
 
+      - name: Record where the browser suite passed
+        id: receipt
+        shell: bash
+        run: echo "passed-on=$RUNNER_OS/$RUNNER_ARCH" >> "$GITHUB_OUTPUT"
+
       - name: Native Electron smoke (isolated Linux profile)
         if: runner.os == 'Linux'
         timeout-minutes: 4
@@ -546,12 +578,88 @@ jobs:
           ELECTRON_ENABLE_LOGGING: "1"
         run: bash scripts/run-electron-smoke-ci.sh
 
+      - name: Upload Playwright report on failure
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 3
+
+  windows-verification:
+    name: Windows verification (unit, Electron, screenshots)
+    if: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 60
+
+    steps:
+      - name: Verify dedicated Windows runner
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_NAME -ne 'BABIN-WIN-STICKER') {
+            throw 'Unexpected runner; refusing to execute Sticker Studio checks.'
+          }
+          Write-Output "Runner: $env:RUNNER_NAME; requested head: $env:GITHUB_SHA"
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # origin/main is the baseline for the Skin screenshots.
+          persist-credentials: false
+
+      # Do not reference setup-node in this job, even behind an if: the
+      # runner downloads referenced actions before any step runs.
+      - name: Select cached Node.js (Windows)
+        shell: powershell
+        env:
+          REQUESTED_NODE_MAJOR: "22"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $major = $env:REQUESTED_NODE_MAJOR
+          if ($major -notin @('22', '24') -or $env:RUNNER_ARCH -ne 'X64') { throw 'Unexpected Node major or runner architecture.' }
+          $root = Join-Path $env:RUNNER_TOOL_CACHE 'node'
+          $selected = $null
+          $versions = Get-ChildItem -LiteralPath $root -Directory | Where-Object { $_.Name -match ('^' + $major + '\.\d+\.\d+$') } | Sort-Object { [version]$_.Name } -Descending
+          foreach ($version in $versions) {
+            $candidate = Join-Path $version.FullName 'x64'
+            $node = Join-Path $candidate 'node.exe'
+            $npm = Join-Path $candidate 'npm.cmd'
+            if (!(Test-Path -LiteralPath ($candidate + '.complete')) -or !(Test-Path -LiteralPath $node) -or !(Test-Path -LiteralPath $npm)) { continue }
+            $actual = & $node --version
+            if ($LASTEXITCODE -ne 0 -or $actual -notmatch '^v\d+\.\d+\.\d+$') { continue }
+            $parsed = [version]($actual.TrimStart('v'))
+            $actualArch = & $node -p process.arch
+            if ($LASTEXITCODE -eq 0 -and $actualArch -eq 'x64' -and $parsed.Major -eq [int]$major -and ($parsed.Major -ne 22 -or $parsed.Minor -ge 12)) { $selected = $candidate; break }
+          }
+          if (!$selected) { throw "No complete local Node $major x64 tool-cache entry; provision it before retrying." }
+          $env:PATH = "$selected;$env:PATH"
+          & node.exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & npm.cmd --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $selected | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "Using verified local Node $major (x64); no setup-node download." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - name: Verify LF checkout on Windows
+        run: node scripts/verify-ci-checkout-lf.mjs
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --prefer-offline
+        env:
+          HUSKY: "0"
+
+      - name: Install the Electron binary (its install script is skipped above)
+        run: node node_modules/electron/install.js
+
+      # For the Skin screenshots; downloads nothing when the runner already has the pinned Chromium.
+      - name: Install Chromium for Playwright (Windows, no system dependencies)
+        run: npx playwright install chromium
+
       - name: Windows unit suite (preserve platform verification)
-        if: runner.os == 'Windows'
         run: npm test
 
       - name: Native Electron smoke (isolated Windows profile)
-        if: runner.os == 'Windows'
         timeout-minutes: 8
         env:
           STICKER_WINDOWS_SMOKE: "1"
@@ -564,7 +672,6 @@ jobs:
           exit $LASTEXITCODE
 
       - name: Capture Skin screenshot evidence (before vs after)
-        if: runner.os == 'Windows'
         timeout-minutes: 15
         shell: powershell
         run: |
@@ -592,7 +699,7 @@ jobs:
       # failure. The warning below makes a missing evidence upload visible on the run.
       - name: Upload Skin screenshot evidence
         id: upload-skin-evidence
-        if: always() && runner.os == 'Windows'
+        if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
@@ -602,24 +709,17 @@ jobs:
           retention-days: 3
 
       - name: Warn that the Skin screenshot evidence was not saved
-        if: always() && runner.os == 'Windows' && steps.upload-skin-evidence.outcome == 'failure'
+        if: always() && steps.upload-skin-evidence.outcome == 'failure'
         shell: powershell
         run: Write-Output "::warning title=Skin screenshot evidence not saved::The screenshots were taken, but they could not be uploaded (for example, GitHub artifact storage is full)."
-
-      - name: Upload Playwright report on failure
-        if: failure()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 3
 
   # Full CI on the dedicated Mac (BABIN-MAC-FULL-CI). It runs for ready pull requests from this repository and for
   # draft integration/, release/ and feat/v1-1-improvements branches, so forks never reach it.
   mac-full-ci:
     name: Full CI (dedicated macOS ARM64)
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (!github.event.pull_request.draft || startsWith(github.head_ref, 'integration/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'feat/v1-1-improvements')
+    needs: [browser-acceptance]
+    # Runs after a browser failure too, so this check fails instead of being skipped (a skip counts as a pass).
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (!github.event.pull_request.draft || startsWith(github.head_ref, 'integration/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'feat/v1-1-improvements') }}
     runs-on: [self-hosted, macOS, ARM64, sticker-full-ci]
     timeout-minutes: 90
     steps:
@@ -632,6 +732,19 @@ jobs:
             exit 1
           fi
           printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
+
+      - name: Require the browser suite to have passed on macOS ARM64
+        shell: bash
+        env:
+          RESULT: ${{ needs.browser-acceptance.result }}
+          PASSED_ON: ${{ needs.browser-acceptance.outputs.passed-on }}
+        run: |
+          set -euo pipefail
+          if [[ "$RESULT" != success || "$PASSED_ON" != macOS/ARM64 ]]; then
+            echo "::error::Browser acceptance (Chromium) did not pass on macOS ARM64 (result: $RESULT, passed on: ${PASSED_ON:-nowhere})."
+            exit 1
+          fi
+          echo "Browser suite passed on $PASSED_ON in Browser acceptance (Chromium); not repeated here." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout exact PR head
         uses: actions/checkout@v7
@@ -686,17 +799,6 @@ jobs:
       - name: Dependency audit (blocking on high/critical)
         run: npm audit --audit-level=high
 
-      - name: Install Chromium in isolated runner cache
-        env:
-          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/sticker-full-ci-browsers
-        run: npx playwright install chromium
-
-      - name: Browser acceptance (synthetic data only)
-        env:
-          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/sticker-full-ci-browsers
-          STICKER_E2E_PORT: "43273"
-        run: npm run test:e2e
-
       - name: Upload Mac coverage report
         if: always()
         continue-on-error: true
@@ -707,21 +809,13 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
 
-      - name: Upload Mac browser report
-        if: failure()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: mac-full-ci-playwright
-          path: playwright-report/
-          if-no-files-found: warn
-          retention-days: 3
-
+  # Kept for its check name. Reports the browser run above instead of repeating it.
   mac-browser-acceptance:
     name: Browser acceptance (dedicated macOS ARM64)
-    if: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
-    runs-on: [self-hosted, macOS, ARM64, sticker-full-ci]
-    timeout-minutes: 90
+    needs: [browser-acceptance]
+    if: ${{ !cancelled() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 5
 
     steps:
       - name: Verify dedicated Mac runner (trusted CI)
@@ -734,70 +828,19 @@ jobs:
             exit 1
           fi
           case "$RUNNER_NAME" in
-            BABIN-MAC-FULL-CI) ;;
+            Babins-Mac-mini|BABIN-MAC-FULL-CI|BABIN-MAC-STICKER) ;;
             *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
           esac
           printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      # Do not reference setup-node in this job, even behind an if: the
-      # runner downloads referenced actions before any step runs.
-      - name: Select cached Node.js (macOS/Linux)
-        if: runner.os != 'Windows'
+      - name: Require the browser suite to have passed on macOS ARM64
         shell: bash
         env:
-          REQUESTED_NODE_MAJOR: "22"
+          RESULT: ${{ needs.browser-acceptance.result }}
+          PASSED_ON: ${{ needs.browser-acceptance.outputs.passed-on }}
         run: |
           set -euo pipefail
-          major="$REQUESTED_NODE_MAJOR"
-          case "$major" in 22|24) ;; *) exit 1 ;; esac
-          case "$RUNNER_ARCH" in ARM64) arch=arm64 ;; X64) arch=x64 ;; *) exit 1 ;; esac
-          root="$RUNNER_TOOL_CACHE/node"
-          selected=""
-          for candidate in "$root"/"$major".*/"$arch"; do
-            test -f "$candidate.complete" && test -x "$candidate/bin/node" && test -x "$candidate/bin/npm" || continue
-            if "$candidate/bin/node" -e 'const [m,n]=process.versions.node.split(".").map(Number); if(m!==Number(process.argv[1]) || (m===22 && n<12) || process.arch!==process.argv[2]) process.exit(1)' "$major" "$arch"; then
-              selected="$candidate/bin"
-            fi
-          done
-          if [[ -z "$selected" ]]; then
-            echo "::error::No complete local Node $major ($arch) tool-cache entry; provision it on this runner before retrying."
+          if [[ "$RESULT" != success || "$PASSED_ON" != macOS/ARM64 ]]; then
+            echo "::error::Browser acceptance (Chromium) did not pass on macOS ARM64 (result: $RESULT, passed on: ${PASSED_ON:-nowhere})."
             exit 1
           fi
-          export PATH="$selected:$PATH"
-          node --version
-          npm --version
-          printf '%s\n' "$selected" >> "$GITHUB_PATH"
-          echo "Using verified local Node $major ($arch); no setup-node download." >> "$GITHUB_STEP_SUMMARY"
-      - name: Install dependencies
-        run: npm ci --ignore-scripts --prefer-offline
-        env:
-          HUSKY: "0"
-
-      - name: Install Chromium for Playwright (macOS)
-        run: npx playwright install chromium
-
-      - name: Build browser acceptance bundle
-        timeout-minutes: 15
-        run: npm run build
-
-      - name: Allocate isolated browser test port
-        run: |
-          node -e "const net = require('node:net'); const fs = require('node:fs'); const server = net.createServer(); server.on('error', (error) => { console.error(error); process.exitCode = 1; }); server.listen(0, '127.0.0.1', () => { const port = server.address().port; server.close((error) => { if (error) throw error; fs.appendFileSync(process.env.GITHUB_ENV, 'STICKER_E2E_PORT=' + port + '\n'); console.log('Allocated isolated browser port: ' + port); }); });"
-
-      - name: Run browser acceptance tests
-        env:
-          STICKER_E2E_PREBUILT: "1"
-        run: npm run test:e2e
-
-      - name: Upload Mac Playwright report on failure
-        if: failure()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report-macos
-          path: playwright-report/
-          retention-days: 3
+          echo "Browser suite passed on $PASSED_ON in Browser acceptance (Chromium); not repeated here." >> "$GITHUB_STEP_SUMMARY"
