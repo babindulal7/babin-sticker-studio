@@ -1693,7 +1693,9 @@ export function DesignerView({
                   <input type="checkbox" checked={showCutMarks} onChange={(e) => setShowCutMarks(e.target.checked)} />
                   <span>Cut marks</span>
                 </label>
-                <p className="ui-help">Drag the preview to pan. Focus it, then + or âˆ’ to zoom, F to fit, 0 to reset.</p>
+                <p className="ui-help">
+                  Drag the preview to pan. Focus it, then + or âˆ’ to zoom, F to fit, 0 to reset.
+                </p>
               </div>
             </section>
           )}
