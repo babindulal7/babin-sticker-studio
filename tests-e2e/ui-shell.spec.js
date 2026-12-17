@@ -148,15 +148,13 @@ test.describe("layout modes", () => {
   });
 });
 
-// The phone bottom bar: every tab centres its icon (More included), and no label is cut off, even at 320 px.
+// The phone bottom bar: every tab centres its icon, and no label is cut off, even at 320 px.
 test.describe("the phone bottom bar", () => {
   for (const [mode, size] of [
     ["small phone", { width: 320, height: 568 }],
     ["phone", SIZES.bar],
   ]) {
-    test(`every tab centres its icon, More included, in ${mode} mode (${size.width} x ${size.height})`, async ({
-      page,
-    }) => {
+    test(`every tab centres its icon in ${mode} mode (${size.width} x ${size.height})`, async ({ page }) => {
       await openApp(page, size);
       const tabs = await page.locator("nav > button").evaluateAll((buttons) =>
         buttons
@@ -170,7 +168,7 @@ test.describe("the phone bottom bar", () => {
             };
           })
       );
-      expect(tabs.map((tab) => tab.name)).toEqual(["Library", "Designer", "Print Queue", "Verify", "More"]);
+      expect(tabs.map((tab) => tab.name)).toEqual(["Library", "Designer", "Print Queue", "Production"]);
       for (const tab of tabs) expect(Math.abs(tab.offset), tab.name).toBeLessThanOrEqual(1);
     });
   }

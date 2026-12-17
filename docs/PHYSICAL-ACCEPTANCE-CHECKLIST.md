@@ -7,7 +7,7 @@
 
 ## Pre-Test Setup (Synthetic Only)
 
-1. Open Sticker Studio using the verified test candidate build (`Settings` -> `Dual-purpose QR link`).
+1. Open Sticker Studio using the verified test candidate build (`Settings` -> `QR link`).
 2. Keep `Public resolver status` on **Unverified** or **Staging / Test route** during the test.
 3. Add or select 3 synthetic test items in the **Library**:
    - **Standard equipment**: e.g. `Sony FX3 (Test)` / SKU `TEST-FX3-01`

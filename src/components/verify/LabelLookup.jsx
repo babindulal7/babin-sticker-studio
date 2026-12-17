@@ -1,5 +1,5 @@
 // Find a printed label by its asset tag, record whether it scans, and check a run of printed labels against the job
-// history. Mounted on the Print Queue page's Verify tab, below the scan check of the current job. The page passes its
+// history. Mounted on the Print Queue page's Verify tab, beside the scan check of the current job. The page passes its
 // own job history, so both read and write through one queue.
 import React, { useId, useMemo, useState } from "react";
 import { PackageSearch } from "lucide-react";
@@ -7,6 +7,10 @@ import { RowDensityControl, useRowDensity } from "../common/RowDensityControl.js
 import { Button, EmptyState, Field, InlineAlert, Skeleton, StatusChip } from "../common/index.js";
 import { labelLifecycles, findByScan, scanRecordDrafts } from "../../utils/labelLifecycle.js";
 import { buildAssetIndex } from "../../utils/assetIdentity.js";
+import { normalizeScan } from "../../utils/scanSession.js";
+
+// A scanned QR code can hold a link, which is longer than an asset tag.
+const SCAN_MAX = 500;
 
 // Tone for each label status. Status is shown as a chip: icon, word and tone.
 const LABEL_TONE = {
@@ -26,20 +30,21 @@ const NOT_FOUND_TEXT = {
 
 const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-function ScanObservation({ label, history }) {
+function ScanObservation({ label, history, readScan }) {
   const [observed, setObserved] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const successId = useId();
   const failId = useId();
+  const read = readScan(observed);
   const locked = busy || history.status !== "ready";
   const save = async (ok) => {
     setBusy(true);
     setNotice(null);
     try {
       const result = await history.recordAll((view) =>
-        scanRecordDrafts(view, { key: label.key, printedAt: label.printedAt, ok, observed, reason })
+        scanRecordDrafts(view, { key: label.key, printedAt: label.printedAt, ok, observed: read, reason })
       );
       if (result.ok) {
         setNotice({ tone: "ok", text: "Scan observation saved locally." });
@@ -53,7 +58,7 @@ function ScanObservation({ label, history }) {
     }
   };
   if (!["printed", "cut", "verified", "applied"].includes(label.status)) return null;
-  const wrongValue = !locked && observed !== label.sku;
+  const wrongValue = !locked && read !== label.sku;
   const needReason = !locked && !reason.trim();
   return (
     <div className="prod-scan">
@@ -64,7 +69,7 @@ function ScanObservation({ label, history }) {
           <input
             className="ui-input"
             value={observed}
-            maxLength={118}
+            maxLength={SCAN_MAX}
             onChange={(e) => setObserved(e.target.value)}
             disabled={locked}
           />
@@ -82,7 +87,7 @@ function ScanObservation({ label, history }) {
       <div className="prod-row">
         <Button
           variant="secondary"
-          disabled={locked || observed !== label.sku}
+          disabled={locked || read !== label.sku}
           aria-describedby={successId}
           onClick={() => save(true)}
         >
@@ -115,7 +120,7 @@ function ScanObservation({ label, history }) {
   );
 }
 
-function FoundLabels({ found, history, density, onDensity }) {
+function FoundLabels({ found, history, readScan, density, onDensity }) {
   return (
     <div className="prod-stack">
       <p className="prod-result" role="status">
@@ -147,7 +152,12 @@ function FoundLabels({ found, history, density, onDensity }) {
             </InlineAlert>
           )}
           {found.status !== "clash" && (
-            <ScanObservation key={label.key + "-" + label.printedAt} label={label} history={history} />
+            <ScanObservation
+              key={label.key + "-" + label.printedAt}
+              label={label}
+              history={history}
+              readScan={readScan}
+            />
           )}
         </div>
       ))}
@@ -155,7 +165,7 @@ function FoundLabels({ found, history, density, onDensity }) {
   );
 }
 
-function BatchScan({ lifecycle, index }) {
+function BatchScan({ lifecycle, index, readScan }) {
   const [code, setCode] = useState("");
   const [log, setLog] = useState([]);
   const matched = log.filter((entry) => entry.ok).length;
@@ -163,7 +173,7 @@ function BatchScan({ lifecycle, index }) {
     e.preventDefault();
     const value = code.trim();
     if (!value) return;
-    const res = findByScan(lifecycle.labels, value, index);
+    const res = findByScan(lifecycle.labels, readScan(value), index);
     const ok = res.labels.length > 0 && res.status !== "clash";
     setLog((prev) => [{ code: value, ok, status: res.status }, ...prev].slice(0, 100));
     setCode("");
@@ -182,7 +192,7 @@ function BatchScan({ lifecycle, index }) {
               <input
                 className="ui-input"
                 value={code}
-                maxLength={118}
+                maxLength={SCAN_MAX}
                 placeholder="Scan next sticker..."
                 onChange={(e) => setCode(e.target.value)}
               />
@@ -221,8 +231,9 @@ function BatchScan({ lifecycle, index }) {
  * @param {Object} props
  * @param {object[]} [props.items] the library items, to name the asset and find duplicate tags
  * @param {object} props.history the page's useJobHistory() value
+ * @param {object} [props.settings] for the approved address of scanned QR links
  */
-export function LabelLookup({ items = [], history }) {
+export function LabelLookup({ items = [], history, settings = null }) {
   // The stored choice keeps its "production" key from when the lookup was on that page.
   const [density, setDensity] = useRowDensity("production");
   const [scan, setScan] = useState("");
@@ -231,7 +242,9 @@ export function LabelLookup({ items = [], history }) {
   const ready = history.status === "ready";
   const lifecycle = useMemo(() => (ready ? labelLifecycles(history.events) : null), [ready, history.events]);
   const index = useMemo(() => buildAssetIndex(items), [items]);
-  const found = looked && lifecycle ? findByScan(lifecycle.labels, looked, index) : null;
+  // A QR code holds a link on the larger labels; it is read here as the scan check above reads it.
+  const readScan = (value) => normalizeScan(value, { items, approvedBaseUrl: settings?.qrBaseUrl || undefined });
+  const found = looked && lifecycle ? findByScan(lifecycle.labels, readScan(looked), index) : null;
 
   if (history.status === "error") return <InlineAlert>{history.error}</InlineAlert>;
   if (!ready) return <Skeleton height={44} />;
@@ -251,7 +264,7 @@ export function LabelLookup({ items = [], history }) {
         <div className="prod-find">
           <div className="prod-field-w">
             <Field label="Asset tag">
-              <input className="ui-input" value={scan} maxLength={118} onChange={(e) => setScan(e.target.value)} />
+              <input className="ui-input" value={scan} maxLength={SCAN_MAX} onChange={(e) => setScan(e.target.value)} />
             </Field>
           </div>
           <Button type="submit" variant="secondary" disabled={!scan.trim()} aria-describedby={findReasonId}>
@@ -262,8 +275,10 @@ export function LabelLookup({ items = [], history }) {
           {scan.trim() ? "" : "Type or scan an asset tag to look it up."}
         </p>
       </form>
-      {found && <FoundLabels found={found} history={history} density={density} onDensity={setDensity} />}
-      <BatchScan lifecycle={lifecycle} index={index} />
+      {found && (
+        <FoundLabels found={found} history={history} readScan={readScan} density={density} onDensity={setDensity} />
+      )}
+      <BatchScan lifecycle={lifecycle} index={index} readScan={readScan} />
     </div>
   );
 }

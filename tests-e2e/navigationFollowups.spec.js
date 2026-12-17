@@ -135,9 +135,15 @@ for (const width of [320, 360]) {
   });
 }
 
-for (const height of [420, 800]) {
-  test(`Job history is wholly in view after it has loaded, ${height}px tall`, async ({ page }) => {
-    // A slow history read, as through the desktop app's file store.
+for (const size of [
+  { width: 1440, height: 420 },
+  { width: 1440, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test(`Job history opens at its top and stays there once it has loaded, ${size.width} x ${size.height}`, async ({
+    page,
+  }) => {
+    // A slow history read, as through the desktop app's file store, of a history longer than the column.
     await page.addInitScript(() => {
       window.storage = {
         get: async (key) => {
@@ -148,23 +154,14 @@ for (const height of [420, 800]) {
         set: async () => ({ ok: true }),
       };
     });
-    await page.setViewportSize({ width: 1440, height });
+    await page.setViewportSize(size);
     await openApp(page);
     await queueFirstItem(page);
     await openPrintTab(page, "Job history");
     await expect(page.getByText("No job has been printed or exported yet.")).toBeAttached();
-    // How far the panel sticks out below its scrolling column; 0 or less means all of it is visible.
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const panel = document.querySelector("#job-history");
-          let column = panel.parentElement;
-          while (column && !/(auto|scroll)/.test(getComputedStyle(column).overflowY)) column = column.parentElement;
-          return Math.round(panel.getBoundingClientRect().bottom - column.getBoundingClientRect().bottom);
-        })
-      )
-      .toBeLessThanOrEqual(1);
-    // Scrolling to it must not shift the app itself.
+    await expect(page.locator("#job-history-title")).toBeFocused();
+    await expect(page.locator("#job-history-title")).toBeInViewport({ ratio: 1 });
+    expect(await page.getByTestId("print-scroll-area").evaluate((el) => el.scrollTop)).toBe(0);
     await expect(page.locator("nav")).toBeInViewport({ ratio: 1 });
   });
 }

@@ -141,20 +141,6 @@ const writePref = (key, value) => {
     /* preference only */
   }
 };
-// The nearest ancestor that scrolls vertically (the print controls' column).
-const scrollingAncestor = (el) => {
-  for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
-    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
-  }
-  return null;
-};
-// Brings the job history into view. "nearest" aligns the top edge of a panel taller than its column, which leaves
-// its bottom out of view; such a panel is shown from its end instead. Its summary keeps the focus without a scroll.
-const revealJobHistory = (panel) => {
-  const column = scrollingAncestor(panel);
-  const tall = Boolean(column) && panel.getBoundingClientRect().height > column.clientHeight;
-  panel.scrollIntoView({ block: tall ? "end" : "nearest" });
-};
 import {
   SHEET_ORIENTATIONS,
   buildPrintDocumentHtml,
@@ -226,8 +212,6 @@ export function PrintView({
   // does the same, so the scan box takes the cursor when Verify is chosen.
   const [tab, setTab] = useState(() => printTabForSection(focusSection?.id));
   const [pendingSection, setPendingSection] = useState(null);
-  // Set once the job history has been brought into view; cleared by the user's own input (see the follow effect).
-  const [followJobHistory, setFollowJobHistory] = useState(false);
   const jobHistoryRef = useRef(null);
   const scanCheckRef = useRef(null);
   const tabRefs = useRef([]);
@@ -245,7 +229,6 @@ export function PrintView({
   // so they keep the focus on the tab they reach.
   const selectTab = (id, { focusSection = true } = {}) => {
     setTab(id);
-    setFollowJobHistory(false);
     const section = PRINT_TABS.find((item) => item.id === id)?.section;
     if (focusSection && section) setPendingSection(section);
   };
@@ -425,9 +408,8 @@ export function PrintView({
     activeQueue.length > 0 && !plan.ok
       ? "The scan check is not available while the print job is blocked. The reason is shown by the Print button."
       : "The scan check appears once a print job with labels is queued.";
-  // Acts on a section request once what sits above and inside the sections has loaded, so the scroll lands where the
-  // section ends up and the scan box is not replaced after it takes focus. It also waits for an app dialog to close:
-  // taking focus from under one would send typing and Enter to the page behind it.
+  // Acts on a section request once the sections have loaded, so the scan box is not replaced after it takes focus. It
+  // also waits for an app dialog to close: taking focus from under one would send typing and Enter to the page behind it.
   const historyLoading = history.status === "loading";
   const stockLoading = !mediaStore;
   useEffect(() => {
@@ -447,47 +429,10 @@ export function PrintView({
       setPendingSection(null);
       return;
     }
-    // The first scroll waits for a frame, so the section is laid out before it is measured. The follow effect below
-    // keeps it in view while the layout above and inside it still changes.
-    requestAnimationFrame(() => {
-      if (!panel.isConnected) return;
-      revealJobHistory(panel);
-      panel.querySelector("h2")?.focus({ preventScroll: true });
-    });
-    setFollowJobHistory(true);
+    // The tab has just opened at its top, so the heading is in view and only takes the focus.
+    panel.querySelector("h2")?.focus({ preventScroll: true });
     setPendingSection(null);
   }, [pendingSection, dialogOpen, historyLoading, stockLoading, tab, activeQueue, plan]);
-
-  // Keeps the job history in view while the stock list and the history load and change the height of what is above
-  // it. Any input from the user ends the follow, so the page does not move under them afterwards.
-  useEffect(() => {
-    const panel = jobHistoryRef.current;
-    if (!followJobHistory || tab !== "history" || !panel || typeof ResizeObserver !== "function") return undefined;
-    let active = true;
-    const stop = () => {
-      active = false;
-      setFollowJobHistory(false);
-    };
-    const follow = () => {
-      if (active && panel.isConnected) revealJobHistory(panel);
-    };
-    // The panel and each box above it, up to the scrolling column: a change in any of them moves the panel.
-    const column = scrollingAncestor(panel);
-    const boxes = [panel];
-    for (let node = panel.parentElement; node && node !== column && node !== document.body; node = node.parentElement) {
-      boxes.push(node);
-    }
-    if (column) boxes.push(column);
-    const observer = new ResizeObserver(() => requestAnimationFrame(follow));
-    boxes.forEach((box) => observer.observe(box));
-    const inputs = ["pointerdown", "wheel", "touchstart", "keydown"];
-    inputs.forEach((type) => window.addEventListener(type, stop, { capture: true, passive: true }));
-    return () => {
-      active = false;
-      observer.disconnect();
-      inputs.forEach((type) => window.removeEventListener(type, stop, { capture: true }));
-    };
-  }, [followJobHistory, tab]);
 
   const stickerList = plan.labels;
   // The orientation the job prints in is the planned page: a trimmed piece is turned by its own shape (see planJob).
@@ -1020,6 +965,44 @@ export function PrintView({
   };
   const queueKeys = queueRowKeys(queue);
 
+  const scanCheckSection = (
+    <section
+      key="scan"
+      ref={scanCheckRef}
+      id="scan-check"
+      className="ui-card prt-card"
+      aria-labelledby="scan-check-title"
+    >
+      <div className="ui-card-head">
+        <h2 className="ui-card-title" id="scan-check-title" tabIndex={-1}>
+          Scan check after printing
+        </h2>
+      </div>
+      <div className="prt-body">
+        {scanCheckAvailable ? (
+          <ScanCheck key={plan.jobId} manifest={plan.manifest} />
+        ) : (
+          <p id="scan-check-note" role="status" className="prt-mute">
+            {verifyNote}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+  const lookupSection = (
+    <section key="lookup" className="ui-card prt-card" aria-labelledby="label-lookup-title">
+      <div className="ui-card-head">
+        <h2 className="ui-card-title" id="label-lookup-title">
+          Find a printed label
+        </h2>
+      </div>
+      <div className="prt-body">
+        <LabelLookup items={items} history={history} settings={settings} />
+      </div>
+    </section>
+  );
+  const verifySections = scanCheckAvailable ? [scanCheckSection, lookupSection] : [lookupSection, scanCheckSection];
+
   return (
     <div className="studio-workspace" data-testid="print-workspace">
       <aside className="studio-controls" data-testid="print-controls" aria-label="Print controls">
@@ -1052,6 +1035,10 @@ export function PrintView({
           data-testid="print-scroll-area"
           className="studio-controls-scroll"
         >
+          {/* The prints to confirm show on the Queue and the Job history tab: a print can be started from either. */}
+          <div className="prt-awaiting" hidden={tab === "verify"}>
+            <AwaitingPrints history={history} showToast={showToast} />
+          </div>
           <div className="prt-rail" hidden={tab !== "queue"}>
             {/* 1. Job status: the verdict and every problem come first, so blockers are seen before scrolling */}
             <section className="ui-card prt-card" aria-labelledby="print-status-title">
@@ -1072,7 +1059,6 @@ export function PrintView({
                     media={media}
                   />
                 )}
-                <AwaitingPrints history={history} showToast={showToast} />
                 {history.status === "error" && (
                   <InlineAlert tone="error">
                     {history.error} Printing is paused until the job history can be read.
@@ -1957,50 +1943,24 @@ export function PrintView({
                 </h2>
               </div>
               <div className="prt-body">
-                <div className="prt-scroll">
-                  <JobHistoryPanel
-                    history={history}
-                    showToast={showToast}
-                    paperSize={paperSize}
-                    cutterOn={cutterOn}
-                    orientation={orientation}
-                    reprintBlocked={Boolean(reprint)}
-                    onStartReprint={startReprint}
-                  />
-                </div>
+                <JobHistoryPanel
+                  history={history}
+                  showToast={showToast}
+                  paperSize={paperSize}
+                  cutterOn={cutterOn}
+                  orientation={orientation}
+                  reprintBlocked={Boolean(reprint)}
+                  onStartReprint={startReprint}
+                />
               </div>
             </section>
           </div>
 
-          {/* 9. Verify tab (ST-03): the scan check after printing, then the lookup of any printed label. Kept mounted while another tab shows, so a check in
-              progress keeps its reads; a new job gets a new check (key). */}
+          {/* 9. Verify tab (ST-03): the scan check after printing and the lookup of any printed label. With no job to
+              check, the lookup comes first. Kept mounted while another tab shows, so a check in progress keeps its
+              reads; a new job gets a new check (key). */}
           <div className="prt-rail" hidden={tab !== "verify"}>
-            <section ref={scanCheckRef} id="scan-check" className="ui-card prt-card" aria-labelledby="scan-check-title">
-              <div className="ui-card-head">
-                <h2 className="ui-card-title" id="scan-check-title" tabIndex={-1}>
-                  Scan check after printing
-                </h2>
-              </div>
-              <div className="prt-body">
-                {scanCheckAvailable ? (
-                  <ScanCheck key={plan.jobId} manifest={plan.manifest} />
-                ) : (
-                  <p id="scan-check-note" role="status" className="prt-mute">
-                    {verifyNote}
-                  </p>
-                )}
-              </div>
-            </section>
-            <section className="ui-card prt-card" aria-labelledby="label-lookup-title">
-              <div className="ui-card-head">
-                <h2 className="ui-card-title" id="label-lookup-title">
-                  Find a printed label
-                </h2>
-              </div>
-              <div className="prt-body">
-                <LabelLookup items={items} history={history} />
-              </div>
-            </section>
+            {verifySections}
           </div>
         </div>
 

@@ -72,7 +72,9 @@ describe("PrintView static markup", () => {
     expect(history).toMatch(/<div class="prt-rail"><section[^>]*id="job-history"/);
     const verify = html(<PrintView {...props} focusSection={{ id: "scan-check", seq: 1 }} />);
     expect(verify).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Verify</);
-    expect(verify).toMatch(/<div class="prt-rail"><section[^>]*id="scan-check"/);
+    // With no job to check, the lookup of any printed label comes first and the scan check says why it is not there.
+    expect(verify).toMatch(/<div class="prt-rail"><section[^>]*aria-labelledby="label-lookup-title"/);
+    expect(verify.indexOf('id="scan-check"')).toBeGreaterThan(verify.indexOf('id="label-lookup-title"'));
     expect(verify).toContain("The scan check appears once a print job with labels is queued.");
     expect(empty).not.toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Verify</);
   });

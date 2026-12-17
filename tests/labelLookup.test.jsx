@@ -5,6 +5,9 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LabelLookup } from "../src/components/verify/LabelLookup.jsx";
 import { ProductionWorkspace } from "../src/components/production/ProductionWorkspace.jsx";
+import { buildAssetIndex } from "../src/utils/assetIdentity.js";
+import { findByScan } from "../src/utils/labelLifecycle.js";
+import { normalizeScan } from "../src/utils/scanSession.js";
 
 const READY = { status: "ready", error: null, events: [], view: null, recordAll: async () => ({ ok: true }) };
 
@@ -30,6 +33,22 @@ describe("LabelLookup", () => {
     const out = renderToStaticMarkup(<LabelLookup items={[]} history={{ ...READY, status: "loading" }} />);
     expect(out).not.toContain("Find label");
     expect(out).not.toContain('role="alert"');
+  });
+});
+
+describe("reading a scanned code", () => {
+  const items = [{ id: "a", sku: "CAM-A", name: "Camera A", category: "Camera", qrToken: "tok12345678" }];
+
+  it("reads a shop link as its SKU, so a QR code finds the label the scan check passes", () => {
+    const read = normalizeScan("https://babinrentals.com/products/camera-a?sku=CAM-A", { items });
+    expect(read).toBe("CAM-A");
+    expect(findByScan([{ key: "CAM-A#1", sku: "CAM-A", copy: 1 }], read, buildAssetIndex(items)).status).toBe("found");
+  });
+
+  it("accepts a link longer than an asset tag in every scan box", () => {
+    const out = renderToStaticMarkup(<LabelLookup items={items} history={READY} />);
+    expect(out).not.toContain('maxLength="118"');
+    expect(out.match(/maxLength="500"/g)).toHaveLength(2);
   });
 });
 

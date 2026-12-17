@@ -96,10 +96,7 @@ for (const smallCodes of [false, true]) {
       localStorage.setItem("babin_sticker_settings", JSON.stringify({ codeOnSmallLabels: enabled }));
     }, smallCodes);
     await page.goto("/");
-    await page
-      .locator("nav")
-      .getByRole("button", { name: /Import/ })
-      .click();
+    await page.getByTestId("library-content").getByRole("button", { name: "Import", exact: true }).click();
     await page
       .getByLabel(/Or paste rows from a spreadsheet/)
       .fill(`Item Name\tShort Name\tSKU\tCategory\n${NAME}\t${SHORT}\t${SKU}\tLens`);

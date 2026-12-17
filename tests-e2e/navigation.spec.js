@@ -84,8 +84,16 @@ test("each Print Queue tab opens at its top on a phone, wherever the last one wa
   await area.evaluate((el) => el.scrollTo(0, el.scrollHeight));
   expect(await area.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await tab(page, "Verify").click();
-  await expect(page.locator("#scan-check-title")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#label-lookup-title")).toBeInViewport({ ratio: 1 });
   expect(await area.evaluate((el) => el.scrollTop)).toBe(0);
+});
+
+test("with no job to check, Find label is in the first view of Verify on a 375 x 667 phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await openApp(page);
+  await nav(page, /Print Queue/).click();
+  await tab(page, "Verify").click();
+  await expect(page.getByRole("button", { name: "Find label", exact: true })).toBeInViewport({ ratio: 1 });
 });
 
 test("a session that remembers the old Verify tool opens Production on its overview", async ({ page }) => {

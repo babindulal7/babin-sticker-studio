@@ -8,7 +8,6 @@ import { shortcutHint } from "../../utils/navigation.js";
 //   label    the visible text AND the accessible name (the count never goes into the name)
 //   shortLabel  the visible text on the phone bottom bar, where `label` would be cut off (the name stays `label`)
 //   icon     a lucide component
-//   title    tooltip text; defaults to the label (the Alt+N hint is appended by navTitle)
 //   count    which count badge it carries ("library" or "print"), see the counts the shell is given
 //   tone     "brand" draws the badge in brand red
 export const NAV_ITEMS = Object.freeze([
@@ -23,11 +22,10 @@ export function menuPage(page) {
   return page === "import" ? "library" : page;
 }
 
-/** The header tooltip: the entry's own description, plus its keyboard shortcut when it has one. */
+/** The menu tooltip: the entry's name, plus its keyboard shortcut when it has one. */
 export function navTitle(item) {
   const hint = shortcutHint(item.id);
-  const base = item.title || item.label;
-  return hint ? `${base} (${hint})` : base;
+  return hint ? `${item.label} (${hint})` : item.label;
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;

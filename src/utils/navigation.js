@@ -1,4 +1,4 @@
-// ST-20: keyboard shortcuts and the sections the header can open. Pure: no React, no DOM beyond the element
+// ST-20: keyboard shortcuts and the tabs of the Print Queue page. Pure: no React, no DOM beyond the element
 // passed in, so the rules can be tested directly.
 
 // Alt+1 to Alt+4 switch to the four destinations. Matched on the physical key (event.code) so Option+digit on a Mac
