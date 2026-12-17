@@ -146,8 +146,13 @@ describe("print warnings for the added sizes", () => {
     }
   );
 
-  it("names the 20 mm square's code below 0.25 mm per dot, as the planner's existing warning does", () => {
-    expect(planFor("tsq20", "A4").warnings.some((w) => /below the 0\.25 mm per dot/.test(w))).toBe(true);
+  it("does not name the 20 mm square's code below 0.25 mm per dot: its squares print at 0.257 mm", () => {
+    expect(planFor("tsq20", "A4").warnings.some((w) => /below the 0\.25 mm per dot/.test(w))).toBe(false);
+  });
+
+  it("still names a code below 0.25 mm per dot when its payload is too long for the 20 mm square", () => {
+    const longSku = { ...LONG, sku: "LEN-CH75250-01-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789" };
+    expect(planFor("tsq20", "A4", longSku).warnings.some((w) => /below the 0\.25 mm per dot/.test(w))).toBe(true);
   });
 
   it("warns that 150 x 70 mm is blocked by the roll limit on a roll, and not on a sheet", () => {
