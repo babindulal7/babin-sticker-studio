@@ -40,6 +40,16 @@ Inventory open PRs, worktrees, uncommitted changes, required checks and branch p
 
 Sticker Studio currently has observed runner names BABIN-MAC-FULL-CI, Babins-Mac-mini and BABIN-WIN-STICKER. Verify actual labels, availability, host resources and workflow assignments before routing. Do not assume these runners are registered in the other repositories.
 
+**Sticker Studio allocation (minimal CI, December 2026):**
+
+| Runner              | Labels                                           | Used for                                                                                                               |
+| ------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `Babins-Mac-mini`   | `self-hosted, macOS, ARM64, sticker-standard-ci` | Standard CI on `main` pushes only (`ci.yml`, job "Standard CI").                                                       |
+| `BABIN-MAC-FULL-CI` | `self-hosted, macOS, ARM64, sticker-full-ci`     | Release verification: Mac packaging (`build-mac-app.yml`, the Mac job in `release-desktop.yml`).                       |
+| `BABIN-WIN-STICKER` | `self-hosted, Windows, X64`                      | Windows installer builds and release verification (`build-windows-app.yml`, the Windows job in `release-desktop.yml`). |
+
+Routine Windows verification, full macOS regression, installers and duplicate Node.js checks do not run on ordinary `main` pushes. Targeted browser, Windows, Electron, QR and print checks run only when the change needs them, through `workflow_dispatch`. Do not register new runners for this repository.
+
 Use general Mac or available authorized hosted runners for portable checks; dedicated Mac for full Mac verification; Windows for Windows-native tests and installer smoke. Do not route Windows-native tests to Mac. Avoid competing heavy jobs on the same physical machine. Diagnose queues using requested labels, online/busy status and active jobs. Cancel only obsolete jobs; do not interrupt a valid current verification unnecessarily. No new paid runners or spending without owner approval.
 
 ## 6. Repository-specific safeguards

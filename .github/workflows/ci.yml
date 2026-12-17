@@ -28,7 +28,8 @@ env:
 jobs:
   verify:
     name: Standard CI
-    runs-on: [self-hosted, macOS, ARM64]
+    # Primary Mac only (Babins-Mac-mini, label sticker-standard-ci). BABIN-MAC-FULL-CI is reserved for release checks.
+    runs-on: [self-hosted, macOS, ARM64, sticker-standard-ci]
     timeout-minutes: 25
 
     steps:
@@ -41,7 +42,7 @@ jobs:
             exit 1
           fi
           case "$RUNNER_NAME" in
-            Babins-Mac-mini|BABIN-MAC-FULL-CI|BABIN-MAC-STICKER) ;;
+            Babins-Mac-mini) ;;
             *) echo "Unexpected Mac runner identity; refusing Sticker Studio checks." >&2; exit 1 ;;
           esac
           printf 'Runner: %s / %s / %s\n' "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"

@@ -46,7 +46,7 @@ ESLint is pinned to 9 because `eslint-plugin-jsx-a11y` and `eslint-plugin-react`
 
 ## What CI runs
 
-`.github/workflows/ci.yml` runs on pushes to `main` and manual `workflow_dispatch` as a single consolidated standard CI job (`verify`) on Node 22:
+`.github/workflows/ci.yml` runs on pushes to `main` and manual `workflow_dispatch` as a single consolidated standard CI job (`verify`) on Node 22, on the primary Mac `Babins-Mac-mini` (label `sticker-standard-ci`). A newer push to the same branch cancels the superseded run. Steps:
 
 - Skips application checks on documentation-only commits while still reporting a valid check result.
 - Runs Prettier, ESLint (`--max-warnings=0`), TypeScript typecheck, Electron security check, and `npm audit --audit-level=high`.
