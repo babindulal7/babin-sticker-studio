@@ -30,7 +30,8 @@ export async function exportItemsToExcel(items, filename = "BabinRentals-Invento
   if (!items || items.length === 0) return false;
 
   const XLSX = await import("xlsx");
-  const data = inventoryRows(items);
+  // Every field goes through csvSafeRow here as well, so this workbook and the CSV treat "=HYPERLINK(...)" alike.
+  const data = inventoryRows(items).map(csvSafeRow);
 
   const worksheet = XLSX.utils.json_to_sheet(data);
   const workbook = XLSX.utils.book_new();
@@ -49,8 +50,10 @@ export async function exportItemsToExcel(items, filename = "BabinRentals-Invento
     "Print Status",
     "Notes",
   ];
+  // A loop, not Math.max(...spread): spreading one argument per row can exceed the engine's argument limit.
   worksheet["!cols"] = maxProps.map((key) => {
-    const maxLen = Math.max(key.length, ...data.map((row) => String(row[key] || "").length));
+    let maxLen = key.length;
+    for (const row of data) maxLen = Math.max(maxLen, String(row[key] || "").length);
     return { wch: Math.min(Math.max(maxLen + 2, 10), 60) };
   });
 
