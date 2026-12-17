@@ -22,6 +22,73 @@ function heightSlack(el) {
   return Number.isFinite(fontPx) ? Math.max(SLACK, LINE_SLACK * fontPx) : SLACK;
 }
 
+// The graphics a label draws beside its text: QR codes and logos.
+const GRAPHIC_SELECTOR = "svg, img";
+
+// The frame that clips a line: its nearest ancestor with overflow hidden, searched up to the drawn label itself.
+function clippingFrame(el, root) {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    if (node.style?.overflow === "hidden") return node;
+    if (node === root) break;
+  }
+  return null;
+}
+
+// Where a line's text is on the label. Across the line it is the text's own extent, which can run past the frame; up and
+// down it is the line's box. A browser measures the extent with a range; elsewhere the line's box stands for it.
+function textSpan(el) {
+  const box = el.getBoundingClientRect?.();
+  if (!box) return null;
+  const nodes = el.childNodes;
+  const doc = el.ownerDocument;
+  if (nodes?.length === 1 && nodes[0].nodeType === TEXT_NODE && typeof doc?.createRange === "function") {
+    const range = doc.createRange();
+    range.selectNodeContents(nodes[0]);
+    const glyphs = range.getBoundingClientRect();
+    return { left: glyphs.left, right: glyphs.right, top: box.top, bottom: box.bottom };
+  }
+  return box;
+}
+
+function overlaps(a, b) {
+  if (!a || !b) return false;
+  return (
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > SLACK &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > SLACK
+  );
+}
+
+// Whether a line's text stays inside the frame that clips it, and clear of the graphics in that frame. A graphic the line
+// sits inside of (its ancestor) is not a collision.
+function clearOfFrame(el, root) {
+  const frame = clippingFrame(el, root);
+  const span = textSpan(el);
+  if (!frame || !span) return true;
+  const edge = frame.getBoundingClientRect?.();
+  if (
+    edge &&
+    (span.left < edge.left - SLACK ||
+      span.right > edge.right + SLACK ||
+      span.top < edge.top - SLACK ||
+      span.bottom > edge.bottom + SLACK)
+  ) {
+    return false;
+  }
+  const ancestors = new Set();
+  for (let node = el.parentElement; node; node = node.parentElement) ancestors.add(node);
+  const graphics = typeof frame.querySelectorAll === "function" ? frame.querySelectorAll(GRAPHIC_SELECTOR) : [];
+  return Array.from(graphics).every(
+    (graphic) => ancestors.has(graphic) || !overlaps(span, graphic.getBoundingClientRect?.())
+  );
+}
+
+// Whether a line fits where it is drawn: its own box holds its text, and its text stays inside its frame and clear of the
+// graphics beside it.
+function fitsDrawn(el, root) {
+  const ownBoxFits = el.scrollWidth <= el.clientWidth + SLACK && el.scrollHeight <= el.clientHeight + heightSlack(el);
+  return ownBoxFits && clearOfFrame(el, root);
+}
+
 /**
  * The text a cut line prints: the longest start of `full` for which `fits(shown)` is true, where `shown` is that start
  * with the ellipsis added when `ellipsis` is set. It searches by halves, so `fits` runs about log2(length) times. It works
@@ -48,7 +115,7 @@ export function printedPrefix(full, fits, { ellipsis = false } = {}) {
 
 // The text a cut line prints. Its one text node is set to each candidate in turn and then put back, so the label keeps its
 // own node. A line with other children is not measured, and prints its whole value.
-function printedText(el, full) {
+function printedText(el, full, root) {
   const nodes = el.childNodes;
   if (!nodes || nodes.length !== 1 || nodes[0].nodeType !== TEXT_NODE) return full;
   const node = nodes[0];
@@ -61,7 +128,7 @@ function printedText(el, full) {
   const ellipsis = clamped || (singleLine && style.textOverflow === "ellipsis");
   const fits = (candidate) => {
     node.nodeValue = candidate;
-    return el.scrollWidth <= el.clientWidth + SLACK && el.scrollHeight <= el.clientHeight + heightSlack(el);
+    return fitsDrawn(el, root);
   };
   try {
     return printedPrefix(full, fits, { ellipsis });
@@ -72,8 +139,10 @@ function printedText(el, full) {
 
 /**
  * Marks each text line under `root` that is cut short with data-shortened="true", clears the mark from the rest, and
- * returns what each cut line shows: its full value and the text it prints. A value and printed text pair is returned once,
- * in drawing order, so a value cut at two sizes keeps the text each size prints.
+ * returns what each cut line shows: its full value and the text it prints. A line is cut short when its own box is too
+ * small for its text, or its text runs past the frame that clips it, or into a graphic (a QR code or logo) in that frame.
+ * A value and printed text pair is returned once, in drawing order, so a value cut at two sizes keeps the text each size
+ * prints.
  */
 export function markShortenedText(root) {
   if (!root || typeof root.querySelectorAll !== "function") return [];
@@ -85,10 +154,9 @@ export function markShortenedText(root) {
     if (el.children.length > 0) return;
     const full = (el.textContent || "").trim();
     if (!full) return;
-    const cut = el.scrollWidth > el.clientWidth + SLACK || el.scrollHeight > el.clientHeight + heightSlack(el);
-    if (!cut) return;
+    if (fitsDrawn(el, root)) return;
     el.setAttribute(SHORTENED_ATTR, "true");
-    found.push({ full, printed: printedText(el, full) });
+    found.push({ full, printed: printedText(el, full, root) });
   });
   const seen = new Set();
   return found.filter(({ full, printed }) => {
