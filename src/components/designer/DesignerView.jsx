@@ -6,6 +6,7 @@ import {
   MORE_TEMPLATE_IDS,
   STICKER_COLOURS,
   blackOnThermal,
+  isRoundTemplate,
   labelCountFor,
   makeSequencedSku,
   parseSkuSeed,
@@ -728,7 +729,11 @@ export function DesignerView({
     const choiceState = multiSize ? {} : { tabIndex: picked ? 0 : -1 };
     return (
       <button key={id} {...shared} aria-pressed={picked} {...choiceState}>
-        <span className="dsg-size-mini" aria-hidden="true" style={{ width: mini.width, height: mini.height }} />
+        <span
+          className="dsg-size-mini"
+          aria-hidden="true"
+          style={{ width: mini.width, height: mini.height, borderRadius: isRoundTemplate(t) ? "50%" : undefined }}
+        />
         <span className="dsg-size-text">
           <span className="dsg-size-name">{label}</span>
         </span>
@@ -1177,7 +1182,7 @@ export function DesignerView({
                     {SIZE_GROUPS.map((g) =>
                       renderSizeCard(
                         g.templateId,
-                        `${g.label} · ${TEMPLATES[g.templateId].w}×${TEMPLATES[g.templateId].h} mm`,
+                        `${g.label} · ${TEMPLATES[g.templateId].w}×${TEMPLATES[g.templateId].h}\u00A0mm`,
                         suggestedId === g.templateId
                       )
                     )}
@@ -1219,7 +1224,7 @@ export function DesignerView({
                         {MORE_TEMPLATE_IDS.map((id) =>
                           renderSizeCard(
                             id,
-                            `${TEMPLATES[id].name} · ${TEMPLATES[id].w}×${TEMPLATES[id].h} mm`,
+                            `${TEMPLATES[id].name} · ${TEMPLATES[id].w}×${TEMPLATES[id].h}\u00A0mm`,
                             suggestedId === id
                           )
                         )}
@@ -1476,7 +1481,7 @@ export function DesignerView({
                         {smartRows.map((row) => (
                           <div key={row.templateId} className="dsg-smart-row">
                             <span>
-                              {TEMPLATES[row.templateId].name} · {row.w} × {row.h} mm
+                              {TEMPLATES[row.templateId].name} · {row.w} × {row.h}&nbsp;mm
                             </span>
                             <strong>{row.qty} copies</strong>
                           </div>
@@ -1646,7 +1651,7 @@ export function DesignerView({
                 return (
                   <div key={id} className="dsg-piece">
                     <p className="dsg-caption">
-                      {t.name} · {t.w} × {t.h} mm{copies ? ` · ${copies} copies` : ""}
+                      {t.name} · {t.w} × {t.h}&nbsp;mm{copies ? ` · ${copies} copies` : ""}
                       {barcodeSwapped ? " · QR code: a barcode would be too thin to scan here" : ""}
                     </p>
                     <div

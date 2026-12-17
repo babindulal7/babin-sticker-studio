@@ -29,6 +29,7 @@ const PROBLEM_FIELDS = [
   [/label length/i, "labelLengthMm"],
   [/label width|roll width/i, "rollWidthMm"],
   [/continuous or die-cut/i, "geometry"],
+  [/print resolution/i, "dpi"],
 ];
 const FIELD_LABELS = {
   name: "Name",
@@ -40,6 +41,7 @@ const FIELD_LABELS = {
   labelLengthMm: "Label length",
   lanes: "Labels across",
   laneGapMm: "Gap between labels across",
+  dpi: "Print resolution",
 };
 function problemFor(message) {
   const hit = PROBLEM_FIELDS.find(([pattern]) => pattern.test(message));
@@ -203,6 +205,7 @@ function StockEditForm({ media, kept, onDraftChange, onSave }) {
             text="Print resolution, dpi"
             value={text.dpi}
             placeholder="not known"
+            error={errorFor("dpi")}
             onChange={setField("dpi")}
           />
         </>
