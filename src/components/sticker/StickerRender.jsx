@@ -51,6 +51,8 @@ export function logoPositionKind({ templateId, codeType = "qr", settings = null,
   if (["tsq", "t1l", "t2"].includes(id) && code !== "barcode") return "left";
   if (code === "barcode") return "top";
   if (id === "t4") return "side";
+  // With no code, a label 25 mm or taller has room for the logo on the left (sideLogo in StickerRender).
+  if (code === "none" && t.h >= 25) return "side";
   if (SIDE_LOGO_TEMPLATE_IDS.includes(id) && (!qrCfg || qrCfg.sizePreset === "auto")) return "side";
   return "top";
 }

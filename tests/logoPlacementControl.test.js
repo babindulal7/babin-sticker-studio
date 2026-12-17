@@ -60,9 +60,9 @@ describe("logo position Top bar moves the logo off the left column (DS-04)", () 
 
 describe("the logo position control says what each label draws (DS-04)", () => {
   for (const templateId of TEMPLATE_IDS) {
-    for (const codeType of ["qr", "barcode"]) {
+    for (const codeType of ["qr", "barcode", "none"]) {
       for (const sizePreset of ["auto", "compact"]) {
-        it(`${templateId} with ${codeType} codes and QR size ${sizePreset}`, () => {
+        it(`${templateId} with code type ${codeType} and QR size ${sizePreset}`, () => {
           const qrConfig = { ...DEFAULT_QR_DESIGN_CONFIG, sizePreset };
           const kind = logoPositionKind({ templateId, codeType, settings: DEFAULT_SETTINGS, item: ITEM, qrConfig });
           const left = render({ templateId, codeType, qrConfig, logoPlacement: "left" });
