@@ -55,3 +55,22 @@ describe("sortLibraryItems", () => {
     expect(LIBRARY_SORTS.every((sort) => typeof sort.label === "string" && sort.label.length > 0)).toBe(true);
   });
 });
+
+describe("Library sort text order", () => {
+  it("treats letter case as the same text when sorting names, so an upper and lower case name keep their order", () => {
+    const items = [
+      { id: "lower", name: "apple", sku: "A", category: "Lens", quantity: 1 },
+      { id: "upper", name: "Apple", sku: "B", category: "Lens", quantity: 1 },
+    ];
+    expect(sortLibraryItems(items, "name-asc").map((i) => i.id)).toEqual(["lower", "upper"]);
+    expect(sortLibraryItems([...items].reverse(), "name-asc").map((i) => i.id)).toEqual(["upper", "lower"]);
+  });
+
+  it("sorts numbers inside names by their value, so 2 comes before 10", () => {
+    const items = [
+      { id: "ten", name: "Light 10", sku: "L-10", category: "Lighting", quantity: 1 },
+      { id: "two", name: "Light 2", sku: "L-2", category: "Lighting", quantity: 1 },
+    ];
+    expect(sortLibraryItems(items, "name-asc").map((i) => i.id)).toEqual(["two", "ten"]);
+  });
+});

@@ -21,7 +21,9 @@ describe("exportItemsToExcel", () => {
     expect(sheet.J2.v).toBe("'=1+1");
   });
 
-  it("exports a large library and sizes the columns from its longest values", async () => {
+  // This checks the 5,000-row export and its column widths. It does not reach the argument limit that the
+  // old Math.max spread could hit; a row count near that limit would be too slow to run here.
+  it("exports 5,000 rows and sizes the columns from the longest values", async () => {
     writeFile.mockClear();
     const items = Array.from({ length: 5000 }, (_, i) => ({
       sku: `SKU-${i}`,
