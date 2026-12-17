@@ -17,6 +17,10 @@ import { Button } from "../src/components/common/Button.jsx";
 import { Input, Select, Textarea } from "../src/components/common/Input.jsx";
 
 describe("the app shell renders", () => {
+  it("advertises Quick Scan with the keys the app listens for: / and Ctrl+/", () => {
+    expect(renderToStaticMarkup(<App />)).toContain("press / (or Ctrl+/) to quickly find");
+  });
+
   it("renders the whole application without throwing", () => {
     const html = renderToStaticMarkup(<App />);
     expect(typeof html).toBe("string");

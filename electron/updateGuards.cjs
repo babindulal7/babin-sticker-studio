@@ -120,24 +120,33 @@ function evaluateCandidateVersion(
   return { ok: true, reason: "newer", version: candidate.raw };
 }
 
+const HTML_ENTITY_TEXT = Object.freeze({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", "#39": "'", nbsp: " " });
+
+// One pass, so an encoded ampersand stays text: "&amp;lt;" becomes "&lt;", not "<".
 function decodeHtmlEntities(text) {
-  return String(text)
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&nbsp;/gi, " ");
+  return String(text).replace(
+    /&(amp|lt|gt|quot|apos|#39|nbsp);/gi,
+    (_match, name) => HTML_ENTITY_TEXT[name.toLowerCase()]
+  );
+}
+
+function removeTags(text) {
+  return text.replace(/<[^>]+>/g, "");
 }
 
 function stripHtmlTags(raw) {
-  return decodeHtmlEntities(
-    String(raw)
-      .replace(/<\s*br\s*\/?>/gi, "\n")
-      .replace(/<\/\s*(p|div|li|h[1-6]|tr)\s*>/gi, "\n")
-      .replace(/<\s*li[^>]*>/gi, "• ")
-      .replace(/<[^>]+>/g, "")
-  )
+  // Tags are removed before and after decoding, so an encoded tag such as &lt;img ...&gt; does not come back as markup.
+  const withoutMarkup = removeTags(
+    decodeHtmlEntities(
+      removeTags(
+        String(raw)
+          .replace(/<\s*br\s*\/?>/gi, "\n")
+          .replace(/<\/\s*(p|div|li|h[1-6]|tr)\s*>/gi, "\n")
+          .replace(/<\s*li[^>]*>/gi, "• ")
+      )
+    )
+  );
+  return withoutMarkup
     .replace(/\r\n?/g, "\n")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")

@@ -1,7 +1,8 @@
 // Tests for the desktop app's save file (electron/fileStore.cjs) in a temporary folder.
 // The module uses plain Node only, so no Electron is needed.
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import fs from "node:fs";
+import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import "./helpers/nodeRequire.js";
@@ -86,9 +87,38 @@ describe("createFileStore", () => {
     expect(corrupt).toHaveLength(1);
   });
 
-  it("uses the backup copy when the save file is missing (cut off between steps)", async () => {
+  it("uses the backup copy when the save file is missing, and puts it back on disk", async () => {
     fs.writeFileSync(bakFile(), JSON.stringify({ k: "v" }));
     expect(await newStore().load()).toEqual({ k: "v" });
+    // As for a damaged file, the good copy is restored as the save file, so a restart finds it too.
+    expect(readJson(mainFile())).toEqual({ k: "v" });
+  });
+
+  it("flushes the new file to disk before it replaces the save file", async () => {
+    const events = [];
+    const realOpen = fsp.open;
+    const realRename = fsp.rename;
+    const openSpy = vi.spyOn(fsp, "open").mockImplementation(async (...args) => {
+      const handle = await realOpen(...args);
+      const realSync = handle.sync.bind(handle);
+      handle.sync = async () => {
+        events.push("sync");
+        return realSync();
+      };
+      return handle;
+    });
+    const renameSpy = vi.spyOn(fsp, "rename").mockImplementation(async (from, to) => {
+      events.push("rename");
+      return realRename(from, to);
+    });
+    try {
+      await newStore().write({ a: "1" });
+    } finally {
+      openSpy.mockRestore();
+      renameSpy.mockRestore();
+    }
+    expect(events).toEqual(["sync", "rename"]);
+    expect(readJson(mainFile())).toEqual({ a: "1" });
   });
 
   it("keeps the old file and reports the error when a write fails", async () => {

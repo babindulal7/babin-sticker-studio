@@ -155,6 +155,73 @@ test.describe("layout modes", () => {
   });
 });
 
+// The phone bottom bar: every tab centres its icon (More included), and no label is cut off, even at 320 px.
+test.describe("the phone bottom bar", () => {
+  for (const [mode, size] of [
+    ["small phone", { width: 320, height: 568 }],
+    ["phone", SIZES.bar],
+  ]) {
+    test(`every tab centres its icon, More included, in ${mode} mode (${size.width} x ${size.height})`, async ({
+      page,
+    }) => {
+      await openApp(page, size);
+      const tabs = await page.locator("nav > button").evaluateAll((buttons) =>
+        buttons
+          .filter((button) => button.getClientRects().length > 0)
+          .map((button) => {
+            const box = button.getBoundingClientRect();
+            const icon = button.querySelector("svg").getBoundingClientRect();
+            return {
+              name: button.getAttribute("aria-label"),
+              offset: icon.left + icon.width / 2 - (box.left + box.width / 2),
+            };
+          })
+      );
+      expect(tabs.map((tab) => tab.name)).toEqual(["Library", "Designer", "Print Queue", "Verify", "More"]);
+      for (const tab of tabs) expect(Math.abs(tab.offset), tab.name).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test("no bottom bar label is cut off at 320 px, and the Print Queue tab reads in full", async ({ page }) => {
+    await openApp(page, { width: 320, height: 568 });
+    const cut = await page
+      .locator("nav .app-nav-label")
+      .evaluateAll((labels) =>
+        labels
+          .filter((label) => label.getClientRects().length > 0 && label.scrollWidth > label.clientWidth + 0.5)
+          .map((label) => label.textContent)
+      );
+    expect(cut).toEqual([]);
+    await expect(nav(page, /Print Queue/).locator(".app-nav-label")).toHaveText("Print");
+  });
+});
+
+// On a phone the Production tool strip scrolls sideways. A fade on its trailing edge shows that more tools lie beyond
+// it, and the fade goes once the strip is scrolled to its end.
+test.describe("the Production tool strip on a phone", () => {
+  for (const [mode, size] of [
+    ["small phone", { width: 320, height: 568 }],
+    ["phone", SIZES.bar],
+  ]) {
+    test(`fades its trailing edge only while tools are out of view, in ${mode} mode (${size.width} x ${size.height})`, async ({
+      page,
+    }) => {
+      await openApp(page, size);
+      await goTo(page, "Production");
+      const strip = page.getByTestId("production-controls");
+      await expect(strip).toBeVisible();
+      const fade = () => strip.evaluate((element) => getComputedStyle(element).maskImage);
+      expect(await strip.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+      await expect.poll(fade).toContain("linear-gradient");
+      await strip.evaluate((element) => {
+        element.scrollLeft = element.scrollWidth;
+      });
+      await expect.poll(fade).toBe("none");
+      await expect(page.getByRole("button", { name: "Layout draft" })).toBeInViewport();
+    });
+  }
+});
+
 // Settings: category tabs form a column on desktop, a row on tablet, and a two-column grid on phones.
 // Every category stays reachable, and browser-mode updates remain read-only.
 const APP_VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -317,7 +384,7 @@ test.describe("keyboard", () => {
     await expect(page.locator("main")).toBeFocused();
   });
 
-  test("Ctrl+/ opens Quick Search, but never while a text field has focus, a bare slash never opens it, and Alt+Ctrl+/ does not", async ({
+  test("Ctrl+/ opens Quick Search, but never while a text field has focus, and Alt+Ctrl+/ does not", async ({
     page,
   }) => {
     await openApp(page);
@@ -327,12 +394,30 @@ test.describe("keyboard", () => {
     await expect(page.locator("#quick-search-input")).toHaveCount(0);
     await expect(field).toBeFocused();
     await page.locator("#page-title").click();
-    await page.keyboard.press("/");
-    await expect(page.locator("#quick-search-input")).toHaveCount(0);
     await page.keyboard.press("Alt+Control+/");
     await expect(page.locator("#quick-search-input")).toHaveCount(0);
     await page.keyboard.press("Control+/");
     await expect(page.locator("#quick-search-input")).toBeVisible();
+  });
+
+  // The Quick Scan hint shows "/", so a bare slash outside a text field opens the search, and inside one it types.
+  test("a bare slash opens Quick Search outside text fields, as the Quick Scan hint says, and types inside a text field", async ({
+    page,
+  }) => {
+    await openApp(page);
+    const quickScan = page.getByRole("button", { name: "Quick Scan" });
+    await expect(quickScan).toHaveAttribute("aria-keyshortcuts", "/");
+    await expect(quickScan.locator("kbd")).toHaveText("/");
+    await page.locator("#page-title").click();
+    await page.keyboard.press("/");
+    await expect(page.locator("#quick-search-input")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#quick-search-input")).toHaveCount(0);
+    const field = page.getByRole("textbox").first();
+    await field.focus();
+    await page.keyboard.press("/");
+    await expect(field).toHaveValue("/");
+    await expect(page.locator("#quick-search-input")).toHaveCount(0);
   });
 
   test("Alt+1 to Alt+5 still switch pages and the title follows", async ({ page }) => {
@@ -380,6 +465,16 @@ test.describe("header and page title", () => {
       await expect(page.getByRole("button", { name: "Quick Scan" })).toBeVisible();
       await expect(page.getByRole("button", { name: "App Settings & Branding" })).toBeVisible();
     }
+  });
+
+  test("the Designer header names the item the Designer shows, before one is chosen", async ({ page }) => {
+    await openApp(page, SIZES.full);
+    await nav(page, /^Designer$/).click();
+    const shown = page.getByTestId("designer-equipment-name");
+    await expect(shown).toBeVisible();
+    const name = (await shown.textContent()).trim();
+    expect(name).not.toBe("");
+    await expect(page.locator(".app-subtitle")).toHaveText(name);
   });
 });
 
@@ -459,5 +554,30 @@ test.describe("storage failure", () => {
     await alert.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(page.getByTestId("save-status")).toContainText(/Saved/);
+  });
+});
+
+test.describe("favicon", () => {
+  test("the page links a favicon the app serves, and nothing it loads is missing", async ({ page }) => {
+    const missing = [];
+    page.on("response", (response) => {
+      if (response.status() >= 400) missing.push(`${response.status()} ${response.url()}`);
+    });
+    await openApp(page);
+    const link = page.locator('link[rel~="icon"]');
+    await expect(link).toHaveCount(1);
+    const icon = await page.request.get(new URL(await link.getAttribute("href"), page.url()).href);
+    expect(icon.status()).toBe(200);
+    expect(icon.headers()["content-type"]).toMatch(/image/);
+    // Browsers also ask for /favicon.ico on their own, so that path must be served too, and it must decode as an image.
+    expect((await page.request.get("/favicon.ico")).status()).toBe(200);
+    const decodedWidth = await page.evaluate(async () => {
+      const image = new Image();
+      image.src = "/favicon.ico";
+      await image.decode();
+      return image.naturalWidth;
+    });
+    expect(decodedWidth).toBeGreaterThan(0);
+    expect(missing).toEqual([]);
   });
 });

@@ -348,6 +348,177 @@ export const TEMPLATES: Record<string, Template> = {
     safe: 1.8,
     desc: "Oval tags for rig plates and small cases",
   },
+  // Owner-approved sizes (audit brief) that the existing layouts draw and print. The rest need new layout
+  // geometry and are left out.
+  t5025: {
+    id: "t5025",
+    studioOnly: true,
+    name: "Rectangle 50 x 25 mm",
+    size: "50 x 25 mm",
+    w: 50,
+    h: 25,
+    bleed: 1.4,
+    safe: 2.5,
+    desc: "Owner-approved size",
+  },
+  t5030: {
+    id: "t5030",
+    studioOnly: true,
+    name: "Rectangle 50 x 30 mm",
+    size: "50 x 30 mm",
+    w: 50,
+    h: 30,
+    bleed: 2,
+    safe: 2.5,
+    desc: "Owner-approved size",
+  },
+  t6020: {
+    id: "t6020",
+    studioOnly: true,
+    name: "Rectangle 60 x 20 mm",
+    size: "60 x 20 mm",
+    w: 60,
+    h: 20,
+    bleed: 1.2,
+    safe: 2.5,
+    desc: "Owner-approved size",
+  },
+  t7550: {
+    id: "t7550",
+    studioOnly: true,
+    name: "Rectangle 75 x 50 mm",
+    size: "75 x 50 mm",
+    w: 75,
+    h: 50,
+    bleed: 3,
+    safe: 4,
+    desc: "Owner-approved size",
+  },
+  t10060: {
+    id: "t10060",
+    studioOnly: true,
+    name: "Rectangle 100 x 60 mm",
+    size: "100 x 60 mm",
+    w: 100,
+    h: 60,
+    bleed: 3,
+    safe: 4,
+    desc: "Owner-approved size",
+  },
+  t10040: {
+    id: "t10040",
+    studioOnly: true,
+    name: "Rectangle 100 x 40 mm",
+    size: "100 x 40 mm",
+    w: 100,
+    h: 40,
+    bleed: 3,
+    safe: 4,
+    desc: "Owner-approved size",
+  },
+  tcr40: {
+    id: "tcr40",
+    studioOnly: true,
+    name: "Round 40 mm",
+    size: "40 mm circle",
+    w: 40,
+    h: 40,
+    shape: "circle",
+    bleed: 1.5,
+    safe: 4,
+    desc: "Owner-approved size",
+  },
+  tcr50: {
+    id: "tcr50",
+    studioOnly: true,
+    name: "Round 50 mm",
+    size: "50 mm circle",
+    w: 50,
+    h: 50,
+    shape: "circle",
+    bleed: 2,
+    safe: 4,
+    desc: "Owner-approved size",
+  },
+  tsq20: {
+    id: "tsq20",
+    studioOnly: true,
+    name: "Square 20 mm",
+    size: "20 x 20 mm",
+    w: 20,
+    h: 20,
+    bleed: 1.2,
+    safe: 2.5,
+    desc: "Owner-approved size",
+  },
+  tsq25: {
+    id: "tsq25",
+    studioOnly: true,
+    name: "Square 25 mm",
+    size: "25 x 25 mm",
+    w: 25,
+    h: 25,
+    bleed: 1.4,
+    safe: 2.5,
+    desc: "Owner-approved size",
+  },
+  t3020: {
+    id: "t3020",
+    studioOnly: true,
+    name: "Rectangle 30 x 20 mm",
+    size: "30 x 20 mm",
+    w: 30,
+    h: 20,
+    bleed: 1.2,
+    safe: 2.5,
+    desc: "Owner-approved size",
+  },
+  t4025: {
+    id: "t4025",
+    studioOnly: true,
+    name: "Rectangle 40 x 25 mm",
+    size: "40 x 25 mm",
+    w: 40,
+    h: 25,
+    bleed: 1.4,
+    safe: 2.5,
+    desc: "Owner-approved size",
+  },
+  t15070: {
+    id: "t15070",
+    studioOnly: true,
+    name: "Rectangle 150 x 70 mm",
+    size: "150 x 70 mm",
+    w: 150,
+    h: 70,
+    bleed: 3,
+    safe: 4,
+    desc: "Owner-approved size",
+  },
+  tcr20: {
+    id: "tcr20",
+    studioOnly: true,
+    name: "Round 20 mm",
+    size: "20 mm circle",
+    w: 20,
+    h: 20,
+    shape: "circle",
+    bleed: 1.2,
+    safe: 2.5,
+    desc: "Owner-approved size",
+  },
+  tcr25: {
+    id: "tcr25",
+    studioOnly: true,
+    name: "Round 25 mm",
+    size: "25 mm circle",
+    w: 25,
+    h: 25,
+    shape: "circle",
+    bleed: 1.2,
+    safe: 2.5,
+    desc: "Owner-approved size",
+  },
 };
 
 export const TEMPLATE_IDS: readonly string[] = [
@@ -365,6 +536,21 @@ export const TEMPLATE_IDS: readonly string[] = [
   "tsq",
   "tcr",
   "tov",
+  "t5025",
+  "t5030",
+  "t6020",
+  "t7550",
+  "t10060",
+  "t10040",
+  "tcr40",
+  "tcr50",
+  "tsq20",
+  "tsq25",
+  "t3020",
+  "t4025",
+  "t15070",
+  "tcr20",
+  "tcr25",
 ];
 
 // Round and oval labels: `shape` is "circle" or "oval". Squares and rectangles have no shape field.
@@ -622,6 +808,8 @@ export function codeQuietZoneMm(theme: string | null | undefined, labelHeightMm:
 
 // Inner padding of a label, by height: the general layouts (not the micro, cable or tag layouts).
 export function labelPadMm(t: Template, hasContents = false): number {
+  // The 20 mm square keeps the 1.5 mm margin of the smallest labels, so its name clears the wider code beside it.
+  if (t.id === "tsq20") return 1.5;
   return t.h <= 19 ? 1.5 : t.h <= 30 ? 2.5 : hasContents ? 3 : 4;
 }
 
@@ -635,6 +823,8 @@ export function qrOuterMm(templateId: string, { hasContents = false } = {}): num
   if (t.id === "tc") return t.h - 3;
   if (isRoundTemplate(t)) return roundCodeMm(t);
   const inner = t.h - labelPadMm(t, hasContents) * 2;
+  // The 20 mm square takes a larger share of its width, so its squares print at 0.25 mm or more.
+  if (t.id === "tsq20") return Math.min(inner, t.w * 0.42);
   return Math.min(inner, t.w * (t.h <= 25 && t.w <= 45 ? 0.38 : 0.44));
 }
 
@@ -676,8 +866,11 @@ export function resolveCodeType({
   return isRoundTemplate(t) && code !== "none" ? "qr" : code;
 }
 
+// Eight base-36 characters from the platform's CSPRNG. Math.random is predictable, so it is not used for ids.
 export function uid(): string {
-  return Math.random().toString(36).slice(2, 10);
+  const bytes = new Uint8Array(8);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => (b % 36).toString(36)).join("");
 }
 
 export function resolveTemplateId(templateId: string): string {
@@ -728,7 +921,7 @@ export function getEquipmentType(category = "", name = ""): Category {
   if (/lighting/.test(raw)) return "Lighting";
   if (/grip|support|stabilization/.test(raw)) return "Grip";
   if (/audio|communication/.test(raw)) return "Audio";
-  if (/monitor|wireless video/.test(raw)) return "Wireless";
+  if (/wireless video/.test(raw)) return "Wireless";
   if (/power|batter/.test(raw)) return "Battery / Power";
   if (/media|storage|accessories|cables|connectivity|crew|services|production/.test(raw)) return "Accessories";
   if (/camera|komodo|fx3|a7|ronin 4d|insta360/.test(raw)) return "Camera";
@@ -745,7 +938,7 @@ export function getEquipmentType(category = "", name = ""): Category {
 
 export function suggestTemplate(category: string, name = ""): string {
   const raw = `${category || ""} ${name || ""}`.toLowerCase();
-  if (/cable|cables|cord|wire|lead|extension|patch|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|power cable|powercon/.test(raw))
+  if (/cable|cables|cord|\bwire\b|lead|extension|patch|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|power cable|powercon/.test(raw))
     return "tc";
   const type = getEquipmentType(category, name);
   // Case and Gimbal have their own icons now, but their default size stays what it was (Accessories, 32 x 10 mm).
@@ -778,98 +971,6 @@ export function fitWrappedTextPx(
   if (!cleaned) return minSize;
   const lineFit = Math.floor((maxWidth * maxLines) / Math.max(cleaned.length * avgCharWidth, 1));
   return Math.max(minSize, Math.min(maxSize, lineFit));
-}
-
-export interface FitSkuFontSizeOptions {
-  sku?: string;
-  availableWidth?: number;
-  maxFs?: number;
-  minFs?: number;
-  showIcon?: boolean;
-  compact?: boolean;
-}
-
-export function calculateFitSkuFontSize({
-  sku = "",
-  availableWidth = 100,
-  maxFs = 11,
-  minFs = 6.5,
-  showIcon = false,
-  compact = false,
-}: FitSkuFontSizeOptions): number {
-  const raw = String(sku || "").trim();
-  if (!raw) return minFs;
-  // Account for pill padding (compact: 2x3=6, standard: 2x5=10), border (2px), and icon (14px)
-  const pillOverhead = (compact ? 8 : 12) + (showIcon ? 14 : 0);
-  const availableTextW = Math.max(availableWidth - pillOverhead, 10);
-  // Monospace tabular glyphs are approx 0.60 * fontSize wide
-  const fitFs = Math.floor(availableTextW / Math.max(raw.length * 0.6, 1));
-  return Math.max(minFs, Math.min(maxFs, fitFs));
-}
-
-export interface CalculateSmartFontSizesOptions {
-  name?: string;
-  sku?: string;
-  propertyText?: string;
-  availableWidth?: number;
-  availableHeight?: number;
-  fontScale?: FontScale;
-  maxNameLines?: number;
-  showCategory?: boolean;
-  compactPill?: boolean;
-}
-
-export interface SmartFontSizes {
-  skuFs: number;
-  nameFs: number;
-  propFs: number;
-  lineClamp: number;
-}
-
-export function calculateSmartFontSizes({
-  name = "",
-  sku = "",
-  propertyText = "",
-  availableWidth = 100,
-  availableHeight = 50,
-  fontScale = "standard",
-  maxNameLines = 2,
-  showCategory = true,
-  compactPill = false,
-}: CalculateSmartFontSizesOptions): SmartFontSizes {
-  const mult = fontScale === "large" ? 1.18 : fontScale === "compact" ? 0.88 : 1.0;
-
-  // SKU font size: the primary operational identifier, bold & readable
-  // Account for pill padding and category icon overhead
-  const pillPadding = compactPill ? 8 : 12;
-  const iconExtra = !showCategory ? 14 : 0;
-  const skuNetWidth = Math.max(availableWidth - pillPadding - iconExtra, 16);
-
-  const skuClean = String(sku || "").trim();
-  const skuFitW = Math.floor(skuNetWidth / Math.max(skuClean.length * 0.6, 1));
-  const skuMax = Math.round(availableHeight * 0.32 * mult);
-  const skuFs = Math.max(6.5, Math.min(skuMax, Math.round(skuFitW * 0.96 * mult)));
-
-  // Property / Brand caption font size
-  const propClean = String(propertyText || "").trim();
-  const propMax = Math.round(availableHeight * 0.16 * mult);
-  const propFitW = Math.floor(availableWidth / Math.max(propClean.length * 0.58, 1));
-  const propFs = Math.max(4.5, Math.min(propMax, Math.round(propFitW * mult)));
-
-  // Equipment Name font size: auto-wrapping
-  const nameClean = String(name || "").trim();
-  const remainingH = Math.max(availableHeight - skuFs - propFs - 4, 10);
-  const nameLineH = remainingH / maxNameLines;
-  const nameFitW = Math.floor((availableWidth * maxNameLines) / Math.max(nameClean.length * 0.54, 1));
-  const nameMax = Math.round(nameLineH * 0.92 * mult);
-  const nameFs = Math.max(6.5, Math.min(nameMax, Math.round(nameFitW * mult)));
-
-  return {
-    skuFs,
-    nameFs,
-    propFs,
-    lineClamp: maxNameLines,
-  };
 }
 
 export function clampPositiveInt(value: string | number, fallback = 1): number {

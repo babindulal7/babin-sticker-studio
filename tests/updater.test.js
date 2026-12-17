@@ -217,4 +217,44 @@ describe("electron/updater", () => {
     expect(manager.getSnapshot().status).toBe("error");
     expect(manager.getSnapshot().errorCode).toBe("downgrade-blocked");
   });
+
+  it("flushes a saved preference to disk before it replaces the old file", async () => {
+    const manager = createUpdateManager({
+      app: mockApp,
+      net: { isOnline: () => true },
+      BrowserWindow: mockBrowserWindow,
+      autoUpdater: mockUpdater,
+      env: {},
+      platform: "win32",
+      arch: "x64",
+    });
+    await manager.init();
+
+    const events = [];
+    const realOpen = fs.open;
+    const realRename = fs.rename;
+    const openSpy = vi.spyOn(fs, "open").mockImplementation(async (...args) => {
+      const handle = await realOpen(...args);
+      const realSync = handle.sync.bind(handle);
+      handle.sync = async () => {
+        events.push("sync");
+        return realSync();
+      };
+      return handle;
+    });
+    const renameSpy = vi.spyOn(fs, "rename").mockImplementation(async (from, to) => {
+      events.push("rename");
+      return realRename(from, to);
+    });
+    try {
+      await manager.setPreferences({ channel: "test" });
+    } finally {
+      openSpy.mockRestore();
+      renameSpy.mockRestore();
+    }
+
+    expect(events).toEqual(["sync", "rename"]);
+    const saved = JSON.parse(await fs.readFile(path.join(tmpDir, "update-preferences.json"), "utf8"));
+    expect(saved.channel).toBe("test");
+  });
 });

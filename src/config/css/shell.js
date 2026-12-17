@@ -60,7 +60,7 @@ export const SHELL_CSS = `
 .app[data-nav="bar"] .app-brand,.app[data-nav="bar"] .app-side-foot{display:none}
 .app[data-nav="bar"] .app-nav{flex-direction:row;justify-content:space-around;gap:0;padding:0 4px;overflow:visible}
 .app[data-nav="bar"] .app-nav-item,.app[data-nav="bar"] .app-nav-more{flex:1 1 0;flex-direction:column;justify-content:center;gap:2px;width:auto;min-width:44px;min-height:var(--tabbar-h);margin:0;padding:4px 2px;border-radius:0;font-size:12px;font-weight:500;text-align:center}
-.app[data-nav="bar"] .app-nav-more{display:flex;border:0;background:transparent;color:var(--text-2);font-family:inherit;cursor:pointer}
+.app[data-nav="bar"] .app-nav-more{display:flex;align-items:center;border:0;background:transparent;color:var(--text-2);font-family:inherit;cursor:pointer}
 .app[data-nav="bar"] .app-nav-item[data-bar="hide"]{display:none}
 .app[data-nav="bar"] .app-nav-item[aria-current="page"],.app[data-nav="bar"] .app-nav-more[data-current="true"]{background:transparent;box-shadow:inset 0 3px 0 var(--text);color:var(--text);font-weight:600}
 .app[data-nav="bar"] .app-nav-label{max-width:100%}

@@ -26,7 +26,8 @@ import { labelBarcodeGeometry, labelCodeType, labelQrGeometry, minBarMm } from "
 import { normalizeQrDesignConfig, resolveQrPayload, validateQrPrintability } from "./qrIdentity.js";
 import { validStyleRef } from "./styleTemplates.js";
 import { isOsUnit, validateOsQueue } from "./osUnitImport.js";
-import { checkLabelsForStock, rollLanesOf } from "./mediaProfiles.js";
+import { ROLL_WIDTH_LIMIT_MM, checkLabelsForStock, rollLanesOf } from "./mediaProfiles.js";
+import { READABLE_TEXT_MM, labelTextLayout } from "./labelTextLayout.js";
 import { validateSizeVariants } from "./multiSizeQueue.js";
 import { artworkTemplateSupported, artworkItemSupported, artworkPlan } from "./layoutArtwork.js";
 
@@ -660,6 +661,8 @@ export function planJob(queue = [], opts = {}) {
     const geometry = labelQrGeometry(label.templateId, qrText, {
       theme: label.options?.theme,
       hasContents,
+      paperSize: isRoll ? "Roll" : "A4",
+      rollDpi: rollDpi ?? ASSUMED_ROLL_DPI,
     });
     const configured = qrConfig
       ? validateQrPrintability({
@@ -710,6 +713,62 @@ export function planJob(queue = [], opts = {}) {
     warnings.push(
       `${thinBarcode.size} ${thinBarcode.size === 1 ? "barcode has" : "barcodes have"} bars thinner than the ${barMin} mm that scans reliably${printer}: ${sample.join("; ")}. Use a QR code, a shorter SKU, or a wider label.`
     );
+  }
+
+  // A name cut short on its label, or a SKU that the label's width shrinks below the readable size, is named before
+  // printing. Editable artwork has its own fit check above, so the standard layouts are checked here.
+  const cutNames = new Map();
+  const smallSkus = new Map();
+  labels.forEach((label) => {
+    if (label.options?.editableArtwork != null) return;
+    const text = labelTextLayout(label.templateId, {
+      item: label.item,
+      codeType: label.options?.codeType || "qr",
+      logoPlacement: label.options?.logoPlacement || settings?.logoPlacement || "left",
+      fontScale: label.options?.fontScale || settings?.fontScale || "standard",
+      qrConfig: label.options?.qrConfig || null,
+      settings,
+    });
+    if (!text) return;
+    const key = `${label.templateId}|${label.sku}`;
+    if (text.name && !text.name.fits) cutNames.set(key, { label, boxMm: text.name.boxMm });
+    if (text.sku.shrunk && text.sku.sizeMm < READABLE_TEXT_MM - EPS) {
+      smallSkus.set(key, { label, sizeMm: text.sku.sizeMm });
+    }
+  });
+  if (cutNames.size) {
+    const sample = [...cutNames.values()]
+      .slice(0, 3)
+      .map(
+        ({ label, boxMm }) =>
+          `${label.sku} on ${sizeText(layoutTemplate(label.templateId))} (${boxMm.toFixed(1)} mm for the name)`
+      );
+    warnings.push(
+      `${cutNames.size} ${cutNames.size === 1 ? "label prints" : "labels print"} a name cut short: ${sample.join("; ")}. Give the item a shorter short name, or use a larger label.`
+    );
+  }
+  if (smallSkus.size) {
+    const sample = [...smallSkus.values()]
+      .slice(0, 3)
+      .map(
+        ({ label, sizeMm }) => `${label.sku} on ${sizeText(layoutTemplate(label.templateId))} (${sizeMm.toFixed(2)} mm)`
+      );
+    warnings.push(
+      `${smallSkus.size} ${smallSkus.size === 1 ? "SKU prints" : "SKUs print"} below the ${READABLE_TEXT_MM} mm that reads as text: ${sample.join("; ")}. Use a shorter SKU, or a larger label.`
+    );
+  }
+  // The roll limit: a label wider than the roll's range is blocked by any loaded roll (checkLabelsForStock above); with
+  // no roll loaded it is planned at its own width. Either way the operator is told it belongs on a sheet.
+  if (isRoll) {
+    const wide = labels.filter((label) => layoutTemplate(label.templateId).w > ROLL_WIDTH_LIMIT_MM[1] + EPS);
+    if (wide.length) {
+      const sizes = [...new Set(wide.map((label) => sizeText(layoutTemplate(label.templateId))))].join(", ");
+      const noun = wide.length === 1 ? "label is" : "labels are";
+      const pronoun = wide.length === 1 ? "it" : "them";
+      warnings.push(
+        `${wide.length} ${noun} ${sizes}, wider than the ${ROLL_WIDTH_LIMIT_MM[1]} mm roll limit. A loaded thermal roll blocks ${pronoun}, so print ${pronoun} on a sheet.`
+      );
+    }
   }
 
   const identity = checkJobIdentities(labels, items);

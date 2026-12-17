@@ -122,6 +122,8 @@ test("phone and tablet: print controls are 44 px or more, and nothing runs past 
 }) => {
   await openApp(page, [{ item: ITEM, templateId: "t3", qty: 2 }]);
   await nav(page, /Print Queue/).click();
+  // The print view is loaded on demand, so wait for its workspace before measuring it.
+  await expect(page.getByTestId("print-workspace")).toBeAttached();
   for (const size of [
     { width: 375, height: 667, nav: "bar" },
     { width: 820, height: 1180, nav: "rail" },

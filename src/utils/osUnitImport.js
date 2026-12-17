@@ -17,6 +17,8 @@ const exact = (value, field) => {
   return value;
 };
 const optional = (value) => (value == null || value === "" ? "" : exact(value, "optional label field"));
+// An empty retirement date is no date: only a value that is present marks a unit as retired.
+const present = (value) => value != null && String(value).trim() !== "";
 export function previewOsFile(text, size) {
   if (
     typeof text !== "string" ||
@@ -51,7 +53,7 @@ export function previewOsFile(text, size) {
     ids.add(key(id));
     tags.add(key(tag));
     productCodes.add(key(code));
-    if (key(status) === "RETIRED" || row.retired_at != null || row.retiredAtAd != null) {
+    if (key(status) === "RETIRED" || present(row.retired_at) || present(row.retiredAtAd)) {
       skipped++;
       continue;
     }
@@ -129,13 +131,24 @@ export function validateOsQueue(queue, expanded) {
 export function appendOsLabels(queue, labels, suggestTemplate, options = {}) {
   validateOsQueue(queue);
   const result = [...queue];
+  // The queue is indexed once by asset id and by SKU, so each label finds its matches without rescanning the queue.
+  const byId = new Map(),
+    bySku = new Map();
+  const put = (map, k, entry) => {
+    if (map.has(k)) map.get(k).push(entry);
+    else map.set(k, [entry]);
+  };
+  const indexEntry = (entry) => {
+    const item = entry.item;
+    put(byId, key(item?.osUnitId), entry);
+    put(bySku, key(item?.sku), entry);
+  };
+  result.forEach(indexEntry);
   let added = 0,
     alreadyQueued = 0;
   for (const item of labels) {
     const preferred = validateOsTemplateHint(item.osTemplateHint);
-    const matches = result.filter(
-      (e) => key(e.item?.osUnitId) === key(item.osUnitId) || key(e.item?.sku) === key(item.sku)
-    );
+    const matches = [...new Set([...(byId.get(key(item.osUnitId)) || []), ...(bySku.get(key(item.sku)) || [])])];
     if (matches.length) {
       if (
         matches.length !== 1 ||
@@ -153,13 +166,15 @@ export function appendOsLabels(queue, labels, suggestTemplate, options = {}) {
     }
     const templateId = preferred || suggestTemplate(item.category, item.name);
     if (!templateId) throw new Error("No compatible label template.");
-    result.push({
+    const entry = {
       item: { ...item },
       templateId,
       qty: 1,
       sequenceConfig: { enabled: false },
       options: { ...options },
-    });
+    };
+    result.push(entry);
+    indexEntry(entry);
     added++;
   }
   validateOsQueue(result);

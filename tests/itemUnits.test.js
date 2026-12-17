@@ -8,6 +8,7 @@ import {
   skuChangeError,
   normalizeItemUnits,
   UNITS_VERSION,
+  serialUnchanged,
 } from "../src/utils/itemUnits.js";
 
 const cam = (extra = {}) => ({
@@ -17,6 +18,17 @@ const cam = (extra = {}) => ({
   category: "Camera",
   quantity: 1,
   ...extra,
+});
+
+describe("serial comparison", () => {
+  it("treats a missing serial and an empty serial as the same, and other changes as changes", () => {
+    expect(serialUnchanged(undefined, "")).toBe(true);
+    expect(serialUnchanged(null, "")).toBe(true);
+    expect(serialUnchanged("", undefined)).toBe(true);
+    expect(serialUnchanged("A1", "")).toBe(false);
+    expect(serialUnchanged("A1", "A1")).toBe(true);
+    expect(serialUnchanged("A1", "a1")).toBe(false);
+  });
 });
 
 describe("unit SKUs", () => {

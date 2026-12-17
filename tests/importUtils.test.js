@@ -255,7 +255,7 @@ describe("short names in spreadsheets", () => {
 
 describe("Babin Rentals OS inventory export", () => {
   it("reads the stock count as the number of labels", () => {
-    expect(normalizeQuantity("3 units Â· 1 retired")).toBe("3");
+    expect(normalizeQuantity("3 units · 1 retired")).toBe("3");
     expect(normalizeQuantity("1 unit")).toBe("1");
     expect(normalizeQuantity("1,200")).toBe("1200");
     expect(normalizeQuantity("12,000 metres")).toBe("1");

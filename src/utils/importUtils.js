@@ -64,7 +64,7 @@ export const BABIN_OS_AUTO = {
 export function normalizeQuantity(value) {
   const raw = String(value ?? "").trim();
   if (!raw) return "";
-  const m = raw.match(/^(\d[\d,]*)(?:\s*(units?|pcs|pieces?|nos?\.?))?(?:\s*[Â·;(].*)?$/i);
+  const m = raw.match(/^(\d[\d,]*)(?:\s*(units?|pcs|pieces?|nos?\.?))?(?:\s*[·;(].*)?$/i);
   if (m) {
     const count = parseInt(m[1].replace(/,/g, ""), 10);
     // Zero is not a count. It is returned as typed so the row is refused, not turned into one label.
@@ -160,7 +160,7 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     return serializedCopiesError({ sku: rawSku, serial_number: serial }, copies);
   };
 
-  // Only rows that will be imported count as duplicates. A row with no name, or with a bad copies cell, is reported
+  // Only rows that will be imported count as duplicates. A row with no name, or with a bad copies cell or quantity, is reported
   // as invalid, so it cannot be the other half of a duplicate.
   const skuCountsInFile = new Map();
   rawData.forEach((row) => {
@@ -170,7 +170,10 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     const hasName = Boolean(mapping.name && String(row[mapping.name] ?? "").trim());
     const copiesCell = mapping.copies ? parseCopies(row[mapping.copies]) : { copies: null };
     const copiesOk = !copiesCell.error && !serialCopiesRefusal(row, rawSku, copiesCell.copies);
-    if (norm && hasName && copiesOk) {
+    const quantityOk = isWholeQuantity(
+      normalizeQuantity(mapping.quantity && row[mapping.quantity] != null ? String(row[mapping.quantity]).trim() : "")
+    );
+    if (norm && hasName && copiesOk && quantityOk) {
       skuCountsInFile.set(norm, (skuCountsInFile.get(norm) || 0) + 1);
     }
   });
@@ -373,6 +376,28 @@ export function rowsToImport(preparedRows = []) {
     picked.push(row);
   }
   return picked;
+}
+
+/**
+ * The import rows with the QR link handled for the chosen link mode. A new row gets an empty link when its own link
+ * is not used. An existing item keeps the link it already has: a changed or refused link never erases it.
+ */
+export function applyQrLinkMode(rows, { mode, validate }) {
+  return rows.map((row) => {
+    const isNew = row._changeType === "new";
+    const incomingQrChanged = Boolean(row._fieldChanges?.qr_url);
+    const savedQr = row._fieldChanges?.qr_url?.from ?? "";
+    if (mode === "sku-only") {
+      if (isNew) return { ...row, qr_url: "" };
+      return incomingQrChanged ? { ...row, qr_url: savedQr } : row;
+    }
+    if (row.qr_url && (isNew || incomingQrChanged)) {
+      const checked = validate(row.qr_url);
+      if (checked.ok) return { ...row, qr_url: checked.url };
+      return { ...row, qr_url: isNew ? "" : savedQr };
+    }
+    return row;
+  });
 }
 
 export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {

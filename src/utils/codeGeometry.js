@@ -84,10 +84,18 @@ export function qrGapMm(t, theme) {
 export function labelQrGeometry(
   templateId,
   text,
-  { theme = "light", hasContents = false, errorCorrectionLevel = QR_ERROR_LEVEL, legacy = false, outerMm = null } = {}
+  {
+    theme = "light",
+    hasContents = false,
+    errorCorrectionLevel = QR_ERROR_LEVEL,
+    legacy = false,
+    outerMm = null,
+    paperSize = "A4",
+    rollDpi = null,
+  } = {}
 ) {
   if (!legacy && outerMm == null) {
-    const adaptive = sideLogoQrGeometry(templateId, text, { theme, errorCorrectionLevel });
+    const adaptive = sideLogoQrGeometry(templateId, text, { theme, errorCorrectionLevel, paperSize, rollDpi });
     if (adaptive) return adaptive;
   }
   const t = layoutTemplate(templateId);
@@ -220,8 +228,8 @@ export function labelCodeType({ templateId, requested, settings, sku, hasContent
   const code = resolveCodeType({ templateId, requested, settings });
   if (code !== "barcode") return code;
   // Code 128 carries printable ASCII only. A SKU with anything else (accents, an en dash, Greek) would be
-  // printed as a barcode of a different value, the SKU with those characters dropped, so it prints a QR of the
-  // whole SKU instead. An empty SKU has nothing to encode, so it gets a QR too rather than an empty barcode.
+  // printed as a barcode of a different value, the SKU with those characters dropped, so it prints a QR code
+  // instead. An empty SKU has nothing to encode, so it gets a QR code too rather than an empty barcode.
   const text = String(sku ?? "").trim();
   if (!text || barcodeValue(text) !== text) return "qr";
   return barcodeTooThin(templateId, sku, { hasContents, logoHidden }) ? "qr" : code;

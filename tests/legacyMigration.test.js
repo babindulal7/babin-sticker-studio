@@ -1,8 +1,23 @@
 import { describe, it, expect } from "vitest";
-import { readLegacyPayload, previewLegacyMigration, exactLegacyTemplate } from "../src/utils/legacyMigration.js";
+import {
+  readLegacyPayload,
+  previewLegacyMigration,
+  exactLegacyTemplate,
+  canImportLegacy,
+} from "../src/utils/legacyMigration.js";
 const a = { id: "old-a", name: "Legacy camera", sku: "OLD-01", category: "Camera", quantity: 2, isPrinted: true };
 const q = { itemId: a.id, item: a, templateId: "t3", qty: 2 };
 const data = readLegacyPayload({ br_items: JSON.stringify([a]), br_queue: JSON.stringify([q]) });
+describe("legacy import gate", () => {
+  it("opens for a new item or a ready queue line, and only after the review box is ticked", () => {
+    expect(canImportLegacy({ addedItems: 1, addedLines: 0 }, true)).toBe(true);
+    expect(canImportLegacy({ addedItems: 0, addedLines: 1 }, true)).toBe(true);
+    expect(canImportLegacy({ addedItems: 0, addedLines: 0 }, true)).toBe(false);
+    expect(canImportLegacy({ addedItems: 1, addedLines: 0 }, false)).toBe(false);
+    expect(canImportLegacy(null, true)).toBe(false);
+  });
+});
+
 describe("legacy preview", () => {
   it("keeps existing identity and does not trust old printed claims", () => {
     const r = previewLegacyMigration({ data });

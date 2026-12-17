@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// Selects Playwright test files for CI: full suite for main, ready PRs, and integration/release candidates;
+// affected spec files (plus core smoke) for intermediate draft development.
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
+const E2E_DIR = "tests-e2e";
+const allSpecs = fs
+  .readdirSync(E2E_DIR)
+  .filter((f) => f.endsWith(".spec.js"))
+  .sort()
+  .map((f) => path.posix.join(E2E_DIR, f));
+
+const scope = process.env.STICKER_E2E_SCOPE || "full";
+if (scope === "full") {
+  process.stdout.write(allSpecs.join(" "));
+  process.exit(0);
+}
+
+let changed = [];
+try {
+  const out = execFileSync("git", ["diff", "--name-only", "origin/main...HEAD"], { encoding: "utf8" });
+  changed = out.split(/\r?\n/).filter(Boolean);
+} catch {
+  process.stdout.write(allSpecs.join(" "));
+  process.exit(0);
+}
+
+if (changed.length === 0) {
+  process.stdout.write(allSpecs.join(" "));
+  process.exit(0);
+}
+
+const fullTriggers = [
+  /^package(-lock)?\.json$/,
+  /^playwright\.config\.js$/,
+  /^\.github\/workflows\/ci\.yml$/,
+  /^BabinRentals-StickerApp\.jsx$/,
+  /^main\.jsx$/,
+  /^index\.html$/,
+  /^src\/config\//,
+  /^src\/components\/common\//,
+  /^src\/components\/shell\//,
+  /^src\/components\/sticker\//,
+];
+
+if (changed.some((file) => fullTriggers.some((re) => re.test(file)))) {
+  process.stdout.write(allSpecs.join(" "));
+  process.exit(0);
+}
+
+const selected = new Set(["tests-e2e/smoke.spec.js", "tests-e2e/win-finish.spec.js"]);
+
+const areaMap = [
+  [
+    /^src\/components\/designer\/|^src\/utils\/(designer|qr|manual|smart|style)/i,
+    [
+      "tests-e2e/ui-designer.spec.js",
+      "tests-e2e/designerAutosave.spec.js",
+      "tests-e2e/smart-sticker-designer.spec.js",
+      "tests-e2e/dual-purpose-qr.spec.js",
+      "tests-e2e/manualLabels.spec.js",
+      "tests-e2e/manualLabelBatch.spec.js",
+      "tests-e2e/manualStickerTabs.spec.js",
+    ],
+  ],
+  [
+    /^src\/components\/import\/|^src\/utils\/(import|legacy|osUnit|rowsToImport)/i,
+    [
+      "tests-e2e/ui-import.spec.js",
+      "tests-e2e/importCopies.spec.js",
+      "tests-e2e/importPaste.spec.js",
+      "tests-e2e/importPreviewRows.spec.js",
+    ],
+  ],
+  [
+    /^src\/components\/library\/|^src\/utils\/(item|unit|customTemplate)/i,
+    ["tests-e2e/ui-library.spec.js", "tests-e2e/productSizeAdvisory.spec.js", "tests-e2e/serialUnits.spec.js"],
+  ],
+  [
+    /^src\/components\/print\/|^src\/utils\/(print|jobPlanner|sheet|roll|cutter|media|labelTextLayout)/i,
+    [
+      "tests-e2e/ui-print.spec.js",
+      "tests-e2e/sheetOrientation.spec.js",
+      "tests-e2e/sheetThumbnails.spec.js",
+      "tests-e2e/rollEstimate.spec.js",
+      "tests-e2e/editAllEditOne.spec.js",
+      "tests-e2e/directPrintHistory.spec.js",
+      "tests-e2e/recordStepping.spec.js",
+      "tests-e2e/customOutput.spec.js",
+      "tests-e2e/previewText.spec.js",
+    ],
+  ],
+  [
+    /^src\/components\/production\/|^src\/utils\/layoutArtwork/i,
+    ["tests-e2e/ui-production.spec.js", "tests-e2e/legacyGeometryProof.spec.js"],
+  ],
+];
+
+for (const file of changed) {
+  if (file.startsWith("tests-e2e/") && file.endsWith(".spec.js") && fs.existsSync(file)) {
+    selected.add(file);
+  }
+  for (const [re, specs] of areaMap) {
+    if (re.test(file)) {
+      for (const s of specs) {
+        if (fs.existsSync(s)) selected.add(s);
+      }
+    }
+  }
+}
+
+process.stdout.write([...selected].sort().join(" "));

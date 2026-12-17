@@ -47,13 +47,14 @@ ESLint is pinned to 9 because `eslint-plugin-jsx-a11y` and `eslint-plugin-react`
 
 `.github/workflows/ci.yml` runs on every pull request to `main` and on every push to `main`:
 
-| Job                  | What it checks                                                                                                                                        |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quality`            | Prettier, ESLint with zero warnings, and the TypeScript check.                                                                                        |
-| `node-matrix`        | The unit suite on Node 22 and Node 24.                                                                                                                |
-| `test-and-build`     | The unit suite, the production build, the bundle budget, the desktop security check, the repository hygiene check and a report-only dependency audit. |
-| `coverage`           | The unit suite with coverage thresholds, and the report as an artifact.                                                                               |
-| `browser-acceptance` | The Playwright tests in Chromium.                                                                                                                     |
+| Job                    | What it checks                                                                                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quality`              | Prettier, ESLint with zero warnings, and the TypeScript check.                                                                                        |
+| `node-matrix`          | The unit suite on Node 22 and Node 24.                                                                                                                |
+| `test-and-build`       | The unit suite, the production build, the bundle budget, the desktop security check, the repository hygiene check and a report-only dependency audit. |
+| `coverage`             | The unit suite with coverage thresholds, and the report as an artifact.                                                                               |
+| `browser-acceptance`   | The Playwright tests in Chromium, once per commit, on a Mac runner.                                                                                   |
+| `windows-verification` | The unit suite, the Electron smoke test and the Skin screenshots on Windows.                                                                          |
 
 Coverage floors are set in `vite.config.js`: 50% for statements, functions and lines, and 40% for branches. The current suite sits at about 68% lines and 60% branches.
 

@@ -7,7 +7,33 @@ import {
   reservePrintWindow,
   executePrintHtml,
   rollPageName,
+  printButtonLabel,
+  outputsEmptyHint,
 } from "../src/utils/printUtils.js";
+
+describe("print button and empty outputs wording", () => {
+  it("does not count an empty queue as 0 stickers on one page", () => {
+    expect(printButtonLabel({ count: 0, totalPages: 1, paperSize: "A4" })).toBe("Print stickers");
+  });
+
+  it("keeps the count and the page wording for a queue", () => {
+    expect(printButtonLabel({ count: 3, totalPages: 1, paperSize: "A4" })).toBe("Print 3 Stickers (1 Page)");
+    expect(printButtonLabel({ count: 3, totalPages: 2, paperSize: "A4" })).toBe("Print 3 Stickers (2 Pages)");
+    expect(printButtonLabel({ count: 4, totalPages: 2, paperSize: "Roll", rollRows: true })).toBe(
+      "Print 4 Stickers (2 Rows)"
+    );
+    expect(printButtonLabel({ count: 4, totalPages: 4, paperSize: "Roll", rollRows: false })).toBe(
+      "Print 4 Stickers (4 Labels)"
+    );
+  });
+
+  it("explains the empty outputs panel by queue state", () => {
+    expect(outputsEmptyHint(0)).toBe("Job bundles and cut files appear here once the queue has labels.");
+    expect(outputsEmptyHint(2)).toBe(
+      "Job bundles and cut files are not available in the browser. Use the desktop app to save them."
+    );
+  });
+});
 
 describe("printUtils - Label Sequence Expansion & Document Generation", () => {
   it("expands a single label (qty=1) correctly", () => {
