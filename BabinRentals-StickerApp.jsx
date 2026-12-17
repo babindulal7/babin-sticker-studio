@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo, useReducer } from "react";
+import React, { Suspense, lazy, useState, useEffect, useRef, useCallback, useMemo, useReducer } from "react";
 import { EMPTY_TOASTS, SUCCESS_TOAST_MS, makeToast, toastReducer } from "./src/utils/toastSlots.js";
 import { PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
 import { isDialogOpen, isEditableTarget, isSettingsShortcut, pageForShortcut } from "./src/utils/navigation.js";
@@ -26,12 +26,18 @@ import { Button } from "./src/components/common/Button.jsx";
 import { InlineAlert } from "./src/components/common/InlineAlert.jsx";
 import { CONCEPT_ICONS, Icon } from "./src/components/common/Icon.jsx";
 
-import { ImportView } from "./src/components/import/ImportView.jsx";
-import { ProductionWorkspace } from "./src/components/production/ProductionWorkspace.jsx";
+const ImportView = lazy(() =>
+  import("./src/components/import/ImportView.jsx").then((m) => ({ default: m.ImportView }))
+);
+const ProductionWorkspace = lazy(() =>
+  import("./src/components/production/ProductionWorkspace.jsx").then((m) => ({ default: m.ProductionWorkspace }))
+);
 import { LibraryView } from "./src/components/library/LibraryView.jsx";
 import { DesignerView } from "./src/components/designer/DesignerView.jsx";
-import { PrintView } from "./src/components/print/PrintView.jsx";
-import { SettingsModal } from "./src/components/common/SettingsModal.jsx";
+const PrintView = lazy(() => import("./src/components/print/PrintView.jsx").then((m) => ({ default: m.PrintView })));
+const SettingsModal = lazy(() =>
+  import("./src/components/common/SettingsModal.jsx").then((m) => ({ default: m.SettingsModal }))
+);
 import { useDesktopUpdater } from "./src/hooks/useDesktopUpdater.js";
 import { QuickSearchModal } from "./src/components/common/QuickSearchModal.jsx";
 import { StickerRender } from "./src/components/sticker/StickerRender.jsx";
@@ -68,6 +74,23 @@ function AppStyles() {
 export default function App() {
   // The desktop sidebar can collapse to the icon rail. The choice is remembered, and only the desktop band shows it.
   const [navCollapsed, setNavCollapsed] = useState(readNavCollapsed);
+
+  // The heavy views load on first use. Warm their chunks once the first screen is up, so opening one does not
+  // wait for a download. A failed warm-up is harmless: the view still loads when it is opened.
+  useEffect(() => {
+    const warm = () => {
+      import("./src/components/print/PrintView.jsx").catch(() => {});
+      import("./src/components/production/ProductionWorkspace.jsx").catch(() => {});
+      import("./src/components/import/ImportView.jsx").catch(() => {});
+      import("./src/components/common/SettingsModal.jsx").catch(() => {});
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 2000 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(warm, 300);
+    return () => window.clearTimeout(id);
+  }, []);
   const { isPhone, isCompact, navMode } = useViewport(navCollapsed);
   const toggleNavCollapsed = useCallback(() => setNavCollapsed((collapsed) => !collapsed), []);
   useEffect(() => {
@@ -877,83 +900,89 @@ export default function App() {
             />
 
             {/* App & Brand Settings Modal */}
-            <SettingsModal
-              isOpen={isSettingsOpen}
-              onClose={() => setIsSettingsOpen(false)}
-              showToast={showToast}
-              isPhone={isPhone}
-              settings={settings}
-              onSaveSettings={setSettings}
-              allItems={items}
-              allQueue={queue}
-              updater={updater}
-              initialTab={settingsInitialTab}
-              onRestoreBackup={(backup, mode = "replace") => {
-                // Restore design state together with inventory. The existing persistence effect saves the result.
-                const mergedData =
-                  mode === "merge"
-                    ? mergeBackupData({
-                        currentItems: items,
-                        currentQueue: queue,
-                        currentSettings: settings,
-                        backupData: backup,
-                      })
-                    : null;
-                const nextItems = mergedData?.items ?? (Array.isArray(backup.items) ? backup.items : items);
-                if (productDesignStorageReady.current) {
-                  try {
-                    const local = serializeProductDesigns(designerDrafts, items);
-                    const next =
-                      backup.productDesigns == null
-                        ? local
-                        : mode === "merge"
-                          ? mergeProductDesignStores(local, backup.productDesigns)
-                          : backup.productDesigns;
-                    setDesignerDrafts(readProductDesigns(next, nextItems));
-                  } catch {
-                    setProductDesignWarning("Saved product designs could not be restored safely.");
-                  }
-                } else if (backup.productDesigns != null) {
-                  setProductDesignWarning(
-                    "Saved designs were not restored because local design storage could not be read."
-                  );
-                }
-                // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
-                applyProfileBackup(backup, mode)
-                  .then(({ written, skipped }) => {
-                    if (written.length) {
-                      announceMediaChange();
-                      announceCalibrationChange();
-                    }
-                    // The job history is merged, never replaced: a restore adds the events the backup has.
-                    if (written.includes("job history")) announceJobHistoryChange();
-                    if (written.includes("placement guides")) window.dispatchEvent(new Event(PLACEMENT_CHANGED));
-                    if (skipped.includes("manual labels"))
-                      showToast("Saved manual labels were not restored; local labels are unchanged.", "error");
-                    if (skipped.includes("placement guides"))
-                      showToast("Placement guides were not restored; local guides are unchanged.", "error");
-                    if (skipped.includes("job history")) {
-                      showToast(
-                        "The backup's job history was not restored. The job history on this computer is unchanged.",
-                        "error"
+            {isSettingsOpen && (
+              <Suspense fallback={null}>
+                <SettingsModal
+                  isOpen={isSettingsOpen}
+                  onClose={() => setIsSettingsOpen(false)}
+                  showToast={showToast}
+                  isPhone={isPhone}
+                  settings={settings}
+                  onSaveSettings={setSettings}
+                  allItems={items}
+                  allQueue={queue}
+                  updater={updater}
+                  initialTab={settingsInitialTab}
+                  onRestoreBackup={(backup, mode = "replace") => {
+                    // Restore design state together with inventory. The existing persistence effect saves the result.
+                    const mergedData =
+                      mode === "merge"
+                        ? mergeBackupData({
+                            currentItems: items,
+                            currentQueue: queue,
+                            currentSettings: settings,
+                            backupData: backup,
+                          })
+                        : null;
+                    const nextItems = mergedData?.items ?? (Array.isArray(backup.items) ? backup.items : items);
+                    if (productDesignStorageReady.current) {
+                      try {
+                        const local = serializeProductDesigns(designerDrafts, items);
+                        const next =
+                          backup.productDesigns == null
+                            ? local
+                            : mode === "merge"
+                              ? mergeProductDesignStores(local, backup.productDesigns)
+                              : backup.productDesigns;
+                        setDesignerDrafts(readProductDesigns(next, nextItems));
+                      } catch {
+                        setProductDesignWarning("Saved product designs could not be restored safely.");
+                      }
+                    } else if (backup.productDesigns != null) {
+                      setProductDesignWarning(
+                        "Saved designs were not restored because local design storage could not be read."
                       );
                     }
-                  })
-                  .catch(() => showToast("The backup's stock profiles or calibration could not be saved.", "error"));
-                if (mode === "merge") {
-                  const merged = mergedData;
-                  setSettings(merged.settings);
-                  setItems(merged.items);
-                  setQueue(merged.queue);
-                  showToast(`Merged ${backup.items?.length || 0} item(s) from backup`);
-                } else {
-                  if (backup.settings) setSettings(backup.settings);
-                  if (Array.isArray(backup.items)) setItems(backup.items);
-                  if (Array.isArray(backup.queue)) setQueue(backup.queue);
-                  showToast(`Restored ${backup.items?.length || 0} item(s) from backup`);
-                }
-              }}
-            />
+                    // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
+                    applyProfileBackup(backup, mode)
+                      .then(({ written, skipped }) => {
+                        if (written.length) {
+                          announceMediaChange();
+                          announceCalibrationChange();
+                        }
+                        // The job history is merged, never replaced: a restore adds the events the backup has.
+                        if (written.includes("job history")) announceJobHistoryChange();
+                        if (written.includes("placement guides")) window.dispatchEvent(new Event(PLACEMENT_CHANGED));
+                        if (skipped.includes("manual labels"))
+                          showToast("Saved manual labels were not restored; local labels are unchanged.", "error");
+                        if (skipped.includes("placement guides"))
+                          showToast("Placement guides were not restored; local guides are unchanged.", "error");
+                        if (skipped.includes("job history")) {
+                          showToast(
+                            "The backup's job history was not restored. The job history on this computer is unchanged.",
+                            "error"
+                          );
+                        }
+                      })
+                      .catch(() =>
+                        showToast("The backup's stock profiles or calibration could not be saved.", "error")
+                      );
+                    if (mode === "merge") {
+                      const merged = mergedData;
+                      setSettings(merged.settings);
+                      setItems(merged.items);
+                      setQueue(merged.queue);
+                      showToast(`Merged ${backup.items?.length || 0} item(s) from backup`);
+                    } else {
+                      if (backup.settings) setSettings(backup.settings);
+                      if (Array.isArray(backup.items)) setItems(backup.items);
+                      if (Array.isArray(backup.queue)) setQueue(backup.queue);
+                      showToast(`Restored ${backup.items?.length || 0} item(s) from backup`);
+                    }
+                  }}
+                />
+              </Suspense>
+            )}
 
             {/* Toast Notification. The live region is always mounted so screen readers announce each new message. */}
             <div className="app-toast-region" role="status" aria-live="polite" aria-atomic="false">
@@ -1130,45 +1159,47 @@ export default function App() {
             />
           )}
 
-          {page === "print" && (
-            <PrintView
-              queue={queue}
-              setQueue={setQueue}
-              showToast={showToast}
-              isMobile={isMobile}
-              isPhone={isPhone}
-              settings={settings}
-              items={items}
-              focusSection={printSection}
-              dialogOpen={isSettingsOpen || isSearchOpen}
-              onOpenLibrary={() => setPage("library")}
-            />
-          )}
+          <Suspense fallback={<div style={{ padding: 24 }}>Loading…</div>}>
+            {page === "print" && (
+              <PrintView
+                queue={queue}
+                setQueue={setQueue}
+                showToast={showToast}
+                isMobile={isMobile}
+                isPhone={isPhone}
+                settings={settings}
+                items={items}
+                focusSection={printSection}
+                dialogOpen={isSettingsOpen || isSearchOpen}
+                onOpenLibrary={() => setPage("library")}
+              />
+            )}
 
-          {page === "production" && (
-            <ProductionWorkspace
-              items={items}
-              onOpenPrint={() => setPage("print")}
-              rollDpi={loadedRollDpi(mediaStore)}
-              onQueueArtwork={handleAddToQueue}
-              settings={settings}
-            />
-          )}
+            {page === "production" && (
+              <ProductionWorkspace
+                items={items}
+                onOpenPrint={() => setPage("print")}
+                rollDpi={loadedRollDpi(mediaStore)}
+                onQueueArtwork={handleAddToQueue}
+                settings={settings}
+              />
+            )}
 
-          {page === "import" && (
-            <ImportView
-              queue={queue}
-              setQueue={setQueue}
-              onOpenPrintQueue={() => setPage("print")}
-              items={items}
-              setItems={setItems}
-              showToast={showToast}
-              onDone={() => setPage("library")}
-              isMobile={isMobile}
-              isPhone={isPhone}
-              settings={settings}
-            />
-          )}
+            {page === "import" && (
+              <ImportView
+                queue={queue}
+                setQueue={setQueue}
+                onOpenPrintQueue={() => setPage("print")}
+                items={items}
+                setItems={setItems}
+                showToast={showToast}
+                onDone={() => setPage("library")}
+                isMobile={isMobile}
+                isPhone={isPhone}
+                settings={settings}
+              />
+            )}
+          </Suspense>
         </ErrorBoundary>
       </AppShell>
     </>

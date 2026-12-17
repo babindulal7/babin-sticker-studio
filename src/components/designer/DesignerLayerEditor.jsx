@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Lock, Redo2, RotateCcw, Undo2 } from "lucide-react";
 import {
   DEFAULT_LAYOUT_DRAFT,
+  DRAFT_SIZE,
   adjustDraftCode,
   boundDraftText,
   draftText,
@@ -12,7 +13,33 @@ import {
 } from "../../utils/layoutDraft.js";
 import { artworkItemSupported, artworkPlan, artworkTemplateSupported } from "../../utils/layoutArtwork.js";
 import { LayoutLibrary } from "../production/LayoutLibrary.jsx";
-import { Button, InlineAlert } from "../common/index.js";
+import { Button, InlineAlert, StatusChip } from "../common/index.js";
+
+const SMART_LAYOUT_PRESETS = [
+  { id: "balanced", label: "Balanced", elements: DEFAULT_LAYOUT_DRAFT },
+  {
+    id: "large-qr",
+    label: "Large QR",
+    elements: [
+      { id: "logo", x: 3.5, y: 3.5, w: 12, h: 9, locked: false },
+      { id: "name", x: 17, y: 3.5, w: 24, h: 7, locked: false },
+      { id: "sku", x: 17, y: 11.5, w: 24, h: 6, locked: false },
+      { id: "caption", x: 3.5, y: 21.5, w: 37.5, h: 5, locked: false },
+      { id: "code", x: 43.5, y: 3.5, w: 23, h: 23, locked: true },
+    ],
+  },
+  {
+    id: "compact-top",
+    label: "Compact top",
+    elements: [
+      { id: "logo", x: 3.5, y: 3.5, w: 14, h: 7, locked: false },
+      { id: "name", x: 19, y: 3.5, w: 27, h: 7, locked: false },
+      { id: "sku", x: 3.5, y: 12.5, w: 42.5, h: 6.5, locked: false },
+      { id: "caption", x: 3.5, y: 21, w: 42.5, h: 5, locked: false },
+      { id: "code", x: 48, y: 5, w: 19, h: 19, locked: true },
+    ],
+  },
+];
 
 const ELEMENT_NAMES = {
   logo: "Logo",
@@ -85,12 +112,19 @@ export function DesignerLayerEditor({
   const identityBound = current.id === "name" || current.id === "sku";
   const numVal = (v) => (String(v).trim() === "" ? NaN : Number(v));
 
+  const fitHealthy = plan && plan.moduleMm >= 0.3 && Object.values(plan.text).every((layer) => layer.fits);
+
   return (
     <section className="dsg-section" data-testid="designer-layer-editor">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <h2 className="dsg-title" style={{ margin: 0 }}>
           Smart layout &amp; layers
         </h2>
+        {plan && (
+          <StatusChip tone={fitHealthy ? "green" : "amber"} data-testid="smart-layout-status">
+            {fitHealthy ? "Fit OK" : "Check fit"}
+          </StatusChip>
+        )}
       </div>
       <div className="dsg-stack">
         <label className="ui-check">
@@ -111,6 +145,27 @@ export function DesignerLayerEditor({
 
         {supported && enabled && (
           <>
+            <div
+              className="dsg-row"
+              style={{ flexWrap: "wrap", gap: 6 }}
+              role="group"
+              aria-label="Smart layout presets"
+            >
+              {SMART_LAYOUT_PRESETS.map((preset) => (
+                <Button
+                  key={preset.id}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    onChangeElements(preset.elements);
+                    setNotice({ tone: "ok", text: `Applied ${preset.label} smart layout.` });
+                  }}
+                >
+                  {preset.label}
+                </Button>
+              ))}
+            </div>
+
             <div className="prod-chips" role="group" aria-label="Sticker layers">
               {elements.map((e) => (
                 <button
@@ -155,6 +210,38 @@ export function DesignerLayerEditor({
                 leftIcon={<RotateCcw size={14} />}
               >
                 Reset
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={current.locked && current.id !== "code"}
+                onClick={() => {
+                  const cx = Math.round(((DRAFT_SIZE.w - current.w) / 2) * 2) / 2;
+                  current.id === "code"
+                    ? applyResult(adjustDraftCode(elements, { x: cx }), "Cannot center QR without overlapping.")
+                    : applyResult(
+                        moveDraftElement(elements, current.id, cx, current.y),
+                        "Cannot center layer without overlapping."
+                      );
+                }}
+              >
+                Center X
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={current.locked && current.id !== "code"}
+                onClick={() => {
+                  const cy = Math.round(((DRAFT_SIZE.h - current.h) / 2) * 2) / 2;
+                  current.id === "code"
+                    ? applyResult(adjustDraftCode(elements, { y: cy }), "Cannot center QR without overlapping.")
+                    : applyResult(
+                        moveDraftElement(elements, current.id, current.x, cy),
+                        "Cannot center layer without overlapping."
+                      );
+                }}
+              >
+                Center Y
               </Button>
             </div>
 

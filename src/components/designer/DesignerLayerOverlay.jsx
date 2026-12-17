@@ -25,6 +25,9 @@ export function DesignerLayerOverlay({ elements, templateId, selectedLayer, onSe
   const target = TEMPLATES[templateId] || TEMPLATES.t3;
   const masterScaleX = target.w - 2 * target.safe > 0 ? 65 / (target.w - 2 * target.safe) : 1;
   const masterScaleY = target.h - 2 * target.safe > 0 ? 25 / (target.h - 2 * target.safe) : 1;
+  const activeLayer = geometry.layers.find((l) => l.id === selectedLayer);
+  const alignedCenterX = activeLayer ? Math.abs(activeLayer.x + activeLayer.w / 2 - geometry.w / 2) <= 0.4 : false;
+  const alignedCenterY = activeLayer ? Math.abs(activeLayer.y + activeLayer.h / 2 - geometry.h / 2) <= 0.4 : false;
 
   const commitMove = (id, dxPx, dyPx, rect) => {
     const masterEl = elements.find((e) => e.id === id);
@@ -55,6 +58,32 @@ export function DesignerLayerOverlay({ elements, templateId, selectedLayer, onSe
         pointerEvents: "auto",
       }}
     >
+      {alignedCenterX && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: 0,
+            bottom: 0,
+            borderLeft: "1px dashed rgba(37, 99, 235, 0.7)",
+            pointerEvents: "none",
+          }}
+        />
+      )}
+      {alignedCenterY && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            top: "50%",
+            left: 0,
+            right: 0,
+            borderTop: "1px dashed rgba(37, 99, 235, 0.7)",
+            pointerEvents: "none",
+          }}
+        />
+      )}
       {geometry.layers.map((layer) => {
         const active = selectedLayer === layer.id;
         return (
