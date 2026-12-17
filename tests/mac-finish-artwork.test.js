@@ -24,11 +24,12 @@ const SAMPLE_ITEM = {
   qr_url: "https://babinrentals.com/products/sony-fx6?view=gear#frag",
 };
 
-describe("MAC-01 & MAC-02: shared artwork contract and 14-preset matrix", () => {
-  it("derives ARTWORK_TEMPLATES from TEMPLATE_IDS for all 14 presets", () => {
+describe("MAC-01 & MAC-02: shared artwork contract and preset matrix", () => {
+  it("derives ARTWORK_TEMPLATES from TEMPLATE_IDS for every preset", () => {
     expect(ARTWORK_CONTRACT_VERSION).toBe(2);
     expect(ARTWORK_TEMPLATES).toEqual(TEMPLATE_IDS);
-    expect(ARTWORK_TEMPLATES).toHaveLength(14);
+    // 14 shared presets plus the 15 owner-approved presets added in wave 3B.
+    expect(ARTWORK_TEMPLATES).toHaveLength(29);
     for (const id of TEMPLATE_IDS) {
       expect(artworkTemplateSupported(id)).toBe(true);
       const caps = artworkCapabilities(id);
@@ -50,7 +51,7 @@ describe("MAC-01 & MAC-02: shared artwork contract and 14-preset matrix", () => 
     expect(v2.master).toEqual(legacy.master);
   });
 
-  it("maps geometry cleanly across all 14 presets including curved, cable, and prep layouts", () => {
+  it("maps geometry cleanly across every preset including curved, cable, and prep layouts", () => {
     for (const id of TEMPLATE_IDS) {
       const target = TEMPLATES[id];
       const geom = artworkGeometry(DEFAULT_LAYOUT_DRAFT, id);
