@@ -71,12 +71,16 @@ async function designerFacts(page) {
 
 test("at phone and tablet widths the Designer has no page-wide scroll and no control under 44 px", async ({ page }) => {
   await openDesigner(page);
-  for (const size of [
-    { width: 375, height: 667 },
-    { width: 820, height: 1180 },
-    { width: 1024, height: 768 },
+  for (const [size, panel] of [
+    [{ width: 375, height: 667 }, "Quick"],
+    [{ width: 820, height: 1180 }, "Quick"],
+    [{ width: 1024, height: 768 }, "Quick"],
+    [{ width: 375, height: 667 }, "Advanced"],
+    [{ width: 820, height: 1180 }, "Advanced"],
+    [{ width: 1024, height: 768 }, "Advanced"],
   ]) {
     await page.setViewportSize(size);
+    await page.getByRole("button", { name: panel, exact: true }).click();
     await expect(page.getByTestId("designer-action-bar")).toBeVisible();
     // The app picks its phone, tablet or desktop layout from a script that runs after the resize, so measure once
     // that layout has settled: a control that stays under 44 px still fails when the wait runs out.
@@ -161,7 +165,7 @@ test("the colour choice moves with the arrow keys and keeps one tab stop", async
 
 test("the preview keyboard zoom changes the percentage shown", async ({ page }) => {
   await openDesigner(page);
-  const readout = page.getByTestId("designer-controls").locator(".dsg-zoom-read");
+  const readout = page.getByTestId("designer-zoom");
   const before = await readout.innerText();
   await page.getByRole("region", { name: /Sticker artwork/ }).focus();
   await page.keyboard.press("+");
@@ -173,11 +177,11 @@ test("the preview keyboard zoom changes the percentage shown", async ({ page }) 
 test("the zoom choice survives a trip to Print and back", async ({ page }) => {
   await openDesigner(page);
   await page.getByRole("button", { name: "Zoom out", exact: true }).click();
-  const readout = page.getByTestId("designer-controls").locator(".dsg-zoom-read");
+  const readout = page.getByTestId("designer-zoom");
   const zoomed = await readout.innerText();
   await nav(page, /Print Queue/).click();
   await nav(page, /Designer/).click();
-  await expect(page.getByTestId("designer-controls").locator(".dsg-zoom-read")).toHaveText(zoomed);
+  await expect(page.getByTestId("designer-zoom")).toHaveText(zoomed);
 });
 
 test("Settings uses four tabs that the arrow keys move between", async ({ page }) => {

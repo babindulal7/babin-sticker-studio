@@ -138,6 +138,7 @@ test("numbered and smart-size jobs leave the saved design in place", async ({ pa
   expect(await savedDraft(page, "demo-1")).toMatchObject({ quantity: 2, options: { theme: "warning" } });
 
   await controls.getByLabel("Number each copy").uncheck();
+  await page.getByRole("button", { name: "Advanced", exact: true }).click();
   await controls.getByLabel("Smart 7-step size distribution").check();
   await page.getByRole("button", { name: "Next equipment record" }).click();
   await page.getByRole("button", { name: "Previous equipment record" }).click();

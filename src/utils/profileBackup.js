@@ -7,6 +7,7 @@
 
 import { STORE_KEYS } from "../config/tokens.js";
 import { validateProductDesignStore } from "./productDesignStore.js";
+import { readCategoryDesigns } from "./categoryDesigns.js";
 import { mergeStyleLibraries, readStyleLibrary } from "./styleTemplates.js";
 import { normalizeSku } from "./importUtils.js";
 import { readSavedManualLabels, SAVED_MANUAL_LIMIT, SAVED_MANUAL_VERSION } from "./savedManualLabels.js";
@@ -24,6 +25,7 @@ export const PROFILE_BACKUP_KEYS = [
   "cutterCalibration",
   "manualLabels",
   "productDesigns",
+  "categoryDesigns",
   "layoutDrafts",
   "styleTemplates",
 ];
@@ -63,6 +65,14 @@ export async function collectProfileBackupWithNotes(
     throw Error("Unsupported saved manual label version.");
   }
   const productDesigns = validateProductDesignStore(await read(STORE_KEYS.productDesigns));
+  // Looks that cannot be read do not stop a backup. They are left out, and a restore on this computer does not touch
+  // them either (the App keeps them off until they are cleared), so nothing is lost. The export says so.
+  let categoryDesigns = null;
+  try {
+    categoryDesigns = readCategoryDesigns(await read(STORE_KEYS.categoryDesigns));
+  } catch {
+    // reported by looksLeftOut
+  }
   const layoutDrafts = readLayoutLibrary(await read(STORE_KEYS.layoutDrafts));
   const styleTemplates = readStyleLibrary(await read(STORE_KEYS.styleTemplates));
   const printerCalibration = normalizePrinterStore(printer);
@@ -74,6 +84,7 @@ export async function collectProfileBackupWithNotes(
     backup: {
       manualLabels: readSavedManualLabels(manual.value),
       productDesigns,
+      ...(categoryDesigns ? { categoryDesigns } : {}),
       layoutDrafts,
       ...(styleTemplates.styles.length ? { styleTemplates } : {}),
       mediaProfiles: normalizeMediaStore(media),
@@ -81,6 +92,7 @@ export async function collectProfileBackupWithNotes(
       cutterCalibration,
     },
     dropped: { printer: 0, cutter: 0 },
+    looksLeftOut: !categoryDesigns,
   };
 }
 
@@ -139,6 +151,13 @@ export function profileBackupErrors(data = {}) {
       validateProductDesignStore(data.productDesigns);
     } catch {
       errors.push("Invalid saved product designs.");
+    }
+  }
+  if (data.categoryDesigns != null) {
+    try {
+      readCategoryDesigns(data.categoryDesigns);
+    } catch {
+      errors.push("Invalid saved category looks.");
     }
   }
   if (data.layoutDrafts != null) {
@@ -220,7 +239,8 @@ function mergeStores(local, incoming, normalize) {
 /**
  * Writes the profile sections of a backup to storage. "replace" takes the backup's stock and calibration;
  * "merge" adds what is missing and keeps what is set on this computer. The job history is always merged,
- * whichever mode is used, so a restore never removes an event.
+ * whichever mode is used, so a restore never removes an event. Product designs and category looks are not written
+ * here: the App holds them and restores them itself.
  * Returns { written, skipped }: the labels of what was saved, and of what was left alone because it could
  * not be read, or was from a newer version of the app.
  */

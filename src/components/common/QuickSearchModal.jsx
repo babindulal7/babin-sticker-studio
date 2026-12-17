@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Palette, Plus, Search } from "lucide-react";
-import { suggestTemplate, TEMPLATES } from "../../config/tokens.js";
+import { TEMPLATES } from "../../config/tokens.js";
+import { designPreview, firstLibrarySize } from "../../utils/libraryLooks.js";
 import { CategoryTypeBadge } from "./Icons.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
 import { Button } from "./Button.jsx";
@@ -23,6 +24,7 @@ const PREVIEW_SCALE = 3.78 * 0.55;
  * @param {() => void} [props.onOpenImport] when given, the no-match state offers "Import items"
  * @param {boolean} [props.isPhone] shorter placeholder, no keyboard hint (the phone has no hardware keys)
  * @param {Object} [props.settings]
+ * @param {(item: Object) => Object | null} [props.designFor] the design an item prints in (libraryDesign), if any
  */
 export function QuickSearchModal({
   isOpen,
@@ -33,6 +35,7 @@ export function QuickSearchModal({
   onOpenImport,
   isPhone = false,
   settings,
+  designFor = null,
 }) {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -101,10 +104,10 @@ export function QuickSearchModal({
         e.preventDefault();
         if (selectedIndex >= 0 && matchedItems[selectedIndex]) {
           const target = matchedItems[selectedIndex];
-          onAddToQueue(target, suggestTemplate(target.category, target.name), 1);
+          onAddToQueue(target, firstLibrarySize(target, designFor?.(target)), 1);
           onClose();
         } else if (exactSkuMatch) {
-          onAddToQueue(exactSkuMatch, suggestTemplate(exactSkuMatch.category, exactSkuMatch.name), 1);
+          onAddToQueue(exactSkuMatch, firstLibrarySize(exactSkuMatch, designFor?.(exactSkuMatch)), 1);
           onClose();
         } else {
           // Nothing is highlighted yet: highlight the first result so the next Enter adds it.
@@ -115,7 +118,7 @@ export function QuickSearchModal({
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, matchedItems, exactSkuMatch, onClose, onAddToQueue, selectedIndex]);
+  }, [isOpen, matchedItems, exactSkuMatch, onClose, onAddToQueue, selectedIndex, designFor]);
 
   if (!isOpen) return null;
 
@@ -180,8 +183,9 @@ export function QuickSearchModal({
 
         <div id="quick-search-results" role="listbox" aria-label="Search results" className="lib-qs-results">
           {matchedItems.map((item, index) => {
-            const suggested = suggestTemplate(item.category, item.name);
-            const tpl = TEMPLATES[suggested];
+            const design = designFor?.(item);
+            const templateId = firstLibrarySize(item, design);
+            const tpl = TEMPLATES[templateId];
             const isExact = Boolean(exactSkuMatch) && exactSkuMatch.sku === item.sku;
             const isSelected = index === selectedIndex;
 
@@ -195,7 +199,7 @@ export function QuickSearchModal({
                   tabIndex={-1}
                   className="lib-qs-option"
                   onClick={() => {
-                    onAddToQueue(item, suggested, 1);
+                    onAddToQueue(item, templateId, 1);
                     onClose();
                   }}
                   onKeyDown={(e) => {
@@ -203,7 +207,7 @@ export function QuickSearchModal({
                     if (e.target !== e.currentTarget) return;
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      onAddToQueue(item, suggested, 1);
+                      onAddToQueue(item, templateId, 1);
                       onClose();
                     }
                   }}
@@ -219,7 +223,7 @@ export function QuickSearchModal({
                       }}
                     >
                       <StickerRender
-                        templateId={suggested}
+                        templateId={templateId}
                         item={item}
                         scale={PREVIEW_SCALE}
                         theme={settings?.defaultTheme || "light"}
@@ -229,6 +233,7 @@ export function QuickSearchModal({
                         showCutMarks={false}
                         outline
                         settings={settings}
+                        {...designPreview(item, templateId, design)}
                       />
                     </div>
                     <div className="lib-qs-text">
@@ -252,7 +257,7 @@ export function QuickSearchModal({
                     title={`Open ${item.name} in Designer`}
                     leftIcon={<Palette size={16} />}
                     onClick={() => {
-                      onOpenInDesigner(item, suggested);
+                      onOpenInDesigner(item, templateId);
                       onClose();
                     }}
                   >
@@ -265,7 +270,7 @@ export function QuickSearchModal({
                     title={`Add ${item.name} to print queue`}
                     leftIcon={<Plus size={16} />}
                     onClick={() => {
-                      onAddToQueue(item, suggested, 1);
+                      onAddToQueue(item, templateId, 1);
                       onClose();
                     }}
                   >

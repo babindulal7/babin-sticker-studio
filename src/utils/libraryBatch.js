@@ -45,9 +45,8 @@ export function editCustomPreferredSize(item, oldId, newId) {
   if (!next.length) throw Error("Keep at least one size. Choose another size first.");
   return next;
 }
-// What a row's "+ Queue" sends: every saved size, one label per unit owned in each size.
-export function rowQueueRequest(item) {
-  const sizes = preferredSizes(item);
+// What a row's "+ Queue" sends: every size the row shows, one label per unit owned in each size.
+export function rowQueueRequest(item, sizes = preferredSizes(item)) {
   return { item, sizes, mode: sizes.length === 1 ? "inventory" : "inventory-copies" };
 }
 export function libraryCategories(items = []) {
@@ -90,8 +89,26 @@ export function quickEditMetadata(item, patch) {
     throw Error("Enter a name, category and whole quantity (1–500).");
   return { ...item, name, category, quantity };
 }
-// An atomic local batch: never partially queue or change an existing line on error.
-export function appendLibraryBatch(queue, requests, options = {}, items = []) {
+/**
+ * The rules for a whole queue: its size, its size variants, its Rental OS lines and the identity of every label. Throws
+ * on the first broken one and returns the warnings. A queue that breaks a rule still breaks it with more lines added, so
+ * several additions can be checked once, at the end.
+ */
+export function checkLibraryQueue(queue, items = []) {
+  const total = queue.reduce((n, e) => n + (Number(e.qty) || 1), 0);
+  if (total > 10000) throw Error("This batch would exceed 10,000 queued labels. Print the existing batch first.");
+  const sizeWarnings = validateSizeVariants(queue);
+  validateOsQueue(queue);
+  const expanded = expandQueue(queue, { maxLabels: Math.max(1, total) });
+  validateOsQueue(queue, expanded);
+  const identity = checkJobIdentities(expanded, items);
+  if (identity.errors.length) throw Error(identity.errors[0]);
+  return [...(sizeWarnings || []), ...(identity.warnings || [])];
+}
+
+// An atomic local batch: never partially queue or change an existing line on error. With `check: false` the caller adds
+// more lines and must call checkLibraryQueue on the result before it is used.
+export function appendLibraryBatch(queue, requests, options = {}, items = [], { check = true } = {}) {
   if (!Array.isArray(requests) || !requests.length) throw Error("Select equipment first.");
   let next = [...queue],
     added = 0;
@@ -173,14 +190,6 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
     bySku.get(skuKey).push(addedEntry);
     added += qty;
   }
-  const total = next.reduce((n, e) => n + (Number(e.qty) || 1), 0);
-  if (total > 10000) throw Error("This batch would exceed 10,000 queued labels. Print the existing batch first.");
-  const sizeWarnings = validateSizeVariants(next);
-  validateOsQueue(next);
-  const expanded = expandQueue(next, { maxLabels: Math.max(1, total) });
-  validateOsQueue(next, expanded);
-  const identity = checkJobIdentities(expanded, items);
-  if (identity.errors.length) throw Error(identity.errors[0]);
-  const combinedWarnings = [...new Set([...warnings, ...(sizeWarnings || []), ...(identity.warnings || [])])];
+  const combinedWarnings = [...new Set([...warnings, ...(check ? checkLibraryQueue(next, items) : [])])];
   return { queue: next, added, ...(combinedWarnings.length ? { warnings: combinedWarnings } : {}) };
 }

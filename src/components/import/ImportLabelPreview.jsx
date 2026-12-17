@@ -1,27 +1,38 @@
 import React, { useEffect, useRef, useState } from "react";
-import { C, TEMPLATES, suggestTemplate } from "../../config/tokens.js";
+import { C, TEMPLATES } from "../../config/tokens.js";
 import { Button } from "../common/Button.jsx";
 import { StickerRender } from "../sticker/StickerRender.jsx";
+import { designPreview, firstLibrarySize } from "../../utils/libraryLooks.js";
 import { defaultQueueOptions } from "../../utils/queueAdd.js";
 import { cutShortReport, markShortenedText, onLabelSettled } from "../../utils/textFit.js";
 
 // One row of the import preview, drawn as the label it would print, at a size the operator picks. Previous and Next step
 // through the rows the preview lists. The text cut short on the label is named under it, with the text it prints and the
 // full value, as the designer names it.
-export function ImportLabelPreview({ row, settings, position = "", onPrevious = null, onNext = null, onClose }) {
-  const [templateId, setTemplateId] = useState(() => suggestTemplate(row.category, row.name));
+export function ImportLabelPreview({
+  row,
+  settings,
+  position = "",
+  onPrevious = null,
+  onNext = null,
+  onClose,
+  designFor = null,
+}) {
+  const design = designFor?.(row) ?? null;
+  const [templateId, setTemplateId] = useState(() => firstLibrarySize(row, design));
   const [cut, setCut] = useState([]);
   const drawn = useRef(null);
-  const { theme, codeType } = defaultQueueOptions(settings || {});
+  const look = designPreview(row, templateId, design) ?? defaultQueueOptions(settings || {});
+  const lookKey = JSON.stringify(look);
   const name = row.sku || "this row";
 
   // Measured after each redraw, and again once the sticker font and the label's images have loaded, since either can change
-  // the layout. The label is drawn at the chosen size, in the theme and code type the queue uses.
+  // the layout. The label is drawn at the chosen size, in the look the queue uses.
   useEffect(() => {
     const measure = () => setCut(markShortenedText(drawn.current));
     measure();
     return onLabelSettled(drawn.current, measure);
-  }, [row, templateId, theme, codeType, settings]);
+  }, [row, templateId, lookKey, settings]);
 
   return (
     <section
@@ -75,7 +86,7 @@ export function ImportLabelPreview({ row, settings, position = "", onPrevious = 
         </Button>
       </div>
       <div ref={drawn} style={{ overflowX: "auto", paddingBottom: 4 }}>
-        <StickerRender templateId={templateId} item={row} theme={theme} codeType={codeType} settings={settings} />
+        <StickerRender templateId={templateId} item={row} {...look} settings={settings} />
       </div>
       <p
         data-testid="import-label-report"

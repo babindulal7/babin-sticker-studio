@@ -188,6 +188,7 @@ export function ImportView({
   isPhone,
   settings,
   retiredTokens = [],
+  designFor = undefined,
 }) {
   const [step, setStep] = useState("upload"); // upload | map | preview | done
   const [rawData, setRawData] = useState(null);
@@ -371,7 +372,7 @@ export function ImportView({
     let queued = null;
     if (copiesMapped && queueCopies && copyRows.length) {
       try {
-        queued = queueImportedCopies(queue, preparedWithLinks, merged, settings);
+        queued = queueImportedCopies(queue, preparedWithLinks, merged, settings, designFor);
       } catch (err) {
         setConfirmError(`Nothing was imported. The copies cannot go to the print queue: ${err.message}`);
         return;
@@ -709,6 +710,7 @@ export function ImportView({
                 key={labelIndex}
                 row={labelRow}
                 settings={settings}
+                designFor={designFor}
                 position={labelAt === -1 ? "Not in the rows listed" : `${labelAt + 1} of ${shownRows.length}`}
                 onPrevious={previousLabel ? () => setLabelIndex(previousLabel.index) : null}
                 onNext={nextLabel ? () => setLabelIndex(nextLabel.index) : null}
@@ -893,7 +895,7 @@ export function ImportView({
                   />
                   <span>
                     Also add the copies to the print queue: {copyLabels} label(s) for {copyRows.length} item(s). Each
-                    prints at its saved size, or its suggested size when none is saved.
+                    prints at its saved size and in its category&apos;s look, when it has them.
                   </span>
                 </label>
               )}

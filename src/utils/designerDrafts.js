@@ -1,7 +1,7 @@
 import { TEMPLATES } from "../config/tokens.js";
 import { batchKey } from "./designerBatch.js";
 import { artworkItemSupported, artworkTemplateSupported, snapshotArtwork } from "./layoutArtwork.js";
-import { appendLibraryBatch } from "./libraryBatch.js";
+import { appendLibraryBatch, checkLibraryQueue } from "./libraryBatch.js";
 import { isOsUnit } from "./osUnitImport.js";
 
 function cloneArtworkBySize(bySize) {
@@ -13,7 +13,8 @@ function cloneArtworkBySize(bySize) {
   return Object.keys(out).length ? out : undefined;
 }
 
-function resolveSizeOptions(baseOptions, templateId, item) {
+/** The options one size of a design is queued with: its own artwork when the size and code allow it. */
+export function resolveSizeOptions(baseOptions, templateId, item) {
   const { editableArtworkBySize, editableArtwork, ...rest } = baseOptions || {};
   const canArtwork =
     artworkTemplateSupported(templateId) && artworkItemSupported(item) && (rest.codeType ?? "qr") === "qr";
@@ -51,14 +52,20 @@ export function sharedDesign(draft, previous = null) {
   };
 }
 
-/** All-or-nothing queue update using the existing identity and serialized-item validation. */
-export function appendDesignerDrafts(queue, selected, drafts, items) {
+/**
+ * All-or-nothing queue update using the existing identity and serialized-item validation. The whole queue is checked once,
+ * after the last product; with `check: false` the caller does that (checkLibraryQueue).
+ */
+export function appendDesignerDrafts(queue, selected, drafts, items, { check = true } = {}) {
   if (!selected.length) throw Error("Select products first.");
   let next = queue;
   let added = 0;
   for (const selectedItem of selected) {
     const live = items.find((item) => batchKey(item) === batchKey(selectedItem) && item.sku === selectedItem.sku);
-    if (!live || live.manual || isOsUnit(live)) throw Error("Review the selected equipment identity before queuing.");
+    if (live && isOsUnit(live)) {
+      throw Error(`${live.name}: labels of Rental OS units are added from the Rental OS import.`);
+    }
+    if (!live || live.manual) throw Error("Review the selected equipment identity before queuing.");
     const draft = drafts.get(batchKey(live));
     if (!draft) throw Error(`Save or apply a design for ${live.name} first.`);
     if (draft.numbered || draft.smart)
@@ -86,7 +93,8 @@ export function appendDesignerDrafts(queue, selected, drafts, items) {
             },
           ],
           resolveSizeOptions(draft.options, sizeId, live),
-          items
+          items,
+          { check: false }
         );
         next = result.queue;
         added += result.added;
@@ -110,11 +118,13 @@ export function appendDesignerDrafts(queue, selected, drafts, items) {
           },
         ],
         options,
-        items
+        items,
+        { check: false }
       );
       next = result.queue;
       added += result.added;
     }
   }
+  if (check) checkLibraryQueue(next, items);
   return { queue: next, added };
 }

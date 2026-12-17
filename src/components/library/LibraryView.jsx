@@ -62,11 +62,11 @@ import {
   isSizeId,
   libraryCategories,
   normalizeBatchPreference,
-  preferredSizes,
   quickEditMetadata,
   rowQueueRequest,
   togglePreferredSize,
 } from "../../utils/libraryBatch.js";
+import { librarySizes } from "../../utils/libraryLooks.js";
 import { isCustomTemplateId, parseCustomTemplate } from "../../utils/customTemplate.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
@@ -293,7 +293,12 @@ export function LibraryView({
   retiredTokens = [],
   onSaveSettings,
   onOpenImport,
+  designFor = null,
 }) {
+  // The sizes a row shows and queues in: its own, else its category look's, else the suggested one. A size changed on the
+  // row starts from the ones it shows.
+  const sizesOf = (item) => librarySizes(item, designFor?.(item));
+  const withSizes = (item) => ({ ...item, preferredStickerSizes: sizesOf(item) });
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [layout, setLayout] = useState(readLibraryLayout);
   const dragColumn = useRef(null);
@@ -640,9 +645,9 @@ export function LibraryView({
   const openSizes = (rows) => {
     if (!rows.length) return;
     setBatchTarget(rows.map(keyOf));
-    // One row starts from its own saved sizes; several start from the bulk defaults, if there are any.
+    // One row starts from the sizes it shows; several start from the bulk defaults, if there are any.
     const pref = rows.length > 1 ? savedBatch : null;
-    setBatchSizes(rows.length === 1 ? preferredSizes(rows[0]) : pref?.sizes || []);
+    setBatchSizes(rows.length === 1 ? sizesOf(rows[0]) : pref?.sizes || []);
     setBatchQty(pref?.quantities || {});
     setBatchMode(pref?.mode || "copies");
     setSizesError("");
@@ -700,10 +705,10 @@ export function LibraryView({
   const queueItem = (item) => {
     const count = labelCountFor(item);
     const sequence = count > 1 ? { enabled: true } : null;
-    return onAddToQueue(item, preferredSizes(item)[0], count, sequence, null, { wholeSet: true });
+    return onAddToQueue(item, sizesOf(item)[0], count, sequence, null, { wholeSet: true });
   };
 
-  const hasCustomSize = (item) => preferredSizes(item).some((id) => isCustomTemplateId(id));
+  const hasCustomSize = (item) => sizesOf(item).some((id) => isCustomTemplateId(id));
 
   // Returns { added, refused }: how many labels were added, and whether any row was refused (the app has said why).
   // Returns null when nothing was tried, because the batch holds a custom size.
@@ -715,18 +720,21 @@ export function LibraryView({
       setRowError(PREVIEW_ONLY_MESSAGE);
       return null;
     }
-    const multi = rows.filter((item) => preferredSizes(item).length > 1);
+    const multi = rows.filter((item) => sizesOf(item).length > 1);
     let added = 0;
     let refused = false;
     if (multi.length) {
-      const result = onAddLibraryBatch?.(multi.map(rowQueueRequest), { quiet: true });
+      const result = onAddLibraryBatch?.(
+        multi.map((item) => rowQueueRequest(item, sizesOf(item))),
+        { quiet: true }
+      );
       if (result) added += result.added;
       else refused = true;
     }
     // Every other row is still queued, even when a multi-size row was refused. A refused row has already said
     // why, so the result is null for the caller.
     for (const item of rows) {
-      if (preferredSizes(item).length !== 1) continue;
+      if (sizesOf(item).length !== 1) continue;
       const result = queueItem(item);
       if (result === false) refused = true;
       else added += Number(result) || 0;
@@ -739,7 +747,7 @@ export function LibraryView({
       setRowError(PREVIEW_ONLY_MESSAGE);
       return;
     }
-    const sizes = preferredSizes(item).length;
+    const sizes = sizesOf(item).length;
     if (sizes === 1) {
       queueItem(item);
       return;
@@ -863,8 +871,8 @@ export function LibraryView({
   // A size chip on a row turns that size on or off for the item, and is remembered with it.
   const setRowSize = (item, templateId) => {
     try {
-      const before = preferredSizes(item);
-      const sizes = togglePreferredSize(item, templateId);
+      const before = sizesOf(item);
+      const sizes = togglePreferredSize(withSizes(item), templateId);
       if (sizes.length === before.length && sizes.every((id, n) => id === before[n])) {
         setRowError("Keep at least one size. Choose another size first.");
         return;
@@ -889,7 +897,7 @@ export function LibraryView({
     // The library's own rules decide: a real custom geometry, no duplicate on the row, and a row that keeps a size.
     let sizes;
     try {
-      sizes = editCustomPreferredSize(row, oldId, newId);
+      sizes = editCustomPreferredSize(withSizes(row), oldId, newId);
     } catch (error) {
       return error.message;
     }
@@ -906,7 +914,7 @@ export function LibraryView({
   // Takes a custom size off a row. The row keeps at least one size, as with the standard ones.
   const removeCustomSize = (item, id) => {
     const row = currentRow(item);
-    const sizes = preferredSizes(row).filter((s) => s !== id);
+    const sizes = sizesOf(row).filter((s) => s !== id);
     if (!sizes.length) {
       setRowError("Keep at least one size. Choose another size first.");
       return;
@@ -1017,7 +1025,7 @@ export function LibraryView({
 
   // The row's sizes as chips: a pressed chip is a size the item queues in. Rental OS units keep their own sizes.
   const renderSizeChips = (item) => {
-    const chosen = preferredSizes(item);
+    const chosen = sizesOf(item);
     const suggested = suggestTemplate(item.category, item.name);
     const groupIds = SIZE_GROUPS.map((g) => g.templateId);
     const ids = [...groupIds, ...chosen.filter((id) => !groupIds.includes(id))];
@@ -1213,7 +1221,7 @@ export function LibraryView({
     const key = keyOf(item);
     const checked = selectedIds.has(key);
     const suggested = suggestTemplate(item.category, item.name);
-    const chosen = preferredSizes(item);
+    const chosen = sizesOf(item);
     const firstSize = sizeOf(chosen[0]);
     const queued = isQueued(item);
     return (
