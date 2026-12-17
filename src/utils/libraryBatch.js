@@ -91,10 +91,28 @@ export function quickEditMetadata(item, patch) {
   return { ...item, name, category, quantity };
 }
 // An atomic local batch: never partially queue or change an existing line on error.
+// The queue's lines grouped by SKU (upper case, trimmed), in queue order. A lookup per request then reads only
+// the lines for that SKU, instead of scanning the whole queue for every request.
+function queueSkuKey(entry) {
+  return String(entry.item?.sku).trim().toUpperCase();
+}
+function indexQueueLine(index, entry) {
+  const key = queueSkuKey(entry);
+  const lines = index.get(key);
+  if (lines) lines.push(entry);
+  else index.set(key, [entry]);
+}
+function indexQueue(queue) {
+  const index = new Map();
+  for (const entry of queue) indexQueueLine(index, entry);
+  return index;
+}
+
 export function appendLibraryBatch(queue, requests, options = {}, items = []) {
   if (!Array.isArray(requests) || !requests.length) throw Error("Select equipment first.");
   let next = [...queue],
     added = 0;
+  let linesBySku = indexQueue(next);
   const warnings = [];
   const seen = new Set();
   for (const { item, sizes, mode = "copies", quantities = {} } of requests) {
@@ -119,6 +137,7 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
     if (sizes.length > 1) {
       const r = appendMultiSizeQueue(next, { item, templateIds: sizes, qtyBySize: counts, options });
       next = r.queue;
+      linesBySku = indexQueue(next);
       added += r.added;
       continue;
     }
@@ -129,7 +148,7 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
     // A serialized item is one physical unit: several copies of it are refused. A numbered series is not copies.
     const refused = serializedCopiesError(item, qty, seq.enabled);
     if (refused) throw Error(refused);
-    const matches = next.filter((e) => String(e.item?.sku).trim().toUpperCase() === item.sku.trim().toUpperCase());
+    const matches = linesBySku.get(item.sku.trim().toUpperCase()) || [];
     if (matches.length) {
       const exactMatch = matches.some(
         (q) =>
@@ -147,7 +166,7 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
       }
       warnings.push(`${item.sku} already has another queued line; added as a separate print line.`);
     }
-    next.push({
+    const line = {
       item: { ...item },
       templateId,
       qty,
@@ -155,7 +174,9 @@ export function appendLibraryBatch(queue, requests, options = {}, items = []) {
       options: { ...options },
       ...(item.isPrinted ? { duplicateWarning: "Already printed" } : {}),
       ...(!seq.enabled && qty > 1 ? { copies: true } : {}),
-    });
+    };
+    next.push(line);
+    indexQueueLine(linesBySku, line);
     added += qty;
   }
   const total = next.reduce((n, e) => n + (Number(e.qty) || 1), 0);

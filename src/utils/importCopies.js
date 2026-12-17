@@ -44,8 +44,15 @@ export function queueImportedCopies(queue = [], preparedRows = [], items = [], s
       `The copies add ${total} labels, and one batch holds at most ${QUEUE_LABEL_LIMIT}. Lower the copies, or untick the copies option.`
     );
   }
+  // One index of the library by SKU: a scan of every item for every row made a 5,000-row import take seconds.
+  // The first item with a SKU wins, as with a find.
+  const itemBySku = new Map();
+  for (const i of items) {
+    const key = normalizeSku(i.sku);
+    if (!itemBySku.has(key)) itemBySku.set(key, i);
+  }
   const requests = rows.map((row) => {
-    const item = items.find((i) => normalizeSku(i.sku) === normalizeSku(row.sku));
+    const item = itemBySku.get(normalizeSku(row.sku));
     if (!item) throw Error(`${row.sku} is not in the library after the import.`);
     if (isOsUnit(item)) {
       throw Error(
