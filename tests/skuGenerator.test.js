@@ -51,6 +51,15 @@ describe("fillMissingSkus", () => {
     expect(out[0].skuGenerated).toBe(true);
     expect(items[0].sku).toBe("");
   });
+
+  it("uses per-prefix cursors to generate thousands of colliding SKUs linearly (LIB-11)", () => {
+    const items = Array.from({ length: 2500 }, () => ({ name: "Sony FX3 Camera Body", category: "Camera", sku: "" }));
+    const start = performance.now();
+    const out = fillMissingSkus(items, []);
+    const elapsed = performance.now() - start;
+    expect(new Set(out.map((i) => i.sku)).size).toBe(2500);
+    expect(elapsed).toBeLessThan(1000);
+  });
 });
 
 describe("import with blank SKUs", () => {
