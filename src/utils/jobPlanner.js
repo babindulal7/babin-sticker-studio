@@ -14,6 +14,7 @@ import {
   unitItem,
   labelQrValue,
   labelQrContent,
+  parseContents,
   qrSizeMm,
 } from "../config/tokens.js";
 import { isCustomTemplateId, parseCustomTemplate } from "./customTemplate.js";
@@ -622,7 +623,10 @@ export function planJob(queue = [], opts = {}) {
       }
       return;
     }
-    const hasContents = String(label.item?.contents || "").trim().length > 0;
+    const labelTemplate = layoutTemplate(label.templateId);
+    const hasContents = Boolean(
+      labelTemplate && labelTemplate.h >= 45 && parseContents(label.item?.contents).length > 0
+    );
     const placement =
       label.options?.logoPlacement && label.options.logoPlacement !== "auto"
         ? label.options.logoPlacement
@@ -671,7 +675,8 @@ export function planJob(queue = [], opts = {}) {
       : null;
     const moduleMm = configured?.moduleMm ?? (geometry ? geometry.moduleMm : qrMm / (17 + 4 * version));
     if (configured && !qrText) {
-      warnings.push(`${label.sku}: configured QR has no valid payload. Review the code before printing.`);
+      errors.push(`${label.sku}: configured QR has no valid payload. Fix or turn off the QR code before printing.`);
+      return;
     }
     if (layoutTemplate(label.templateId).custom && (version > 10 || moduleMm < moduleMin - EPS))
       errors.push("Custom QR is too dense for this paper size. Use a larger label or shorter identifier.");

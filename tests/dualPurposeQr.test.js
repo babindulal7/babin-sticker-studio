@@ -207,6 +207,15 @@ describe("QR-02 / QR-07: Scan resolution, ambiguity, offline, and typed entities
     expect(offline.url).toBe("https://babinrentals.com/e/6Kq2yW7xM8fG");
   });
 
+  it("returns malformed_url instead of throwing URIError on invalid percent-encoding", () => {
+    for (const badUrl of ["https://babinrentals.com/items/%E0%A4%A", "https://babinrentals.com/items/%ZZ"]) {
+      const parsed = parseQrPayload(badUrl);
+      expect(parsed.valid).toBe(false);
+      expect(parsed.kind).toBe("malformed_url");
+      expect(() => resolveScannedPayload(badUrl, { items })).not.toThrow();
+    }
+  });
+
   it("protects rack/shelf/location internal details on public scans while allowing staff scans", () => {
     const staffScan = resolveScannedPayload("https://babinrentals.com/e/4Hn8wT5vK6dE", { items, role: "staff" });
     expect(staffScan.status).toBe("resolved");
@@ -414,5 +423,49 @@ describe("unverified live resolver fallback", () => {
     expect(markup).toContain(item.shortName);
     expect(markup.replace(/\r?\n/g, "")).toContain(item.sku);
     expect(decodeQrSvg(qrSvgFrom(markup)).text).toBe(item.sku);
+  });
+
+  it("falls back to product_url/public_url when qr_url is absent, and honours explicit blank qr_url", () => {
+    const legacy = { ...item, product_url: "https://babinrentals.com/products/legacy-lens" };
+    expect(resolveQrPayload({ ...request, item: legacy })).toBe(
+      "https://babinrentals.com/products/legacy-lens?sku=LEN-CH75250-01"
+    );
+    const cleared = { ...legacy, qr_url: "" };
+    expect(resolveQrPayload({ ...request, item: cleared })).toBe(item.sku);
+  });
+
+  it("keeps validateQrPrintability in sync with t1, t3 large, t2x compact, and Roll 203 dpi rendering", () => {
+    const t1 = validateQrPrintability({ payload: "CAM-FX3-01", templateId: "t1", theme: "light" });
+    expect(t1.marginModules).toBe(0);
+    expect(t1.moduleMm).toBeCloseTo(8.2 / 21, 3);
+
+    const t3Large = validateQrPrintability({
+      payload: "CAM-FX3-01",
+      templateId: "t3",
+      theme: "light",
+      sizePreset: "large",
+    });
+    // Clamped to inner height (30 - 2*2.5 = 25 mm), inset 1.5 mm each side -> drawMm = 22 mm
+    expect(t3Large.moduleMm).toBeCloseTo(22 / (21 + 2 * t3Large.marginModules), 4);
+
+    const rollMarkup = renderToStaticMarkup(
+      React.createElement(StickerRender, {
+        templateId: "t2x",
+        item: { ...item, qr_url: "https://babinrentals.com/products/sony-fx3-cinema-camera" },
+        settings: { ...DEFAULT_SETTINGS, paperSize: "A4" },
+        qrConfig: DEFAULT_QR_DESIGN_CONFIG,
+        paperSize: "Roll",
+        rollDpi: 203,
+      })
+    );
+    const rollPlan = validateQrPrintability({
+      payload: "https://babinrentals.com/products/sony-fx3-cinema-camera?sku=LEN-CH75250-01",
+      templateId: "t2x",
+      theme: "light",
+      paperSize: "Roll",
+      rollDpi: 203,
+    });
+    expect(rollPlan.moduleMm).toBeGreaterThanOrEqual(0.375);
+    expect(qrSvgFrom(rollMarkup)).not.toBeNull();
   });
 });

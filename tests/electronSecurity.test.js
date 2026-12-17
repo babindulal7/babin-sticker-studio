@@ -13,6 +13,8 @@ import {
   checkMainSource,
   checkPreloadSource,
   checkGuardSettings,
+  checkGuardPrintCsp,
+  checkViteConfigSource,
   checkElectronSecurity,
 } from "../scripts/lib/electronSecurityRules.mjs";
 
@@ -23,7 +25,8 @@ function findProjectFile(rel) {
 
 const mainSrc = findProjectFile("electron/main.cjs");
 const preloadSrc = findProjectFile("electron/preload.cjs");
-const haveSources = Boolean(mainSrc && preloadSrc);
+const viteSrc = findProjectFile("vite.config.js");
+const haveSources = Boolean(mainSrc && preloadSrc && viteSrc);
 const itWithSources = haveSources ? it : it.skip;
 
 const GOOD_PRELOAD = `
@@ -49,7 +52,7 @@ describe("the real desktop sources", () => {
   });
 
   itWithSources("all rules pass together", () => {
-    expect(checkElectronSecurity({ main: mainSrc, preload: preloadSrc, guards })).toEqual([]);
+    expect(checkElectronSecurity({ main: mainSrc, preload: preloadSrc, guards, vite: viteSrc })).toEqual([]);
   });
 
   it("window settings: isolation on, Node off, print windows sandboxed, limits set", () => {
@@ -116,8 +119,35 @@ describe("the rules catch mistakes", () => {
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: false,
+        webSecurity: false,
+        allowRunningInsecureContent: true,
       },
     };
-    expect(checkGuardSettings(loose).join(" ")).toContain("sandbox");
+    const msg = checkGuardSettings(loose).join(" ");
+    expect(msg).toContain("sandbox");
+    expect(msg).toContain("webSecurity");
+    expect(msg).toContain("allowRunningInsecureContent");
+  });
+
+  it("flags missing packaged dev-URL gate, popup deny handler, webview block, and print CSP", () => {
+    const badMain = `
+      const DEV_URL = process.env.ELECTRON_START_URL || "";
+      ipcMain.handle("storage:get", (event) => { if (!isTrustedSender(event, t)) return null; });
+    `;
+    const msg = checkMainSource(badMain).join(" ");
+    expect(msg).toContain("ELECTRON_START_URL");
+    expect(msg).toContain("web-contents-created");
+    expect(msg).toContain("embedded webview");
+    expect(msg).toContain("print Content-Security-Policy");
+  });
+
+  it("validates app CSP in vite.config.js and print CSP in ipcGuards.cjs", () => {
+    expect(checkViteConfigSource("export default {}").join(" ")).toContain("Content-Security-Policy");
+    expect(
+      checkViteConfigSource(
+        `const APP_CSP = ["default-src 'self'", "script-src 'self' 'unsafe-inline'"].join("; "); // Content-Security-Policy`
+      ).join(" ")
+    ).toContain("inline scripts");
+    expect(checkGuardPrintCsp({ PRINT_DOCUMENT_CSP: "default-src 'self'; script-src 'self'" }).length).toBe(2);
   });
 });

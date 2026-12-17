@@ -1,9 +1,37 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+// Content-Security-Policy for the built app (the page the desktop window loads). Only the app's own files run,
+// pictures and fonts may be inline (data:), and nothing may reach the network. Added at build time only,
+// because the dev server needs inline scripts for hot reload.
+const APP_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "frame-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
+
+function appContentSecurityPolicy() {
+  return {
+    name: "babin-app-content-security-policy",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler: (html) =>
+        html.replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${APP_CSP}" />`),
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [react()],
+  plugins: [react(), appContentSecurityPolicy()],
   server: {
     host: "0.0.0.0",
     allowedHosts: true,

@@ -70,7 +70,7 @@ export function qrMarginModules({ drawMm, gapMm = 0, modules, target }) {
 }
 
 // White (mm) between the code's box edge and its squares, before any margin is added, as StickerRender draws it.
-function qrGapMm(t, theme) {
+export function qrGapMm(t, theme) {
   const framed = theme !== "dark" && t.id !== "t1";
   if (framed) return codeQuietZoneMm("warning", t.h);
   if (theme === "dark") return codeQuietZoneMm("dark", t.h);
@@ -84,15 +84,17 @@ function qrGapMm(t, theme) {
 export function labelQrGeometry(
   templateId,
   text,
-  { theme = "light", hasContents = false, errorCorrectionLevel = QR_ERROR_LEVEL, legacy = false } = {}
+  { theme = "light", hasContents = false, errorCorrectionLevel = QR_ERROR_LEVEL, legacy = false, outerMm = null } = {}
 ) {
-  if (!legacy) {
+  if (!legacy && outerMm == null) {
     const adaptive = sideLogoQrGeometry(templateId, text, { theme, errorCorrectionLevel });
     if (adaptive) return adaptive;
   }
   const t = layoutTemplate(templateId);
   if (!t) return null;
-  const drawMm = qrSizeMm(templateId, { theme, hasContents });
+  const framed = theme !== "dark" && t.id !== "t1";
+  const inset = framed ? codeQuietZoneMm("warning", t.h) + QR_FRAME_MM : codeQuietZoneMm(theme, t.h);
+  const drawMm = outerMm != null ? Math.max(0, outerMm - inset * 2) : qrSizeMm(templateId, { theme, hasContents });
   const modules = qrModuleCount(text, errorCorrectionLevel);
   if (!drawMm || !modules) return null;
   const gapMm = qrGapMm(t, theme);
@@ -217,6 +219,11 @@ export const SCANNABLE_BAR_MM = minBarMm({ roll: true, dpi: 203 });
 export function labelCodeType({ templateId, requested, settings, sku, hasContents = false, logoHidden = false }) {
   const code = resolveCodeType({ templateId, requested, settings });
   if (code !== "barcode") return code;
+  // Code 128 carries printable ASCII only. A SKU with anything else (accents, an en dash, Greek) would be
+  // printed as a barcode of a different value, the SKU with those characters dropped, so it prints a QR of the
+  // whole SKU instead. An empty SKU has nothing to encode, so it gets a QR too rather than an empty barcode.
+  const text = String(sku ?? "").trim();
+  if (!text || barcodeValue(text) !== text) return "qr";
   return barcodeTooThin(templateId, sku, { hasContents, logoHidden }) ? "qr" : code;
 }
 

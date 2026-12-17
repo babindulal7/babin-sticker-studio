@@ -318,3 +318,41 @@ describe("paper use", () => {
     expect(plan.stats.paperArea).toBe(210 * 297 - 210 * 100);
   });
 });
+
+describe("QR preflight and contents parity", () => {
+  it("blocks printing when custom-url QR is empty or invalid and showQr is enabled", () => {
+    for (const customUrl of ["", "javascript:alert(1)"]) {
+      const blocked = planJob(
+        [
+          {
+            ...line(fx3, "t3", 1),
+            options: { codeType: "qr", qrConfig: { version: 2, mode: "custom-url", customUrl, showQr: true } },
+          },
+        ],
+        { items: [fx3] }
+      );
+      expect(blocked.ok).toBe(false);
+      expect(blocked.errors.some((e) => e.includes("no valid payload"))).toBe(true);
+    }
+    const disabled = planJob(
+      [
+        {
+          ...line(fx3, "t3", 1),
+          options: { codeType: "qr", qrConfig: { version: 2, mode: "custom-url", customUrl: "", showQr: false } },
+        },
+      ],
+      { items: [fx3] }
+    );
+    expect(disabled.ok).toBe(true);
+  });
+
+  it("ignores item contents on templates shorter than 45 mm (tsq barcode/QR parity)", () => {
+    const withContents = { ...fx3, sku: "CAM-FX3", contents: "Body\nBattery\nCharger" };
+    const plan = planJob([{ ...line(withContents, "tsq", 1), options: { codeType: "barcode" } }], {
+      items: [withContents],
+    });
+    expect(plan.ok).toBe(true);
+    // tsq falls back to QR because pad=4 leaves 32 mm slot -> barMm < 0.25 mm (matches StickerRender).
+    expect(plan.warnings.some((w) => w.includes("barcode has"))).toBe(false);
+  });
+});

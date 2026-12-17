@@ -203,7 +203,7 @@ export default function App() {
             sku: "CAM-FX3-01",
             name: "Sony FX3 Cinema Line Camera Kit",
             category: "Camera",
-            qr_url: "https://babinrentals.com/items/CAM-FX3-01",
+            qr_url: "",
             isPrinted: true,
           },
           {
@@ -211,7 +211,7 @@ export default function App() {
             sku: "LNS-SIG-2470",
             name: "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
             category: "Lens",
-            qr_url: "https://babinrentals.com/items/LNS-SIG-2470",
+            qr_url: "",
             isPrinted: false,
           },
           {
@@ -219,7 +219,7 @@ export default function App() {
             sku: "LGT-APU-MC8",
             name: "Aputure MC Pro RGB LED 8-Light Kit",
             category: "Lighting",
-            qr_url: "https://babinrentals.com/items/LGT-APU-MC8",
+            qr_url: "",
             isPrinted: false,
           },
         ]);
@@ -1111,10 +1111,14 @@ export default function App() {
               onUpdateProductUrl={(targetItem, url) => {
                 if (!targetItem?.id) return;
                 setItems((prev) =>
-                  prev.map((it) => (it.id === targetItem.id ? { ...it, product_url: url, public_url: url } : it))
+                  prev.map((it) =>
+                    it.id === targetItem.id ? { ...it, qr_url: url, product_url: url, public_url: url } : it
+                  )
                 );
                 if (designerItem?.id === targetItem.id) {
-                  setDesignerItem((prev) => (prev ? { ...prev, product_url: url, public_url: url } : prev));
+                  setDesignerItem((prev) =>
+                    prev ? { ...prev, qr_url: url, product_url: url, public_url: url } : prev
+                  );
                 }
                 showToast(url ? "Saved product URL updated." : "Saved product URL cleared.");
               }}
