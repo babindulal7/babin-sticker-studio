@@ -110,6 +110,7 @@ export const PRODUCTION_CSS = `
 .studio-production{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"tools" "content"}
 .studio-production-nav{flex-direction:row;align-items:center;gap:4px;min-height:calc(var(--hit-floor) + 16px);padding:8px;overflow-x:auto;overflow-y:auto;border-left:0;border-bottom:1px solid var(--border);scrollbar-width:none}
 .studio-production-nav::-webkit-scrollbar{display:none}
+.studio-production-nav[data-more="true"]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
 .prod-nav-title{display:none}
 .prod-tool{flex:none;width:auto;min-width:var(--hit);min-height:var(--hit-floor);padding:0 12px}
 .studio-production-content{padding:12px}

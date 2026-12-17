@@ -350,12 +350,13 @@ export default function App() {
     if (navMode !== "bar") setMoreOpen(false);
   }, [navMode]);
 
-  // Global Keyboard Shortcuts (Ctrl+/ opens Quick Search & Barcode Scanner). A bare "/" types a character, so it never
-  // triggers this. It ignores Alt combinations, stays off while any dialog is open so it never stacks on one, and
-  // never steals the key from a text field.
+  // Global Keyboard Shortcuts: "/" or Ctrl+/ (Cmd+/ on a Mac) opens Quick Search & Barcode Scanner, the key the Quick
+  // Scan hint shows. Outside text fields a bare "/" types nothing, so it opens the search too. It ignores Alt
+  // combinations, stays off while any dialog is open so it never stacks on one, and never steals the key from a
+  // text field.
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key !== "/") return;
+      if (e.key !== "/" || e.altKey) return;
       if (isSettingsOpen || isSearchOpen || moreOpen || isDialogOpen(document)) return;
       if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
       e.preventDefault();
@@ -762,6 +763,8 @@ export default function App() {
   const liveDesignerBatch = designerBatch.map((item) => designerItemsByKey.get(batchKey(item))).filter(Boolean);
   const liveDesignerItem =
     (designerItem && designerItemsByKey.get(batchKey(designerItem))) || liveDesignerBatch[0] || null;
+  // The item the Designer previews: the chosen one, else the first in the Library (DesignerView falls back the same way).
+  const designerPreviewItem = liveDesignerItem || items[0] || null;
 
   // Count total stickers in queue
   const totalQueuedStickers = queue.reduce((acc, q) => acc + (q.qty || 1), 0);
@@ -780,7 +783,7 @@ export default function App() {
     itemCount: items.length,
     queuedLabels: totalQueuedStickers,
     queueEntries: queue.length,
-    designerItemName: designerItem?.name || "",
+    designerItemName: designerPreviewItem?.name || "",
   });
 
   const [settingsInitialTab, setSettingsInitialTab] = useState("brand");
