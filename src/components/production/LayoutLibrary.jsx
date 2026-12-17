@@ -8,6 +8,7 @@ import {
   mergeLayoutLibraries,
   parseLayoutLibrary,
 } from "../../utils/layoutLibrary.js";
+import { randomUuid } from "../../utils/randomId.js";
 import { Button, Field, InlineAlert, Skeleton } from "../common/index.js";
 
 // Explicit draft-only file export is a portable backup. Never feeds production template IDs.
@@ -66,7 +67,7 @@ export function LayoutLibrary({ elements, onLoad }) {
   };
   const save = (asNew) =>
     transact(async (disk) => {
-      const id = asNew ? "draft-" + crypto.randomUUID() : selected;
+      const id = asNew ? "draft-" + randomUuid() : selected;
       const typed = name.trim();
       // Saving a new version keeps the saved name. A typed rename needs Save as new / clone.
       const renamed = !asNew && typed !== "" && typed !== chosen?.name;
