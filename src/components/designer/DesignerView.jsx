@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Palette, Plus, Printer, Search, Star, X, ZoomIn, ZoomOut } from "lucide-react";
 import {
   TEMPLATES,
@@ -25,6 +26,7 @@ import { reservePrintWindow } from "../../utils/printUtils.js";
 import { labelCodeType } from "../../utils/codeGeometry.js";
 import { batchKey } from "../../utils/designerBatch.js";
 import { sharedDesign } from "../../utils/designerDrafts.js";
+import { designSignature, storableDesign, withProductDesign } from "../../utils/productDesignStore.js";
 import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
 import { smartSizePlan, smartReviewKey, smartSizeChoices } from "../../utils/smartSizes.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
@@ -178,6 +180,11 @@ export function DesignerView({
   const manualItem = useMemo(() => manualLabelItem(manualFields), [manualFields]);
   const currentItem = manualMode ? manualItem : selectedItem || items[0] || null;
   const currentSku = currentItem?.sku;
+  // The product on screen, or null in the manual sections, which hold no product design.
+  const ownerKey = !manualMode && currentItem ? batchKey(currentItem) : null;
+  // The product whose saved design the form holds. It follows the product on screen once the form has been loaded
+  // for that product, so the form never shows one product's design while another is on screen.
+  const [formKey, setFormKey] = useState(() => ownerKey);
   const selectedProducts = batch.length ? batch : selectedItem ? [selectedItem] : [];
   const [selectionSearch, setSelectionSearch] = useState("");
   const [selectionExpanded, setSelectionExpanded] = useState(false);
@@ -480,10 +487,8 @@ export function DesignerView({
     setTemplateId(next.includes(id) ? id : next[next.length - 1]);
   };
 
-  // Chooses an equipment record and starts its numbering sequence from its SKU.
-  const chooseEquipment = (item) => {
-    if (!manualMode && currentItem && batchKey(item) === batchKey(currentItem)) return;
-    rememberCurrentDesign();
+  // Puts an item's saved design into the form, or the defaults when it has none. Nothing is written.
+  const loadDesignFor = (item) => {
     const saved = drafts.get(batchKey(item));
     if (saved) {
       savePrefs({
@@ -514,8 +519,17 @@ export function DesignerView({
     }
     setSmartSize(false);
     setReviewedSmart("");
-    setSelectedItem(item);
     setSequenceConfig(sequenceFor(item.sku));
+  };
+
+  // Chooses an equipment record and starts its numbering sequence from its SKU. The change made to the record being
+  // left is written first, for that record.
+  const chooseEquipment = (item) => {
+    if (!manualMode && currentItem && batchKey(item) === batchKey(currentItem)) return;
+    commitPendingDesign();
+    loadDesignFor(item);
+    setFormKey(batchKey(item));
+    setSelectedItem(item);
   };
 
   const totalQty = smartSize ? qty : qty * selectedSizes.length;
@@ -596,7 +610,6 @@ export function DesignerView({
     });
   };
 
-  const validArtworkEntries = Object.entries(artworkBySize).filter(([id, els]) => artworkTemplateSupported(id) && els);
   const appearance = {
     theme,
     codeType,
@@ -605,14 +618,23 @@ export function DesignerView({
     ...(codeType === "qr" && qrConfig ? { qrConfig } : {}),
     ...(customLayoutEnabled ? { editableArtwork: activeSizeArtwork } : {}),
   };
-  const draftOptions = {
-    theme,
-    codeType,
-    logoPlacement,
-    fontScale,
-    ...(codeType === "qr" && qrConfig ? { qrConfig } : {}),
-    ...(validArtworkEntries.length > 0 ? { editableArtworkBySize: Object.fromEntries(validArtworkEntries) } : {}),
-  };
+  // The saved options and the design they make up. Memoised, so the autosave signature below is only rebuilt when the
+  // design itself changes, not on every render.
+  const draftOptions = useMemo(() => {
+    const validArtwork = Object.entries(artworkBySize).filter(([id, els]) => artworkTemplateSupported(id) && els);
+    return {
+      theme,
+      codeType,
+      logoPlacement,
+      fontScale,
+      ...(codeType === "qr" && qrConfig ? { qrConfig } : {}),
+      ...(validArtwork.length > 0 ? { editableArtworkBySize: Object.fromEntries(validArtwork) } : {}),
+    };
+  }, [theme, codeType, logoPlacement, fontScale, qrConfig, artworkBySize]);
+  const design = useMemo(
+    () => ({ sizes: sizesKey ? sizesKey.split(",") : [], quantity: qty, options: draftOptions }),
+    [sizesKey, qty, draftOptions]
+  );
   const soloAction = mixed || smartSize;
 
   // ST-C10: a saved style chosen in the Designer. Its published version marks the queued labels, but only
@@ -636,33 +658,27 @@ export function DesignerView({
     setAppliedStyle(ref ? { ref, design } : null);
   };
 
+  // The design as the store keeps it: appearance, sizes and copies. Numbered and smart-size settings are session-only,
+  // so they are never part of a stored design.
   const currentDraft = () => ({
     sizes: [...selectedSizes],
     quantity: qty,
     options: draftOptions,
-    numbered: Boolean(sequenceConfig.enabled),
-    smart: smartSize,
+    numbered: false,
+    smart: false,
   });
   const withCurrentDraft = () => {
     const next = new Map(drafts);
     if (!manualMode && currentItem) next.set(batchKey(currentItem), currentDraft());
     return next;
   };
-  const rememberCurrentDesign = () => {
-    if (!manualMode && currentItem) updateDrafts(withCurrentDraft());
-  };
 
   // Autosave. A design changed here is saved without pressing "Save current design", so it is not lost when the page
-  // or the app is closed. Opening an item, and the restore on mount, only set the baseline: nothing is written until
-  // the design then changes. Numbered and smart-size jobs stay session-only (the store refuses them), and a draft
-  // the store would refuse is not saved, so one bad value cannot block every other design from saving.
-  const draftsRef = useRef(drafts);
-  useEffect(() => {
-    draftsRef.current = drafts;
-  });
-  const autosaveKey = !manualMode && currentItem ? batchKey(currentItem) : null;
-  const autosaveSignature =
-    autosaveKey == null ? "" : JSON.stringify({ sizes: selectedSizes, quantity: qty, options: draftOptions });
+  // or the app is closed. A change waits AUTOSAVE_MS for more changes, then it is written for the product it was made
+  // on. Opening an item, and the restore on mount, only set the baseline: nothing is written until the design changes.
+  // Numbered and smart-size jobs stay session-only: they are never written, and turning them on leaves the saved
+  // design as it was. A draft the store would refuse is not saved, so one bad value cannot block every other design.
+  const autosaveSignature = useMemo(() => designSignature(design), [design]);
   const autosaveAllowed =
     !sequenceConfig.enabled &&
     !smartSize &&
@@ -673,50 +689,130 @@ export function DesignerView({
     new Set(selectedSizes).size === selectedSizes.length &&
     selectedSizes.every((id) => Object.hasOwn(TEMPLATES, id));
   const autosaveBase = useRef({ key: null, signature: "", restored: false });
-  const autosavePending = useRef(null);
-  // Leaving the Designer inside the wait saves at once. Declared before the autosave effect, so on unmount it runs
-  // while the pending save is still set.
-  useEffect(() => () => autosavePending.current?.(), []);
+  // The change waiting for the autosave delay, if any: { key, draft, signature, restored, timer }.
+  const pendingDesign = useRef(null);
+  const updateDraftsRef = useRef(updateDrafts);
+  useLayoutEffect(() => {
+    updateDraftsRef.current = updateDrafts;
+  });
+  // Writes the waiting change for the product it was made on. The product on screen is never the target, so an item
+  // switch cannot move a design onto another product. Only the drafts state is updated here, through the same path
+  // whether the write is for the delay, a switch, a mode change, or the page going away.
+  const commitPendingDesign = useCallback(() => {
+    const pending = pendingDesign.current;
+    if (!pending) return;
+    pendingDesign.current = null;
+    clearTimeout(pending.timer);
+    autosaveBase.current = { key: pending.key, signature: pending.signature, restored: pending.restored };
+    updateDraftsRef.current((drafts) => withProductDesign(drafts, pending.key, pending.draft));
+  }, []);
+  const cancelPendingDesign = () => {
+    const pending = pendingDesign.current;
+    if (!pending) return;
+    pendingDesign.current = null;
+    clearTimeout(pending.timer);
+  };
+  // Leaving the Designer inside the wait saves at once. The pending change is still set when this runs on unmount.
+  useEffect(() => () => commitPendingDesign(), [commitPendingDesign]);
+  // Closing the window, or hiding the tab, inside the wait saves at once. flushSync commits the drafts now, and the
+  // App's effect that stores them runs before it returns, so the storage write has started before the page can go.
   useEffect(() => {
-    autosavePending.current = null;
-    if (autosaveKey == null) {
+    const flushNow = () => {
+      if (pendingDesign.current) flushSync(commitPendingDesign);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flushNow();
+    };
+    window.addEventListener("pagehide", flushNow);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", flushNow);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [commitPendingDesign]);
+  useEffect(() => {
+    const base = autosaveBase.current;
+    if (ownerKey == null || formKey !== ownerKey) {
+      // A manual section, or the form is not loaded for the product on screen yet: a change still waiting is written.
+      commitPendingDesign();
       autosaveBase.current = { key: null, signature: "", restored };
       return undefined;
     }
-    const base = autosaveBase.current;
-    if (base.key !== autosaveKey || base.restored !== restored) {
-      autosaveBase.current = { key: autosaveKey, signature: autosaveSignature, restored };
+    if (base.key !== ownerKey || base.restored !== restored) {
+      commitPendingDesign();
+      autosaveBase.current = { key: ownerKey, signature: autosaveSignature, restored };
       return undefined;
     }
-    if (!autosaveAllowed || base.signature === autosaveSignature) return undefined;
-    const draft = { sizes: [...selectedSizes], quantity: qty, options: draftOptions, numbered: false, smart: false };
-    const save = () => {
-      autosavePending.current = null;
-      autosaveBase.current = { key: autosaveKey, signature: autosaveSignature, restored };
-      const next = new Map(draftsRef.current);
-      next.set(autosaveKey, draft);
-      updateDrafts(next);
+    if (!autosaveAllowed) {
+      // Numbering or a smart-size job was switched on: a change made before that is still written.
+      commitPendingDesign();
+      return undefined;
+    }
+    if (base.signature === autosaveSignature) {
+      // Changed and changed back inside the wait: there is nothing to save.
+      cancelPendingDesign();
+      return undefined;
+    }
+    const draft = storableDesign({ ...design, numbered: false, smart: false });
+    if (!draft) {
+      commitPendingDesign();
+      return undefined;
+    }
+    cancelPendingDesign();
+    pendingDesign.current = {
+      key: ownerKey,
+      draft,
+      signature: autosaveSignature,
+      restored,
+      timer: setTimeout(commitPendingDesign, AUTOSAVE_MS),
     };
-    autosavePending.current = save;
-    const timer = setTimeout(save, AUTOSAVE_MS);
-    return () => clearTimeout(timer);
-    // The signature stands for the sizes, quantity and options, so those objects are not listed themselves.
+    return undefined;
+    // The signature stands for the design, so the design object itself is not listed. The helpers only use refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autosaveKey, autosaveSignature, autosaveAllowed, restored]);
+  }, [ownerKey, formKey, autosaveSignature, autosaveAllowed, restored]);
+  // The form follows the product on screen. A product chosen from outside the Designer (QuickSearch, for one) loads its
+  // own saved design here, after the outgoing change is written. A layout effect, so the first paint already shows it.
+  useLayoutEffect(() => {
+    if (formKey === ownerKey) return;
+    commitPendingDesign();
+    if (ownerKey) loadDesignFor(currentItem);
+    setFormKey(ownerKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownerKey, formKey]);
   const applyDesignToSelection = () => {
     if (!currentItem || manualMode || smartSize || sequenceConfig.enabled) return;
-    const next = withCurrentDraft();
+    commitPendingDesign();
     const currentKey = batchKey(currentItem);
-    for (const item of selectedProducts) {
-      const key = batchKey(item);
-      if (key !== currentKey) next.set(key, sharedDesign(currentDraft(), next.get(key)));
-    }
-    updateDrafts(next);
+    const source = currentDraft();
+    autosaveBase.current = { key: currentKey, signature: autosaveSignature, restored };
+    updateDrafts((previous) => {
+      const next = new Map(previous);
+      next.set(currentKey, source);
+      for (const item of selectedProducts) {
+        const key = batchKey(item);
+        if (key !== currentKey) next.set(key, sharedDesign(source, next.get(key)));
+      }
+      return next;
+    });
   };
   const queueSelectedDesigns = () => {
+    commitPendingDesign();
     const next = withCurrentDraft();
     updateDrafts(next);
     onQueueProductDrafts?.(selectedProducts, next);
+  };
+  // Save current design writes the design now, unless it is already the saved one (autosave may have written it).
+  const saveCurrentDesign = () => {
+    if (!ownerKey || !autosaveAllowed) return;
+    if (pendingDesign.current) {
+      commitPendingDesign();
+      return;
+    }
+    const draft = storableDesign(currentDraft());
+    if (!draft) return;
+    const key = ownerKey;
+    autosaveBase.current = { key, signature: autosaveSignature, restored };
+    updateDraftsRef.current((previous) => withProductDesign(previous, key, draft));
   };
 
   const handleQueueStickers = () => {
@@ -800,6 +896,7 @@ export function DesignerView({
   };
 
   const openManualSection = (section) => {
+    commitPendingDesign();
     setManualMode(true);
     setSmartSize(false);
     setManualSection(section);
@@ -850,7 +947,7 @@ export function DesignerView({
               variant="secondary"
               leftIcon={<Plus size={16} />}
               onClick={() => {
-                rememberCurrentDesign();
+                commitPendingDesign();
                 onOpenLibrary();
               }}
             >
@@ -859,7 +956,7 @@ export function DesignerView({
           )}
           {!manualMode && currentItem && (
             <>
-              <Button variant="secondary" onClick={rememberCurrentDesign}>
+              <Button variant="secondary" disabled={!autosaveAllowed} onClick={saveCurrentDesign}>
                 Save current design
               </Button>
               <p className="ui-help">
@@ -944,7 +1041,10 @@ export function DesignerView({
                 type="button"
                 className="ui-choice"
                 aria-pressed={!manualMode}
-                onClick={() => setManualMode(false)}
+                onClick={() => {
+                  commitPendingDesign();
+                  setManualMode(false);
+                }}
               >
                 <span>Products</span>
               </button>
