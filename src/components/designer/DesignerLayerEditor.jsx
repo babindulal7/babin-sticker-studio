@@ -11,7 +11,13 @@ import {
   resizeDraftElement,
   setDraftLock,
 } from "../../utils/layoutDraft.js";
-import { artworkItemSupported, artworkPlan, artworkTemplateSupported } from "../../utils/layoutArtwork.js";
+import {
+  artworkItemSupported,
+  artworkPlan,
+  artworkTemplateSupported,
+  centredMasterPosition,
+  mergePresetGeometry,
+} from "../../utils/layoutArtwork.js";
 import { LayoutLibrary } from "../production/LayoutLibrary.jsx";
 import { Button, InlineAlert, StatusChip } from "../common/index.js";
 
@@ -157,7 +163,7 @@ export function DesignerLayerEditor({
                   variant="secondary"
                   size="sm"
                   onClick={() => {
-                    onChangeElements(preset.elements);
+                    onChangeElements(mergePresetGeometry(elements, preset.elements));
                     setNotice({ tone: "ok", text: `Applied ${preset.label} smart layout.` });
                   }}
                 >
@@ -216,7 +222,10 @@ export function DesignerLayerEditor({
                 size="sm"
                 disabled={current.locked && current.id !== "code"}
                 onClick={() => {
-                  const cx = Math.round(((DRAFT_SIZE.w - current.w) / 2) * 2) / 2;
+                  // A layer is centred on the label itself, which the template maps differently from the master frame.
+                  const centredX =
+                    current.id === "code" ? null : centredMasterPosition(elements, templateId, current.id, "x");
+                  const cx = Math.round((centredX ?? (DRAFT_SIZE.w - current.w) / 2) * 2) / 2;
                   current.id === "code"
                     ? applyResult(adjustDraftCode(elements, { x: cx }), "Cannot center QR without overlapping.")
                     : applyResult(
@@ -232,7 +241,9 @@ export function DesignerLayerEditor({
                 size="sm"
                 disabled={current.locked && current.id !== "code"}
                 onClick={() => {
-                  const cy = Math.round(((DRAFT_SIZE.h - current.h) / 2) * 2) / 2;
+                  const centredY =
+                    current.id === "code" ? null : centredMasterPosition(elements, templateId, current.id, "y");
+                  const cy = Math.round((centredY ?? (DRAFT_SIZE.h - current.h) / 2) * 2) / 2;
                   current.id === "code"
                     ? applyResult(adjustDraftCode(elements, { y: cy }), "Cannot center QR without overlapping.")
                     : applyResult(

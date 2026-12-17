@@ -233,6 +233,36 @@ export function artworkGeometry(elements, templateId = ARTWORK_TEMPLATE) {
   return { layers, w: target.w, h: target.h };
 }
 
+/**
+ * The master x (or y) that puts a layer's box in the middle of the label under this template's own mapping. Each mapping
+ * scales a layer's position and its size by the same factor, so the mapped centre moves by that factor per master
+ * millimetre and one measurement gives the exact correction. Null when the layer cannot be measured.
+ */
+export function centredMasterPosition(elements, templateId, layerId, axis) {
+  let geometry;
+  try {
+    geometry = artworkGeometry(elements, templateId);
+  } catch {
+    return null;
+  }
+  const layer = elements.find((e) => e.id === layerId);
+  const mapped = geometry.layers.find((l) => l.id === layerId);
+  if (!layer || !mapped) return null;
+  const pos = axis === "x" ? "x" : "y";
+  const size = axis === "x" ? "w" : "h";
+  // The cable flag keeps its text on the left panel, so a layer centres on that panel: half the label width.
+  const total = axis === "x" ? (templateId === "tc" ? geometry.w / 2 : geometry.w) : geometry.h;
+  const scale = mapped[size] / layer[size];
+  if (!(scale > 0)) return null;
+  return layer[pos] + (total / 2 - (mapped[pos] + mapped[size] / 2)) / scale;
+}
+
+/** A smart preset's geometry applied to the current layers: each layer keeps its own text, size and alignment. */
+export function mergePresetGeometry(current, presetElements) {
+  const byId = new Map(current.map((layer) => [layer.id, layer]));
+  return presetElements.map((geometry) => ({ ...(byId.get(geometry.id) || {}), ...geometry }));
+}
+
 /** Copy geometry only; sample identity text is never part of a printable layout. */
 export function snapshotArtwork(elements) {
   if (!validateLayoutDraft(elements)) throw Error("Invalid editable label geometry.");

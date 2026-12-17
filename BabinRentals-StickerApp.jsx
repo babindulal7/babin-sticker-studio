@@ -130,6 +130,7 @@ export default function App() {
 
   // Modals
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsMounted, setSettingsMounted] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   // Direct Print Staging Job
@@ -380,6 +381,7 @@ export default function App() {
       }
       if (isSettingsShortcut(e)) {
         e.preventDefault();
+        setSettingsMounted(true);
         setIsSettingsOpen(true);
       }
     };
@@ -815,6 +817,7 @@ export default function App() {
 
   const openSettingsTab = (tab = "brand") => {
     setSettingsInitialTab(tab);
+    setSettingsMounted(true);
     setIsSettingsOpen(true);
   };
 
@@ -903,88 +906,90 @@ export default function App() {
             />
 
             {/* App & Brand Settings Modal */}
-            {isSettingsOpen && (
-              <Suspense fallback={null}>
-                <SettingsModal
-                  isOpen={isSettingsOpen}
-                  onClose={() => setIsSettingsOpen(false)}
-                  showToast={showToast}
-                  isPhone={isPhone}
-                  settings={settings}
-                  onSaveSettings={setSettings}
-                  allItems={items}
-                  allQueue={queue}
-                  updater={updater}
-                  initialTab={settingsInitialTab}
-                  onRestoreBackup={(backup, mode = "replace") => {
-                    // Restore design state together with inventory. The existing persistence effect saves the result.
-                    const mergedData =
-                      mode === "merge"
-                        ? mergeBackupData({
-                            currentItems: items,
-                            currentQueue: queue,
-                            currentSettings: settings,
-                            backupData: backup,
-                          })
-                        : null;
-                    const nextItems = mergedData?.items ?? (Array.isArray(backup.items) ? backup.items : items);
-                    if (productDesignStorageReady.current) {
-                      try {
-                        const local = serializeProductDesigns(designerDrafts, items);
-                        const next =
-                          backup.productDesigns == null
-                            ? local
-                            : mode === "merge"
-                              ? mergeProductDesignStores(local, backup.productDesigns)
-                              : backup.productDesigns;
-                        setDesignerDrafts(readProductDesigns(next, nextItems));
-                      } catch {
-                        setProductDesignWarning("Saved product designs could not be restored safely.");
+            {settingsMounted && (
+              <ErrorBoundary>
+                <Suspense fallback={null}>
+                  <SettingsModal
+                    isOpen={isSettingsOpen}
+                    onClose={() => setIsSettingsOpen(false)}
+                    showToast={showToast}
+                    isPhone={isPhone}
+                    settings={settings}
+                    onSaveSettings={setSettings}
+                    allItems={items}
+                    allQueue={queue}
+                    updater={updater}
+                    initialTab={settingsInitialTab}
+                    onRestoreBackup={(backup, mode = "replace") => {
+                      // Restore design state together with inventory. The existing persistence effect saves the result.
+                      const mergedData =
+                        mode === "merge"
+                          ? mergeBackupData({
+                              currentItems: items,
+                              currentQueue: queue,
+                              currentSettings: settings,
+                              backupData: backup,
+                            })
+                          : null;
+                      const nextItems = mergedData?.items ?? (Array.isArray(backup.items) ? backup.items : items);
+                      if (productDesignStorageReady.current) {
+                        try {
+                          const local = serializeProductDesigns(designerDrafts, items);
+                          const next =
+                            backup.productDesigns == null
+                              ? local
+                              : mode === "merge"
+                                ? mergeProductDesignStores(local, backup.productDesigns)
+                                : backup.productDesigns;
+                          setDesignerDrafts(readProductDesigns(next, nextItems));
+                        } catch {
+                          setProductDesignWarning("Saved product designs could not be restored safely.");
+                        }
+                      } else if (backup.productDesigns != null) {
+                        setProductDesignWarning(
+                          "Saved designs were not restored because local design storage could not be read."
+                        );
                       }
-                    } else if (backup.productDesigns != null) {
-                      setProductDesignWarning(
-                        "Saved designs were not restored because local design storage could not be read."
-                      );
-                    }
-                    // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
-                    applyProfileBackup(backup, mode)
-                      .then(({ written, skipped }) => {
-                        if (written.length) {
-                          announceMediaChange();
-                          announceCalibrationChange();
-                        }
-                        // The job history is merged, never replaced: a restore adds the events the backup has.
-                        if (written.includes("job history")) announceJobHistoryChange();
-                        if (written.includes("placement guides")) window.dispatchEvent(new Event(PLACEMENT_CHANGED));
-                        if (skipped.includes("manual labels"))
-                          showToast("Saved manual labels were not restored; local labels are unchanged.", "error");
-                        if (skipped.includes("placement guides"))
-                          showToast("Placement guides were not restored; local guides are unchanged.", "error");
-                        if (skipped.includes("job history")) {
-                          showToast(
-                            "The backup's job history was not restored. The job history on this computer is unchanged.",
-                            "error"
-                          );
-                        }
-                      })
-                      .catch(() =>
-                        showToast("The backup's stock profiles or calibration could not be saved.", "error")
-                      );
-                    if (mode === "merge") {
-                      const merged = mergedData;
-                      setSettings(merged.settings);
-                      setItems(merged.items);
-                      setQueue(merged.queue);
-                      showToast(`Merged ${backup.items?.length || 0} item(s) from backup`);
-                    } else {
-                      if (backup.settings) setSettings(backup.settings);
-                      if (Array.isArray(backup.items)) setItems(backup.items);
-                      if (Array.isArray(backup.queue)) setQueue(backup.queue);
-                      showToast(`Restored ${backup.items?.length || 0} item(s) from backup`);
-                    }
-                  }}
-                />
-              </Suspense>
+                      // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
+                      applyProfileBackup(backup, mode)
+                        .then(({ written, skipped }) => {
+                          if (written.length) {
+                            announceMediaChange();
+                            announceCalibrationChange();
+                          }
+                          // The job history is merged, never replaced: a restore adds the events the backup has.
+                          if (written.includes("job history")) announceJobHistoryChange();
+                          if (written.includes("placement guides")) window.dispatchEvent(new Event(PLACEMENT_CHANGED));
+                          if (skipped.includes("manual labels"))
+                            showToast("Saved manual labels were not restored; local labels are unchanged.", "error");
+                          if (skipped.includes("placement guides"))
+                            showToast("Placement guides were not restored; local guides are unchanged.", "error");
+                          if (skipped.includes("job history")) {
+                            showToast(
+                              "The backup's job history was not restored. The job history on this computer is unchanged.",
+                              "error"
+                            );
+                          }
+                        })
+                        .catch(() =>
+                          showToast("The backup's stock profiles or calibration could not be saved.", "error")
+                        );
+                      if (mode === "merge") {
+                        const merged = mergedData;
+                        setSettings(merged.settings);
+                        setItems(merged.items);
+                        setQueue(merged.queue);
+                        showToast(`Merged ${backup.items?.length || 0} item(s) from backup`);
+                      } else {
+                        if (backup.settings) setSettings(backup.settings);
+                        if (Array.isArray(backup.items)) setItems(backup.items);
+                        if (Array.isArray(backup.queue)) setQueue(backup.queue);
+                        showToast(`Restored ${backup.items?.length || 0} item(s) from backup`);
+                      }
+                    }}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             )}
 
             {/* Toast Notification. The live region is always mounted so screen readers announce each new message. */}

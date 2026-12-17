@@ -1,12 +1,16 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { createHash } from "node:crypto";
+import { AUTO_PRINT_SCRIPT } from "./src/utils/printScript.js";
 
 // Content-Security-Policy for the built app (the page the desktop window loads). Only the app's own files run,
 // pictures and fonts may be inline (data:), and nothing may reach the network. Added at build time only,
 // because the dev server needs inline scripts for hot reload.
+// Browser print windows run one fixed script (printScript.js). It is allowed by hash, so no other inline script can run.
+const AUTO_PRINT_HASH = `sha256-${createHash("sha256").update(AUTO_PRINT_SCRIPT).digest("base64")}`;
 const APP_CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  `script-src 'self' '${AUTO_PRINT_HASH}'`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",

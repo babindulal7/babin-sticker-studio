@@ -660,6 +660,8 @@ export function planJob(queue = [], opts = {}) {
     const geometry = labelQrGeometry(label.templateId, qrText, {
       theme: label.options?.theme,
       hasContents,
+      paperSize: isRoll ? "Roll" : "A4",
+      rollDpi: rollDpi ?? ASSUMED_ROLL_DPI,
     });
     const configured = qrConfig
       ? validateQrPrintability({

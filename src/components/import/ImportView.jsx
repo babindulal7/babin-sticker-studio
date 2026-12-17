@@ -28,6 +28,7 @@ import {
   analyzeImport,
   mergeImportedItems,
   rowsToImport,
+  applyQrLinkMode,
 } from "../../utils/importUtils.js";
 import { copiesLabelTotal, copiesRowsToQueue, queueImportedCopies } from "../../utils/importCopies.js";
 import { mappingProblems, parsePastedRows, sampleValues, workbookRows } from "../../utils/importRows.js";
@@ -346,19 +347,8 @@ export function ImportView({
 
   const confirmImport = () => {
     const effectiveRetiredTokens = retiredTokens.length ? retiredTokens : settings?.retiredQrTokens || [];
-    const preparedWithLinks = preview.map((row) => {
-      const isNew = row._changeType === "new";
-      const incomingQrChanged = Boolean(row._fieldChanges?.qr_url);
-      if (qrLinkMode === "sku-only") {
-        // Existing saved qr_url values stay preserved when importing without overwriting them.
-        return isNew || incomingQrChanged ? { ...row, qr_url: "" } : row;
-      }
-      if (row.qr_url && (isNew || incomingQrChanged)) {
-        const checked = validateCustomQrUrl(row.qr_url);
-        return checked.ok ? { ...row, qr_url: checked.url } : { ...row, qr_url: "" };
-      }
-      return row;
-    });
+    // Existing saved qr_url values stay preserved in every link mode; only a new row can be left without a link.
+    const preparedWithLinks = applyQrLinkMode(preview, { mode: qrLinkMode, validate: validateCustomQrUrl });
     const mergedBase = mergeImportedItems({
       existingItems: items,
       preparedRows: preparedWithLinks,

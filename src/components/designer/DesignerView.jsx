@@ -1809,7 +1809,7 @@ export function DesignerView({
                   <div key={id} className="dsg-piece">
                     <p className="dsg-caption">
                       {t.name} · {t.w} × {t.h} mm{copies ? ` · ${copies} copies` : ""}
-                      {barcodeSwapped ? " · QR code: a barcode would be too thin to scan here" : ""}
+                      {barcodeSwapped ? " · QR code: a barcode is not used for this SKU here" : ""}
                     </p>
                     <div
                       className="dsg-sticker"

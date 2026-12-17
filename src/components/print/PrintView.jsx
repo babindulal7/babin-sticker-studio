@@ -350,7 +350,7 @@ export function PrintView({
       : null;
   // ST-09: the stock loaded for this paper (inkjet sheet, vinyl print-and-cut, or thermal roll).
   // Until the saved stock has loaded, the job plans exactly as it did before stock profiles existed.
-  const { store: mediaStore, commit: commitMedia } = useMediaStore();
+  const { store: mediaStore, commit: commitMedia, loadError: mediaLoadError } = useMediaStore();
   const mediaSlotKey = slotFor(paperSize, cutterOn);
   const media = useMemo(
     () => (mediaStore ? activeMediaFor(mediaStore, mediaSlotKey) : null),
@@ -1579,6 +1579,12 @@ export function PrintView({
               </div>
               <div className="prt-body">
                 <h3 className="prt-subhead">Paper & stock</h3>
+                {mediaLoadError && (
+                  <InlineAlert tone="error">
+                    Saved stock profiles could not be loaded ({String(mediaLoadError)}). This job uses default stock
+                    settings.
+                  </InlineAlert>
+                )}
                 {stockError && (
                   <InlineAlert tone="error" onDismiss={() => setStockError("")}>
                     {stockError}
@@ -2030,9 +2036,11 @@ export function PrintView({
                   codeType={placed.entry.options?.codeType || "qr"}
                   logoPlacement={placed.entry.options?.logoPlacement || settings?.logoPlacement || "left"}
                   fontScale={placed.entry.options?.fontScale || settings?.fontScale || "standard"}
-                  showCutMarks={showCutMarks}
+                  showCutMarks={showCutMarks && paperSize !== "Roll"}
                   outline={false}
                   settings={settings}
+                  paperSize={paperSize}
+                  rollDpi={media?.dpi ?? 203}
                 />
               ))}
             </div>
@@ -2048,7 +2056,7 @@ export function PrintView({
                   codeType={currentPage.items[0].entry.options?.codeType || "qr"}
                   logoPlacement={currentPage.items[0].entry.options?.logoPlacement || settings?.logoPlacement || "left"}
                   fontScale={currentPage.items[0].entry.options?.fontScale || settings?.fontScale || "standard"}
-                  showCutMarks={showCutMarks}
+                  showCutMarks={showCutMarks && paperSize !== "Roll"}
                   settings={settings}
                   qrConfig={currentPage.items[0].entry.options?.qrConfig || null}
                   editableArtwork={currentPage.items[0].entry.options?.editableArtwork || null}
@@ -2144,6 +2152,8 @@ export function PrintView({
                       showCutMarks={showCutMarks && paperSize !== "Roll"}
                       outline={false}
                       settings={settings}
+                      paperSize={paperSize}
+                      rollDpi={media?.dpi ?? 203}
                     />
                   ))}
                 </div>

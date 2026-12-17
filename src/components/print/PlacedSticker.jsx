@@ -16,6 +16,8 @@ export function PlacedSticker({
   showCutMarks,
   outline,
   settings,
+  paperSize = null,
+  rollDpi = null,
 }) {
   const b = bleed;
   const t = placed.t;
@@ -56,6 +58,8 @@ export function PlacedSticker({
           showCutMarks={showCutMarks}
           outline={outline}
           settings={settings}
+          paperSize={paperSize}
+          rollDpi={rollDpi}
           qrConfig={entry?.options?.qrConfig || null}
           editableArtwork={entry?.options?.editableArtwork || null}
         />

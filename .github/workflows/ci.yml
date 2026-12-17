@@ -615,8 +615,8 @@ jobs:
           path: playwright-report/
           retention-days: 3
 
-  # PR #64 pilot: full CI on the dedicated Mac (BABIN-MAC-FULL-CI). It runs only for pull
-  # request #64 from the integration branch in this repository, so forks never reach it.
+  # Full CI on the dedicated Mac (BABIN-MAC-FULL-CI). It runs for ready pull requests from this repository and for
+  # draft integration/, release/ and feat/v1-1-improvements branches, so forks never reach it.
   mac-full-ci:
     name: Full CI (dedicated macOS ARM64)
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (!github.event.pull_request.draft || startsWith(github.head_ref, 'integration/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'feat/v1-1-improvements')
