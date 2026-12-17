@@ -82,6 +82,8 @@ test("a row is drawn as the label it would print, and Previous and Next step thr
   await expect(panel).toContainText("Label for LB-002");
   await expect(panel).toContainText("2 of 3");
   await expect(panel.locator('[data-shortened="true"]').first()).toBeVisible();
+  // The label measures again once its font loads, so wait for the report to settle on the cut text first.
+  await expect(page.getByTestId("import-label-report")).toContainText("Cut short on this label");
   await expectPrintedStarts(page, "import-label-report");
 
   await panel.getByRole("button", { name: "Next row" }).click();
