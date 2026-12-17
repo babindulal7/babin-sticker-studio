@@ -163,7 +163,7 @@ No enterprise RFID, arbitrary HTML/CSS/scripting, external database credentials 
 
 ## UI rules
 
-Desktop: left collapsible global navigation, central canvas/page preview, right collapsible design and production settings with contextual selection/queue summary. On smaller screens use drawer and sticky actions, no permanently visible inspector on narrow screens. Main views: Library, Designer, Print Queue, Print History, Templates, Printer/Media Settings. Display selected count, total copies, sheet count, media and reprint warnings. Separate UI theme from physical stock. Provide fit-to-view for preview, Actual Size guidance for printing. Avoid small controls and hidden actions.
+Desktop: left collapsible global navigation, central canvas/page preview, right collapsible design and production settings with contextual selection/queue summary. On smaller screens use drawer and sticky actions, no permanently visible inspector on narrow screens. Main views: Library, Designer, Print Queue, Print History, Templates, Printer/Media Settings. Owner decision (2026-12-17): the menu has four entries, Library, Designer, Print Queue and Production. Print History and Verify are tabs of Print Queue, and Import opens from the Library. Display selected count, total copies, sheet count, media and reprint warnings. Separate UI theme from physical stock. Provide fit-to-view for preview, Actual Size guidance for printing. Avoid small controls and hidden actions.
 
 ## Print contract
 

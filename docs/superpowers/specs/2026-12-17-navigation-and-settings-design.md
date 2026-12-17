@@ -46,6 +46,8 @@ The owner approved approach 1, knowing that it changes the roadmap's list of mai
 | Print Queue | Alt+3    | Tabs: Queue, Job history, Verify                                      |
 | Production  | Alt+4    | Tools: Overview, Dimensions, Costs, Placement, Layout draft           |
 
+To keep the Library buttons on one line, Custom sizes moves into the Library's More menu.
+
 Alt+5 does nothing. The Import page still exists and marks no menu entry except Library, which is where it is opened from.
 
 ### Print Queue tabs

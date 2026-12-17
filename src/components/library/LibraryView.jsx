@@ -1631,11 +1631,6 @@ export function LibraryView({
                         Import
                       </Button>
                     )}
-                    {onSaveSettings && (
-                      <Button variant="secondary" size="sm" onClick={() => setCustomManager(true)}>
-                        Custom sizes
-                      </Button>
-                    )}
                     <Button
                       data-testid="library-scan-qr"
                       variant="secondary"
@@ -1662,6 +1657,16 @@ export function LibraryView({
                           disabled: items.length === 0,
                           onSelect: handleAssignBulkQrTokens,
                         },
+                        ...(onSaveSettings
+                          ? [
+                              {
+                                id: "custom-sizes",
+                                label: "Custom sizes",
+                                icon: SlidersHorizontal,
+                                onSelect: () => setCustomManager(true),
+                              },
+                            ]
+                          : []),
                       ]}
                     />
                   </div>

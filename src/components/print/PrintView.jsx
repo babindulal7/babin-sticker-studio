@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from "react";
+import React, { useState, useRef, useMemo, useEffect, useLayoutEffect } from "react";
 import { RowDensityControl, useRowDensity } from "../common/RowDensityControl.jsx";
 import {
   Trash2,
@@ -236,6 +236,11 @@ export function PrintView({
     setTab(printTabForSection(focusSection.id));
     setPendingSection(focusSection.id);
   }, [focusSection]);
+  // The tabs share one scroll area, so a tab opens at its top and not where the last one was left.
+  const scrollAreaRef = useRef(null);
+  useLayoutEffect(() => {
+    if (scrollAreaRef.current) scrollAreaRef.current.scrollTop = 0;
+  }, [tab]);
   // A press chooses the tab and focuses its section (the scan box for Verify). Arrow keys only move between the tabs,
   // so they keep the focus on the tab they reach.
   const selectTab = (id, { focusSection = true } = {}) => {
@@ -1040,6 +1045,7 @@ export function PrintView({
           ))}
         </div>
         <div
+          ref={scrollAreaRef}
           id="print-tabpanel"
           role="tabpanel"
           aria-labelledby={`print-tab-${tab}`}

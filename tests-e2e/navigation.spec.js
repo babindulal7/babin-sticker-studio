@@ -76,6 +76,18 @@ test("Verify finds a printed label by its asset tag, even with an empty queue", 
   await expect(lookup.getByText("Not found")).toBeVisible();
 });
 
+test("each Print Queue tab opens at its top on a phone, wherever the last one was scrolled", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page);
+  await nav(page, /Print Queue/).click();
+  const area = page.getByTestId("print-scroll-area");
+  await area.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  expect(await area.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await tab(page, "Verify").click();
+  await expect(page.locator("#scan-check-title")).toBeInViewport({ ratio: 1 });
+  expect(await area.evaluate((el) => el.scrollTop)).toBe(0);
+});
+
 test("a session that remembers the old Verify tool opens Production on its overview", async ({ page }) => {
   await page.addInitScript(() => window.sessionStorage.setItem("bsa.ui.production", "verify"));
   await openApp(page);
