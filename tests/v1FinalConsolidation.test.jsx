@@ -119,7 +119,8 @@ describe("Sticker Studio V1 Final Consolidation", () => {
       expect(printDoc.replace(/\n/g, "")).toContain(testItem.sku);
       expect(printDoc).toContain("page-sheet");
     }
-  });
+    // 29 sizes: about 1.5 s alone, but over the default 5 s when the machine is busy.
+  }, 20_000);
 
   it("retains physical approval gates for custom-size printing while supporting proof rendering", () => {
     const customId = customTemplateId({ shape: "rounded", w: 60, h: 30, radius: 1.5 });
