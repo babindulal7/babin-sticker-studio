@@ -413,7 +413,7 @@ test.describe("keyboard", () => {
     await expect(page.locator("#quick-search-input")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("#quick-search-input")).toHaveCount(0);
-    // The Library search field is the text field on this page. The filter rail starts folded below 1480 px.
+    // The Library search field is the text field on this page. The filter rail starts folded below 1600 px.
     const railToggle = page.getByRole("button", { name: /^(Show|Hide) filters$/ });
     if ((await railToggle.getAttribute("aria-expanded")) === "false") await railToggle.click();
     const field = page.getByRole("textbox", { name: "Search library" });

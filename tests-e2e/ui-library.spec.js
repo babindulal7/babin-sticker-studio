@@ -9,7 +9,7 @@ async function openLibrary(page) {
   await expect(page.getByText(SAMPLE_SKU).first()).toBeVisible();
 }
 
-// Below 1480 px the filter rail starts folded and Category and Units start hidden. Tests that need the rail's controls,
+// Below 1600 px the filter rail starts folded and Category and Units start hidden. Tests that need the rail's controls,
 // or an optional column to edit, open them first.
 async function openFilters(page) {
   const toggle = page.getByRole("button", { name: /^(Show|Hide) filters$/ });

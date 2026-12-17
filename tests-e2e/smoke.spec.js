@@ -570,12 +570,12 @@ test("fit preview controls stay left and do not alter physical print count", asy
 
 test("Library remembers bulk defaults, supports custom categories and safe quick editing", async ({ page }) => {
   await openApp(page);
-  // Category and Units start hidden below 1480 px, so show both through the Columns menu before editing them.
+  // Category and Units start hidden below 1600 px, so show both through the Columns menu before editing them.
   await page.locator(".lib-columns-menu > summary").click();
   await page.getByRole("checkbox", { name: "Category column" }).check();
   await page.getByRole("checkbox", { name: "Units column" }).check();
   await page.locator(".lib-columns-menu > summary").click();
-  // The category chips and the print-state tabs sit in the filter rail, which starts folded below 1480 px.
+  // The category chips and the print-state tabs sit in the filter rail, which starts folded below 1600 px.
   const railToggle = page.getByRole("button", { name: /^(Show|Hide) filters$/ });
   if ((await railToggle.getAttribute("aria-expanded")) === "false") await railToggle.click();
   const row = page.locator("tr", { hasText: "CAM-FX3-01" });

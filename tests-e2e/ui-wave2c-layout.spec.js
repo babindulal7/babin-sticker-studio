@@ -64,9 +64,10 @@ for (const width of [768, 1024]) {
   });
 }
 
-// UI-01 defaults below 1480 px: the filter rail folds, Category and Units hide, and the table fits with no horizontal
-// overflow. 1479 px is the top of that band. 1480 px and wider keep the usual defaults, in the block after this one.
-for (const width of [1280, 1440, 1479]) {
+// UI-01 defaults below 1600 px: the filter rail folds, Category and Units hide, and the table fits with no horizontal
+// overflow. 1480 and 1536 px sit inside that band, and 1599 px is its top. 1600 px and wider keep the usual defaults,
+// in the block after this one.
+for (const width of [1280, 1440, 1479, 1480, 1536, 1599]) {
   test(`UI-01 Library at ${width} px opens with the rail folded, Category and Units hidden and no table overflow`, async ({
     page,
   }) => {
@@ -81,8 +82,8 @@ for (const width of [1280, 1440, 1479]) {
   });
 }
 
-// UI-01 at 1480 px and wider keeps the usual defaults: the rail opens, and Category and Units show at their usual widths.
-for (const width of [1480, 1920]) {
+// UI-01 at 1600 px and wider keeps the usual defaults: the rail opens, and Category and Units show at their usual widths.
+for (const width of [1600, 1920]) {
   test(`UI-01 Library at ${width} px keeps the usual defaults: rail open, Category and Units shown`, async ({
     page,
   }) => {
