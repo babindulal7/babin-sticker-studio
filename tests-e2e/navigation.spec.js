@@ -1,8 +1,9 @@
-// ST-20 browser checks for navigation: the header's Job history and Verify entries, the Alt+digit page shortcuts,
-// Ctrl+, for settings, and focus moving to the page when it changes.
+// ST-20 browser checks for navigation: the four destinations, the Print Queue tabs (Queue, Job history and Verify),
+// the Alt+digit page shortcuts, Ctrl+, for settings, and focus moving to the page when it changes.
 import { test, expect } from "@playwright/test";
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
+const tab = (page, name) => page.getByRole("tab", { name, exact: true });
 
 async function openApp(page) {
   await page.goto("/");
@@ -16,33 +17,51 @@ test("Alt+2 switches to the Designer page and marks it current", async ({ page }
   await expect(nav(page, /Designer/)).toHaveAttribute("aria-current", "page");
 });
 
+test("Alt+1 to Alt+4 switch the four destinations in order, and Alt+5 does nothing", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#page-title").click();
+  const expected = ["Library", "Designer", "Print Queue", "Production"];
+  for (let i = 0; i < expected.length; i += 1) {
+    await page.keyboard.press(`Alt+${i + 1}`);
+    await expect(page.locator("h1#page-title")).toHaveText(expected[i]);
+  }
+  await page.keyboard.press("Alt+5");
+  await expect(page.locator("h1#page-title")).toHaveText("Production");
+});
+
 test("changing page moves focus to the page, not the header", async ({ page }) => {
   await openApp(page);
   await nav(page, /Production/).click();
   await expect(page.locator("main")).toBeFocused();
 });
 
-test("the Job history entry opens the print page with the job history expanded", async ({ page }) => {
+test("the Job history tab shows the job history on the print page, and focuses it", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Job history/).click();
+  await nav(page, /Print Queue/).click();
+  await tab(page, "Job history").click();
   await expect(nav(page, /Print Queue/)).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("details#job-history")).toHaveJSProperty("open", true);
-  await expect(page.locator("details#job-history > summary")).toBeFocused();
+  await expect(tab(page, "Job history")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#job-history")).toBeVisible();
+  await expect(page.locator("#job-history-title")).toBeFocused();
 });
 
 test("Verify says so when no print job with labels is queued", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Verify/).click();
+  await nav(page, /Print Queue/).click();
+  await tab(page, "Verify").click();
+  await expect(tab(page, "Verify")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("The scan check appears once a print job with labels is queued.")).toBeVisible();
-  await expect(page.locator("details#scan-check")).toHaveCount(0);
+  await expect(page.locator("#scan-input")).toHaveCount(0);
 });
 
-test("a normal visit to the print page does not reopen the job history", async ({ page }) => {
+test("a normal visit to the print page does not show the job history", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Job history/).click();
+  await nav(page, /Print Queue/).click();
+  await tab(page, "Job history").click();
   await nav(page, /Library/).click();
   await nav(page, /Print Queue/).click();
-  await expect(page.locator("details#job-history")).toHaveJSProperty("open", false);
+  await expect(tab(page, "Queue")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#job-history")).toBeHidden();
 });
 
 test("Ctrl+, opens App Settings, and the page shortcuts are ignored while it is open", async ({ page }) => {
@@ -51,7 +70,7 @@ test("Ctrl+, opens App Settings, and the page shortcuts are ignored while it is 
   await page.keyboard.press("Control+,");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  await page.keyboard.press("Alt+5");
+  await page.keyboard.press("Alt+4");
   await expect(nav(page, /Production/)).not.toHaveAttribute("aria-current", "page");
 });
 

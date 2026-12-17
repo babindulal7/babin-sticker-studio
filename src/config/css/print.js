@@ -4,6 +4,8 @@
 export const PRINT_CSS = `
 /* rail: one column of 44 px fields; each block is a .ui-card */
 .prt-rail{display:flex;flex-direction:column;gap:12px;padding:12px}
+.prt-tabs{flex-shrink:0;padding:0 12px}
+.prt-rail[hidden]{display:none}
 .prt-body{display:flex;flex-direction:column;gap:12px;padding:12px 16px 16px}
 .prt-stack{display:flex;flex-direction:column;gap:8px;min-width:0}
 .prt-count{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}

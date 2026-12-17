@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import {
   CheckCircle2,
-  MoreHorizontal,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -12,8 +11,7 @@ import {
 import { Button, IconButton } from "../common/Button.jsx";
 import { StatusChip } from "../common/StatusChip.jsx";
 import { ICON_SIZE } from "../common/Icon.jsx";
-import { MoreSheet } from "./MoreSheet.jsx";
-import { MORE_ITEMS, NAV_ITEMS, navTitle } from "./navItems.js";
+import { NAV_ITEMS, menuPage, navTitle } from "./navItems.js";
 
 // The desktop sidebar's collapsed state is a UI preference (like the cutter mode on the Print page): it is kept in
 // localStorage on its own, so it is read at once on start and a failed write never raises the save banner.
@@ -68,12 +66,12 @@ function SaveStatus({ saveState }) {
 
 /**
  * The application shell (DESIGN_PLAN C): a labelled sidebar (>= 1280), an icon + label rail (768-1279) or a bottom
- * tab bar with a More sheet (< 768), the page header, and the <main> region the views fill.
+ * tab bar (< 768) with the four destinations, the page header, and the <main> region the views fill.
  * It is presentational: all state lives in the App. The layout mode comes in as `navMode` and is written to
  * `data-nav`, and the shell CSS keys off that attribute only.
  *
- * Landmarks the browser tests rely on: exactly one <nav aria-label="Main navigation"> (the brand button and the
- * More sheet are outside it), one <main tabIndex={-1}> labelled by the page title.
+ * Landmarks the browser tests rely on: exactly one <nav aria-label="Main navigation"> (the brand button is outside
+ * it), one <main tabIndex={-1}> labelled by the page title.
  *
  * @param {Object} props
  * @param {"full"|"rail"|"bar"} props.navMode
@@ -89,9 +87,6 @@ function SaveStatus({ saveState }) {
  * @param {() => void} props.onOpenSettings
  * @param {() => void} props.onGoHome the brand button
  * @param {(pageId: string) => void} props.onNavigate
- * @param {(sectionId: string) => void} props.onOpenSection Job history and Verify
- * @param {boolean} props.moreOpen
- * @param {(open: boolean) => void} props.onMoreOpenChange
  * @param {boolean} [props.navCollapsed] the desktop sidebar is collapsed to the icon rail
  * @param {() => void} [props.onToggleNavCollapsed] shows the collapse toggle in the sidebar footer; omit it where the
  *   sidebar cannot collapse (tablet and phone widths)
@@ -115,9 +110,6 @@ export function AppShell({
   onOpenSettings,
   onGoHome,
   onNavigate,
-  onOpenSection,
-  moreOpen,
-  onMoreOpenChange,
   navCollapsed = false,
   onToggleNavCollapsed,
   saveState,
@@ -131,13 +123,6 @@ export function AppShell({
   const desktop = navMode === "full" || (navMode === "rail" && Boolean(onToggleNavCollapsed));
   const collapsed = desktop && (onToggleNavCollapsed ? Boolean(navCollapsed) : desktopCollapsed);
   const displayNav = collapsed ? "rail" : navMode;
-  const select = (item) => {
-    onMoreOpenChange(false);
-    if (item.section) onOpenSection(item.id);
-    else onNavigate(item.id);
-  };
-  // The More button looks current when the page is one the bar does not list.
-  const moreIsCurrent = MORE_ITEMS.some((item) => item.id === page);
   const themeLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
 
   return (
@@ -174,13 +159,12 @@ export function AppShell({
               <button
                 key={item.id}
                 type="button"
-                className={`app-nav-item${item.child ? " app-nav-item--child" : ""}`}
-                data-bar={item.bar === false ? "hide" : undefined}
+                className="app-nav-item"
                 aria-label={item.label}
                 title={navTitle(item)}
-                aria-current={page === item.id ? "page" : undefined}
+                aria-current={menuPage(page) === item.id ? "page" : undefined}
                 aria-describedby={count > 0 ? countId : undefined}
-                onClick={() => select(item)}
+                onClick={() => onNavigate(item.id)}
               >
                 <Glyph size={ICON_SIZE.nav} strokeWidth={1.5} aria-hidden="true" focusable="false" />
                 <span className="app-nav-label">{visibleLabel}</span>
@@ -192,19 +176,6 @@ export function AppShell({
               </button>
             );
           })}
-          <button
-            type="button"
-            className="app-nav-more"
-            aria-label="More"
-            title="More"
-            aria-haspopup="dialog"
-            aria-expanded={moreOpen}
-            data-current={moreIsCurrent ? "true" : undefined}
-            onClick={() => onMoreOpenChange(true)}
-          >
-            <MoreHorizontal size={ICON_SIZE.nav} strokeWidth={1.5} aria-hidden="true" focusable="false" />
-            <span className="app-nav-label">More</span>
-          </button>
         </nav>
         {onToggleNavCollapsed && (
           <div className="app-side-foot">
@@ -276,7 +247,6 @@ export function AppShell({
         </main>
       </div>
 
-      <MoreSheet isOpen={moreOpen} onClose={() => onMoreOpenChange(false)} page={page} onSelect={select} />
       {extras}
     </div>
   );

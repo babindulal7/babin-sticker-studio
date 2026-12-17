@@ -60,7 +60,7 @@ import {
 } from "../../utils/jobBundle.js";
 // ST-11: the job history of printed and cut labels, and the records the print page makes
 import { labelKeysOfPlan } from "../../utils/jobHistory.js";
-import { PRINT_SECTIONS } from "../../utils/navigation.js";
+import { PRINT_SECTIONS, PRINT_TABS, printTabForSection } from "../../utils/navigation.js";
 import {
   bundleDrafts,
   exportDrafts,
@@ -219,28 +219,40 @@ export function PrintView({
   dialogOpen = false,
   onBusyChange, // told true while a print or PDF export runs, so the update guard can wait for it
 }) {
-  // ST-20: the header can ask for the job history or the scan check. Their sections are controlled so the request
-  // can open them; a request for a section that is not on screen (no valid print job) says so.
   const [queueDensity, setQueueDensity] = useRowDensity("print-queue");
-  const [jobHistoryOpen, setJobHistoryOpen] = useState(false);
-  const [scanCheckOpen, setScanCheckOpen] = useState(false);
+  // ST-20: the page has three tabs: the queue, the job history and the scan check (Verify). A deep link opens the tab
+  // of its section. The section then takes focus once it has loaded (see the pending section below), and a tab press
+  // does the same, so the scan box takes the cursor when Verify is chosen.
+  const [tab, setTab] = useState(() => printTabForSection(focusSection?.id));
   const [pendingSection, setPendingSection] = useState(null);
-  // Why the scan check is not on screen, shown in the job status while it stays true. Kept until the queue changes
-  // or the scan check opens.
-  const [scanCheckNote, setScanCheckNote] = useState("");
-  // Set once the header's request has been honoured for the job history; cleared by the user's own input.
+  // Set once the job history has been brought into view; cleared by the user's own input (see the follow effect).
   const [followJobHistory, setFollowJobHistory] = useState(false);
   const jobHistoryRef = useRef(null);
   const scanCheckRef = useRef(null);
+  const tabRefs = useRef([]);
   useEffect(() => {
     if (!focusSection) return;
-    if (focusSection.id === PRINT_SECTIONS.JOB_HISTORY) setJobHistoryOpen(true);
-    if (focusSection.id === PRINT_SECTIONS.SCAN_CHECK) setScanCheckOpen(true);
+    setTab(printTabForSection(focusSection.id));
     setPendingSection(focusSection.id);
   }, [focusSection]);
-  useEffect(() => {
-    setScanCheckNote("");
-  }, [queue]);
+  // A press chooses the tab and focuses its section (the scan box for Verify). Arrow keys only move between the tabs,
+  // so they keep the focus on the tab they reach.
+  const selectTab = (id, { focusSection = true } = {}) => {
+    setTab(id);
+    setFollowJobHistory(false);
+    const section = PRINT_TABS.find((item) => item.id === id)?.section;
+    if (focusSection && section) setPendingSection(section);
+  };
+  // Arrow keys, Home and End move between the tabs and choose the tab they reach (WAI-ARIA tabs).
+  const onTabKeyDown = (event, index) => {
+    const count = PRINT_TABS.length;
+    const moves = { ArrowRight: (index + 1) % count, ArrowLeft: (index + count - 1) % count, Home: 0, End: count - 1 };
+    if (!Object.hasOwn(moves, event.key)) return;
+    event.preventDefault();
+    const next = moves[event.key];
+    tabRefs.current[next]?.focus();
+    selectTab(PRINT_TABS[next].id, { focusSection: false });
+  };
   const [paperSize, setPaperSize] = useState(() => settings?.paperSize || "A4"); // "A4" | "A3" | "Letter" | "Roll"
   // ST-C04 Edit All: the colour for all labels. "auto" keeps each line's own colour; lines edited one by one keep theirs.
   const [themeOverride, setThemeOverride] = useState("auto"); // "auto" | "dark" | "light" | "warning"
@@ -401,49 +413,50 @@ export function PrintView({
       selection,
     ]
   );
-  // Acts on the header's request once what sits above and inside the sections has loaded, so the scroll lands
-  // where the section ends up and the scan box is not replaced after it takes focus. It also waits for an app
-  // dialog to close: taking focus from under one would send typing and Enter to the page behind it.
+  // Whether the scan check can be shown, and why it cannot (the Verify tab says so in its place).
+  const scanCheckAvailable = plan.ok && plan.manifest.expected.length > 0;
+  const verifyNote =
+    activeQueue.length > 0 && !plan.ok
+      ? "The scan check is not available while the print job is blocked. The reason is shown by the Print button."
+      : "The scan check appears once a print job with labels is queued.";
+  // Acts on a section request once what sits above and inside the sections has loaded, so the scroll lands where the
+  // section ends up and the scan box is not replaced after it takes focus. It also waits for an app dialog to close:
+  // taking focus from under one would send typing and Enter to the page behind it.
   const historyLoading = history.status === "loading";
   const stockLoading = !mediaStore;
   useEffect(() => {
     if (!pendingSection || dialogOpen || historyLoading || stockLoading) return;
     if (pendingSection === PRINT_SECTIONS.SCAN_CHECK) {
-      if (!scanCheckRef.current) {
-        setScanCheckNote(
-          activeQueue.length > 0 && !plan.ok
-            ? "The scan check is not available while the print job is blocked. The reason is shown by the Print button."
-            : "The scan check appears once a print job with labels is queued."
-        );
-        setPendingSection(null);
-        return;
-      }
-      if (!scanCheckOpen) return;
-      setScanCheckNote("");
-      scanCheckRef.current.scrollIntoView({ block: "nearest" });
-      // The scan box, not the heading: a scanner ends each read with Enter, which would close the section.
-      scanCheckRef.current.querySelector("#scan-input")?.focus({ preventScroll: true });
+      setPendingSection(null);
+      // The scan box, not the heading: a scanner ends each read with Enter. With no check on screen there is no box.
+      const scanBox = scanCheckRef.current?.querySelector("#scan-input");
+      if (!scanBox) return;
+      // The row with the box and its Record button comes fully into view, clear of the print action bar below it.
+      (scanBox.closest(".imp-entry") ?? scanBox).scrollIntoView({ block: "nearest" });
+      scanBox.focus({ preventScroll: true });
+      return;
+    }
+    const panel = jobHistoryRef.current;
+    if (!panel) {
       setPendingSection(null);
       return;
     }
-    if (!jobHistoryRef.current || !jobHistoryOpen) return;
     // The first scroll waits for a frame, so the section is laid out before it is measured. The follow effect below
     // keeps it in view while the layout above and inside it still changes.
-    const panel = jobHistoryRef.current;
     requestAnimationFrame(() => {
       if (!panel.isConnected) return;
       revealJobHistory(panel);
-      panel.querySelector("summary")?.focus({ preventScroll: true });
+      panel.querySelector("h2")?.focus({ preventScroll: true });
     });
     setFollowJobHistory(true);
     setPendingSection(null);
-  }, [pendingSection, dialogOpen, historyLoading, stockLoading, jobHistoryOpen, scanCheckOpen, activeQueue, plan]);
+  }, [pendingSection, dialogOpen, historyLoading, stockLoading, tab, activeQueue, plan]);
 
   // Keeps the job history in view while the stock list and the history load and change the height of what is above
   // it. Any input from the user ends the follow, so the page does not move under them afterwards.
   useEffect(() => {
     const panel = jobHistoryRef.current;
-    if (!followJobHistory || !jobHistoryOpen || !panel || typeof ResizeObserver !== "function") return undefined;
+    if (!followJobHistory || tab !== "history" || !panel || typeof ResizeObserver !== "function") return undefined;
     let active = true;
     const stop = () => {
       active = false;
@@ -468,7 +481,7 @@ export function PrintView({
       observer.disconnect();
       inputs.forEach((type) => window.removeEventListener(type, stop, { capture: true }));
     };
-  }, [followJobHistory, jobHistoryOpen]);
+  }, [followJobHistory, tab]);
 
   const stickerList = plan.labels;
   // The orientation the job prints in is the planned page: a trimmed piece is turned by its own shape (see planJob).
@@ -968,6 +981,8 @@ export function PrintView({
   // ST-11: a reprint is started from the job history. Its queue is the saved one, so the labels keep their numbers.
   const startReprint = (result) => {
     clearScope();
+    // A reprint is started from the job history tab, but its sheet and print button are on the queue tab.
+    setTab("queue");
     setReprint(result);
     setPreviewPage(0);
     showToast(
@@ -1002,8 +1017,35 @@ export function PrintView({
   return (
     <div className="studio-workspace" data-testid="print-workspace">
       <aside className="studio-controls" data-testid="print-controls" aria-label="Print controls">
-        <div data-testid="print-scroll-area" className="studio-controls-scroll">
-          <div className="prt-rail">
+        <div className="ui-tabs prt-tabs" role="tablist" aria-label="Print Queue sections">
+          {PRINT_TABS.map((item, index) => (
+            <button
+              key={item.id}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`print-tab-${item.id}`}
+              className="ui-tab"
+              aria-selected={tab === item.id}
+              aria-controls="print-tabpanel"
+              tabIndex={tab === item.id ? 0 : -1}
+              onClick={() => selectTab(item.id)}
+              onKeyDown={(e) => onTabKeyDown(e, index)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div
+          id="print-tabpanel"
+          role="tabpanel"
+          aria-labelledby={`print-tab-${tab}`}
+          data-testid="print-scroll-area"
+          className="studio-controls-scroll"
+        >
+          <div className="prt-rail" hidden={tab !== "queue"}>
             {/* 1. Job status: the verdict and every problem come first, so blockers are seen before scrolling */}
             <section className="ui-card prt-card" aria-labelledby="print-status-title">
               <div className="ui-card-head">
@@ -1022,11 +1064,6 @@ export function PrintView({
                     onMarkCopies={reprint || selection ? null : markAsCopies}
                     media={media}
                   />
-                )}
-                {scanCheckNote && (
-                  <p id="scan-check-note" role="status" className="prt-mute">
-                    {scanCheckNote}
-                  </p>
                 )}
                 <AwaitingPrints history={history} showToast={showToast} />
                 {history.status === "error" && (
@@ -1897,17 +1934,22 @@ export function PrintView({
                 {!hasOutputs && <p className="prt-mute">{outputsEmptyHint(stickerList.length)}</p>}
               </div>
             </section>
+          </div>
 
-            {/* 8. Job history (ST-11): totals, the steps on each job, and reprints */}
-            <details
+          <div className="prt-rail" hidden={tab !== "history"}>
+            {/* 8. Job history tab (ST-11): totals, the steps on each job, and reprints */}
+            <section
               ref={jobHistoryRef}
               id="job-history"
-              className="ui-card prt-disclosure"
-              open={jobHistoryOpen}
-              onToggle={(e) => setJobHistoryOpen(e.currentTarget.open)}
+              className="ui-card prt-card"
+              aria-labelledby="job-history-title"
             >
-              <summary>Job history</summary>
-              <div className="prt-disclosure-body">
+              <div className="ui-card-head">
+                <h2 className="ui-card-title" id="job-history-title" tabIndex={-1}>
+                  Job history
+                </h2>
+              </div>
+              <div className="prt-body">
                 <div className="prt-scroll">
                   <JobHistoryPanel
                     history={history}
@@ -1920,23 +1962,28 @@ export function PrintView({
                   />
                 </div>
               </div>
-            </details>
+            </section>
+          </div>
 
-            {/* 9. Scan check (ST-03): a new job gets a new check (key) */}
-            {plan.ok && plan.manifest.expected.length > 0 && (
-              <details
-                ref={scanCheckRef}
-                id="scan-check"
-                className="ui-card prt-disclosure"
-                open={scanCheckOpen}
-                onToggle={(e) => setScanCheckOpen(e.currentTarget.open)}
-              >
-                <summary>Scan check after printing</summary>
-                <div className="prt-disclosure-body">
+          {/* 9. Verify tab (ST-03): the scan check after printing. Kept mounted while another tab shows, so a check in
+              progress keeps its reads; a new job gets a new check (key). */}
+          <div className="prt-rail" hidden={tab !== "verify"}>
+            <section ref={scanCheckRef} id="scan-check" className="ui-card prt-card" aria-labelledby="scan-check-title">
+              <div className="ui-card-head">
+                <h2 className="ui-card-title" id="scan-check-title" tabIndex={-1}>
+                  Scan check after printing
+                </h2>
+              </div>
+              <div className="prt-body">
+                {scanCheckAvailable ? (
                   <ScanCheck key={plan.jobId} manifest={plan.manifest} />
-                </div>
-              </details>
-            )}
+                ) : (
+                  <p id="scan-check-note" role="status" className="prt-mute">
+                    {verifyNote}
+                  </p>
+                )}
+              </div>
+            </section>
           </div>
         </div>
 

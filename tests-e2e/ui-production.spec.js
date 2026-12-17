@@ -15,19 +15,13 @@ async function openApp(page, size = SIZES.desktop) {
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
 }
 
-// Opens Production. On the phone bar Production lives in the More sheet.
+// Opens the Production page. The phone bar shows it as one of its four destinations.
 async function openProduction(page, size = SIZES.desktop) {
   await openApp(page, size);
-  const navButton = page.locator("nav").getByRole("button", { name: /Production/ });
-  if (await navButton.isVisible()) {
-    await navButton.click();
-  } else {
-    await page.locator("nav").getByRole("button", { name: "More" }).click();
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: /Production/ })
-      .click();
-  }
+  await page
+    .locator("nav")
+    .getByRole("button", { name: /Production/ })
+    .click();
   await expect(page.getByRole("heading", { name: "Production workspace" })).toBeVisible();
 }
 

@@ -1,20 +1,32 @@
 // ST-20: keyboard shortcuts and the sections the header can open. Pure: no React, no DOM beyond the element
 // passed in, so the rules can be tested directly.
 
-// Alt+1 to Alt+5 switch pages. Matched on the physical key (event.code) so Option+digit on a Mac still works.
+// Alt+1 to Alt+4 switch to the four destinations. Matched on the physical key (event.code) so Option+digit on a Mac
+// still works.
 export const SHORTCUT_PAGES = Object.freeze({
   Digit1: "library",
   Digit2: "designer",
   Digit3: "print",
-  Digit4: "import",
-  Digit5: "production",
+  Digit4: "production",
 });
 
-// Sections of the print page that the header can open. The ids are the header's own ids.
+// Sections of the Print Queue page that a deep link can open (openPrintSection). The ids are unchanged.
 export const PRINT_SECTIONS = Object.freeze({
   JOB_HISTORY: "job-history",
   SCAN_CHECK: "scan-check",
 });
+
+// The tabs of the Print Queue page, in tab-bar order. A tab with a section opens that section.
+export const PRINT_TABS = Object.freeze([
+  { id: "queue", label: "Queue" },
+  { id: "history", label: "Job history", section: PRINT_SECTIONS.JOB_HISTORY },
+  { id: "verify", label: "Verify", section: PRINT_SECTIONS.SCAN_CHECK },
+]);
+
+/** The Print Queue tab that shows a section, or "queue" when there is no section (or an unknown one). */
+export function printTabForSection(sectionId) {
+  return PRINT_TABS.find((tab) => tab.section === sectionId)?.id ?? "queue";
+}
 
 /** The page an Alt+digit shortcut switches to, or null. Ctrl, Cmd and Shift combinations are not page shortcuts. */
 export function pageForShortcut(event) {

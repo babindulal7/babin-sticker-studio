@@ -6,6 +6,12 @@ import { PDF_MM_TOLERANCE, pdfPageBoxes, sha256Hex } from "../src/utils/jobBundl
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
+// Import is an action on the Library page now, not a navigation destination.
+const openImport = async (page) => {
+  await nav(page, /^Library$/).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+};
+
 async function openApp(page) {
   await page.goto("/");
   // The Library is the start page and lists the sample items.
@@ -19,13 +25,14 @@ test("app loads and shows the Library", async ({ page }) => {
   await expect(nav(page, /Library/)).toBeVisible();
   await expect(nav(page, /Designer/)).toBeVisible();
   await expect(nav(page, /Print Queue/)).toBeVisible();
-  await expect(nav(page, /Import/)).toBeVisible();
+  await expect(nav(page, /Production/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test("import a CSV, design the item, queue it and see it on the Print page", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Import/).click();
+  await openImport(page);
 
   const csv = "Item Name,SKU,Category\nE2E Import Light,E2E-IMP-01,Lighting\n";
   await page.getByTestId("inventory-file-input").setInputFiles({
@@ -74,7 +81,7 @@ test("add an item by hand, queue it, and the queue survives a reload", async ({ 
 
 test("import a physical-unit JSON file, preview, confirm and retry without duplicates", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Import/).click();
+  await openImport(page);
   const unit = {
     unit_id: "e2e-unit-1",
     product_id: "e2e-product",
@@ -106,7 +113,7 @@ test("import a physical-unit JSON file, preview, confirm and retry without dupli
 
 test("preview a label catalog without modifying the library or print queue", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page.getByText("Equipment & location label preview", { exact: true }).click();
   const data = {
     schema: "babin.label-catalog.v1",
@@ -143,7 +150,7 @@ test("preview a label catalog without modifying the library or print queue", asy
 
 test("all three import entry points coexist and catalog preview leaves OS queue unchanged", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Import/).click();
+  await openImport(page);
   const unit = {
     unit_id: "combined-u1",
     product_id: "combined-p1",
@@ -651,7 +658,7 @@ test("legacy migration previews and adds only reviewed new equipment without rep
   page,
 }) => {
   await openApp(page);
-  await nav(page, /Import/).click();
+  await openImport(page);
   const panel = page.getByTestId("legacy-migration");
   await panel.getByText("Legacy app migration", { exact: true }).click();
   const item = {
@@ -799,7 +806,7 @@ test("library, import and settings have consistent left controls on desktop and 
   await page.setViewportSize({ width: 768, height: 1024 });
   await assertLeft(left, right);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await nav(page, /Import/).click();
+  await openImport(page);
   await assertLeft(page.getByTestId("import-controls"), page.getByTestId("import-content"));
   await page.getByRole("button", { name: "App Settings & Branding" }).click();
   await assertLeft(page.getByTestId("settings-controls"), page.getByTestId("settings-content"));
@@ -975,7 +982,7 @@ test("the item dialog starts on the name field and gives focus back when closed"
 
 test("a success message still shows while an error message is open", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page
     .getByTestId("inventory-file-input")
     .setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });

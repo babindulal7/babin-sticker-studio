@@ -1,12 +1,14 @@
-// ST-20: the keyboard shortcut rules and the print-section ids the header uses.
+// ST-20: the keyboard shortcut rules, the Print Queue tabs and the print-section ids the deep links use.
 import { describe, it, expect } from "vitest";
 import {
   PRINT_SECTIONS,
+  PRINT_TABS,
   SHORTCUT_PAGES,
   isDialogOpen,
   isEditableTarget,
   isSettingsShortcut,
   pageForShortcut,
+  printTabForSection,
   shortcutHint,
 } from "../src/utils/navigation.js";
 
@@ -21,12 +23,11 @@ const key = (over = {}) => ({
 });
 
 describe("pageForShortcut", () => {
-  it("maps Alt+1 to Alt+5 to the five pages in header order", () => {
+  it("maps Alt+1 to Alt+4 to the four destinations in order", () => {
     expect(pageForShortcut(key({ altKey: true, code: "Digit1", key: "¡" }))).toBe("library");
     expect(pageForShortcut(key({ altKey: true, code: "Digit2" }))).toBe("designer");
     expect(pageForShortcut(key({ altKey: true, code: "Digit3" }))).toBe("print");
-    expect(pageForShortcut(key({ altKey: true, code: "Digit4" }))).toBe("import");
-    expect(pageForShortcut(key({ altKey: true, code: "Digit5" }))).toBe("production");
+    expect(pageForShortcut(key({ altKey: true, code: "Digit4" }))).toBe("production");
   });
 
   it("ignores digits without Alt, and Alt with another modifier", () => {
@@ -36,14 +37,15 @@ describe("pageForShortcut", () => {
     expect(pageForShortcut(key({ altKey: true, shiftKey: true, code: "Digit2" }))).toBeNull();
   });
 
-  it("ignores keys that are not a page shortcut, and missing events", () => {
+  it("ignores keys that are not a page shortcut, including Alt+5 now there are four destinations", () => {
+    expect(pageForShortcut(key({ altKey: true, code: "Digit5" }))).toBeNull();
     expect(pageForShortcut(key({ altKey: true, code: "Digit6" }))).toBeNull();
     expect(pageForShortcut(key({ altKey: true, code: "KeyA" }))).toBeNull();
     expect(pageForShortcut(null)).toBeNull();
   });
 
-  it("covers exactly the pages the app can show by shortcut", () => {
-    expect(Object.values(SHORTCUT_PAGES).sort()).toEqual(["designer", "import", "library", "print", "production"]);
+  it("covers exactly the four destinations the app can show by shortcut", () => {
+    expect(Object.values(SHORTCUT_PAGES).sort()).toEqual(["designer", "library", "print", "production"]);
   });
 });
 
@@ -94,14 +96,29 @@ describe("isDialogOpen", () => {
 });
 
 describe("shortcutHint and print sections", () => {
-  it("gives the Alt hint for a page, and null for a page without one", () => {
+  it("gives the Alt hint for a destination, and null for a page without one", () => {
     expect(shortcutHint("designer")).toBe("Alt+2");
-    expect(shortcutHint("production")).toBe("Alt+5");
+    expect(shortcutHint("production")).toBe("Alt+4");
+    expect(shortcutHint("import")).toBeNull();
     expect(shortcutHint(PRINT_SECTIONS.JOB_HISTORY)).toBeNull();
   });
 
-  it("uses distinct ids for the two print sections the header can open", () => {
+  it("uses distinct ids for the two print sections the deep links can open", () => {
     expect(PRINT_SECTIONS.JOB_HISTORY).toBe("job-history");
     expect(PRINT_SECTIONS.SCAN_CHECK).toBe("scan-check");
+  });
+});
+
+describe("the Print Queue tabs", () => {
+  it("lists Queue, Job history and Verify in that order", () => {
+    expect(PRINT_TABS.map((tab) => tab.label)).toEqual(["Queue", "Job history", "Verify"]);
+  });
+
+  it("opens the tab that shows a deep-link section, and the Queue tab for none", () => {
+    expect(printTabForSection(PRINT_SECTIONS.JOB_HISTORY)).toBe("history");
+    expect(printTabForSection(PRINT_SECTIONS.SCAN_CHECK)).toBe("verify");
+    expect(printTabForSection(null)).toBe("queue");
+    expect(printTabForSection(undefined)).toBe("queue");
+    expect(printTabForSection("no-such-section")).toBe("queue");
   });
 });

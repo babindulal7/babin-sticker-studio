@@ -52,10 +52,29 @@ describe("PrintView static markup", () => {
     expect(queue).toBeLessThan(outputs);
   });
 
-  it("keeps the job history and the queue menu as ui-card disclosures and buttons with names", () => {
-    expect(empty).toMatch(/<details[^>]*id="job-history"[^>]*class="ui-card prt-disclosure"/);
+  it("opens on the Queue tab, with Job history and Verify as tabs beside it, and the queue menu named", () => {
+    expect(empty).toContain('role="tablist"');
+    expect(empty).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Queue</);
+    expect(empty).toMatch(/role="tab"[^>]*aria-selected="false"[^>]*>Job history</);
+    expect(empty).toMatch(/role="tab"[^>]*aria-selected="false"[^>]*>Verify</);
+    // The job history is a tab of its own: its panel is on the page but hidden until its tab is chosen.
+    expect(empty).toMatch(/<div class="prt-rail" hidden=""><section[^>]*id="job-history"/);
+    // The Queue tab's rail is the one that is shown.
+    expect(empty).toMatch(/<div class="prt-rail"><section[^>]*class="ui-card prt-card"/);
     expect(empty).toContain("Queue actions");
     expect(empty).toContain('aria-haspopup="menu"');
+  });
+
+  it("opens the tab a deep link asks for, and the Queue tab when there is no section", () => {
+    const props = { queue: [], setQueue: () => {}, showToast: () => {}, settings: {}, items: [] };
+    const history = html(<PrintView {...props} focusSection={{ id: "job-history", seq: 1 }} />);
+    expect(history).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Job history</);
+    expect(history).toMatch(/<div class="prt-rail"><section[^>]*id="job-history"/);
+    const verify = html(<PrintView {...props} focusSection={{ id: "scan-check", seq: 1 }} />);
+    expect(verify).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Verify</);
+    expect(verify).toMatch(/<div class="prt-rail"><section[^>]*id="scan-check"/);
+    expect(verify).toContain("The scan check appears once a print job with labels is queued.");
+    expect(empty).not.toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Verify</);
   });
 
   it("does not put a confirm on the window or an inline layout style on the rail", () => {

@@ -1,5 +1,5 @@
-// Browser checks for the app shell (DESIGN_PLAN C6, F3.7): the three layout modes, the phone More sheet, keyboard
-// order, the Ctrl+/ shortcut guard, no horizontal scroll, touch-target size, and the save-failure banner.
+// Browser checks for the app shell (DESIGN_PLAN C6, F3.7): the three layout modes, the four destinations on the phone
+// bar, keyboard order, the Ctrl+/ shortcut guard, no horizontal scroll, touch-target size, and the save-failure banner.
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 
@@ -17,15 +17,9 @@ async function openApp(page, size = SIZES.full) {
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
 }
 
-// Opens a page by its navigation name. On the phone bar Job history, Import and Production live in the More sheet.
+// Opens a destination by its navigation name. The phone bar shows the same four destinations as the sidebar.
 async function goTo(page, name) {
-  const button = nav(page, name);
-  if (await button.isVisible()) {
-    await button.click();
-    return;
-  }
-  await page.locator("nav").getByRole("button", { name: "More" }).click();
-  await page.getByRole("dialog").getByRole("button", { name }).click();
+  await nav(page, name).click();
 }
 
 const hasNoHorizontalScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -61,7 +55,7 @@ test.describe("layout modes", () => {
     expect(Math.round(box.width)).toBe(216);
     await expect(page.locator(".app-nav-label").first()).toBeVisible();
     await expect(page.locator(".app-brand-word")).toBeVisible();
-    await expect(page.locator(".app-nav-more")).toBeHidden();
+    await expect(page.locator(".app-nav-more")).toHaveCount(0);
   });
 
   test("desktop compact shell retains accessible navigation and header spacing", async ({ page }) => {
@@ -83,7 +77,7 @@ test.describe("layout modes", () => {
     expect(Math.round(box.width)).toBe(108);
     // The rail keeps the labels: every destination is still readable.
     await expect(page.locator("nav .app-nav-label").filter({ hasText: "Print Queue" })).toBeVisible();
-    await expect(page.locator(".app-nav-more")).toBeHidden();
+    await expect(page.locator(".app-nav-more")).toHaveCount(0);
   });
 
   test("Skin desktop navigation collapses to rail and restores across viewport changes", async ({ page }) => {
@@ -137,7 +131,7 @@ test.describe("layout modes", () => {
     await expect(page.locator(".app")).toHaveAttribute("data-nav", "bar");
   });
 
-  test("390 wide shows the bottom tab bar under the page, with More", async ({ page }) => {
+  test("390 wide shows the bottom tab bar under the page, with exactly the four destinations", async ({ page }) => {
     await openApp(page, SIZES.bar);
     await expect(page.locator(".app")).toHaveAttribute("data-nav", "bar");
     const side = await page.locator("aside.app-side").boundingBox();
@@ -148,10 +142,9 @@ test.describe("layout modes", () => {
     await expect(nav(page, /Library/)).toBeVisible();
     await expect(nav(page, /Designer/)).toBeVisible();
     await expect(nav(page, /Print Queue/)).toBeVisible();
-    await expect(nav(page, /Verify/)).toBeVisible();
-    await expect(page.locator("nav").getByRole("button", { name: "More" })).toBeVisible();
-    await expect(nav(page, /Import/)).toBeHidden();
-    await expect(nav(page, /Production/)).toBeHidden();
+    await expect(nav(page, /Production/)).toBeVisible();
+    await expect(page.locator("nav button")).toHaveCount(4);
+    await expect(page.locator(".app-nav-more")).toHaveCount(0);
   });
 });
 
@@ -322,45 +315,21 @@ test.describe("settings", () => {
   });
 });
 
-test.describe("the phone More sheet", () => {
-  test("opens a dialog, Escape closes it and focus returns to More", async ({ page }) => {
-    await openApp(page, SIZES.bar);
-    const more = page.locator("nav").getByRole("button", { name: "More" });
-    await more.click();
-    const dialog = page.getByRole("dialog", { name: "More" });
-    await expect(dialog).toBeVisible();
-    await expect(more).toHaveAttribute("aria-expanded", "true");
-    // It is a dialog, not a second navigation landmark.
-    await expect(page.locator("nav")).toHaveCount(1);
-    await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
-    await expect(more).toBeFocused();
-    await expect(more).toHaveAttribute("aria-expanded", "false");
-  });
-
-  test("choosing Production closes the sheet, opens the page and moves focus to it", async ({ page }) => {
+test.describe("the phone bar", () => {
+  test("choosing Production opens the page and moves focus to it", async ({ page }) => {
     await openApp(page, SIZES.bar);
     await goTo(page, "Production");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator("main")).toBeFocused();
     await expect(page.locator("h1#page-title")).toHaveText("Production");
-    await expect(page.locator("nav .app-nav-more")).toHaveAttribute("data-current", "true");
+    await expect(nav(page, /Production/)).toHaveAttribute("aria-current", "page");
   });
 
-  test("Job history from the sheet opens the print page with the history expanded", async ({ page }) => {
+  test("the Print Queue tabs work on the phone: Job history opens its section", async ({ page }) => {
     await openApp(page, SIZES.bar);
-    await goTo(page, "Job history");
-    await expect(page.locator("details#job-history")).toHaveJSProperty("open", true);
-  });
-
-  test("the page shortcuts and slash stay out of an open sheet", async ({ page }) => {
-    await openApp(page, SIZES.bar);
-    await page.locator("nav").getByRole("button", { name: "More" }).click();
-    await page.keyboard.press("Alt+2");
-    await page.keyboard.press("/");
-    await expect(nav(page, /Designer/)).not.toHaveAttribute("aria-current", "page");
-    await expect(page.locator("#quick-search-input")).toHaveCount(0);
-    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await goTo(page, "Print Queue");
+    await page.getByRole("tab", { name: "Job history", exact: true }).click();
+    await expect(page.locator("#job-history")).toBeVisible();
   });
 });
 
@@ -420,10 +389,10 @@ test.describe("keyboard", () => {
     await expect(page.locator("#quick-search-input")).toHaveCount(0);
   });
 
-  test("Alt+1 to Alt+5 still switch pages and the title follows", async ({ page }) => {
+  test("Alt+1 to Alt+4 still switch pages and the title follows", async ({ page }) => {
     await openApp(page);
     await page.locator("#page-title").click();
-    const expected = ["Library", "Designer", "Print Queue", "Import", "Production"];
+    const expected = ["Library", "Designer", "Print Queue", "Production"];
     for (let i = 0; i < expected.length; i += 1) {
       await page.keyboard.press(`Alt+${i + 1}`);
       await expect(page.locator("h1#page-title")).toHaveText(expected[i]);
@@ -479,7 +448,7 @@ test.describe("header and page title", () => {
 });
 
 test.describe("every page fits every width", () => {
-  const PAGES = ["Library", "Designer", "Print Queue", "Import", "Production"];
+  const PAGES = ["Library", "Designer", "Print Queue", "Production"];
   // The widths of DESIGN_PLAN C6, plus the three layout modes above.
   const FIT_SIZES = {
     ...SIZES,
@@ -495,6 +464,11 @@ test.describe("every page fits every width", () => {
         await expect(page.locator("h1#page-title")).toHaveText(name);
         expect(await hasNoHorizontalScroll(page), `${name} at ${size.width}`).toBe(true);
       }
+      // Import is an action on the Library page, not a destination, so it is opened from there.
+      await goTo(page, "Library");
+      await page.getByRole("button", { name: "Import", exact: true }).click();
+      await expect(page.locator("h1#page-title")).toHaveText("Import");
+      expect(await hasNoHorizontalScroll(page), `Import at ${size.width}`).toBe(true);
     });
   }
 });

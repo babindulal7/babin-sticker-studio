@@ -20,6 +20,7 @@ import {
   Search,
   SlidersHorizontal,
   Trash2,
+  UploadCloud,
   X,
 } from "lucide-react";
 import {
@@ -1624,6 +1625,11 @@ export function LibraryView({
                           },
                         ]}
                       />
+                    )}
+                    {onOpenImport && (
+                      <Button variant="secondary" leftIcon={<UploadCloud size={16} />} onClick={onOpenImport}>
+                        Import
+                      </Button>
                     )}
                     {onSaveSettings && (
                       <Button variant="secondary" size="sm" onClick={() => setCustomManager(true)}>
