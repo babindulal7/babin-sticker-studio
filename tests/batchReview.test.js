@@ -2,6 +2,7 @@
 // cannot be queued.
 import { describe, it, expect } from "vitest";
 import { batchRows, checkRows } from "../src/utils/batchReview.js";
+import { appendDesignerDrafts } from "../src/utils/designerDrafts.js";
 import { EMPTY_CATEGORY_DESIGNS, withCategoryLook } from "../src/utils/categoryDesigns.js";
 
 const CAMERA = { id: "a", sku: "CAM-A", name: "Camera A", category: "Camera" };
@@ -88,6 +89,12 @@ describe("checkRows", () => {
   it("does not queue a product that has left the Library", () => {
     const rows = checkRows({ queue: [], rows: rowsFor([CAMERA, LENS]), items: [CAMERA] });
     expect(rows[1].problem).toMatch(/identity/);
+  });
+
+  it("marks a product the queue already holds with this design", () => {
+    const rows = rowsFor([CAMERA, LENS]);
+    const { queue } = appendDesignerDrafts([], [CAMERA], new Map([["a", current]]), selected);
+    expect(checkRows({ queue, rows, items: selected }).map((r) => r.already)).toEqual([true, false]);
   });
 
   it("does not change the queue it is given", () => {

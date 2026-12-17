@@ -26,7 +26,8 @@ describe("Saved styles panel", () => {
       />
     );
     expect(html).toContain("Saved styles");
-    expect(html.indexOf("Saved styles")).toBeLessThan(html.indexOf(">Quantity<"));
+    // Managing styles is under Advanced; choosing one is in Quick once a style is published.
+    expect(html.indexOf("Saved styles")).toBeGreaterThan(html.indexOf('data-testid="designer-advanced"'));
   });
 
   it("is not shown with no item open", () => {

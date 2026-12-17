@@ -30,3 +30,16 @@ export function redoStep(history, present) {
     snapshot: history.future[0],
   };
 }
+
+/**
+ * What kind of change lies between two designs: the names of the parts that differ. Quick changes of one kind join into
+ * one undo step. Turning a custom layer layout on or off is its own kind, so it never joins a layer being moved.
+ */
+export function changeKind(before, after) {
+  const parts = Object.keys({ ...before, ...after }).filter(
+    (key) => JSON.stringify(before[key]) !== JSON.stringify(after[key])
+  );
+  const layouts = (design) => Object.keys(design.artworkBySize ?? {}).join();
+  if (layouts(before) !== layouts(after)) parts.push("layouts");
+  return parts.join();
+}

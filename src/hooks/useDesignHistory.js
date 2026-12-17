@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { EMPTY_HISTORY, recordChange, redoStep, undoStep } from "../utils/designHistory.js";
+import { EMPTY_HISTORY, changeKind, recordChange, redoStep, undoStep } from "../utils/designHistory.js";
 
-// Changes closer together than this are one undo step, so a drag or a held arrow key is undone at once.
+// Changes of one kind that are closer together than this are one undo step, so a drag or a held arrow key is undone at
+// once.
 const MERGE_MS = 500;
 
 /**
@@ -15,15 +16,15 @@ const MERGE_MS = 500;
 export function useDesignHistory({ scope, snapshot, onRestore }) {
   const [history, setHistory] = useState(EMPTY_HISTORY);
   const signature = JSON.stringify(snapshot);
-  // The design last seen, and when it last changed.
-  const seen = useRef({ scope, signature, snapshot, at: 0 });
+  // The design last seen, and when and how it last changed.
+  const seen = useRef({ scope, signature, snapshot, at: 0, kind: "" });
   // The signature undo or redo is putting back: that change is not a new step.
   const restoring = useRef(null);
 
   useEffect(() => {
     const last = seen.current;
     if (last.scope !== scope) {
-      seen.current = { scope, signature, snapshot, at: 0 };
+      seen.current = { scope, signature, snapshot, at: 0, kind: "" };
       restoring.current = null;
       setHistory(EMPTY_HISTORY);
       return;
@@ -31,13 +32,14 @@ export function useDesignHistory({ scope, snapshot, onRestore }) {
     if (last.signature === signature) return;
     if (restoring.current === signature) {
       restoring.current = null;
-      seen.current = { scope, signature, snapshot, at: 0 };
+      seen.current = { scope, signature, snapshot, at: 0, kind: "" };
       return;
     }
     restoring.current = null;
     const now = Date.now();
-    seen.current = { scope, signature, snapshot, at: now };
-    setHistory((h) => recordChange(h, last.snapshot, { merge: now - last.at < MERGE_MS }));
+    const kind = changeKind(last.snapshot, snapshot);
+    seen.current = { scope, signature, snapshot, at: now, kind };
+    setHistory((h) => recordChange(h, last.snapshot, { merge: kind === last.kind && now - last.at < MERGE_MS }));
     // The signature stands for the snapshot, which is a new object on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope, signature]);

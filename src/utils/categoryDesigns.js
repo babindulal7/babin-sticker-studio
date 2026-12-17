@@ -2,7 +2,7 @@
 // their own and not in the settings, because the print history hashes the settings to tell one job from the next.
 import { getEquipmentType, suggestTemplate } from "../config/tokens.js";
 import { sharedDesign } from "./designerDrafts.js";
-import { storableDesign } from "./productDesignStore.js";
+import { designSignature, storableDesign } from "./productDesignStore.js";
 
 const VERSION = 1;
 const MAX_LOOKS = 100;
@@ -56,6 +56,16 @@ export function categoryLook(store, item) {
 export function categoryDraft(store, item) {
   const look = categoryLook(store, item);
   return look ? sharedDesign(look) : null;
+}
+
+/** True when a saved look is exactly this design's sizes and appearance. */
+export function sameLook(look, design) {
+  const form = (d) => designSignature({ ...cleanLook(d), quantity: 1 });
+  try {
+    return form(look) === form(design);
+  } catch {
+    return false;
+  }
 }
 
 /** A backup's looks joined with this computer's: the backup's look wins, and looks only this computer has stay. */

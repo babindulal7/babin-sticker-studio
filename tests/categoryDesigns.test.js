@@ -6,6 +6,7 @@ import {
   designCategory,
   mergeCategoryDesigns,
   readCategoryDesigns,
+  sameLook,
   withCategoryLook,
 } from "../src/utils/categoryDesigns.js";
 import { applyProfileBackup, collectProfileBackup, profileBackupErrors } from "../src/utils/profileBackup.js";
@@ -78,6 +79,13 @@ describe("category looks", () => {
 
   it("refuses to set a look the store could not keep", () => {
     expect(() => withCategoryLook(store, "Lens", { ...LOOK, sizes: [] })).toThrow();
+  });
+
+  it("knows when a design is the saved look, whatever its copies or its product's web address", () => {
+    expect(sameLook(store.looks.Camera, LOOK)).toBe(true);
+    expect(sameLook(store.looks.Camera, { ...LOOK, quantity: 1 })).toBe(true);
+    expect(sameLook(store.looks.Camera, { ...LOOK, options: { ...LOOK.options, theme: "light" } })).toBe(false);
+    expect(sameLook(store.looks.Camera, { ...LOOK, sizes: ["t2x"] })).toBe(false);
   });
 
   it("joins two stores: the backup's look wins, and looks only this computer has stay", () => {

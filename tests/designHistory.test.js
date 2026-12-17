@@ -1,6 +1,13 @@
 // Undo and redo for a whole design in the Designer: sizes, colour, code, layers and copies.
 import { describe, it, expect } from "vitest";
-import { EMPTY_HISTORY, HISTORY_LIMIT, recordChange, redoStep, undoStep } from "../src/utils/designHistory.js";
+import {
+  EMPTY_HISTORY,
+  HISTORY_LIMIT,
+  changeKind,
+  recordChange,
+  redoStep,
+  undoStep,
+} from "../src/utils/designHistory.js";
 
 describe("design history", () => {
   it("undoes and redoes one step at a time", () => {
@@ -52,5 +59,18 @@ describe("design history", () => {
     undoStep(h, "black");
     expect(h).toEqual({ past: ["white"], future: [] });
     expect(EMPTY_HISTORY).toEqual({ past: [], future: [] });
+  });
+});
+
+describe("changeKind", () => {
+  it("is the same for two colours in a row, and differs from a size", () => {
+    expect(changeKind({ theme: "light" }, { theme: "dark" })).toBe(changeKind({ theme: "dark" }, { theme: "warning" }));
+    expect(changeKind({ theme: "light", size: "t3" }, { theme: "light", size: "t2" })).toBe("size");
+  });
+
+  it("keeps turning a layer layout on apart from moving a layer", () => {
+    const on = changeKind({ artworkBySize: {} }, { artworkBySize: { t3: [1] } });
+    const move = changeKind({ artworkBySize: { t3: [1] } }, { artworkBySize: { t3: [2] } });
+    expect(on).not.toBe(move);
   });
 });

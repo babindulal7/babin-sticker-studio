@@ -1,0 +1,91 @@
+// Static markup of the batch check: what it says about each product, and what its button will add. Drawing, measuring and
+// queueing are covered by tests-e2e/designerQuick.spec.js.
+import { describe, it, expect } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { BatchReviewDialog } from "../src/components/designer/BatchReviewDialog.jsx";
+import { DEFAULT_SETTINGS } from "../src/config/tokens.js";
+
+const draft = {
+  sizes: ["t3"],
+  quantity: 2,
+  options: { theme: "light", codeType: "qr", logoPlacement: "left", fontScale: "standard" },
+};
+const row = (id, over = {}) => ({
+  key: id,
+  item: { id, sku: `SKU-${id}`, name: `Item ${id}`, category: "Camera" },
+  draft,
+  source: "shared",
+  labels: 2,
+  problem: null,
+  already: false,
+  codeProblems: [],
+  ...over,
+});
+const render = (rows, props = {}) =>
+  renderToStaticMarkup(
+    <BatchReviewDialog
+      isOpen
+      onClose={() => {}}
+      rows={rows}
+      sameForAll={false}
+      onSameForAll={() => {}}
+      settings={DEFAULT_SETTINGS}
+      onEdit={() => {}}
+      onAdd={() => {}}
+      {...props}
+    />
+  );
+
+describe("BatchReviewDialog", () => {
+  it("renders nothing while closed", () => {
+    expect(render([row("a")], { isOpen: false })).toBe("");
+  });
+
+  it("shows each product once, with its labels and where its look comes from", () => {
+    const html = render([
+      row("a", { source: "screen" }),
+      row("b", { source: "own" }),
+      row("c", { source: "category" }),
+      row("d"),
+    ]);
+    expect(html.match(/data-testid="batch-review-card"/g)).toHaveLength(4);
+    for (const text of ["On screen now", "Its own design", "Camera look", "Same look as on screen"]) {
+      expect(html).toContain(text);
+    }
+    expect(html).toContain("Add 4 products (8 labels)");
+  });
+
+  it("names the reason a product cannot be added, and counts only the rest", () => {
+    const html = render([row("a"), row("b", { problem: "Choose 1–500 copies per selected size." }), row("c")]);
+    expect(html).toContain("Cannot be added");
+    expect(html).toContain("Choose 1–500 copies per selected size.");
+    expect(html).toContain("1 product needs attention.");
+    expect(html).toContain("Add 2 of 3 products (4 labels)");
+  });
+
+  it("warns about a QR code that may not scan, and still lets the product be added", () => {
+    const html = render([row("a", { codeProblems: ["QR squares are too small."] }), row("b")]);
+    expect(html).toContain("QR may not scan");
+    expect(html).toContain("QR squares are too small.");
+    expect(html).toContain("1 product needs attention.");
+    expect(html).toContain("Add 2 products (4 labels)");
+  });
+
+  it("does not add a product that is already queued with this design", () => {
+    const html = render([row("a", { already: true }), row("b", { already: true })]);
+    expect(html).toContain("Already in the queue");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Nothing to add<\/button>/);
+  });
+
+  it("offers one look for all only when a product would keep another look", () => {
+    expect(render([row("a"), row("b")])).not.toContain("Use the look on screen for all");
+    expect(render([row("a"), row("b", { source: "own" })])).toContain("Use the look on screen for all");
+  });
+
+  it("waits for a large batch to be drawn before anything can be added", () => {
+    const html = render(Array.from({ length: 60 }, (_, i) => row(`n${i}`)));
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Checking 24 of 60<\/button>/);
+    expect(html).toContain("Drawing the stickers…");
+  });
+});

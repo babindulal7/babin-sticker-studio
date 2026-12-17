@@ -13,7 +13,8 @@ function cloneArtworkBySize(bySize) {
   return Object.keys(out).length ? out : undefined;
 }
 
-function resolveSizeOptions(baseOptions, templateId, item) {
+/** The options one size of a design is queued with: its own artwork when the size and code allow it. */
+export function resolveSizeOptions(baseOptions, templateId, item) {
   const { editableArtworkBySize, editableArtwork, ...rest } = baseOptions || {};
   const canArtwork =
     artworkTemplateSupported(templateId) && artworkItemSupported(item) && (rest.codeType ?? "qr") === "qr";

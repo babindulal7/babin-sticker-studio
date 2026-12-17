@@ -1184,6 +1184,7 @@ export default function App() {
               categoryDesigns={categoryDesigns}
               onSaveCategoryDesigns={categoryDesignsReady ? setCategoryDesigns : null}
               onQueueProductDrafts={handleQueueDesignerDrafts}
+              queue={queue}
               onOpenLibrary={() => setPage("library")}
               setSelectedItem={handleChooseDesignerItem}
               templateId={designerTemplate}

@@ -48,6 +48,29 @@ export const DESIGNER_CSS = `
 .dsg-caption{margin:0;color:var(--text-2);font-size:12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dsg-sticker{box-shadow:var(--shadow-sticker);outline:1px solid var(--border);outline-offset:0}
 .dsg-empty{margin:auto}
+/* Quick and Advanced */
+.dsg-panels{position:sticky;top:0;z-index:2;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
+.dsg-panels .ui-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+/* The design and preview tools, above the preview */
+.dsg-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;flex-shrink:0;padding:2px 8px;border-bottom:1px solid var(--border);background:var(--surface)}
+.dsg-toolbar-group{display:flex;align-items:center;gap:2px}
+.dsg-toolbar .dsg-zoom{flex-wrap:nowrap;gap:2px}
+.dsg-toolbar .ui-btn{min-height:var(--hit)}
+.dsg-toolbar-word{margin-left:6px}
+.dsg-actions--batch{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dsg-actions--batch>:first-child{grid-column:1 / -1}
+.dsg-actions--batch.dsg-actions--solo>*{grid-column:1 / -1}
+/* The check before a batch is queued */
+.dsg-review-summary{margin:0;color:var(--text);font-size:15px;font-weight:600;line-height:1.4}
+.dsg-review-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,252px),1fr));gap:12px;margin:0;padding:0;list-style:none}
+.dsg-review-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+.dsg-review-card[hidden]{display:none}
+.dsg-review-card .ui-help{overflow-wrap:anywhere}
+.dsg-review-card>.ui-btn{margin-top:auto}
+.dsg-review-stage{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;min-height:136px;padding:8px;border-radius:var(--r-sm);background:var(--preview-bg)}
+.dsg-review-sticker{flex-shrink:0;overflow:hidden;box-shadow:var(--shadow-sticker)}
+.dsg-review-drawn{width:max-content;transform-origin:0 0}
+.dsg-review-name{margin:0;font-size:14px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 
 /* Settings modal (SettingsModal.jsx) */
 .dsg-set{min-width:0;margin:0;padding:12px 16px 16px;border-radius:var(--r-lg)}
@@ -82,6 +105,9 @@ export const DESIGNER_CSS = `
 .dsg-section{padding:12px}
 .dsg-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .dsg-actions--solo{grid-template-columns:minmax(0,1fr)}
+.dsg-panels{padding:6px 12px}
+.dsg-toolbar{padding:0 4px}
+.dsg-toolbar-word{display:none}
 }
 /* Product / location / other source controls use the same tokens as the Skin shell. */
 .dsg-source-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:0;padding:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md)}

@@ -115,7 +115,7 @@ function versionLabel(style, v) {
  * it the one in use, archive, restore and duplicate. Using a published version marks the labels queued
  * from it with the style and version, so the job records which design it printed.
  */
-export function StyleLibraryPanel({ design, onUse, applied = null, appliedMatches = false }) {
+export function StyleLibraryPanel({ design, onUse, applied = null, appliedMatches = false, onLibrary = null }) {
   const [lib, setLib] = useState(null);
   const [selected, setSelected] = useState("");
   const [version, setVersion] = useState(0);
@@ -150,6 +150,11 @@ export function StyleLibraryPanel({ design, onUse, applied = null, appliedMatche
       alive = false;
     };
   }, []);
+
+  // The Quick panel offers the same styles, so it is told about every change made here.
+  useEffect(() => {
+    if (lib) onLibrary?.(lib);
+  }, [lib, onLibrary]);
 
   const chosen = lib?.styles.find((s) => s.id === selected) ?? null;
   const chosenVersion = chosen?.versions.find((v) => v.version === version) ?? null;

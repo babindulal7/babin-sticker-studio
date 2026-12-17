@@ -566,7 +566,7 @@ test("fit preview controls stay left and do not alter physical print count", asy
     .locator("tr", { hasText: "CAM-FX3-01" })
     .getByRole("button", { name: /Design/ })
     .click();
-  await page.getByTestId("designer-controls").getByRole("button", { name: "Fit preview", exact: true }).click();
+  await page.getByTestId("designer-toolbar").getByRole("button", { name: "Fit preview", exact: true }).click();
   await page.getByRole("button", { name: "Add 1 to Print Queue", exact: true }).click();
   await nav(page, /Print Queue/).click();
   await page.getByTestId("print-controls").getByRole("button", { name: "Fit page", exact: true }).click();
@@ -696,6 +696,7 @@ test("preview zoom, auto-fit, keyboard and drag stay visual-only", async ({ page
   const d = page.getByTestId("designer-preview-canvas"),
     dz = page.getByTestId("designer-zoom"),
     dc = page.getByTestId("designer-controls");
+  await page.getByRole("button", { name: "Advanced", exact: true }).click();
   await expect(dc.getByLabel("Auto-fit preview")).toBeChecked();
   await d.focus();
   await d.press("0");
@@ -739,11 +740,13 @@ test("smart 7-step is opt-in and requires review of exact quantities before queu
     .click();
   const c = page.getByTestId("designer-controls"),
     smart = c.getByLabel("Smart 7-step size distribution"),
-    qty = c.getByLabel("Sticker quantity");
+    qty = c.getByLabel("Sticker quantity"),
+    show = (name) => page.getByRole("button", { name, exact: true }).click();
   await expect(smart).not.toBeChecked();
   await c.getByRole("button", { name: /Case \/ big kit/ }).click();
   await qty.fill("21");
   await expect(c.getByRole("button", { name: "Add 21 to Print Queue", exact: true })).toBeEnabled();
+  await show("Advanced");
   await smart.check();
   const breakdown = c.getByTestId("smart-size-breakdown"),
     review = breakdown.getByLabel("I reviewed the exact sizes and quantities");
@@ -751,8 +754,11 @@ test("smart 7-step is opt-in and requires review of exact quantities before queu
   await expect(breakdown.getByText("Standard Roll · 62 × 29 mm", { exact: true })).toBeVisible();
   await expect(breakdown.getByText("7 copies", { exact: true })).toHaveCount(3);
   await expect(c.getByRole("button", { name: "Add 21 to Print Queue", exact: true })).toBeDisabled();
+  await expect(page.locator("#designer-block-reason")).toContainText("Review the sizes and quantities");
   await review.check();
+  await show("Quick");
   await qty.fill("22");
+  await show("Advanced");
   await expect(review).not.toBeChecked();
   await expect(breakdown.getByText("8 copies", { exact: true })).toBeVisible();
   await review.check();
