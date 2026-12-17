@@ -12,10 +12,8 @@ const TEXT_ONLY = new Set(["tp", "tq"]);
 // Owner decision: these presets are kept although the long name does not fit them. The label marks the name as cut short
 // and the Designer's report names it, so these sizes are not required to show a full name.
 const CUT_SHORT_SIZES = new Set(["tsq20", "tsq25", "t3020"]);
-// The 20 mm square also prints its code below 0.25 mm per dot. The print plan warns about it
-// (tests/ownerApprovedSizes.test.jsx); every other size must reach the minimum.
+// Every size, the 20 mm square included, must print its code at this size per dot or larger.
 const MIN_MODULE_MM = 0.25;
-const SMALL_MODULE_MM = { tsq20: 0.22 };
 const withoutSpaces = (s) => s.replace(/\s+/g, "");
 const MAIN_SIZES = new Set(SIZE_GROUPS.map((group) => group.templateId));
 
@@ -150,12 +148,7 @@ for (const smallCodes of [false, true]) {
       for (const code of facts.codes) {
         expect.soft(code.clipped, `${id}: QR inside label`).toBe(false);
         expect.soft(code.overlaps, `${id}: QR does not overlap identity text`).toBe(false);
-        expect
-          .soft(code.moduleMm, `${id}: QR module sheet-print threshold`)
-          .toBeGreaterThanOrEqual(SMALL_MODULE_MM[id] ?? MIN_MODULE_MM);
-        if (id in SMALL_MODULE_MM) {
-          expect.soft(code.moduleMm, `${id}: still needs its small-module exception`).toBeLessThan(MIN_MODULE_MM);
-        }
+        expect.soft(code.moduleMm, `${id}: QR module sheet-print threshold`).toBeGreaterThanOrEqual(MIN_MODULE_MM);
       }
     }
     await testInfo.attach("all-size-geometry-audit", {
