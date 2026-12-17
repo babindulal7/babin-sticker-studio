@@ -678,6 +678,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $beforeDir = Join-Path $env:RUNNER_TEMP 'skin-before'
           if (Test-Path $beforeDir) { git worktree remove --force $beforeDir }
+          git worktree prune # A killed job leaves its worktree registered after the runner deletes the folder.
           $baselineSha = (git rev-parse origin/main).Trim()
           $candidateSha = $env:GITHUB_SHA
           git worktree add --detach $beforeDir $baselineSha
