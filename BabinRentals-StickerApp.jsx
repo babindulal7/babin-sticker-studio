@@ -965,6 +965,7 @@ export default function App() {
                         );
                       }
                       // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
+                      reportBackupBusy(true);
                       applyProfileBackup(backup, mode)
                         .then(({ written, skipped }) => {
                           if (written.length) {

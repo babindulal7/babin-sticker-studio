@@ -859,7 +859,11 @@ export function StickerRender({
     // A category icon sits above the name on the side-logo labels; a manual label shows its word instead.
     const showIcon = !manual && showBadge;
     const iconMm = Math.min(t.h * 0.22, 4.4);
-    const fixedRows = [showIcon ? iconMm * 1.05 : 0, showSerialLine ? serialSize * 1.12 : 0, showFooter ? footerSize * 1.12 : 0].filter(Boolean);
+    const fixedRows = [
+      showIcon ? iconMm * 1.05 : 0,
+      showSerialLine ? serialSize * 1.12 : 0,
+      showFooter ? footerSize * 1.12 : 0,
+    ].filter(Boolean);
     const fill = fillStack({
       widthMm: textW,
       heightMm: availableH,
