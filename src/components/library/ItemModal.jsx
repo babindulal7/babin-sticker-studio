@@ -7,6 +7,9 @@ import { InlineAlert } from "../common/InlineAlert.jsx";
 import { ConfirmDialog, Modal } from "../common/Modal.jsx";
 import { makeSku, takenSkus } from "../../utils/skuGenerator.js";
 import {
+  DEFAULT_QR_BASE_URL,
+  DEFAULT_QR_ROUTE_PREFIX,
+  QR_RESOLVER_STATUS,
   buildDualPurposeQrUrl,
   collectKnownQrTokens,
   ensureItemQrIdentity,
@@ -65,6 +68,17 @@ export function parseQuantity(draft) {
   return Number(text);
 }
 
+// The most labels one item may have. The queue allows the same 500 for a single size, so a larger item could
+// not be printed in inventory mode.
+export const MAX_ITEM_QUANTITY = 500;
+
+/** The problem with a quantity from parseQuantity, or "" when it is valid. */
+export function quantityProblem(quantity) {
+  if (quantity === null) return "Quantity must be 1 or more.";
+  if (quantity > MAX_ITEM_QUANTITY) return `Quantity must be ${MAX_ITEM_QUANTITY} or fewer.`;
+  return "";
+}
+
 /**
  * Add or edit one library item. Validation is inline: each problem sits under its field, and the first
  * invalid field takes focus. Nothing is saved until every check passes.
@@ -73,9 +87,10 @@ export function parseQuantity(draft) {
  * @param {() => void} props.onClose
  * @param {Object|null} props.item the item being edited, or null for a new one
  * @param {Array<Object>} [props.existingItems] every item, for the SKU-clash check
+ * @param {Object|null} [props.settings] the saved settings, for the QR base address and route
  * @param {(item: Object) => void} props.onSave receives the cleaned item
  */
-export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
+export function ItemModal({ isOpen, onClose, item, existingItems = [], settings = null, onSave }) {
   // What the form started with. Anything different from it is unsaved typing, and closing asks first.
   const [start] = useState(() => {
     const form = item ? { ...item } : newItemDraft(existingItems);
@@ -163,7 +178,8 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
       );
       if (clash) next.sku = `That SKU is already used by "${clash.name}". Give this item its own SKU.`;
     }
-    if (quantity === null) next.quantity = "Quantity must be 1 or more.";
+    const quantityError = quantityProblem(quantity);
+    if (quantityError) next.quantity = quantityError;
 
     setErrors(next);
     const firstInvalid = FIELD_ORDER.find((field) => next[field]);
@@ -329,7 +345,11 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
                   <input
                     className="ui-input"
                     readOnly
-                    value={buildDualPurposeQrUrl(formData.qrToken)}
+                    value={buildDualPurposeQrUrl(formData.qrToken, {
+                      baseUrl: settings?.qrBaseUrl || DEFAULT_QR_BASE_URL,
+                      routePrefix: settings?.qrRoutePrefix || DEFAULT_QR_ROUTE_PREFIX,
+                      allowLocalhost: settings?.qrResolverStatus === QR_RESOLVER_STATUS.staging,
+                    })}
                     data-testid="item-qr-url-readonly"
                   />
                 </Field>

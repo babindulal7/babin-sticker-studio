@@ -5,7 +5,12 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { LibraryView, cycleSort, sortItems } from "../src/components/library/LibraryView.jsx";
-import { ItemModal, parseQuantity, quantityNeedsWarning } from "../src/components/library/ItemModal.jsx";
+import {
+  ItemModal,
+  parseQuantity,
+  quantityNeedsWarning,
+  quantityProblem,
+} from "../src/components/library/ItemModal.jsx";
 import { LIBRARY_CSS } from "../src/config/css/library.js";
 import { QuickSearchModal } from "../src/components/common/QuickSearchModal.jsx";
 
@@ -269,6 +274,19 @@ describe("ItemModal", () => {
     expect(field).toContain(item.qr_url);
     expect(field).not.toMatch(/readonly|disabled/i);
     expect(out.indexOf('data-testid="item-product-url"')).toBeLessThan(out.indexOf("<details"));
+  });
+
+  it("shows the permanent link on the saved QR address and route", () => {
+    const item = { ...ITEMS[0], qrToken: "7Kp4mN9xQ2aB" };
+    const settings = { qrBaseUrl: "https://example.test", qrRoutePrefix: "/t/" };
+    const out = html(<ItemModal isOpen onClose={noop} item={item} settings={settings} onSave={noop} />);
+    expect(out).toContain('value="https://example.test/t/7Kp4mN9xQ2aB"');
+  });
+
+  it("limits an item to 500 labels and says so", () => {
+    expect(quantityProblem(500)).toBe("");
+    expect(quantityProblem(501)).toMatch(/500 or fewer/);
+    expect(quantityProblem(null)).toMatch(/1 or more/);
   });
 
   it("warns about unsafe product links without disabling the save action", () => {
