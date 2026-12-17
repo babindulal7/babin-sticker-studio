@@ -10,7 +10,7 @@ export const PRODUCTION_CSS = `
 .prod-nav-title{margin:4px 8px 8px;font-size:13px;font-weight:600;color:var(--text-2)}
 .prod-tool{box-sizing:border-box;display:flex;align-items:center;gap:10px;flex:none;width:100%;min-height:var(--hit);padding:0 12px;border:0;border-radius:var(--r-md);background:transparent;color:var(--text-2);font-family:inherit;font-size:14px;font-weight:500;line-height:1.2;text-align:left;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .prod-tool svg{flex-shrink:0}
-.prod-tool[aria-current="true"]{background:var(--nav-active);color:var(--text);font-weight:600;box-shadow:inset 3px 0 0 var(--text)}
+.prod-tool[aria-current="true"]{background:var(--nav-active);color:var(--text);font-weight:600;border-radius:0 var(--r-md) var(--r-md) 0;box-shadow:inset 3px 0 0 var(--text)}
 @media (hover:hover) and (pointer:fine){.prod-tool:not([aria-current="true"]):hover{background:var(--surface-2);color:var(--text)}}
 
 .prod-page-title{margin:0;font-size:22px;font-weight:600;line-height:1.2}

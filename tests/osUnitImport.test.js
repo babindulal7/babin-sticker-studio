@@ -23,6 +23,34 @@ describe("Rental OS physical unit handoff", () => {
   });
   it("skips retired rows", () =>
     expect(preview([row("01", { status: "Retired" }), row("02")]).labels.map((x) => x.osUnitId)).toEqual(["u02"]));
+  it("treats an empty retirement date as not retired", () => {
+    const out = preview([
+      row("01", { retired_at: "" }),
+      row("02", { retiredAtAd: "" }),
+      row("03", { retired_at: null }),
+    ]);
+    expect(out.skipped).toBe(0);
+    expect(out.labels.map((x) => x.osUnitId)).toEqual(["u01", "u02", "u03"]);
+  });
+  it("still skips a unit that has a retirement date", () =>
+    expect(preview([row("01", { retired_at: "2026-11-30" }), row("02")]).skipped).toBe(1));
+  it("does not rescan the whole queue for each imported label", () => {
+    let reads = 0;
+    const queue = Array.from({ length: 2000 }, (_, i) => ({
+      get item() {
+        reads++;
+        return { sku: "BULK-" + i, name: "Bulk " + i };
+      },
+      qty: 1,
+      templateId: "t3",
+    }));
+    const labels = preview(Array.from({ length: 200 }, (_, i) => row(String(i).padStart(3, "0")))).labels;
+    reads = 0;
+    const out = appendOsLabels(queue, labels, () => "t3");
+    expect(out.added).toBe(200);
+    expect(out.queue).toHaveLength(2200);
+    expect(reads).toBeLessThan(25000);
+  });
   it("rejects duplicate case insensitive tags", () =>
     expect(() => preview([row("01"), row("02", { asset_tag: "eq000001-01" })])).toThrow());
   it("rejects a product code masquerading as unit", () =>

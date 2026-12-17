@@ -941,7 +941,9 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
           <div className="prod-stack">
             <h2 className="prod-page-title">Production workspace</h2>
             <p className="prod-page-sub">Local history and draft tools. No changes to Rental OS.</p>
-            <RowDensityControl workspace="Production" density={productionDensity} onChange={setProductionDensity} />
+            {tab === "verify" && (
+              <RowDensityControl workspace="Production" density={productionDensity} onChange={setProductionDensity} />
+            )}
           </div>
           {tab === "overview" && (
             <section className="ui-card ui-card--pad prod-stack">
@@ -1025,13 +1027,7 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
                           />
                         </Field>
                       </div>
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        tall
-                        disabled={!scan.trim()}
-                        aria-describedby={findReasonId}
-                      >
+                      <Button type="submit" variant="primary" disabled={!scan.trim()} aria-describedby={findReasonId}>
                         Find label
                       </Button>
                     </div>
