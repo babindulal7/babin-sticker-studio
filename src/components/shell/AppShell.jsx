@@ -212,7 +212,7 @@ export function AppShell({
               className="app-quickscan"
               ariaLabel="Quick Scan"
               aria-keyshortcuts="/"
-              title="Scan barcode or press / to quickly find and print"
+              title="Scan barcode or press / (or Ctrl+/) to quickly find and print"
               onClick={onOpenSearch}
               leftIcon={<ScanLine size={ICON_SIZE.md + 2} />}
             >
