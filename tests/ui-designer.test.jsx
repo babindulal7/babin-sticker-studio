@@ -221,7 +221,7 @@ describe("SettingsModal", () => {
     expect(html).toBe("");
   });
 
-  it("opens on four tabs, with one tab list and the Brand tab selected", () => {
+  it("opens on four tabs, with one tab list and the Brand & stickers tab selected", () => {
     const html = renderToStaticMarkup(
       <SettingsModal isOpen onClose={() => {}} settings={DEFAULT_SETTINGS} onSaveSettings={() => {}} />
     );
@@ -229,10 +229,47 @@ describe("SettingsModal", () => {
     expect(html).toContain('aria-modal="true"');
     expect(html.match(/role="tablist"/g)).toHaveLength(1);
     expect(html.match(/role="tab"/g)).toHaveLength(4);
-    for (const label of ["Brand", "Printing", "Backup", "Updates"]) {
+    for (const label of ["Brand &amp; stickers", "Printing", "Backup", "Updates"]) {
       expect(html).toContain(`>${label}</button>`);
     }
     expect(html).toMatch(/aria-selected="true"[^>]*id="tab-brand"|id="tab-brand"[^>]*aria-selected="true"/);
+  });
+
+  it("keeps each tab to one subject", () => {
+    const html = renderToStaticMarkup(
+      <SettingsModal isOpen onClose={() => {}} settings={DEFAULT_SETTINGS} onSaveSettings={() => {}} />
+    );
+    const starts = ["brand", "printing", "backup", "updates"].map((id) => html.indexOf(`id="panel-${id}"`));
+    const [brand, printing, backup, updates] = starts.map((from, i) => html.slice(from, starts[i + 1]));
+    const stickerLook = [
+      "Logo Placement",
+      "Default Code Type",
+      "Font Scale",
+      "Default sticker colour",
+      "Show phone number on stickers",
+      "Show category badge",
+      "flight case labels",
+      "Codes on small labels",
+      "Approved QR Base URL",
+    ];
+    for (const text of stickerLook) {
+      expect(brand, text).toContain(text);
+      expect(printing, text).not.toContain(text);
+    }
+    for (const text of [
+      "Paper Size",
+      "Cutter Bleed (mm)",
+      "Cutter Gap (mm)",
+      "Show cut marks",
+      "Printer calibration",
+    ]) {
+      expect(printing, text).toContain(text);
+      expect(brand, text).not.toContain(text);
+    }
+    // Update information is on the Updates tab only.
+    expect(backup).not.toMatch(/software update|application version/i);
+    expect(updates).toContain("Installed version");
+    expect(updates).toContain("Export a backup before installing a desktop release.");
   });
 
   it("does not mount an alert until something fails", () => {

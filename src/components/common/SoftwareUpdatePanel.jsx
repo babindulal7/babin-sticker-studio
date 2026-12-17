@@ -213,6 +213,11 @@ export function SoftwareUpdatePanel({ updater, appVersion }) {
             </div>
           )}
 
+          <p className="ui-help">
+            Export a backup before installing a desktop release. Do not install test-only packages or unverified
+            downloads.
+          </p>
+
           <div className="ui-field-hint" style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <ShieldCheck size={14} aria-hidden="true" />
             <span>

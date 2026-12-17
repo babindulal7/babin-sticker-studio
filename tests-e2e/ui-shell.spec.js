@@ -244,7 +244,7 @@ test.describe("settings", () => {
         "aria-orientation",
         size.width >= 1280 ? "vertical" : "horizontal"
       );
-      await expect(tabs).toHaveText(["Brand", "Printing", "Backup", "Updates"]);
+      await expect(tabs).toHaveText(["Brand & stickers", "Printing", "Backup", "Updates"]);
       // The opening sheet/dialog animates its position. Measure the entire tab strip in one frame
       // after the finite opening animations and fonts settle, so bounds share the same coordinates.
       await dialog.evaluate(async (element) => {
@@ -279,7 +279,7 @@ test.describe("settings", () => {
         expect(boxes[3].y).toBeGreaterThanOrEqual(boxes[1].y + boxes[1].height - 0.5);
         expect(boxes[3].x).toBeGreaterThan(boxes[2].x);
       }
-      for (const name of ["Brand", "Printing", "Backup", "Updates"]) {
+      for (const name of ["Brand & stickers", "Printing", "Backup", "Updates"]) {
         const tab = dialog.getByRole("tab", { name, exact: true });
         await tab.click();
         await expect(tab).toHaveAttribute("aria-selected", "true");
@@ -290,14 +290,15 @@ test.describe("settings", () => {
     });
   }
 
-  test("Backup retains read-only software version information", async ({ page }) => {
+  test("update information is on the Updates tab and not repeated on Backup", async ({ page }) => {
     await openApp(page, SIZES.full);
     await page.getByRole("button", { name: "App Settings & Branding" }).click();
     const dialog = page.getByRole("dialog", { name: "App & Sticker Settings" });
     await dialog.getByRole("tab", { name: "Backup" }).click();
-    const update = dialog.getByRole("group", { name: "Software update" });
-    await expect(update).toContainText(`Current application version: ${APP_VERSION}`);
-    await expect(update.locator("button, input, select, textarea")).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Export Backup" })).toBeVisible();
+    await expect(dialog.getByRole("group", { name: /software update/i })).toHaveCount(0);
+    await dialog.getByRole("tab", { name: "Updates", exact: true }).click();
+    await expect(dialog.getByRole("group", { name: /software update/i })).toHaveCount(1);
   });
 
   test("Updates shows the installed version without desktop update actions in browser mode", async ({ page }) => {
