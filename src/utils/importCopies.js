@@ -1,11 +1,10 @@
 // Queues the copies that a spreadsheet import gives each row. The lines go through the Library's batch rules, so the
 // queue gains every line or none, and a line already queued with the same copies is not doubled.
-import { appendLibraryBatch, preferredSizes } from "./libraryBatch.js";
+import { appendLibraryLooks, librarySizes } from "./libraryLooks.js";
 import { isOsUnit } from "./osUnitImport.js";
 import { normalizeSku } from "./importUtils.js";
-import { defaultQueueOptions } from "./queueAdd.js";
 
-// The most labels one batch may queue. appendLibraryBatch enforces the same limit on the whole queue.
+// The most labels one batch may queue. the Library batch enforces the same limit on the whole queue.
 const QUEUE_LABEL_LIMIT = 10000;
 
 /**
@@ -31,12 +30,12 @@ export function copiesLabelTotal(rows = []) {
 }
 
 /**
- * Adds each row's copies to the print queue, at the item's first saved size, with the saved theme and code type
- * (`settings`), so the lines match the ones the Library makes. Returns { queue, added }, with queue a new array.
+ * Adds each row's copies to the print queue, at the item's first size, in its category's look (`designFor`, see
+ * libraryDesign) or the saved theme and code type (`settings`), so the lines match the ones the Library makes. Returns { queue, added }, with queue a new array.
  * Throws a plain message when the batch cannot be queued, and then the queue passed in is left as it was.
  * `items` is the library after the import, so every row finds its item.
  */
-export function queueImportedCopies(queue = [], preparedRows = [], items = [], settings = {}) {
+export function queueImportedCopies(queue = [], preparedRows = [], items = [], settings = {}, designFor = () => null) {
   const rows = copiesRowsToQueue(preparedRows);
   const total = copiesLabelTotal(rows);
   if (total > QUEUE_LABEL_LIMIT) {
@@ -52,9 +51,9 @@ export function queueImportedCopies(queue = [], preparedRows = [], items = [], s
         `${item.sku} is a Rental OS unit, and its labels come from the OS import. Untick the copies option or remove this row.`
       );
     }
-    const templateId = preferredSizes(item)[0];
+    const templateId = librarySizes(item, designFor(item))[0];
     return { item, sizes: [templateId], mode: "copies", quantities: { [templateId]: row._copies } };
   });
   if (!requests.length) return { queue, added: 0 };
-  return appendLibraryBatch(queue, requests, defaultQueueOptions(settings), items);
+  return appendLibraryLooks(queue, requests, { settings, items, designFor });
 }

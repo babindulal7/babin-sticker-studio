@@ -45,9 +45,8 @@ export function editCustomPreferredSize(item, oldId, newId) {
   if (!next.length) throw Error("Keep at least one size. Choose another size first.");
   return next;
 }
-// What a row's "+ Queue" sends: every saved size, one label per unit owned in each size.
-export function rowQueueRequest(item) {
-  const sizes = preferredSizes(item);
+// What a row's "+ Queue" sends: every size the row shows, one label per unit owned in each size.
+export function rowQueueRequest(item, sizes = preferredSizes(item)) {
   return { item, sizes, mode: sizes.length === 1 ? "inventory" : "inventory-copies" };
 }
 export function libraryCategories(items = []) {

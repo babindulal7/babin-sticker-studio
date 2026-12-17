@@ -1,5 +1,5 @@
-// Category looks: the sizes and appearance a new sticker of a category starts with in the Designer. They are kept on
-// their own and not in the settings, because the print history hashes the settings to tell one job from the next.
+// Category looks: the sizes and appearance a new sticker of a category starts with, in the Designer and when the
+// Library queues it (libraryLooks.js). They are kept on their own and not in the settings, because the print history hashes the settings to tell one job from the next.
 import { getEquipmentType, suggestTemplate } from "../config/tokens.js";
 import { sharedDesign } from "./designerDrafts.js";
 import { designSignature, storableDesign } from "./productDesignStore.js";

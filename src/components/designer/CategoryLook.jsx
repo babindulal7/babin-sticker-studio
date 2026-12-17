@@ -4,7 +4,7 @@ import { ConfirmDialog } from "../common/Modal.jsx";
 import { categoryLook, designCategory, sameLook, withCategoryLook } from "../../utils/categoryDesigns.js";
 
 /**
- * Sets, updates or removes the look that new stickers of the shown product's category start with in the Designer.
+ * Sets, updates or removes the look that new stickers of the shown product's category start with, in the Designer and from the Library.
  * @param {Object} props
  * @param {object} props.item the product on screen
  * @param {object} props.design its design now: { sizes, options }
@@ -51,8 +51,8 @@ export function CategoryLook({ item, design, categoryDesigns, onSave, onClear, d
       {look && (
         <p className="ui-help" role="status">
           {current
-            ? `New ${category} stickers in the Designer start with this look.`
-            : `New ${category} stickers in the Designer start with another saved look.`}
+            ? `New ${category} stickers use this look, here and from the Library.`
+            : `New ${category} stickers use another saved look, here and from the Library.`}
         </p>
       )}
       <div className="dsg-row">

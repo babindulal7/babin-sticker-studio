@@ -17,7 +17,7 @@ The owner usually makes stickers for many products in one look. Today that takes
 ## Non-goals
 
 - No change to label artwork, print geometry or the queue format.
-- No change to what the Library's own "Add to queue" prints. Category looks apply in the Designer.
+- No change to what the Library prints for a category without a look.
 - No general drawing tools (roadmap).
 
 ## Anti-goals
@@ -51,6 +51,15 @@ Undo, Redo, zoom out, the zoom value, zoom in, Fit preview. Ctrl+Z undoes; Ctrl+
 - It applies to a product with no saved design, when that product is opened in the Designer or checked in a batch.
 - Cables are their own category here, because they have their own suggested size.
 - It is stored on its own, and is part of the backup file.
+
+### Category look from the Library (added 2026-12-18, approved by the owner)
+
+- "Add to queue" in the Library uses the category's look, for one row, a selection, unprinted items and the Sizes window. Quick Search and the copies of a spreadsheet import follow the same rule, because a product added both ways must find the line already queued and not print twice.
+- Where the category has a look, a product gets what the Designer would give it: its own saved design first, else the look. A category without a look prints as before, also for a product with its own design.
+- Sizes: the ones chosen on the row, else the design's, else the suggested one. The row's size buttons show the sizes that will print.
+- The number of labels stays the Library's: one per unit owned.
+- A custom layer layout is used only at its own size and never on numbered labels, as in the Designer. A product whose text does not fit the layout is refused by name, because it would stop the whole print job.
+- Looks that cannot be read are off here too.
 
 ### Check and queue a batch
 

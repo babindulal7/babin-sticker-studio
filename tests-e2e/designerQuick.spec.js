@@ -166,7 +166,7 @@ test("a category look is used for the next product of that category, and survive
   await openBatch(page);
   await colour(page, "Black").click();
   await page.getByRole("button", { name: "Use this look for new Camera stickers" }).click();
-  await expect(page.getByTestId("category-look")).toContainText("New Camera stickers in the Designer start with this");
+  await expect(page.getByTestId("category-look")).toContainText("New Camera stickers use this look");
   await expect.poll(async () => (await savedLooks(page)).Camera?.options.theme).toBe("dark");
 
   // The lens keeps the ordinary start. Back to white first, so the colour is not just carried over.

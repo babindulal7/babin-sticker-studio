@@ -10,7 +10,7 @@ import {
 } from "./src/utils/navigation.js";
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
-import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
+import { appendLibraryLooks, libraryDesign, libraryOptions } from "./src/utils/libraryLooks.js";
 import { appendDesignerBatch, batchKey } from "./src/utils/designerBatch.js";
 import { appendDesignerDrafts } from "./src/utils/designerDrafts.js";
 import {
@@ -448,6 +448,12 @@ export default function App() {
     mainRef.current?.focus({ preventScroll: true });
   }, [page, loaded, isSettingsOpen, isSearchOpen]);
 
+  // The design a product prints in when it is queued outside the Designer. A category with no look has none.
+  const designFor = useCallback(
+    (item) => libraryDesign(item, { categoryDesigns, drafts: designerDrafts }),
+    [categoryDesigns, designerDrafts]
+  );
+
   // Add Item to Queue Handler
   const handleAddToQueue = useCallback(
     (item, templateId, qty = 1, sequenceConfig = null, options = null, { wholeSet = false } = {}) => {
@@ -456,13 +462,17 @@ export default function App() {
         return false;
       }
       const resolved = resolveTemplateId(templateId);
-      // Fill in the defaults first, so a second add of the same item matches the entry the first one made.
-      const opts = options || defaultQueueOptions(settings);
       const seq = sequenceConfig || { enabled: false };
       const count = Math.max(1, parseInt(qty, 10) || 1);
-      const line = { item, templateId: resolved, count, sequenceConfig: seq, options: opts, wholeSet };
+      let line;
       let added;
       try {
+        // Fill in the item's look, or the defaults, first, so a second add of the same item matches the entry the first
+        // one made.
+        const opts =
+          options ||
+          libraryOptions({ item, templateId: resolved, design: designFor(item), settings, numbered: seq.enabled });
+        line = { item, templateId: resolved, count, sequenceConfig: seq, options: opts, wholeSet };
         ({ added } = addToQueue(queue, line));
       } catch (error) {
         // A refused add says why here, and returns false so the caller shows no success message.
@@ -477,7 +487,7 @@ export default function App() {
       );
       return added;
     },
-    [queue, settings, showToast]
+    [queue, settings, designFor, showToast]
   );
 
   // Several manual labels pasted from a spreadsheet (ST-C03). The batch joins the queue whole or not at all, and the
@@ -552,7 +562,7 @@ export default function App() {
   const handleLibraryBatch = useCallback(
     (requests, { quiet = false } = {}) => {
       try {
-        const result = appendLibraryBatch(queue, requests, defaultQueueOptions(settings), items);
+        const result = appendLibraryLooks(queue, requests, { settings, items, designFor });
         setQueue(result.queue);
         if (!quiet) {
           showToast(
@@ -565,7 +575,7 @@ export default function App() {
         return false;
       }
     },
-    [queue, settings, items, showToast]
+    [queue, settings, items, designFor, showToast]
   );
 
   const handleQueueDesignerDrafts = (selected, drafts) => {
@@ -934,6 +944,7 @@ export default function App() {
               onOpenImport={() => setPage("import")}
               settings={settings}
               isPhone={isPhone}
+              designFor={designFor}
             />
 
             {/* App & Brand Settings Modal */}
@@ -1173,6 +1184,7 @@ export default function App() {
               queue={queue}
               onSaveSettings={setSettings}
               onOpenImport={() => setPage("import")}
+              designFor={designFor}
             />
           )}
 
@@ -1259,6 +1271,7 @@ export default function App() {
                 isMobile={isMobile}
                 isPhone={isPhone}
                 settings={settings}
+                designFor={designFor}
               />
             )}
           </Suspense>
