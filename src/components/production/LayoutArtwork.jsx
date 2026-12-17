@@ -37,6 +37,8 @@ export function LayoutArtwork({
         fontFamily: STICKER_FONT_FAMILY,
         WebkitPrintColorAdjust: "exact",
         printColorAdjust: "exact",
+        // Layers outside the label are clipped, so what the proof shows is what prints.
+        overflow: "hidden",
       }}
     >
       {layers.map((element) => (
@@ -52,17 +54,20 @@ export function LayoutArtwork({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            // On the warning background the QR's white square would show as a box; multiply makes it take the background.
+            mixBlendMode: theme === "warning" ? "multiply" : undefined,
           }}
         >
           {element.id === "logo" ? (
             <img
-              src={STICKER_LOGO}
+              src={settings?.customLogo || STICKER_LOGO}
               alt="Babin Rentals"
               style={{
                 width: "100%",
                 height: "100%",
                 objectFit: "contain",
-                filter: theme === "dark" ? "invert(1)" : "none",
+                // A saved logo is shown as it was saved, as on the printed sticker.
+                filter: settings?.customLogo ? "none" : theme === "dark" ? "invert(1)" : "none",
               }}
             />
           ) : element.id === "code" ? (

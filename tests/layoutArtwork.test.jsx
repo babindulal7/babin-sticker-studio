@@ -27,6 +27,24 @@ describe("constrained artwork proof", () => {
     expect(html).toContain("Check text fit and physical scan quality");
   });
 
+  it("blends the warning background into the QR square and clips layers to the label", () => {
+    const elements = moveDraftElement(DEFAULT_LAYOUT_DRAFT, "logo", 3, 4).elements;
+    const warning = renderToStaticMarkup(<LayoutArtwork elements={elements} item={item} scale={4} theme="warning" />);
+    expect(warning).toContain("mix-blend-mode:multiply");
+    expect(warning).toContain("overflow:hidden");
+    const plain = renderToStaticMarkup(<LayoutArtwork elements={elements} item={item} scale={4} />);
+    expect(plain).not.toContain("mix-blend-mode:multiply");
+  });
+
+  it("shows the saved custom logo on the artwork", () => {
+    const elements = moveDraftElement(DEFAULT_LAYOUT_DRAFT, "logo", 3, 4).elements;
+    const logo = "data:image/png;base64,AAAA";
+    const html = renderToStaticMarkup(
+      <LayoutArtwork elements={elements} item={item} scale={4} settings={{ customLogo: logo }} />
+    );
+    expect(html).toContain(`src="${logo}"`);
+  });
+
   it("does not render an invalid layout or unbound item", () => {
     expect(renderToStaticMarkup(<LayoutArtwork elements={[]} item={item} />)).toBe("");
     expect(renderToStaticMarkup(<LayoutArtwork elements={DEFAULT_LAYOUT_DRAFT} />)).toBe("");
