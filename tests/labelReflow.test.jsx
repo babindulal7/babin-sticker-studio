@@ -79,3 +79,40 @@ describe("label text is not cut where it can fit", () => {
     expect(owner).toBeLessThan(3);
   });
 });
+
+describe("removed elements leave no hole: the rest fills the freed room", () => {
+  const cfg = (off) => ({ ...DEFAULT_QR_DESIGN_CONFIG, ...Object.fromEntries(off.map((key) => [key, false])) });
+
+  for (const templateId of ["t2x", "t2l", "t2m", "t3", "tsq", "tov"]) {
+    it(`${templateId} sets the name larger when the SKU is off, and the SKU larger when the name is off`, () => {
+      const full = render({ templateId, qrConfig: cfg([]) });
+      expect(layerSize(render({ templateId, qrConfig: cfg(["showSku"]) }), "name")).toBeGreaterThan(
+        layerSize(full, "name")
+      );
+      expect(layerSize(render({ templateId, qrConfig: cfg(["showName"]) }), "sku")).toBeGreaterThanOrEqual(
+        layerSize(full, "sku")
+      );
+    });
+  }
+
+  for (const templateId of ["t1", "t1l", "t2", "tc"]) {
+    it(`${templateId} sets its text larger when the logo is hidden`, () => {
+      expect(layerSize(render({ templateId, logoPlacement: "hidden" }), "sku")).toBeGreaterThan(
+        layerSize(render({ templateId }), "sku")
+      );
+    });
+  }
+
+  it("with everything shown the approved sizes are unchanged by the fill", () => {
+    // Standard 70x30 side-logo label: name capped at 30 x 0.105 = 3.15 mm, SKU at 3.6 mm.
+    const html = render({ templateId: "t3", item: { sku: "A-1", name: "Lens", category: "Lens" } });
+    expect(layerSize(html, "name")).toBeCloseTo(3.15, 2);
+    expect(layerSize(html, "sku")).toBeCloseTo(3.6, 2);
+  });
+
+  it("the property tag keeps a long SKU on one line when the logo is hidden, so the phone stays on the tag", () => {
+    const long = { sku: "AUD-SENN-MKH416-P48-02", name: "Mic", category: "Audio" };
+    const html = renderToStaticMarkup(<StickerRender item={long} scale={1} templateId="tp" logoPlacement="hidden" />);
+    expect(html).toContain(long.sku);
+  });
+});

@@ -411,14 +411,64 @@ export function StickerRender({
     ...extra,
   });
 
-  const nameLine = (widthMm, sizeMm, lines = 1, extra = {}) => {
-    if (!showNameToggle) return null;
-    const fitted = fitLabelName(item, sizeMm, widthMm, lines);
-    return (
+  const nameBlock = (fitted, extra = {}) =>
+    fitted && (
       <div data-label-layer="name" style={nameStyle(fitted, extra)}>
         {fitted.text}
       </div>
     );
+
+  // Lines a fitted name really takes: a short name allowed two lines may need one.
+  const usedLines = (fitted, widthMm) => {
+    for (let n = 1; n < fitted.lines; n += 1) if (fitsInLines(fitted.text, fitted.sizeMm, widthMm, n)) return n;
+    return fitted.lines;
+  };
+  // Height the SKU takes when skuLine draws it in this width, no larger than capMm.
+  const skuHeightMm = (widthMm, capMm, singleLine = false) => {
+    if (!showSkuToggle) return 0;
+    const widthFit = (widthMm - 0.7) / emWidth(sku);
+    if (!singleLine && sku.includes("-") && widthFit < Math.min(2.2, capMm * mult)) return 2 * 2.4 * 1.05;
+    return Math.min(capMm * mult, widthFit) * 1.05;
+  };
+  /**
+   * Sizes the name and SKU for a text block of widthMm x heightMm. With everything on the label they keep their
+   * approved sizes (nameMm, skuMm). When `grow` is set, because the logo, code, name or SKU was removed, they take
+   * the largest size that still fits the block, so the freed room is filled instead of left blank. A stack taller
+   * than the block shrinks until it fits. fixedMm is the height of the rows that do not scale (phone, serial).
+   */
+  const fillStack = ({
+    widthMm,
+    heightMm,
+    nameMm,
+    skuMm,
+    lines = 2,
+    fixedMm = 0,
+    gapMm = 0.4,
+    skuWidthMm = widthMm,
+    singleLineSku = false,
+    grow = false,
+    maxGrow = 2.4,
+  }) => {
+    const measure = (k) => {
+      const fitted = showNameToggle ? fitLabelName(item, nameMm * k, widthMm, lines) : null;
+      const nameH = fitted ? usedLines(fitted, widthMm) * fitted.sizeMm * 1.12 : 0;
+      const skuH = skuHeightMm(skuWidthMm, skuMm * k, singleLineSku);
+      return { fitted, skuMm: skuMm * k, height: nameH + skuH + fixedMm + (nameH && skuH ? gapMm : 0) };
+    };
+    const base = measure(1);
+    if (base.height > heightMm) {
+      for (let k = 0.95; k > 0.6; k -= 0.05) {
+        const m = measure(k);
+        if (m.height <= heightMm) return m;
+      }
+      return measure(0.6);
+    }
+    if (!grow) return base;
+    for (let k = maxGrow; k > 1.001; k -= 0.05) {
+      const m = measure(k);
+      if (m.height <= heightMm * 0.94) return m;
+    }
+    return base;
   };
 
   // Curved templates and the square. With everything shown the logo, code and text keep their approved places.
@@ -529,6 +579,17 @@ export function StickerRender({
     const nameText = showNameToggle ? fitLabelName(item, body.nameMm, body.width, 2).text : "";
     const twoLines = Boolean(nameText) && !fitsInLines(nameText, body.nameMm, body.width, 1);
     const skuW = circle && hasCode && twoLines ? t.w * 0.44 : body.skuW;
+    const fill = fillStack({
+      widthMm: body.width,
+      skuWidthMm: skuW,
+      heightMm: body.height,
+      nameMm: body.nameMm,
+      skuMm: body.skuMm,
+      fixedMm: tsqPhone ? 2 * 1.12 + body.gap : 0,
+      gapMm: body.gap,
+      singleLineSku: circle,
+      grow: !hasLogo || !hasCode || !showNameToggle || !showSkuToggle,
+    });
     return frame(
       <>
         {logoBox &&
@@ -560,8 +621,8 @@ export function StickerRender({
               gap: px(body.gap),
             }}
           >
-            {nameLine(body.width, body.nameMm, 2, { maxWidth: "100%" })}
-            {skuLine(skuW, body.skuMm, circle)}
+            {nameBlock(fill.fitted, { maxWidth: "100%" })}
+            {skuLine(skuW, fill.skuMm, circle)}
             {tsqPhone && <div style={text(fitMm(tsqPhone, body.width, 2), { fontWeight: 800 })}>{tsqPhone}</div>}
           </div>
         )}
@@ -582,7 +643,8 @@ export function StickerRender({
         {column(
           <>
             <div style={text(fitMm(property, width, 1.7), { fontWeight: 800 })}>{property}</div>
-            {skuLine(width, hasLogo ? 2.4 : 3.2)}
+            {/* Without the logo the SKU has the width for one larger line; two would push the phone off the tag. */}
+            {skuLine(width, hasLogo ? 2.4 : 3.2, !hasLogo)}
             <div style={text(fitMm(phone || website, width, 1.7), { fontWeight: 800 })}>{phone || website}</div>
           </>
         )}
@@ -632,14 +694,20 @@ export function StickerRender({
     const codeMm = code === "qr" ? qrOuterMm(id) : 0;
     const logoW = !hasLogo ? 0 : codeMm ? 4.8 : 6;
     const width = t.w - pad * 2 - (logoW ? logoW + 1.2 : 0) - (codeMm ? codeMm + 1.2 : 0);
-    // With the logo or the code off, the text has the room to set larger.
-    const roomy = (logoW ? 0 : 1) + (codeMm ? 0 : 1);
+    const fill = fillStack({
+      widthMm: width,
+      heightMm: t.h - pad * 2,
+      nameMm: 1.45,
+      skuMm: 2.05,
+      gapMm: 0.25,
+      grow: !hasLogo || !showNameToggle || !showSkuToggle,
+    });
     return frame(
       <>
         {compactLogo(logoW, 5)}
         <div style={{ width: px(width), minWidth: 0, display: "flex", flexDirection: "column", gap: px(0.25) }}>
-          {nameLine(width, [1.45, 1.6, 1.8][roomy], 2)}
-          {skuLine(width, [2.05, 2.4, 3][roomy])}
+          {nameBlock(fill.fitted)}
+          {skuLine(width, fill.skuMm)}
         </div>
         {codeMm > 0 && (
           <QrCodeSvg
@@ -677,6 +745,16 @@ export function StickerRender({
     );
     const logoW = hasLogo ? 9 : 0;
     const textW = panel - (logoW ? logoW + 1.2 : 0);
+    const cableFill = fillStack({
+      widthMm: textW,
+      heightMm: t.h - 3,
+      nameMm: 1.9,
+      skuMm: 2.6,
+      fixedMm: (cableLength ? 2.1 : phone ? 1.7 : 0) * 1.12 + 0.3,
+      gapMm: 0.3,
+      singleLineSku: true,
+      grow: !hasLogo || !showNameToggle || !showSkuToggle,
+    });
     return frame(
       <>
         {half(
@@ -685,8 +763,8 @@ export function StickerRender({
             {cableColumn(
               <>
                 {/* Two lines for the name: the panel has the height, and one line cut long names short. */}
-                {nameLine(textW, 1.9, 2)}
-                {skuLine(textW, hasLogo ? 2.6 : 3.2, true)}
+                {nameBlock(cableFill.fitted)}
+                {skuLine(textW, cableFill.skuMm, true)}
                 {cableLength && (
                   <div style={text(fitMm(cableLength, textW, 2.1), { fontWeight: 800 })}>{cableLength}</div>
                 )}
@@ -765,7 +843,7 @@ export function StickerRender({
     const qrW = geometry?.outerMm || 0;
     const textRoom = availableW - (qrW ? qrW + gap : 0);
     // Give the logo roughly a quarter of the label (a little more with no code), but protect room for the name and SKU.
-    const logoW = hasLogo ? Math.min(t.w * (qrW ? 0.25 : 0.3), textRoom * 0.38) : 0;
+    const logoW = hasLogo ? Math.min(t.w * (qrW ? 0.25 : 0.34), textRoom * (qrW ? 0.38 : 0.42)) : 0;
     const logoH = Math.min(availableH, logoW / (600 / 393) + 1);
     const textW = textRoom - (logoW ? logoW + gap : 0);
     const footer = manual && category ? category : website || phone;
@@ -774,31 +852,21 @@ export function StickerRender({
     const showFooter = footer && footerSize >= 1.1;
     const showSerialLine = showSerialToggle && serial && serialSize >= 1.2;
     const rowGap = 0.65;
-    // Type grows into the space a hidden logo, code, name or SKU leaves, then shrinks back if the stack would be
+    // Type grows into the space a hidden logo, code, name or SKU leaves, and shrinks if the stack would be
     // taller than the label.
-    const grow = 1 + (hasLogo ? 0 : 0.15) + (qrW ? 0 : 0.15);
     // A category icon sits above the name on the side-logo labels; a manual label shows its word instead.
     const showIcon = !manual && showBadge;
     const iconMm = Math.min(t.h * 0.22, 4.4);
-    let nameMax = Math.min(3.4, t.h * 0.105) * mult * grow;
-    let skuMax = Math.min(3.6, t.h * 0.14) * grow * (showNameToggle ? 1 : 1.25);
-    let fitted = fitLabelName(item, nameMax, textW, 2);
-    for (let pass = 0; pass < 3; pass += 1) {
-      const skuWraps = sku.includes("-") && (textW - 0.7) / emWidth(sku) < Math.min(2.2, skuMax * mult);
-      const rows = [
-        showIcon ? iconMm * 1.05 : 0,
-        showNameToggle ? fitted.lines * fitted.sizeMm * 1.12 : 0,
-        showSkuToggle ? (skuWraps ? 2 * 2.4 : skuMax * mult) * 1.05 : 0,
-        showSerialLine ? serialSize * 1.12 : 0,
-        showFooter ? footerSize * 1.12 : 0,
-      ].filter(Boolean);
-      const stack = rows.reduce((a, v) => a + v, 0) + rowGap * Math.max(0, rows.length - 1);
-      if (stack <= availableH) break;
-      const shrink = Math.max(0.6, availableH / stack);
-      nameMax *= shrink;
-      skuMax *= shrink;
-      fitted = fitLabelName(item, nameMax, textW, 2);
-    }
+    const fixedRows = [showIcon ? iconMm * 1.05 : 0, showSerialLine ? serialSize * 1.12 : 0, showFooter ? footerSize * 1.12 : 0].filter(Boolean);
+    const fill = fillStack({
+      widthMm: textW,
+      heightMm: availableH,
+      nameMm: Math.min(3.4, t.h * 0.105) * mult,
+      skuMm: Math.min(3.6, t.h * 0.14),
+      fixedMm: fixedRows.reduce((a, v) => a + v + rowGap, 0),
+      gapMm: rowGap,
+      grow: !hasLogo || !qrW || !showNameToggle || !showSkuToggle,
+    });
     const qrLayer = geometry && (
       <div data-label-layer="qr" style={{ flexShrink: 0 }}>
         <QrCodeSvg
@@ -849,12 +917,8 @@ export function StickerRender({
               <TypeBadge type={typeKey} size={px(iconMm)} ink={colors.fg} paper={colors.bg} />
             </div>
           )}
-          {showNameToggle && (
-            <div data-label-layer="name" style={nameStyle(fitted)}>
-              {fitted.text}
-            </div>
-          )}
-          {skuLine(textW, skuMax)}
+          {nameBlock(fill.fitted)}
+          {skuLine(textW, fill.skuMm)}
           {showSerialLine && <div style={text(serialSize, { fontWeight: 700 })}>{`S/N ${serial}`}</div>}
           {showFooter && <div style={text(footerSize, { fontWeight: 700 })}>{footer}</div>}
         </div>
@@ -872,7 +936,16 @@ export function StickerRender({
     const width = t.w - 2 * pad - (logoW ? logoW + 1.2 : 0) - (qrW ? qrW + 1.2 : 0);
     const footerMm = fitMm(phone, width, 1.65);
     // The text sets larger when the logo is off, or when the name or SKU is off and leaves its line free.
-    const grow = (hasLogo ? 1 : 1.2) * (showNameToggle && showSkuToggle ? 1 : 1.25);
+    const showPhoneLine = phone && id !== "t2" && footerMm >= 1.3;
+    const fill = fillStack({
+      widthMm: width,
+      heightMm: t.h - 2 * pad,
+      nameMm: 1.75,
+      skuMm: 2.6,
+      fixedMm: showPhoneLine ? footerMm * 1.12 + 0.3 : 0,
+      gapMm: 0.3,
+      grow: !hasLogo || !showNameToggle || !showSkuToggle,
+    });
     return frame(
       <>
         {compactLogo(logoW, t.h * 0.58)}
@@ -886,9 +959,9 @@ export function StickerRender({
             gap: px(0.3),
           }}
         >
-          {nameLine(width, 1.75 * grow, 2)}
-          {skuLine(width, 2.6 * grow)}
-          {phone && id !== "t2" && footerMm >= 1.3 && <div style={text(footerMm, { fontWeight: 700 })}>{phone}</div>}
+          {nameBlock(fill.fitted)}
+          {skuLine(width, fill.skuMm)}
+          {showPhoneLine && <div style={text(footerMm, { fontWeight: 700 })}>{phone}</div>}
         </div>
         {qrW > 0 && (
           <QrCodeSvg value={qrValue} size={px(qrW)} margin={qrMargin()} errorCorrectionLevel={qrEcLevel} {...qrBox} />
@@ -937,15 +1010,15 @@ export function StickerRender({
   // A 19 mm label has no height for the name as well as a barcode; the SKU and barcode identify the item.
   const showName = showNameToggle && !(code === "barcode" && t.h <= 19);
   const baseFootMm = Math.max(2.1, t.h * 0.072);
-  // With the code or the logo off, the name and SKU set a little larger; the height fit below keeps them on the label.
-  const grow = t.h >= 25 ? 1 + (code === "none" ? 0.12 : 0) + (hasLogo ? 0 : 0.12) : 1;
-  const baseNameMm = Math.max(2.2, t.h * 0.098) * mult * grow;
+  const baseNameMm = Math.max(2.2, t.h * 0.098) * mult;
   const logoMm = t.h * (code === "barcode" ? 0.21 : hasContents ? 0.21 : t.h >= 45 ? 0.27 : 0.32);
   // A label 29 mm or taller, or a smaller one with a barcode, can carry more than its height holds, which
   // would push the phone number off the label. Logo, name, SKU, barcode and footer then shrink together.
   const columnBarcode = code === "barcode" && !topBarcode;
   const barcodeMm = columnBarcode ? t.h * (t.h >= 45 ? 0.11 : 0.16) : 0;
   let fitH = 1;
+  // Height of everything in the column but the name and SKU, for the fill below.
+  let fixedColumnMm = 0;
   if (t.h >= 25) {
     const footLines =
       (hasContents ? contentLines.length * 0.9 : t.h >= 45 ? 1 : 0) +
@@ -956,7 +1029,7 @@ export function StickerRender({
     const scalable =
       topMm +
       (showName ? nameLines * baseNameMm * 1.12 : 0) +
-      (showSkuToggle ? t.h * 0.17 * mult * grow * 1.05 : 0) +
+      (showSkuToggle ? t.h * 0.17 * mult * 1.05 : 0) +
       barcodeMm +
       footLines * baseFootMm * 1.12;
     // Not scaled: the gaps between the column's rows, the footer's rule and padding, and the barcode's margin.
@@ -965,9 +1038,23 @@ export function StickerRender({
     // A little slack, so font rounding or a fallback font cannot push the footer's last line off the label.
     const slack = 1;
     fitH = Math.min(1, (inner - gaps - rule - slack - (columnBarcode ? 0.6 : 0)) / scalable);
+    fixedColumnMm =
+      (topMm + barcodeMm + footLines * baseFootMm * 1.12) * fitH + gaps + rule + slack + (columnBarcode ? 0.6 : 0);
+  }
+  // With the code, logo, name or SKU off, the name and SKU take the largest size the freed room holds.
+  let grow = 1;
+  if (t.h >= 25 && (code === "none" || !hasLogo || !showName || !showSkuToggle)) {
+    for (let g = 2.4; g > 1.001; g -= 0.05) {
+      const n = showName ? fitLabelName(item, baseNameMm * fitH * g, textW, nameLines) : null;
+      const nameH = n ? usedLines(n, textW) * n.sizeMm * 1.12 : 0;
+      if (fixedColumnMm + nameH + skuHeightMm(textW, Math.max(3.4, t.h * 0.17) * fitH * g) <= inner) {
+        grow = g;
+        break;
+      }
+    }
   }
   const footMm = baseFootMm * fitH;
-  const nameMm = baseNameMm * fitH;
+  const nameMm = baseNameMm * fitH * grow;
   const fittedName = fitLabelName(item, nameMm, textW, nameLines);
   // Phone and website share the footer line, shrinking to fit the text column. Below 1.1 mm the
   // website would be too small to read, so the footer keeps the phone alone.
