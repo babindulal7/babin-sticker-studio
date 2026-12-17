@@ -78,3 +78,13 @@ describe("saved manual labels with rack/shelf hierarchy and marketing metadata",
     expect(locLoaded.hierarchy).toEqual({ warehouse: "WH-01", rack: "RACK-A", shelf: "01" });
   });
 });
+
+describe("warehouse numbering bounds", () => {
+  it("refuses a range above the safe integers, which the numbering could never step through", () => {
+    // Before the fix this call never returned: 2^53 + 1 equals 2^53, so the loop counter did not advance.
+    const res = buildWarehouseBatch({ prefix: "LOC-", start: 2 ** 53, end: 2 ** 53 });
+    expect(res.ok).toBe(false);
+    expect(res.entries).toHaveLength(0);
+    expect(res.error).toMatch(/whole numbers/);
+  });
+});
