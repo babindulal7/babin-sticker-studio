@@ -1509,7 +1509,7 @@ export function LibraryView({
               enterKeyHint="search"
               className="ui-input"
               aria-label="Search library"
-              placeholder="Search equipment by SKU or name..."
+              placeholder="SKU or name"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -1915,6 +1915,7 @@ export function LibraryView({
           onClose={() => setItemModal(null)}
           item={itemModal.item}
           existingItems={items}
+          settings={settings}
           onSave={(savedItem) => {
             const editing = itemModal.item;
             try {

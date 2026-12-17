@@ -63,6 +63,42 @@ describe("library size batch", () => {
     expect(second.warnings.join(" ")).toMatch(/already has another queued line/i);
   });
 
+  it("skips a line that is already queued with the same settings", () => {
+    const first = appendLibraryBatch([], [{ item: a, sizes: ["t3"], quantities: { t3: 1 } }], { theme: "light" }, [a]);
+    const again = appendLibraryBatch(
+      first.queue,
+      [{ item: a, sizes: ["t3"], quantities: { t3: 1 } }],
+      { theme: "light" },
+      [a]
+    );
+    expect(again.added).toBe(0);
+    expect(again.queue).toHaveLength(1);
+    expect(again.warnings.join(" ")).toMatch(/already queued with these settings/i);
+  });
+
+  it("warns about two items with one SKU queued in one batch, the second finding the first in this call", () => {
+    const batch = appendLibraryBatch(
+      [],
+      [
+        { item: a, sizes: ["t3"], quantities: { t3: 1 } },
+        { item: { ...a, id: a.id + "-b" }, sizes: ["t2x"], quantities: { t2x: 1 } },
+      ],
+      { theme: "light" },
+      [a]
+    );
+    expect(batch.queue.map((line) => line.item.id)).toEqual([a.id, a.id + "-b"]);
+    expect(batch.warnings.join(" ")).toMatch(/already has another queued line/i);
+  });
+
+  it("warns about a single-size line whose SKU a multi-size request queued earlier in the same batch", () => {
+    // The multi-size lines must be in the SKU index too, or this warning is lost.
+    const multi = { item: a, sizes: ["t3", "t2x"], quantities: { t3: 1, t2x: 1 } };
+    const single = { item: { ...a, id: a.id + "-b" }, sizes: ["t3"], quantities: { t3: 1 } };
+    const batch = appendLibraryBatch([], [multi, single], { theme: "light" }, [a]);
+    expect(batch.queue).toHaveLength(3);
+    expect(batch.warnings.join(" ")).toMatch(/already has another queued line/i);
+  });
+
   it("keeps OS units out of local bulk, validates saved choices", () => {
     expect(() => appendLibraryBatch([], [request({ ...a, osUnitId: "os" })])).toThrow();
     expect(preferredSizes({ ...a, preferredStickerSizes: ["t3", "t3", "bogus", "t2x"] })).toEqual(["t3", "t2x"]);

@@ -25,7 +25,8 @@ export function buildWarehouseBatch(config = {}, { items = [], savedLabels = [] 
   const padding = Math.min(4, Math.max(1, Number(config.padding ?? 2)));
 
   if (!prefix) return { ok: false, error: "Enter a code prefix (for example LOC-RACK-A-).", entries: [], warnings: [] };
-  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start) {
+  // Safe integers only: above 2^53 the counter cannot step (n + 1 === n), so the loop below would never end.
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || end < start) {
     return { ok: false, error: "Start and end must be whole numbers with end ≥ start.", entries: [], warnings: [] };
   }
   const count = end - start + 1;

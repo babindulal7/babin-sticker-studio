@@ -8,6 +8,7 @@ import { addToQueue } from "../src/utils/queueAdd.js";
 import { planJob } from "../src/utils/jobPlanner.js";
 import { snapshotEntry, labelKeysOfPlan, reprintEntriesFor } from "../src/utils/jobHistory.js";
 import { PlacedSticker } from "../src/components/print/PlacedSticker.jsx";
+import { STICKER_LOGO } from "../src/config/stickerLogo.js";
 import { artworkGeometry, artworkPlan, snapshotArtwork } from "../src/utils/layoutArtwork.js";
 
 describe("constrained artwork proof", () => {
@@ -25,6 +26,31 @@ describe("constrained artwork proof", () => {
     expect(svg).toBeTruthy();
     expect(decodeQrMatrix(matrixFromQrSvg(svg)).text).toBe(item.sku);
     expect(html).toContain("Check text fit and physical scan quality");
+  });
+
+  // The opening tag of the element carrying a given attribute, so its own style can be checked.
+  const openingTag = (html, attribute) => html.match(new RegExp(`<div[^>]*${attribute}[^>]*>`))?.[0] ?? "";
+
+  it("clips the artwork to the label, and blends the warning background into the QR square", () => {
+    const elements = moveDraftElement(DEFAULT_LAYOUT_DRAFT, "logo", 3, 4).elements;
+    const warning = renderToStaticMarkup(<LayoutArtwork elements={elements} item={item} scale={4} theme="warning" />);
+    expect(openingTag(warning, 'data-testid="layout-artwork-proof"')).toContain("overflow:hidden");
+    expect(openingTag(warning, 'data-layout-layer="code"')).toContain("mix-blend-mode:multiply");
+    const plain = renderToStaticMarkup(<LayoutArtwork elements={elements} item={item} scale={4} />);
+    expect(plain).not.toContain("mix-blend-mode:multiply");
+  });
+
+  it("shows a saved custom logo as saved on the warning background, and the built-in logo multiplied", () => {
+    const elements = moveDraftElement(DEFAULT_LAYOUT_DRAFT, "logo", 3, 4).elements;
+    const logo = "data:image/png;base64,AAAA";
+    const saved = renderToStaticMarkup(
+      <LayoutArtwork elements={elements} item={item} scale={4} theme="warning" settings={{ customLogo: logo }} />
+    );
+    expect(saved).toContain(`src="${logo}"`);
+    expect(openingTag(saved, 'data-layout-layer="logo"')).toContain("mix-blend-mode:normal");
+    const built = renderToStaticMarkup(<LayoutArtwork elements={elements} item={item} scale={4} theme="warning" />);
+    expect(built).toContain(`src="${STICKER_LOGO}"`);
+    expect(openingTag(built, 'data-layout-layer="logo"')).toContain("mix-blend-mode:multiply");
   });
 
   it("does not render an invalid layout or unbound item", () => {
