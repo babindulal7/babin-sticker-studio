@@ -227,7 +227,7 @@ export default function App() {
             sku: "CAM-FX3-01",
             name: "Sony FX3 Cinema Line Camera Kit",
             category: "Camera",
-            qr_url: "https://babinrentals.com/products/cam-fx3-01",
+            qr_url: "",
             isPrinted: true,
           },
           {
@@ -235,7 +235,7 @@ export default function App() {
             sku: "LNS-SIG-2470",
             name: "Sigma 24-70mm f/2.8 DG DN Art Lens (Sony E)",
             category: "Lens",
-            qr_url: "https://babinrentals.com/products/lns-sig-2470",
+            qr_url: "",
             isPrinted: false,
           },
           {
@@ -243,7 +243,7 @@ export default function App() {
             sku: "LGT-APU-MC8",
             name: "Aputure MC Pro RGB LED 8-Light Kit",
             category: "Lighting",
-            qr_url: "https://babinrentals.com/products/lgt-apu-mc8",
+            qr_url: "",
             isPrinted: false,
           },
         ]);
