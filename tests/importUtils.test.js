@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+﻿import { describe, it, expect } from "vitest";
 import {
   normalizeSku,
   analyzeImport,
@@ -6,6 +6,7 @@ import {
   rowsToImport,
   autoMapHeaders,
   normalizeQuantity,
+  isWholeQuantity,
 } from "../src/utils/importUtils.js";
 
 describe("importUtils - Inventory Reimport Integrity & Idempotence", () => {
@@ -254,10 +255,25 @@ describe("short names in spreadsheets", () => {
 
 describe("Babin Rentals OS inventory export", () => {
   it("reads the stock count as the number of labels", () => {
-    expect(normalizeQuantity("3 units · 1 retired")).toBe("3");
+    expect(normalizeQuantity("3 units Â· 1 retired")).toBe("3");
     expect(normalizeQuantity("1 unit")).toBe("1");
     expect(normalizeQuantity("1,200")).toBe("1200");
     expect(normalizeQuantity("12,000 metres")).toBe("1");
+    // Quantities that are not whole counts are returned as typed, so the row is refused rather than changed (LIB-06).
+    expect(normalizeQuantity("0")).toBe("0");
+    expect(normalizeQuantity("0 units")).toBe("0 units");
+    expect(normalizeQuantity("2.5")).toBe("2.5");
+    expect(normalizeQuantity("2.5 units")).toBe("2.5 units");
+    expect(normalizeQuantity("1e5")).toBe("1e5");
+    expect(normalizeQuantity("-5")).toBe("-5");
+    expect(normalizeQuantity("abc")).toBe("abc");
+    expect(isWholeQuantity("1")).toBe(true);
+    expect(isWholeQuantity("500")).toBe(true);
+    expect(isWholeQuantity("501")).toBe(false);
+    expect(isWholeQuantity("0")).toBe(false);
+    expect(isWholeQuantity("2.5")).toBe(false);
+    expect(isWholeQuantity("abc")).toBe(false);
+    expect(isWholeQuantity("")).toBe(true);
     expect(normalizeQuantity("")).toBe("");
   });
 

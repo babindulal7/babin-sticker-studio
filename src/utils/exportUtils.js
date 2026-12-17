@@ -22,7 +22,8 @@ function inventoryRows(items) {
 // The spreadsheet library is loaded on first use, so it is not part of the first download.
 export async function buildInventoryCsv(items) {
   const XLSX = await import("xlsx");
-  return XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(inventoryRows(items).map(csvSafeRow)));
+  // The byte-order mark tells Excel the file is UTF-8, so names with accents or other scripts open correctly.
+  return "﻿" + XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(inventoryRows(items).map(csvSafeRow)));
 }
 
 export async function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xlsx") {

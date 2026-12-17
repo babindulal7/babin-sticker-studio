@@ -125,6 +125,12 @@ const matchesSearch = (item, query, rawSearch = "", settings = null) => {
     (item.sku && item.sku.toLowerCase().includes(query)) ||
     (item.category && item.category.toLowerCase().includes(query)) ||
     (item.serial_number && String(item.serial_number).toLowerCase().includes(query)) ||
+    (Array.isArray(item.units) &&
+      item.units.some((u) =>
+        String(u?.serial ?? "")
+          .toLowerCase()
+          .includes(query)
+      )) ||
     (item.qrToken && item.qrToken.toLowerCase().includes(query))
   ) {
     return true;
