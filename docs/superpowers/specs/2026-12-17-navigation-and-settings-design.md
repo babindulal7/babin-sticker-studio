@@ -39,12 +39,12 @@ The owner approved approach 1, knowing that it changes the roadmap's list of mai
 
 ### Menu
 
-| Entry | Shortcut | Notes |
-| --- | --- | --- |
-| Library | Alt+1 | Has the Import button. The empty Library keeps its own Import button. |
-| Designer | Alt+2 | No change |
-| Print Queue | Alt+3 | Tabs: Queue, Job history, Verify |
-| Production | Alt+4 | Tools: Overview, Dimensions, Costs, Placement, Layout draft |
+| Entry       | Shortcut | Notes                                                                 |
+| ----------- | -------- | --------------------------------------------------------------------- |
+| Library     | Alt+1    | Has the Import button. The empty Library keeps its own Import button. |
+| Designer    | Alt+2    | No change                                                             |
+| Print Queue | Alt+3    | Tabs: Queue, Job history, Verify                                      |
+| Production  | Alt+4    | Tools: Overview, Dimensions, Costs, Placement, Layout draft           |
 
 Alt+5 does nothing. The Import page still exists and marks no menu entry except Library, which is where it is opened from.
 
@@ -54,7 +54,7 @@ Alt+5 does nothing. The Import page still exists and marks no menu entry except 
 - Job history: the job history panel. Starting a reprint returns to Queue, where the sheet and Print button are.
 - Verify: "Scan check after printing" for the current job, then "Find a printed label", which is the lookup and batch scan that Production has today. When no job is queued, the scan check says why and the lookup still works.
 - All three panels stay mounted.
-- The Print button stays on the Queue tab only, so it is never next to history or lookup results.
+- The Print button stays visible under every tab (owner decision of 2026-12-12: keep a visible Print action).
 
 ### Settings tabs
 
