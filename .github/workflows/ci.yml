@@ -468,7 +468,7 @@ jobs:
         with:
           name: coverage-report
           path: coverage/
-          retention-days: 7
+          retention-days: 3
 
       - name: Warn that the coverage report was not saved
         if: always() && steps.upload-coverage.outcome == 'failure'
@@ -599,7 +599,7 @@ jobs:
           name: skin-evidence
           path: skin-evidence/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 3
 
       - name: Warn that the Skin screenshot evidence was not saved
         if: always() && runner.os == 'Windows' && steps.upload-skin-evidence.outcome == 'failure'
@@ -608,17 +608,18 @@ jobs:
 
       - name: Upload Playwright report on failure
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/
-          retention-days: 7
+          retention-days: 3
 
   # PR #64 pilot: full CI on the dedicated Mac (BABIN-MAC-FULL-CI). It runs only for pull
   # request #64 from the integration branch in this repository, so forks never reach it.
   mac-full-ci:
     name: Full CI (dedicated macOS ARM64)
-    if: github.event_name == 'pull_request' && github.event.pull_request.number == 64 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/sticker-studio-st-r01-r07-20261213'
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (!github.event.pull_request.draft || startsWith(github.head_ref, 'integration/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'feat/v1-1-improvements')
     runs-on: [self-hosted, macOS, ARM64, sticker-full-ci]
     timeout-minutes: 90
     steps:
@@ -698,20 +699,23 @@ jobs:
 
       - name: Upload Mac coverage report
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: mac-full-ci-coverage
           path: coverage/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 3
 
       - name: Upload Mac browser report
-        if: always()
+        if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: mac-full-ci-playwright
           path: playwright-report/
           if-no-files-found: warn
+          retention-days: 3
 
   mac-browser-acceptance:
     name: Browser acceptance (dedicated macOS ARM64)
@@ -791,8 +795,9 @@ jobs:
 
       - name: Upload Mac Playwright report on failure
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report-macos
           path: playwright-report/
-          retention-days: 7
+          retention-days: 3
