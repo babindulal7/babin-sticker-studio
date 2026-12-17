@@ -803,7 +803,7 @@ test("library, import and settings have consistent left controls on desktop and 
       .toBeLessThanOrEqual(1);
   };
   await assertLeft(left, right);
-  await expect(left.getByPlaceholder("Search equipment by SKU or name...")).toBeVisible();
+  await expect(left.getByPlaceholder("SKU or name")).toBeVisible();
   await page.setViewportSize({ width: 768, height: 1024 });
   await assertLeft(left, right);
   await page.setViewportSize({ width: 1440, height: 900 });
