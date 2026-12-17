@@ -74,9 +74,22 @@ export const MAX_ITEM_QUANTITY = 500;
 
 /** The problem with a quantity from parseQuantity, or "" when it is valid. */
 export function quantityProblem(quantity) {
-  if (quantity === null) return "Quantity must be 1 or more.";
+  // null is anything that is not a plain number (for example "1,000"), so the message names the whole range.
+  if (quantity === null) return `Quantity must be a whole number from 1 to ${MAX_ITEM_QUANTITY}.`;
   if (quantity > MAX_ITEM_QUANTITY) return `Quantity must be ${MAX_ITEM_QUANTITY} or fewer.`;
   return "";
+}
+
+/**
+ * The permanent link shown on the item form, built from the saved QR address, route and resolver mode: the same
+ * settings the Library search reads. Empty when the saved address is not valid for that mode.
+ */
+export function permanentQrLink(token, settings = null) {
+  return buildDualPurposeQrUrl(token, {
+    baseUrl: settings?.qrBaseUrl || DEFAULT_QR_BASE_URL,
+    routePrefix: settings?.qrRoutePrefix || DEFAULT_QR_ROUTE_PREFIX,
+    allowLocalhost: settings?.qrResolverStatus === QR_RESOLVER_STATUS.staging,
+  });
 }
 
 /**
@@ -338,21 +351,24 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], settings 
                 options={ENTITY_TYPE_OPTIONS}
               />
               {formData.qrToken && (
-                <Field
-                  label="Permanent QR link (immutable)"
-                  help="Stays identical when name or SKU changes so printed stickers remain valid."
-                >
-                  <input
-                    className="ui-input"
-                    readOnly
-                    value={buildDualPurposeQrUrl(formData.qrToken, {
-                      baseUrl: settings?.qrBaseUrl || DEFAULT_QR_BASE_URL,
-                      routePrefix: settings?.qrRoutePrefix || DEFAULT_QR_ROUTE_PREFIX,
-                      allowLocalhost: settings?.qrResolverStatus === QR_RESOLVER_STATUS.staging,
-                    })}
-                    data-testid="item-qr-url-readonly"
-                  />
-                </Field>
+                <>
+                  <Field
+                    label="Permanent QR link (immutable)"
+                    help="Stays identical when name or SKU changes so printed stickers remain valid."
+                  >
+                    <input
+                      className="ui-input"
+                      readOnly
+                      value={permanentQrLink(formData.qrToken, settings)}
+                      data-testid="item-qr-url-readonly"
+                    />
+                  </Field>
+                  {!permanentQrLink(formData.qrToken, settings) && (
+                    <InlineAlert tone="warn">
+                      The saved QR base address is not valid, so this link is blank. Fix it in Settings.
+                    </InlineAlert>
+                  )}
+                </>
               )}
               <Field
                 label="Short name (optional)"
