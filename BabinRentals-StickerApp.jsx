@@ -18,6 +18,7 @@ import {
   readProductDesigns,
   serializeProductDesigns,
 } from "./src/utils/productDesignStore.js";
+import { EMPTY_CATEGORY_DESIGNS, mergeCategoryDesigns, readCategoryDesigns } from "./src/utils/categoryDesigns.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { queueManualBatch } from "./src/utils/manualLabelBatch.js";
@@ -137,6 +138,10 @@ export default function App() {
   const [designerDrafts, setDesignerDrafts] = useState(() => new Map());
   const [productDesignWarning, setProductDesignWarning] = useState("");
   const productDesignStorageReady = useRef(false);
+  // The look new stickers of a category start with. `ready` stays false when the saved looks cannot be read, so they are
+  // never written over.
+  const [categoryDesigns, setCategoryDesigns] = useState(EMPTY_CATEGORY_DESIGNS);
+  const [categoryDesignsReady, setCategoryDesignsReady] = useState(false);
 
   // Modals
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -208,6 +213,7 @@ export default function App() {
         storeLoadChecked(STORE_KEYS.designerItemRef),
         storeLoadChecked(STORE_KEYS.theme),
         storeLoadChecked(STORE_KEYS.productDesigns),
+        storeLoadChecked(STORE_KEYS.categoryDesigns),
       ]);
 
       if (!alive) return;
@@ -288,6 +294,13 @@ export default function App() {
           "Saved designs could not be read. Existing design data is unchanged; new designs are session-only."
         );
       }
+      try {
+        if (!results[8].ok) throw Error(results[8].error);
+        setCategoryDesigns(readCategoryDesigns(results[8].value));
+        setCategoryDesignsReady(true);
+      } catch {
+        // The looks stay off for this visit, and the saved value stays as it is. The Designer says so.
+      }
       setTheme(initialAppTheme(savedTheme));
       setLoaded(true);
     })();
@@ -312,6 +325,11 @@ export default function App() {
       setProductDesignWarning("Product designs could not be serialized. Previous saved designs are unchanged.");
     }
   }, [designerDrafts, items, loaded, persist, saveNonce]);
+
+  useEffect(() => {
+    if (!loaded || !categoryDesignsReady) return;
+    persist(STORE_KEYS.categoryDesigns, categoryDesigns);
+  }, [categoryDesigns, categoryDesignsReady, loaded, persist, saveNonce]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -960,6 +978,22 @@ export default function App() {
                           "Saved designs were not restored because local design storage could not be read."
                         );
                       }
+                      // A backup made before category looks existed has none, and leaves this computer's alone.
+                      if (backup.categoryDesigns != null) {
+                        try {
+                          if (!categoryDesignsReady) throw Error("Saved category looks could not be read.");
+                          setCategoryDesigns(
+                            mode === "merge"
+                              ? mergeCategoryDesigns(categoryDesigns, backup.categoryDesigns)
+                              : readCategoryDesigns(backup.categoryDesigns)
+                          );
+                        } catch {
+                          showToast(
+                            "Category looks were not restored; the ones on this computer are unchanged.",
+                            "error"
+                          );
+                        }
+                      }
                       // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
                       reportBackupBusy(true);
                       applyProfileBackup(backup, mode)
@@ -1147,6 +1181,8 @@ export default function App() {
               productDrafts={designerDrafts}
               productDesignWarning={productDesignWarning}
               onSaveProductDrafts={setDesignerDrafts}
+              categoryDesigns={categoryDesigns}
+              onSaveCategoryDesigns={categoryDesignsReady ? setCategoryDesigns : null}
               onQueueProductDrafts={handleQueueDesignerDrafts}
               onOpenLibrary={() => setPage("library")}
               setSelectedItem={handleChooseDesignerItem}

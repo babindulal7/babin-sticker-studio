@@ -681,9 +681,9 @@ export function SettingsModal({
     <div className="dsg-stack">
       <SettingsSection title="Export backup">
         <p className="ui-help">
-          Creates a backup including settings, items, print queue, saved product designs, stock profiles, printer/cutter
-          calibration, job history, and placement guides. A saved calibration profile that is not valid is left out, and
-          the backup says so.
+          Creates a backup including settings, items, print queue, saved product designs, category looks, stock
+          profiles, printer/cutter calibration, job history, and placement guides. A saved calibration profile that is
+          not valid is left out, and the backup says so.
         </p>
         <div className="dsg-row">
           <Button onClick={handleBackupExport} leftIcon={<Download size={16} />}>

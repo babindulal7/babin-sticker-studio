@@ -1,0 +1,32 @@
+// Undo and redo steps for a whole design. Pure: a step is any value that stands for a design, and nothing is changed in
+// place. `past` ends with the newest step; `future` starts with the next one to redo.
+
+export const HISTORY_LIMIT = 50;
+export const EMPTY_HISTORY = Object.freeze({ past: Object.freeze([]), future: Object.freeze([]) });
+
+/**
+ * The history after a change away from `previous`. With `merge`, the change belongs to the step before it (a drag, a held
+ * arrow key), so undo goes back to where those changes began.
+ */
+export function recordChange(history, previous, { merge = false } = {}) {
+  if (merge && history.past.length) return { past: history.past, future: [] };
+  return { past: [...history.past, previous].slice(-HISTORY_LIMIT), future: [] };
+}
+
+/** One step back from `present`: { history, snapshot }, or null when there is nothing to undo. */
+export function undoStep(history, present) {
+  if (!history.past.length) return null;
+  return {
+    history: { past: history.past.slice(0, -1), future: [present, ...history.future] },
+    snapshot: history.past[history.past.length - 1],
+  };
+}
+
+/** One step forward from `present`: { history, snapshot }, or null when there is nothing to redo. */
+export function redoStep(history, present) {
+  if (!history.future.length) return null;
+  return {
+    history: { past: [...history.past, present].slice(-HISTORY_LIMIT), future: history.future.slice(1) },
+    snapshot: history.future[0],
+  };
+}
