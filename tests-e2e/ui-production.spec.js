@@ -7,7 +7,7 @@ const SIZES = {
   desktop: { width: 1440, height: 900 },
   phone: { width: 390, height: 844 },
 };
-const TOOLS = ["Overview", "Verify / lookup", "Dimensions", "Costs", "Placement", "Layout draft"];
+const TOOLS = ["Overview", "Dimensions", "Costs", "Placement", "Layout draft"];
 
 async function openApp(page, size = SIZES.desktop) {
   await page.setViewportSize(size);
@@ -117,21 +117,6 @@ test.describe("tool content", () => {
     await expect(page.getByRole("alert")).toHaveCount(0);
     await page.getByLabel("Labels needed", { exact: true }).fill("5");
     await expect(page.getByRole("alert")).toHaveCount(1);
-  });
-
-  test("verify: find is disabled until an asset tag is typed, and says why", async ({ page }) => {
-    await openProduction(page);
-    await tool(page, "Verify / lookup").click();
-    const find = page.getByRole("button", { name: "Find label", exact: true });
-    await expect(find).toBeDisabled();
-    await expect(page.getByText("Type or scan an asset tag to look it up.")).toBeVisible();
-    await page.getByLabel("Asset tag", { exact: true }).fill("CAM-FX3-01");
-    await expect(find).toBeEnabled();
-    await find.click();
-    await expect(page.getByText("Not found")).toBeVisible();
-    await expect(
-      page.getByText("This item is in the library, but no printed label uses this asset tag yet.")
-    ).toBeVisible();
   });
 
   test("placement: a disabled save names the reason beside it, and the form shows one busy region", async ({
@@ -253,12 +238,6 @@ test.describe("next action in the first view", () => {
   test("overview: the print queue action is in the first view on a 375 x 667 phone", async ({ page }) => {
     await openProduction(page, PHONE_SHORT);
     expect(await inFirstView(page.getByRole("button", { name: "Open print queue & job history" }))).toBe(true);
-  });
-
-  test("verify: Find label is in the first view on a 375 x 667 phone", async ({ page }) => {
-    await openProduction(page, PHONE_SHORT);
-    await tool(page, "Verify / lookup").click();
-    expect(await inFirstView(page.getByRole("button", { name: "Find label", exact: true }))).toBe(true);
   });
 
   for (const [label, size] of [

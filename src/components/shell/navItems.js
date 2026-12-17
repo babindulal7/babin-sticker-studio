@@ -64,7 +64,7 @@ export function pageHeading(page, ctx = {}) {
     case "import":
       return { title, subtitle: "Spreadsheet, OS unit labels or label catalog" };
     case "production":
-      return { title, subtitle: "Verify, dimensions, costs, placement and layout" };
+      return { title, subtitle: "Totals, dimensions, costs, placement and layout" };
     default:
       return { title, subtitle: "" };
   }

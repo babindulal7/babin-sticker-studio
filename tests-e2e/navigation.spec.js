@@ -54,6 +54,44 @@ test("Verify says so when no print job with labels is queued", async ({ page }) 
   await expect(page.locator("#scan-input")).toHaveCount(0);
 });
 
+test("Verify finds a printed label by its asset tag, even with an empty queue", async ({ page }) => {
+  await openApp(page);
+  await nav(page, /Print Queue/).click();
+  await tab(page, "Verify").click();
+  const lookup = page.getByTestId("label-lookup");
+  const find = lookup.getByRole("button", { name: "Find label", exact: true });
+  await expect(find).toBeDisabled();
+  await expect(lookup.getByText("Type or scan an asset tag to look it up.")).toBeVisible();
+  await lookup.getByLabel("Asset tag", { exact: true }).fill("CAM-FX3-01");
+  await expect(find).toBeEnabled();
+  await find.click();
+  await expect(lookup.getByText("Not found")).toBeVisible();
+  await expect(
+    lookup.getByText("This item is in the library, but no printed label uses this asset tag yet.")
+  ).toBeVisible();
+  // The result is still there after a look at another tab.
+  await tab(page, "Queue").click();
+  await expect(lookup).toBeHidden();
+  await tab(page, "Verify").click();
+  await expect(lookup.getByText("Not found")).toBeVisible();
+});
+
+test("a session that remembers the old Verify tool opens Production on its overview", async ({ page }) => {
+  await page.addInitScript(() => window.sessionStorage.setItem("bsa.ui.production", "verify"));
+  await openApp(page);
+  await nav(page, /Production/).click();
+  await expect(page.getByRole("heading", { name: "Recorded production totals" })).toBeVisible();
+});
+
+test("Import opens from the Library, keeps Library marked, and Library leads back", async ({ page }) => {
+  await openApp(page);
+  await page.getByTestId("library-content").getByRole("button", { name: "Import", exact: true }).click();
+  await expect(page.locator("h1#page-title")).toHaveText("Import");
+  await expect(nav(page, /Library/)).toHaveAttribute("aria-current", "page");
+  await nav(page, /Library/).click();
+  await expect(page.locator("h1#page-title")).toHaveText("Library");
+});
+
 test("a normal visit to the print page does not show the job history", async ({ page }) => {
   await openApp(page);
   await nav(page, /Print Queue/).click();

@@ -36,6 +36,7 @@ import { SheetReuseEditor } from "./SheetReuseEditor.jsx";
 import { SheetThumbnails } from "./SheetThumbnails.jsx";
 import { CutterMarks } from "./CutterMarks.jsx";
 import { ScanCheck } from "../verify/ScanCheck.jsx";
+import { LabelLookup } from "../verify/LabelLookup.jsx";
 import { planJob, planBlockReason, rollLengthText } from "../../utils/jobPlanner.js";
 import { sortQueueEntries } from "../../utils/queueSort.js";
 import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
@@ -1965,7 +1966,7 @@ export function PrintView({
             </section>
           </div>
 
-          {/* 9. Verify tab (ST-03): the scan check after printing. Kept mounted while another tab shows, so a check in
+          {/* 9. Verify tab (ST-03): the scan check after printing, then the lookup of any printed label. Kept mounted while another tab shows, so a check in
               progress keeps its reads; a new job gets a new check (key). */}
           <div className="prt-rail" hidden={tab !== "verify"}>
             <section ref={scanCheckRef} id="scan-check" className="ui-card prt-card" aria-labelledby="scan-check-title">
@@ -1982,6 +1983,16 @@ export function PrintView({
                     {verifyNote}
                   </p>
                 )}
+              </div>
+            </section>
+            <section className="ui-card prt-card" aria-labelledby="label-lookup-title">
+              <div className="ui-card-head">
+                <h2 className="ui-card-title" id="label-lookup-title">
+                  Find a printed label
+                </h2>
+              </div>
+              <div className="prt-body">
+                <LabelLookup items={items} history={history} />
               </div>
             </section>
           </div>
