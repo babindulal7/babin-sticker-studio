@@ -1915,6 +1915,7 @@ export function LibraryView({
           onClose={() => setItemModal(null)}
           item={itemModal.item}
           existingItems={items}
+          settings={settings}
           onSave={(savedItem) => {
             const editing = itemModal.item;
             try {
