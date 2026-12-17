@@ -43,8 +43,12 @@ export function queueImportedCopies(queue = [], preparedRows = [], items = [], s
       `The copies add ${total} labels, and one batch holds at most ${QUEUE_LABEL_LIMIT}. Lower the copies, or untick the copies option.`
     );
   }
+  // No copies to queue: return before reading the library at all.
+  if (!rows.length) return { queue, added: 0 };
   const itemsBySku = new Map();
   for (const candidate of items) {
+    // A null or undefined library entry has no SKU to index, so it is skipped rather than throwing.
+    if (!candidate) continue;
     const key = normalizeSku(candidate.sku);
     if (!itemsBySku.has(key)) itemsBySku.set(key, candidate);
   }
@@ -59,6 +63,5 @@ export function queueImportedCopies(queue = [], preparedRows = [], items = [], s
     const templateId = librarySizes(item, designFor(item))[0];
     return { item, sizes: [templateId], mode: "copies", quantities: { [templateId]: row._copies } };
   });
-  if (!requests.length) return { queue, added: 0 };
   return appendLibraryLooks(queue, requests, { settings, items, designFor });
 }
