@@ -2052,6 +2052,8 @@ export function PrintView({
                   settings={settings}
                   qrConfig={currentPage.items[0].entry.options?.qrConfig || null}
                   editableArtwork={currentPage.items[0].entry.options?.editableArtwork || null}
+                  paperSize={paperSize}
+                  rollDpi={media?.dpi ?? 203}
                 />
               )}
             </div>
@@ -2170,6 +2172,8 @@ export function PrintView({
                     settings={settings}
                     qrConfig={item.entry.options?.qrConfig || null}
                     editableArtwork={item.entry.options?.editableArtwork || null}
+                    paperSize={paperSize}
+                    rollDpi={media?.dpi ?? 203}
                   />
                 </div>
               );

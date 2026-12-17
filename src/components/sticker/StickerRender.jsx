@@ -52,6 +52,8 @@ export function StickerRender({
   settings = null,
   qrConfig = null,
   editableArtwork = null,
+  paperSize = null,
+  rollDpi = null,
   outline = true,
 }) {
   const [customLogoFailed, setCustomLogoFailed] = useState(false);
@@ -99,8 +101,8 @@ export function StickerRender({
       ? labelQrContent(item, id, { website: settings?.website })
       : sku;
   // Blank squares drawn around the QR inside its box, so its quiet zone is wide enough to scan.
-  const qrMargin = (hasContents = false) =>
-    labelQrGeometry(id, qrValue, { theme, hasContents, errorCorrectionLevel: qrEcLevel, legacy: true })
+  const qrMargin = (hasContents = false, outerMm = null) =>
+    labelQrGeometry(id, qrValue, { theme, hasContents, errorCorrectionLevel: qrEcLevel, legacy: true, outerMm })
       ?.marginModules ?? 0;
   const phone = (showPhone ?? settings?.showPhone ?? true) ? settings?.phone || "9712052571" : "";
   const brand = settings?.brand || "Babin Rentals";
@@ -610,7 +612,8 @@ export function StickerRender({
         ? sideLogoQrGeometry(id, qrValue, {
             theme,
             errorCorrectionLevel: qrEcLevel,
-            paperSize: settings?.paperSize || "A4",
+            paperSize: paperSize || settings?.paperSize || "A4",
+            rollDpi: rollDpi ?? settings?.rollDpi ?? 203,
           })
         : null;
     const qrW = geometry?.outerMm || 0;
@@ -858,7 +861,7 @@ export function StickerRender({
           <QrCodeSvg
             value={qrValue}
             size={px(qrMm)}
-            margin={qrMargin(hasContents)}
+            margin={qrMargin(hasContents, qrMm)}
             errorCorrectionLevel={qrEcLevel}
             {...qrBox}
           />
@@ -923,7 +926,7 @@ export function StickerRender({
           <QrCodeSvg
             value={qrValue}
             size={px(qrMm)}
-            margin={qrMargin(hasContents)}
+            margin={qrMargin(hasContents, qrMm)}
             errorCorrectionLevel={qrEcLevel}
             {...qrBox}
           />
@@ -938,7 +941,7 @@ export function StickerRender({
       <QrCodeSvg
         value={qrValue}
         size={px(qrMm)}
-        margin={qrMargin(hasContents)}
+        margin={qrMargin(hasContents, qrMm)}
         errorCorrectionLevel={qrEcLevel}
         {...qrBox}
       />

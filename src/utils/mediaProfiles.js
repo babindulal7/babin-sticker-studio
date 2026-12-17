@@ -434,6 +434,9 @@ export async function loadMediaProfiles(load = storeLoad) {
 
 export async function saveMediaProfiles(store, save = storeSave) {
   const clean = normalizeMediaStore(store);
-  await save(STORE_KEYS.mediaProfiles, clean);
+  const saved = await save(STORE_KEYS.mediaProfiles, clean);
+  if (saved && saved.ok === false) {
+    throw new Error(saved.error || "The stock profiles could not be written to storage.");
+  }
   return clean;
 }

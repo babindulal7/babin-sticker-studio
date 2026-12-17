@@ -15,6 +15,8 @@ const {
   windowOpenDecision,
   navigationDecision,
   isStalePrintTempFile,
+  withPrintCsp,
+  resolveDevUrl,
 } = require("./ipcGuards.cjs");
 const { createFileStore } = require("./fileStore.cjs");
 const { createUpdateManager } = require("./updater.cjs");
@@ -26,7 +28,7 @@ const updateBusy = () => ({ ok: false, error: "An update is preparing to restart
 // on Mac ~/Library/Application Support/<productName>/app-storage.json).
 const APP_STORE_FILE = "app-storage.json";
 const APP_INDEX_FILE = path.join(__dirname, "..", "dist", "index.html");
-const DEV_URL = process.env.ELECTRON_START_URL || "";
+const DEV_URL = resolveDevUrl(app.isPackaged, process.env);
 
 const store = createFileStore({
   getDir: () => app.getPath("userData"),
@@ -90,6 +92,8 @@ function createWindow() {
 // No window may leave the app's page: web links open in the normal browser, anything else is blocked.
 // Reloading the same page (for example during development) is still allowed.
 app.on("web-contents-created", (_event, contents) => {
+  // Deny popups by default on every window (printWin, pdfWin, and any child window); createWindow overrides main.
+  contents.setWindowOpenHandler(() => ({ action: "deny" }));
   contents.on("will-navigate", (event, url) => {
     const decision = navigationDecision(contents.getURL(), url);
     if (decision === "allow") return;
@@ -237,7 +241,7 @@ ipcMain.handle("print:html", async (event, payload) => {
     // However the print window ends, its temporary file goes with it.
     printWin.on("closed", removeTmp);
 
-    await fs.writeFile(tmpHtml, html, "utf8");
+    await fs.writeFile(tmpHtml, withPrintCsp(html), "utf8");
     await printWin.loadFile(tmpHtml);
     await waitForPrintReady(printWin);
 
@@ -305,7 +309,7 @@ ipcMain.handle("print:pdf", async (event, payload) => {
       webPreferences: { ...PRINT_WINDOW_WEB_PREFERENCES },
     });
     pdfWin.on("closed", removeTmp);
-    await fs.writeFile(tmpHtml, html, "utf8");
+    await fs.writeFile(tmpHtml, withPrintCsp(html), "utf8");
     await pdfWin.loadFile(tmpHtml);
     await waitForPrintReady(pdfWin);
     // Each page takes the size its @page rule gives, so the PDF pages are the planned sheets.

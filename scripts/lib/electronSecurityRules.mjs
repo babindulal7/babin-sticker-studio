@@ -61,6 +61,14 @@ export function checkMainSource(rawSrc) {
   require_(/checkPrintPayload\s*\(/, "print payload is not checked");
   require_(/["']closed["']/, "print temporary file is not removed when the print window closes");
   require_(/isStalePrintTempFile\s*\(/, "old print temporary files are not cleaned up at start");
+  require_(/resolveDevUrl\s*\(\s*app\.isPackaged/, "ELECTRON_START_URL is not gated off in packaged builds");
+  forbid(/process\.env\.ELECTRON_START_URL/, "main.cjs reads ELECTRON_START_URL directly instead of resolveDevUrl");
+  require_(
+    /contents\.setWindowOpenHandler\s*\(/,
+    "web-contents-created does not install a deny-by-default setWindowOpenHandler"
+  );
+  require_(/["']will-attach-webview["']/, "main.cjs does not block embedded webview tags");
+  require_(/withPrintCsp\s*\(/, "print documents are written without the print Content-Security-Policy");
   require_(
     /requestSingleInstanceLock\s*\(/,
     "main.cjs does not keep a single running copy (saves would overwrite each other)"
@@ -127,6 +135,9 @@ export function checkGuardSettings(guards) {
   if (print.contextIsolation !== true) problems.push("print window: contextIsolation must be true");
   if (print.nodeIntegration !== false) problems.push("print window: nodeIntegration must be false");
   if (print.sandbox !== true) problems.push("print window: sandbox must be true");
+  if (print.webSecurity !== true) problems.push("print window: webSecurity must be true");
+  if (print.allowRunningInsecureContent !== false)
+    problems.push("print window: allowRunningInsecureContent must be false");
   if (!(guards?.MAX_STORAGE_KEY_LENGTH > 0 && guards.MAX_STORAGE_KEY_LENGTH <= 200))
     problems.push("storage key limit missing or above 200");
   if (!(guards?.MAX_STORAGE_VALUE_LENGTH > 0 && guards.MAX_STORAGE_VALUE_LENGTH <= 50 * 1024 * 1024)) {
@@ -135,6 +146,36 @@ export function checkGuardSettings(guards) {
   return problems;
 }
 
-export function checkElectronSecurity({ main, preload, guards }) {
-  return [...checkMainSource(main), ...checkPreloadSource(preload), ...checkGuardSettings(guards)];
+/** The page policy is added by the build config (vite.config.js); it must exist and must stay strict. */
+export function checkViteConfigSource(rawSrc) {
+  const src = stripComments(rawSrc);
+  const problems = [];
+  if (!/Content-Security-Policy/.test(src))
+    problems.push("vite.config.js does not add a Content-Security-Policy to the app page");
+  const policy = (src.match(/const APP_CSP\s*=\s*\[([\s\S]*?)\]\s*\.join/) || [])[1] || "";
+  if (/unsafe-eval/.test(policy)) problems.push("app Content-Security-Policy allows unsafe-eval");
+  if (/script-src[^"]*unsafe-inline/.test(policy)) problems.push("app Content-Security-Policy allows inline scripts");
+  if (!/default-src\s+'self'/.test(policy))
+    problems.push("app Content-Security-Policy does not start from default-src 'self'");
+  return problems;
+}
+
+export function checkGuardPrintCsp(guards) {
+  const csp = String(guards?.PRINT_DOCUMENT_CSP || "");
+  const problems = [];
+  if (!/default-src\s+'none'/.test(csp))
+    problems.push("print Content-Security-Policy must start from default-src 'none'");
+  if (/script-src|unsafe-eval|connect-src|https?:/.test(csp))
+    problems.push("print Content-Security-Policy must not allow scripts or network");
+  return problems;
+}
+
+export function checkElectronSecurity({ main, preload, guards, vite }) {
+  return [
+    ...checkMainSource(main),
+    ...checkPreloadSource(preload),
+    ...checkGuardSettings(guards),
+    ...checkGuardPrintCsp(guards),
+    ...(vite === undefined ? [] : checkViteConfigSource(vite)),
+  ];
 }

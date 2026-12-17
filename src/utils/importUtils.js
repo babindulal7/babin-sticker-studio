@@ -64,9 +64,23 @@ export const BABIN_OS_AUTO = {
 export function normalizeQuantity(value) {
   const raw = String(value ?? "").trim();
   if (!raw) return "";
-  const m = raw.match(/^(\d[\d,]*)(?:\s*(units?|pcs|pieces?|nos?\.?))?(?:\s*[·;(].*)?$/i);
-  if (m) return String(parseInt(m[1].replace(/,/g, ""), 10) || 1);
-  return /^\d/.test(raw) ? "1" : raw;
+  const m = raw.match(/^(\d[\d,]*)(?:\s*(units?|pcs|pieces?|nos?\.?))?(?:\s*[Â·;(].*)?$/i);
+  if (m) {
+    const count = parseInt(m[1].replace(/,/g, ""), 10);
+    // Zero is not a count. It is returned as typed so the row is refused, not turned into one label.
+    return count >= 1 ? String(count) : raw;
+  }
+  // A fraction, an exponent, a sign or no number at the start is not a whole count. Return it as typed so the row
+  // is refused rather than changed (2.5 became 1, -5 and abc were kept as typed).
+  if (/^\d+\.\d/.test(raw) || /^[-+]?\d[\d.,]*(?:e[-+]?\d+)?$/i.test(raw) || !/^\d/.test(raw)) return raw;
+  // Stock kept by measure ("120 metres") is one item and gets one label.
+  return "1";
+}
+
+/** A quantity cell after normalizeQuantity: blank (no quantity given) or a whole count from 1 to MAX_IMPORT_COPIES. */
+export function isWholeQuantity(value) {
+  if (value === "") return true;
+  return /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= MAX_IMPORT_COPIES;
 }
 
 /**
@@ -217,15 +231,18 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     const missingName = !incoming.name;
     const copiesCell = mapping.copies ? parseCopies(row[mapping.copies]) : { copies: null };
     const serialError = copiesCell.error ? null : serialCopiesRefusal(row, incoming.sku, copiesCell.copies);
-    const skuGenerated = !incoming.sku && !missingName && !copiesCell.error && !serialError;
+    const quantityError = isWholeQuantity(incoming.quantity)
+      ? null
+      : `Quantity "${incoming.quantity}" must be a whole number from 1 to ${MAX_IMPORT_COPIES}`;
+    const skuGenerated = !incoming.sku && !missingName && !copiesCell.error && !serialError && !quantityError;
     if (skuGenerated) incoming.sku = makeRowSku(row);
     const rawSku = incoming.sku;
     const normSku = normalizeSku(rawSku);
     const possibleMatches = skuGenerated ? libraryByName.get(nameKey(incoming.name)) || [] : [];
 
-    if (missingName || !rawSku || copiesCell.error || serialError) {
-      let errorMsg = `Row ${rowNum}: ${copiesCell.error || serialError}`;
-      if (!rawSku && !copiesCell.error && !serialError) errorMsg = `Row ${rowNum}: Missing SKU`;
+    if (missingName || !rawSku || copiesCell.error || serialError || quantityError) {
+      let errorMsg = `Row ${rowNum}: ${copiesCell.error || serialError || quantityError}`;
+      if (!rawSku && !copiesCell.error && !serialError && !quantityError) errorMsg = `Row ${rowNum}: Missing SKU`;
       if (missingName) errorMsg = `Row ${rowNum}: Missing Item Name`;
       const invalidEntry = {
         _rowNum: rowNum,
@@ -309,10 +326,10 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
       });
 
       if (hasChanges) {
-        updateCount++;
+        if (isFirstOccurrence) updateCount++;
         merged._changeType = "update";
         merged._fieldChanges = fieldChanges;
-      } else {
+      } else if (isFirstOccurrence) {
         unchangedCount++;
       }
 
