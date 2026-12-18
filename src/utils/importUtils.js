@@ -403,6 +403,24 @@ export function applyQrLinkMode(rows, { mode, validate }) {
   });
 }
 
+/**
+ * The selected rows whose QR link the import will not use, so the preview can name them before the import instead of
+ * dropping the link quietly. A new row would import with no link; an existing item keeps the link it already has.
+ * SKU-only mode leaves every link off on purpose, so it lists none.
+ */
+export function refusedQrLinks(rows, { mode, validate }) {
+  if (mode === "sku-only") return [];
+  const refused = [];
+  for (const row of rows || []) {
+    if (!row?._selected || row._changeType === "invalid") continue;
+    const isNew = row._changeType === "new";
+    if (!row.qr_url || !(isNew || row._fieldChanges?.qr_url)) continue;
+    if (validate(row.qr_url).ok) continue;
+    refused.push({ sku: String(row.sku || ""), name: String(row.name || ""), url: String(row.qr_url), isNew });
+  }
+  return refused;
+}
+
 export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
   const selected = rowsToImport(preparedRows);
   const selectedMap = new Map();

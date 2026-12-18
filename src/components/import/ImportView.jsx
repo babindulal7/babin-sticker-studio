@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -29,6 +29,7 @@ import {
   mergeImportedItems,
   rowsToImport,
   applyQrLinkMode,
+  refusedQrLinks,
 } from "../../utils/importUtils.js";
 import { copiesLabelTotal, copiesRowsToQueue, queueImportedCopies } from "../../utils/importCopies.js";
 import { mappingProblems, parsePastedRows, sampleValues, workbookRows } from "../../utils/importRows.js";
@@ -261,6 +262,11 @@ export function ImportView({
   const possibleMatchCount = analysis?.summary?.possibleMatchCount ?? 0;
   const duplicateCount = analysis?.summary?.duplicateInFileCount ?? 0;
   const duplicatesPending = duplicateCount > 0 && !acknowledgedDuplicates;
+  // Links the import will not use, named in the preview so a bad link is never dropped without a word.
+  const refusedLinks = useMemo(
+    () => refusedQrLinks(preview, { mode: qrLinkMode, validate: validateCustomQrUrl }),
+    [preview, qrLinkMode]
+  );
   const confirmDisabled = importRows.length === 0 || duplicatesPending;
   const confirmReason =
     importRows.length === 0
@@ -392,8 +398,11 @@ export function ImportView({
         : qrLinkMode === "sku-only"
           ? " Imported in SKU-only mode."
           : "";
+    const refusedNote = refusedLinks.length
+      ? ` ${refusedLinks.length} QR link(s) were not used because they are not valid HTTPS links.`
+      : "";
     // The queue sentence stays right after the item count, where the import tests read it; the link note follows it.
-    showToast(`Successfully processed ${importRows.length} equipment item(s).${queueNote}${linkNote}`);
+    showToast(`Successfully processed ${importRows.length} equipment item(s).${queueNote}${linkNote}${refusedNote}`);
     setStep("done");
     if (onDone) onDone();
   };
@@ -702,6 +711,27 @@ export function ImportView({
                   />
                   <span>I acknowledge duplicate SKUs exist and confirm the current row selections.</span>
                 </label>
+              </InlineAlert>
+            )}
+
+            {refusedLinks.length > 0 && (
+              <InlineAlert
+                tone="warn"
+                data-testid="import-refused-links"
+                title={`${refusedLinks.length} QR link${refusedLinks.length === 1 ? " is" : "s are"} not a valid HTTPS link and will not be used`}
+              >
+                <p className="imp-line">
+                  New items import without a link, and items already in the library keep the link they have. Fix the
+                  link in the file and import again, or add it to the item later.
+                </p>
+                <ul className="imp-line">
+                  {refusedLinks.slice(0, 5).map((r, i) => (
+                    <li key={`${r.sku}-${i}`}>
+                      {r.sku || r.name || "Row without a SKU"}: {r.url}
+                    </li>
+                  ))}
+                </ul>
+                {refusedLinks.length > 5 && <p className="imp-line">And {refusedLinks.length - 5} more.</p>}
               </InlineAlert>
             )}
 
