@@ -1,30 +1,13 @@
 // ST-22 / ST-26 / ST-28: Canonical SVG renderer and physical-DPI PNG exporter for Free Design documents.
 // Single canonical renderer shared by editor preview, Print Queue, and vector SVG/PNG exports.
 
-import QRCode from "qrcode";
 import { DEFAULT_LOGO_WHITE } from "../config/defaultLogo.js";
 import { isSafePathData, mmToDpiPx } from "./freeDesignDoc.js";
+import { freeBarcodeGeometry, qrModulesFor } from "./freeDesignCodes.js";
 
-const qrMatrixCache = new Map();
-
+/** Kept for callers of the old name: the QR modules for a payload, or null when it is empty or too long. */
 export function getCachedQrModules(payload, ecc = "M") {
-  const text = String(payload || "https://babinrentals.com");
-  const key = `${ecc}::${text}`;
-  if (qrMatrixCache.has(key)) return qrMatrixCache.get(key);
-  try {
-    const qr = QRCode.create(text, { errorCorrectionLevel: ecc });
-    const size = qr.modules.size;
-    const data = qr.modules.data;
-    const entry = { size, data };
-    if (qrMatrixCache.size > 200) {
-      const firstKey = qrMatrixCache.keys().next().value;
-      qrMatrixCache.delete(firstKey);
-    }
-    qrMatrixCache.set(key, entry);
-    return entry;
-  } catch {
-    return null;
-  }
+  return qrModulesFor(payload, ecc);
 }
 
 function escXml(str) {
@@ -63,7 +46,8 @@ function renderClipShape(doc) {
 }
 
 function renderQrSvgGroup(l) {
-  const mod = getCachedQrModules(l.payload || "https://babinrentals.com", l.ecc || "M");
+  // An empty or too-long payload draws no code (never a stand-in address); preflight reports it as an error.
+  const mod = qrModulesFor(l.payload, l.ecc || "M");
   const qz = Math.max(1, Number(l.quietZoneModules) || 2);
   const bg = `<rect x="0" y="0" width="${l.widthMm}" height="${l.heightMm}" fill="${escXml(l.bgColor || "#FFFFFF")}" />`;
   if (!mod) return bg;
@@ -85,32 +69,34 @@ function renderQrSvgGroup(l) {
 }
 
 function renderBarcodeSvgGroup(l) {
-  const value = String(l.payload || "CAM-FX3-01");
   const bg = `<rect x="0" y="0" width="${l.widthMm}" height="${l.heightMm}" fill="${escXml(l.bgColor || "#FFFFFF")}" />`;
-  const padX = Math.max(1.2, l.widthMm * 0.06);
+  // A real Code 128 symbol with its 10-module quiet zone at each end inside the layer box. An empty value draws
+  // no bars (never a stand-in SKU); preflight reports it as an error.
+  const geo = freeBarcodeGeometry(l);
+  if (!geo) return bg;
+  const fg = escXml(l.fgColor || "#000000");
+  const top = l.heightMm * 0.08;
   const barH = l.showValue !== false ? l.heightMm * 0.68 : l.heightMm * 0.84;
-  const usableW = Math.max(2, l.widthMm - padX * 2);
-  // Deterministic visual bar pattern for canonical vector export (preserves leading zeros in text)
-  const bits = [];
-  for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
-    for (let b = 0; b < 7; b += 1) bits.push((code >> b) & 1);
-    bits.push(0);
-  }
-  const step = usableW / Math.max(1, bits.length);
   const paths = [];
-  bits.forEach((bit, idx) => {
-    if (bit) {
-      paths.push(
-        `M${(padX + idx * step).toFixed(3)},${(l.heightMm * 0.08).toFixed(3)}h${(step * 0.85).toFixed(3)}v${barH.toFixed(3)}h-${(step * 0.85).toFixed(3)}z`
-      );
+  let i = 0;
+  while (i < geo.pattern.length) {
+    if (geo.pattern[i] !== "1") {
+      i += 1;
+      continue;
     }
-  });
+    let run = 1;
+    while (geo.pattern[i + run] === "1") run += 1;
+    const x = geo.quietMm + i * geo.moduleMm;
+    paths.push(
+      `M${x.toFixed(4)},${top.toFixed(3)}h${(run * geo.moduleMm).toFixed(4)}v${barH.toFixed(3)}h-${(run * geo.moduleMm).toFixed(4)}z`
+    );
+    i += run;
+  }
   const textEl =
     l.showValue !== false
-      ? `<text x="${(l.widthMm / 2).toFixed(2)}" y="${(l.heightMm * 0.94).toFixed(2)}" text-anchor="middle" font-family="monospace" font-size="${Math.max(1.8, l.heightMm * 0.22).toFixed(2)}" fill="${escXml(l.fgColor || "#000000")}">${escXml(value)}</text>`
+      ? `<text x="${(l.widthMm / 2).toFixed(2)}" y="${(l.heightMm * 0.94).toFixed(2)}" text-anchor="middle" font-family="monospace" font-size="${Math.max(1.8, l.heightMm * 0.22).toFixed(2)}" fill="${fg}">${escXml(geo.value)}</text>`
       : "";
-  return `${bg}<path d="${paths.join("")}" fill="${escXml(l.fgColor || "#000000")}" shape-rendering="crispEdges" />${textEl}`;
+  return `${bg}<path data-code128="${escXml(geo.value)}" d="${paths.join("")}" fill="${fg}" shape-rendering="crispEdges" />${textEl}`;
 }
 
 // Official Babin Rentals monochrome gear category icons (24x24 grid, matching TypeBadge.jsx).

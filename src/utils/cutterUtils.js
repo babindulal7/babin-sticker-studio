@@ -9,6 +9,7 @@
 // All page sizes are in mm, measured from the page's top-left corner.
 
 import { parseCustomTemplate } from "./customTemplate.js";
+import { parseFreeDesignTemplateId } from "./freeDesignPrintAdapter.js";
 
 export const MARK_INSET_MM = 10; // mark centre from each page edge
 export const MARK_RADIUS_MM = 3;
@@ -71,7 +72,11 @@ export function cutterKeepClear(pageW, pageH, bleedMm = CUT_BLEED_MM) {
 /** Corner radius of a label's cut, matching the printed sticker. */
 export function labelRadiusMm(templateId, labelH) {
   const custom = parseCustomTemplate(templateId);
-  return custom ? custom.radius : templateId === "tc" ? 0 : Math.min(2, labelH * 0.12);
+  if (custom) return custom.radius;
+  // A Free Design carries its own corner radius in its size id; older ids without one keep the usual radius.
+  const free = parseFreeDesignTemplateId(templateId);
+  if (free && free.radius != null) return free.radius;
+  return templateId === "tc" ? 0 : Math.min(2, labelH * 0.12);
 }
 
 /**

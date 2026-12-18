@@ -42,7 +42,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { Button } from "../common/Button.jsx";
-import { isEditableTarget } from "../../utils/navigation.js";
+import { isDialogOpen, isEditableTarget } from "../../utils/navigation.js";
 import {
   FREE_SHAPES,
   SHAPE_KINDS,
@@ -96,8 +96,15 @@ import {
   parseVariableBatchCsv,
   resolveDesignVariables,
 } from "../../utils/freeDesignVariables.js";
-import { createFreeDesignQueueEntry } from "../../utils/freeDesignPrintAdapter.js";
+import {
+  createFreeDesignQueueEntry,
+  freeDesignBatchErrors,
+  freeDesignQueueErrors,
+} from "../../utils/freeDesignPrintAdapter.js";
 import { FreeDesignCanvas } from "./FreeDesignCanvas.jsx";
+
+/** The largest picture file that can be added to a Free Design. */
+const FREE_IMAGE_MAX_BYTES = 5 * 1048576;
 
 const SUBTABS = [
   { id: "canvas", label: "Canvas" },
@@ -203,6 +210,29 @@ export function FreeDesignerWorkspace({
   const [previewRow, setPreviewRow] = useState(null);
 
   const autosaveTimer = useRef(null);
+  // The newest save wins: an older save that finishes late must not mark newer edits as saved (MI-085).
+  const saveSeq = useRef(0);
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
+
+  /** Saves the draft and the design list; reports "Saved" only when both writes succeeded. */
+  const saveDesignNow = async (current) => {
+    const seq = ++saveSeq.current;
+    const prev = projectsRef.current;
+    const exists = prev.some((p) => p.id === current.id);
+    const next = exists ? prev.map((p) => (p.id === current.id ? current : p)) : [current, ...prev];
+    projectsRef.current = next;
+    setProjects(next);
+    let ok;
+    try {
+      const [rec, list] = await Promise.all([saveFreeRecovery(current), saveFreeProjects(next)]);
+      ok = rec?.ok !== false && list?.ok !== false;
+    } catch {
+      ok = false;
+    }
+    if (seq === saveSeq.current) setSaveState(ok ? "Saved" : "Save failed");
+    return ok;
+  };
   const loadedRef = useRef(false);
 
   // Load persisted projects, assets, and crash recovery draft
@@ -210,6 +240,11 @@ export function FreeDesignerWorkspace({
     let active = true;
     loadFreeDesignState().then((state) => {
       if (!active) return;
+      if (!state.ok) {
+        // Saving now would write over designs that are still on disk but could not be read.
+        setSaveState("Save paused: saved designs could not be read");
+        return;
+      }
       setProjects(state.projects);
       setAssets(state.assets);
       if (state.recovery && state.recovery.id) {
@@ -252,20 +287,8 @@ export function FreeDesignerWorkspace({
     if (!loadedRef.current) return undefined;
     setSaveState("Saving...");
     if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-    autosaveTimer.current = setTimeout(async () => {
-      try {
-        await saveFreeRecovery(doc);
-        setProjects((prev) => {
-          const exists = prev.some((p) => p.id === doc.id);
-          const next = exists ? prev.map((p) => (p.id === doc.id ? doc : p)) : [doc, ...prev];
-          saveFreeProjects(next).then((res) => {
-            setSaveState(res?.ok === false ? "Save failed" : "Saved");
-          });
-          return next;
-        });
-      } catch {
-        setSaveState("Save failed");
-      }
+    autosaveTimer.current = setTimeout(() => {
+      saveDesignNow(doc);
     }, 450);
     return () => {
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
@@ -283,7 +306,9 @@ export function FreeDesignerWorkspace({
   useEffect(() => {
     if (subtab !== "canvas") return undefined;
     const onKeyDown = (e) => {
-      if (isEditableTarget(e.target)) return;
+      // Never act while typing (including an input method composing text) or behind an open dialog, where Delete
+      // or Ctrl+Z would change the design the person cannot see.
+      if (e.isComposing || isEditableTarget(e.target) || isDialogOpen(document)) return;
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === "z" && !e.shiftKey) {
         e.preventDefault();
@@ -306,11 +331,20 @@ export function FreeDesignerWorkspace({
         setSelectedIds(res.createdIds);
       } else if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        saveFreeRecovery(doc);
-        setSaveState("Saved");
-        onNotify?.("Design saved locally.");
+        if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+        setSaveState("Saving...");
+        saveDesignNow(doc).then((ok) =>
+          ok
+            ? onNotify?.("Design saved on this computer.")
+            : onNotify?.("The design could not be saved. Keep this window open and try again.", "error")
+        );
       } else if (mod && e.key.toLowerCase() === "p") {
         e.preventDefault();
+        const errors = freeDesignQueueErrors(effectiveDoc);
+        if (errors.length) {
+          onNotify?.(`Not added to Print Queue: ${errors[0].message}`, "error");
+          return;
+        }
         const entry = createFreeDesignQueueEntry(effectiveDoc, { qty });
         onQueueFreeEntries?.([entry]);
         onNotify?.(`Added ${qty} × "${effectiveDoc.name}" to Print Queue.`);
@@ -377,17 +411,7 @@ export function FreeDesignerWorkspace({
   };
 
   const handleImageUpload = (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result || "");
-      const res = addAssetDedup(assets, { name: file.name, mimeType: file.type, dataUrl });
-      setAssets(res.assets);
-      saveFreeAssets(res.assets);
-      addLayer("image", { name: file.name, assetId: res.asset.id, src: res.asset.dataUrl, widthMm: 18, heightMm: 18 });
-    };
-    reader.readAsDataURL(file);
+    handleImageFile(event.target.files?.[0]);
     event.target.value = "";
   };
 
@@ -409,8 +433,12 @@ export function FreeDesignerWorkspace({
 
   const handleImageFile = (file) => {
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      onNotify?.("Image exceeds 5 MB limit.");
+    // Every queued copy carries its own frozen copy of the picture, so a large picture fills saved storage fast.
+    if (file.size > FREE_IMAGE_MAX_BYTES) {
+      onNotify?.(
+        `"${file.name}" is ${(file.size / 1048576).toFixed(1)} MB. Pictures up to ${FREE_IMAGE_MAX_BYTES / 1048576} MB can be added; save a smaller copy and try again.`,
+        "error"
+      );
       return;
     }
     const reader = new FileReader();
@@ -529,7 +557,7 @@ export function FreeDesignerWorkspace({
     reader.onload = () => {
       const res = importProjectBundle(String(reader.result || ""));
       if (!res.ok) {
-        onNotify?.(`Import rejected: ${res.errors.join(" ")}`);
+        onNotify?.(`Import rejected: ${res.errors.join(" ")}`, "error");
         return;
       }
       if (res.assets.length > 0) {
@@ -547,6 +575,12 @@ export function FreeDesignerWorkspace({
   };
 
   const handleQueueCurrent = () => {
+    // A code that would print blank or cannot be encoded is never queued; other findings stay warnings.
+    const errors = freeDesignQueueErrors(effectiveDoc);
+    if (errors.length) {
+      onNotify?.(`Not added to Print Queue: ${errors[0].message}`, "error");
+      return;
+    }
     const entry = createFreeDesignQueueEntry(effectiveDoc, {
       qty,
       overrideWarnings: preflightWarnings.map((w) => w.code),
@@ -562,7 +596,21 @@ export function FreeDesignerWorkspace({
 
   const handleQueueBatchRows = (rows) => {
     if (!rows.length) return;
-    const entries = rows.map((r) => createFreeDesignQueueEntry(doc, { qty: r.copies || 1, variables: r.row }));
+    const blocked = freeDesignBatchErrors(doc, rows);
+    if (blocked.length) {
+      const list = blocked
+        .map((b) => b.rowNumber)
+        .slice(0, 8)
+        .join(", ");
+      onNotify?.(
+        `Nothing queued: ${blocked.length === 1 ? "row" : "rows"} ${list}${blocked.length > 8 ? " and more" : ""} would print a blank or unreadable code. ${blocked[0].errors[0].message}`,
+        "error"
+      );
+      return;
+    }
+    const entries = rows.map((r) =>
+      createFreeDesignQueueEntry(doc, { qty: r.copies || 1, variables: r.row, rowNumber: r.rowNumber })
+    );
     onQueueFreeEntries?.(entries);
     onNotify?.(`Queued ${entries.length} variable labels from "${doc.name}".`);
   };
@@ -1022,7 +1070,8 @@ export function FreeDesignerWorkspace({
 
             {preflightWarnings.length > 0 && (
               <div className="fd-preflight-bar" role="status">
-                <strong>Preflight ({preflightWarnings.length}):</strong> {preflightWarnings[0].message}
+                <strong>Preflight ({preflightWarnings.length}):</strong>{" "}
+                {(preflightWarnings.find((w) => w.severity === "error") || preflightWarnings[0]).message}
               </div>
             )}
 
@@ -2061,7 +2110,19 @@ export function FreeDesignerWorkspace({
                   onClick={() => {
                     const chosen = items.filter((it) => selectedEquipIds.includes(it.id || it.sku || it.name));
                     const rows = equipmentItemsToBatchRows(chosen, { serialOverrides, copiesOverrides });
-                    const entries = rows.map((row) => createFreeDesignQueueEntry(doc, { qty: 1, variables: row }));
+                    const numbered = rows.map((row, i) => ({ rowNumber: i + 1, row }));
+                    const blocked = freeDesignBatchErrors(doc, numbered);
+                    if (blocked.length) {
+                      const skus = blocked.map((b) => rows[b.rowNumber - 1]?.sku || `item ${b.rowNumber}`);
+                      onNotify?.(
+                        `Nothing queued: ${skus.slice(0, 8).join(", ")}${skus.length > 8 ? " and more" : ""} would print a blank or unreadable code. ${blocked[0].errors[0].message}`,
+                        "error"
+                      );
+                      return;
+                    }
+                    const entries = numbered.map(({ rowNumber, row }) =>
+                      createFreeDesignQueueEntry(doc, { qty: 1, variables: row, rowNumber })
+                    );
                     onQueueFreeEntries?.(entries);
                     onNotify?.(`Queued ${entries.length} equipment-bound Free Design labels.`);
                   }}

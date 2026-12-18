@@ -1,11 +1,12 @@
 // The print queue can be listed in a review order without reordering the queue itself: the sheet
 // packs in the order the operator built, and each row keeps the index of its queue entry so the
 // quantity and remove controls always act on the right line.
-import { TEMPLATES, resolveTemplateId } from "../config/tokens.js";
+import { layoutTemplate } from "../config/tokens.js";
 
 export const QUEUE_SORT_KEYS = ["queue", "name", "sku", "template", "size", "qty"];
 
-const templateOf = (entry) => TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
+// layoutTemplate knows custom and Free Design sizes; an unknown legacy id still falls back the usual way.
+const templateOf = (entry) => layoutTemplate(entry.templateId);
 
 const textOf = (entry, key) => {
   if (key === "name") return entry.item?.name || "";
