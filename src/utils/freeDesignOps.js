@@ -226,6 +226,25 @@ export function pasteLayersFromClipboard(doc, clipboardLayers, offsetMm = 2) {
   };
 }
 
+function hasUniqueLayerIds(doc) {
+  return new Set(doc.layers.map((l) => l.id)).size === doc.layers.length;
+}
+
+// True when two documents hold the same layers at the same position, size and rotation. Layers are matched by id, so
+// object identity and the revision stamp do not matter. A repeated id makes that match ambiguous, so a document with
+// one never counts as unchanged. A drag that ends where it started returns a new document object, so the canvas uses
+// this to skip recording an undo step for it.
+export function sameLayerGeometry(a, b) {
+  if (a.layers.length !== b.layers.length) return false;
+  if (!hasUniqueLayerIds(a) || !hasUniqueLayerIds(b)) return false;
+  const fields = ["xMm", "yMm", "widthMm", "heightMm", "rotationDeg"];
+  const bById = new Map(b.layers.map((l) => [l.id, l]));
+  return a.layers.every((la) => {
+    const lb = bById.get(la.id);
+    return lb !== undefined && fields.every((f) => la[f] === lb[f]);
+  });
+}
+
 /** Per-project undo/redo stack with gesture coalescing (e.g. pointer drag). */
 export function createHistoryStack(initialDoc, maxSteps = 60) {
   return {
@@ -237,8 +256,10 @@ export function createHistoryStack(initialDoc, maxSteps = 60) {
   };
 }
 
-export function pushHistory(stack, nextDoc, { coalesceKey = null } = {}) {
-  if (!nextDoc || nextDoc === stack.present) return stack;
+// `before` is the document the step starts from; it defaults to the current present. A live drag has already written
+// its moved document into present, so the drag passes its base document here or the step is dropped as a no-op.
+export function pushHistory(stack, nextDoc, { coalesceKey = null, before = stack.present } = {}) {
+  if (!nextDoc || nextDoc === before) return stack;
   if (coalesceKey && stack.lastCoalesceKey === coalesceKey && stack.past.length > 0) {
     return {
       ...stack,
@@ -246,7 +267,7 @@ export function pushHistory(stack, nextDoc, { coalesceKey = null } = {}) {
       future: [],
     };
   }
-  const past = [...stack.past, stack.present].slice(-stack.maxSteps);
+  const past = [...stack.past, before].slice(-stack.maxSteps);
   return {
     ...stack,
     past,
