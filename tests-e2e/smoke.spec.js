@@ -494,9 +494,14 @@ test("light grey workspace keeps controls on right and preview available at all 
     await expect(preview).toBeInViewport();
     await expect(page.getByRole("button", { name: "Add 2 to Print Queue", exact: true })).toBeInViewport();
     if (size.width > 640) {
-      const a = await controls.boundingBox(),
-        b = await preview.boundingBox();
-      expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
+      // The columns slide to their new widths after a resize, so compare them once the slide has finished.
+      await expect
+        .poll(async () => {
+          const a = await controls.boundingBox(),
+            b = await preview.boundingBox();
+          return b.x + b.width - (a.x + 1);
+        })
+        .toBeLessThanOrEqual(0);
     }
   }
   await page.getByRole("button", { name: "Add 2 to Print Queue", exact: true }).click();
