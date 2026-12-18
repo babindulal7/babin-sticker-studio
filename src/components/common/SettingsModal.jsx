@@ -25,6 +25,34 @@ import { StatusChip } from "./StatusChip.jsx";
 
 import { SoftwareUpdatePanel } from "./SoftwareUpdatePanel.jsx";
 
+const SETTINGS_SEARCH_INDEX = [
+  { tab: "brand", title: "Business name, phone & website", keywords: "brand company name phone website footer" },
+  { tab: "brand", title: "Official logo upload & placement", keywords: "logo image upload white dark placement" },
+  {
+    tab: "brand",
+    title: "Default sticker colour, font & QR code",
+    keywords: "color colour font text size qr barcode url base",
+  },
+  { tab: "brand", title: "Reset sticker defaults", keywords: "reset restore defaults sticker" },
+  {
+    tab: "printing",
+    title: "Paper size, thermal roll & orientation",
+    keywords: "paper a4 a3 letter roll thermal printer orientation",
+  },
+  {
+    tab: "printing",
+    title: "Printer & vinyl cutter calibration",
+    keywords: "calibration offset mm scale cut marks bleed gap",
+  },
+  { tab: "printing", title: "Reset paper and cutter defaults", keywords: "reset restore paper cutter" },
+  {
+    tab: "backup",
+    title: "Export & restore local backup JSON",
+    keywords: "backup export import json restore snapshot recovery",
+  },
+  { tab: "updates", title: "App version & software updates", keywords: "update version release desktop electron" },
+];
+
 const SETTINGS_TABS = [
   { id: "brand", label: "Brand & stickers", icon: User },
   { id: "printing", label: "Printing", icon: Printer },
@@ -140,6 +168,7 @@ export function SettingsModal({
   const [snapshotWarning, setSnapshotWarning] = useState(null);
   const [backupError, setBackupError] = useState(null);
   const [settingsTab, setSettingsTab] = useState(initialTab);
+  const [settingsQuery, setSettingsQuery] = useState("");
 
   useEffect(() => {
     if (isOpen && initialTab) {
@@ -850,6 +879,35 @@ export function SettingsModal({
         </Button>
       }
     >
+      <div className="settings-search-bar">
+        <input
+          type="search"
+          className="ui-input"
+          aria-label="Search settings"
+          placeholder="Search settings (e.g. logo, QR, bleed, calibration, backup)..."
+          value={settingsQuery}
+          onChange={(e) => setSettingsQuery(e.target.value)}
+        />
+        {settingsQuery.trim() && (
+          <div className="settings-search-results" role="region" aria-label="Matching settings">
+            {SETTINGS_SEARCH_INDEX.filter((item) =>
+              `${item.title} ${item.keywords}`.toLowerCase().includes(settingsQuery.trim().toLowerCase())
+            ).map((match) => (
+              <button
+                key={`${match.tab}-${match.title}`}
+                type="button"
+                className="ui-chip"
+                onClick={() => {
+                  setSettingsTab(match.tab);
+                  setSettingsQuery("");
+                }}
+              >
+                {match.title} ({SETTINGS_TABS.find((t) => t.id === match.tab)?.label})
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <div className="dsg-set-split" data-testid="settings-workspace">
         <div
           role="tablist"

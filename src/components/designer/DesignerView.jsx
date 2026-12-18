@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   ListChecks,
@@ -63,6 +63,10 @@ import { DEFAULT_LAYOUT_DRAFT } from "../../utils/layoutDraft.js";
 import { artworkItemSupported, artworkTemplateSupported, snapshotArtwork } from "../../utils/layoutArtwork.js";
 import { currentStyleVersion, designMatchesStyle, styleRefOf, usableStyles } from "../../utils/styleTemplates.js";
 import { StyleLibraryPanel } from "./StyleLibraryPanel.jsx";
+
+const FreeDesignerWorkspace = lazy(() =>
+  import("./FreeDesignerWorkspace.jsx").then((m) => ({ default: m.FreeDesignerWorkspace }))
+);
 import { QrSettingsPanel } from "./QrSettingsPanel.jsx";
 import { DesignerLayerEditor } from "./DesignerLayerEditor.jsx";
 import { DesignerLayerOverlay } from "./DesignerLayerOverlay.jsx";
@@ -202,6 +206,9 @@ export function DesignerView({
   onAddSizesToQueue,
   onAddSmartToQueue,
   onAddManualBatch,
+  onQueueFreeEntries,
+  onShowToast,
+  designerIntent,
   onDirectPrintItem,
   onOpenImport,
   onUpdateProductUrl,
@@ -209,7 +216,19 @@ export function DesignerView({
   settings,
 }) {
   // No demo fallback: an empty Library shows an empty state (DESIGN_PLAN D2 task 4).
-  const [manualMode, setManualMode] = useState(initialSection !== "products");
+  const [freeDesignMode, setFreeDesignMode] = useState(initialSection === "free");
+  const [freeInitialTab, setFreeInitialTab] = useState("canvas");
+
+  useEffect(() => {
+    if (!designerIntent) return;
+    if (designerIntent.mode === "free") {
+      setFreeInitialTab(designerIntent.tab || "canvas");
+      setFreeDesignMode(true);
+    } else if (designerIntent.mode === "products") {
+      setFreeDesignMode(false);
+    }
+  }, [designerIntent]);
+  const [manualMode, setManualMode] = useState(initialSection !== "products" && initialSection !== "free");
   const [manualSection, setManualSection] = useState(initialSection === "location" ? "location" : "other");
   const [manualPresetId, setManualPresetId] = useState("");
   const [manualPresetSearch, setManualPresetSearch] = useState("");
@@ -1074,6 +1093,81 @@ export function DesignerView({
   const colourWord = COLOUR_WORDS[theme] || "white";
   const previewSizesWord = `${selectedSizes.length} ${selectedSizes.length === 1 ? "size" : "sizes"}`;
 
+  if (freeDesignMode) {
+    return (
+      <div className="fd-host" data-testid="designer-free-host">
+        <div className="fd-mode-bar" role="group" aria-label="Sticker designer mode">
+          <button
+            type="button"
+            className="ui-chip"
+            aria-pressed={false}
+            onClick={() => {
+              setFreeDesignMode(false);
+              setManualMode(false);
+            }}
+          >
+            Products
+          </button>
+          <button
+            type="button"
+            className="ui-chip"
+            aria-pressed={false}
+            onClick={() => {
+              setFreeDesignMode(false);
+              openManualSection("location");
+            }}
+          >
+            Rack &amp; Shelf
+          </button>
+          <button
+            type="button"
+            className="ui-chip"
+            aria-pressed={false}
+            onClick={() => {
+              setFreeDesignMode(false);
+              openManualSection("other");
+            }}
+          >
+            Other Stickers
+          </button>
+          <button
+            type="button"
+            className="ui-chip"
+            data-designer-mode="free-design"
+            aria-pressed={freeInitialTab !== "designs"}
+            onClick={() => setFreeInitialTab("canvas")}
+          >
+            Free Design
+          </button>
+          <button
+            type="button"
+            className="ui-chip"
+            data-designer-mode="my-designs"
+            aria-pressed={freeInitialTab === "designs"}
+            onClick={() => setFreeInitialTab("designs")}
+          >
+            My Designs
+          </button>
+        </div>
+        <Suspense
+          fallback={
+            <div className="ui-page">
+              <p className="ui-help">Loading Free Designer...</p>
+            </div>
+          }
+        >
+          <FreeDesignerWorkspace
+            settings={settings}
+            items={items}
+            initialSubtab={freeInitialTab}
+            onQueueFreeEntries={onQueueFreeEntries}
+            onNotify={(msg) => onShowToast?.(msg)}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
   return (
     <div
       className="studio-workspace dsg-workspace"
@@ -1240,6 +1334,33 @@ export function DesignerView({
                 onClick={() => openManualSection("other")}
               >
                 <span>Other Stickers</span>
+              </button>
+              <button
+                type="button"
+                className="ui-choice"
+                data-testid="designer-tab-free"
+                aria-pressed={freeDesignMode && freeInitialTab !== "designs"}
+                onClick={() => {
+                  commitPendingDesign();
+                  setFreeInitialTab("canvas");
+                  setFreeDesignMode(true);
+                }}
+              >
+                <span>Free Design</span>
+              </button>
+              <button
+                type="button"
+                className="ui-choice"
+                data-testid="designer-tab-my-designs"
+                data-designer-mode="my-designs"
+                aria-pressed={freeDesignMode && freeInitialTab === "designs"}
+                onClick={() => {
+                  commitPendingDesign();
+                  setFreeInitialTab("designs");
+                  setFreeDesignMode(true);
+                }}
+              >
+                <span>My Designs</span>
               </button>
             </div>
             {manualMode && (
