@@ -5,8 +5,10 @@
 // - A SKU that is already there (from the spreadsheet or typed in) is never changed. Only blank SKUs are made.
 // - A made SKU is unique: it never matches another item's SKU, upper or lower case, nor one made earlier in
 //   the same batch.
+// - An item with several units owns a code per unit (CAM-FX3-01 with three units owns 01, 02 and 03), so a made SKU
+//   for such an item needs all of its unit codes free too, and no made SKU may be one of them.
 // - It stays short, so the barcode stays wide enough to scan: the model part is at most 6 characters.
-import { getEquipmentType } from "../config/tokens.js";
+import { getEquipmentType, labelCountFor, makeSequencedSku } from "../config/tokens.js";
 // Same rule as importUtils normalizeSku (kept here so the two files do not import each other).
 const normalizeSku = (sku) => (sku == null ? "" : String(sku).trim().toUpperCase());
 
@@ -75,23 +77,43 @@ export function takenSkus(items = []) {
   return taken;
 }
 
+// The most unit codes a made SKU is checked against. An import row has at most 500 units (its quantity limit), so an
+// import never hits this cap; it only stops a stored quantity passed here from making the check slow.
+const MAX_CHECKED_UNITS = 500;
+
 /**
- * A new SKU for an item, unique against `taken` (a Set of normalised SKUs). The number counts up from 01
- * (001 when there is no model part) until the SKU is free. The new SKU is not added to `taken`.
+ * A new SKU for an item, unique against `taken` (anything with has(normalised SKU): a Set, or a unit code registry).
+ * The number counts up from 01 (001 when there is no model part) until the SKU is free. An item with several units
+ * (`quantity`) needs all of its unit codes free as well. The new SKU is not added to `taken`.
  */
-export function makeSku({ name = "", category = "" } = {}, taken = new Set(), cursors = null) {
+export function makeSku({ name = "", category = "", quantity = 1 } = {}, taken = new Set(), cursors = null) {
   const model = skuModelCode(name);
   const base = [skuCategoryCode(category, name), model].filter(Boolean).join("-");
   const width = model ? 2 : 3;
+  const units = Math.min(labelCountFor({ quantity }), MAX_CHECKED_UNITS);
   const start = cursors?.get(base) ?? 1;
   for (let n = start; n < 100000; n++) {
     const sku = `${base}-${String(n).padStart(width, "0")}`;
-    if (!taken.has(normalizeSku(sku))) {
+    if (isFree(sku, units, taken)) {
       cursors?.set(base, n + 1);
       return sku;
     }
   }
-  throw new Error(`No free SKU left for ${base}`);
+  // Every number of this base is taken, and a batch's taken SKUs only grow, so later calls for the base fail at once.
+  cursors?.set(base, 100000);
+  const error = new Error(`No free SKU left for ${base}`);
+  error.code = "NO_FREE_SKU";
+  throw error;
+}
+
+// A made SKU is free when no SKU is taken and, for an item with several units, none of its unit codes is taken.
+function isFree(sku, units, taken) {
+  if (taken.has(normalizeSku(sku))) return false;
+  if (units <= 1) return true;
+  for (let unit = 0; unit < units; unit++) {
+    if (taken.has(normalizeSku(makeSequencedSku(sku, { enabled: true }, unit)))) return false;
+  }
+  return true;
 }
 
 /**

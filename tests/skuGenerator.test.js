@@ -181,6 +181,20 @@ describe("import with blank SKUs", () => {
     expect(analysis.preparedRows[1].sku).not.toBe("CAM-FX3-01");
     expect(analysis.preparedRows[1].skuGenerated).toBe(true);
   });
+
+  it("never makes a SKU that is a unit code of a library item (unit 2 of CAM-FX3-01 is CAM-FX3-02)", () => {
+    // CAM-FX3-01 has three units: CAM-FX3-01, CAM-FX3-02 and CAM-FX3-03. A made SKU must skip all three.
+    const library = [{ id: "cam", name: "Sony FX3 Camera Body", sku: "CAM-FX3-01", category: "Camera", quantity: "3" }];
+    const analysis = analyzeImport({
+      rawData: [{ Name: "Sony FX3 Cage", Category: "Camera" }],
+      mapping: { name: "Name", category: "Category" },
+      existingItems: library,
+    });
+    const row = analysis.preparedRows[0];
+    expect(row.skuGenerated).toBe(true);
+    expect(["CAM-FX3-01", "CAM-FX3-02", "CAM-FX3-03"]).not.toContain(row.sku);
+    expect(row.sku).toBe("CAM-FX3-04");
+  });
 });
 
 describe("fillMissingSkus in one batch", () => {
@@ -252,5 +266,34 @@ describe("makeSku with a batch cursor", () => {
     expect(skus[0]).toBe("CAM-FX3-01");
     expect(skus[149]).toBe("CAM-FX3-150");
     expect(new Set(skus).size).toBe(150);
+  });
+});
+
+describe("makeSku for an item with several units", () => {
+  const cage = { name: "Sony FX3 Cage", category: "Camera" };
+
+  it("needs every unit code of the item to be free, not only its own SKU", () => {
+    expect(makeSku({ ...cage, quantity: 3 }, new Set(["CAM-FX3-02"]))).toBe("CAM-FX3-03");
+  });
+
+  it("checks only its own SKU for an item with one unit", () => {
+    expect(makeSku({ ...cage, quantity: 1 }, new Set(["CAM-FX3-02"]))).toBe("CAM-FX3-01");
+  });
+
+  it("returns at once for a stored quantity of any size, since it checks at most 500 unit codes", () => {
+    expect(makeSku({ ...cage, quantity: "99999999999" }, new Set())).toBe("CAM-FX3-01");
+  });
+
+  it("fails at once for the same base after the numbers run out, with a code the import reads", () => {
+    const cursor = new Map();
+    let thrown;
+    try {
+      makeSku(cage, { has: () => true }, cursor);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown.message).toMatch(/No free SKU left for CAM-FX3/);
+    expect(thrown.code).toBe("NO_FREE_SKU");
+    expect(cursor.get("CAM-FX3")).toBe(100000);
   });
 });
