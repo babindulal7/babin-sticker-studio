@@ -285,6 +285,9 @@ export function CalibrationPanel({ settings, showToast = () => {}, paperSize = "
       setProfileId(profile.id);
       setDraft(profile);
       setDirty(false);
+      // Save and Reset both end here. The typed measurements have been applied, so clear them, as
+      // CutterCalibration.store does, so that a second Save cannot apply them again.
+      setM(EMPTY_MEASUREMENTS);
       announceCalibrationChange();
       setAlert(null);
       showToast(message);
