@@ -1,6 +1,18 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ListChecks, Palette, PanelRightClose, PanelRightOpen, Plus, Printer, Search, Star, X } from "lucide-react";
+import {
+  ListChecks,
+  Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+  Plus,
+  Printer,
+  Search,
+  Star,
+  X,
+} from "lucide-react";
 import {
   TEMPLATES,
   SIZE_GROUPS,
@@ -247,6 +259,7 @@ export function DesignerView({
   const [qty, setQty] = useState(1);
   const [multiSize, setMultiSize] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 1440);
+  const [batchOpen, setBatchOpen] = useState(() => selectedProducts.length > 0);
   const [pickedSizes, setPickedSizes] = useState([]);
   const [smartSize, setSmartSize] = useState(false);
   const [reviewedSmart, setReviewedSmart] = useState("");
@@ -1066,6 +1079,7 @@ export function DesignerView({
       className="studio-workspace dsg-workspace"
       data-testid="designer-workspace"
       data-controls={controlsOpen ? "open" : "collapsed"}
+      data-batch={batchOpen ? "open" : "collapsed"}
     >
       <aside
         className="dsg-selection"
@@ -1082,7 +1096,21 @@ export function DesignerView({
           Selected products ({selectedProducts.length}) · {selectionExpanded ? "Hide" : "Show"}
         </button>
         <div className="dsg-selection-head">
-          <h2 className="dsg-title">Selected products</h2>
+          <div className="studio-drawer-head">
+            <h2 className="dsg-title" style={{ margin: 0 }}>
+              Selected products
+            </h2>
+            <button
+              type="button"
+              className="studio-drawer-toggle"
+              data-testid="designer-batch-collapse"
+              aria-label="Hide selected products"
+              title="Hide batch panel"
+              onClick={() => setBatchOpen(false)}
+            >
+              <PanelLeftClose size={16} aria-hidden="true" focusable="false" />
+            </button>
+          </div>
           <p className="dsg-count">{selectedProducts.length} selected</p>
           {onOpenLibrary && (
             <Button
@@ -2001,7 +2029,21 @@ export function DesignerView({
           onFit={navigation.fitNow}
         />
         <div className="studio-preview-head">
-          <span>Live preview</span>
+          <span className="dsg-row">
+            {!batchOpen && (
+              <button
+                type="button"
+                className="studio-drawer-reopen"
+                data-testid="designer-batch-reopen"
+                aria-label="Show selected products"
+                onClick={() => setBatchOpen(true)}
+              >
+                <PanelLeftOpen size={15} aria-hidden="true" focusable="false" />
+                <span>Batch ({selectedProducts.length})</span>
+              </button>
+            )}
+            <span>Live preview</span>
+          </span>
           <span className="dsg-row">
             <span>
               {previewSizesWord} · {colourName}

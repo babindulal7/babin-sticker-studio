@@ -4,10 +4,10 @@ import { SKIN_LAYOUT } from "../skinReference.js";
 // Shared rules come from components.js (.ui-*); this file only adds Library-specific layout.
 
 export const LIBRARY_CSS = `
-.lib{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-width:0;min-height:0;overflow:auto;background:var(--canvas)}
-.lib-controls{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px;border-right:1px solid var(--border);background:var(--surface)}
+.lib{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-width:0;min-height:0;overflow:auto;background:var(--canvas);transition:grid-template-columns .22s cubic-bezier(.22,1,.36,1)}
+.lib-controls{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:14px;border-right:1px solid var(--border);background:var(--surface)}
 .lib-controls>*{flex-shrink:0}
-.lib-content{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;background:var(--canvas)}
+.lib-content{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;scrollbar-gutter:stable;background:var(--canvas)}
 .lib-head{display:flex;flex-direction:column;gap:8px;flex-shrink:0;padding:12px 24px;border-bottom:1px solid var(--border);background:var(--surface)}
 .lib-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:var(--hit)}
 .lib-count{margin:0;color:var(--text-2);font-size:14px;font-variant-numeric:tabular-nums}
