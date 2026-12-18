@@ -24,10 +24,10 @@ The previous "Done (Local)" entries in `V2-PROGRESS.md` are kept only where the 
 | ST-05 Projects, autosave, recovery | 4    | 1       | 0       | 1       |
 | ST-06 Equipment Designer           | 5    | 1       | 0       | 0       |
 | ST-07 Sizes, shapes, presets       | 5    | 1       | 0       | 0       |
-| ST-08 Library                      | 6    | 2       | 0       | 1       |
+| ST-08 Library                      | 7    | 1       | 0       | 1       |
 | ST-09 QR                           | 3    | 1       | 0       | 1       |
 | ST-10 Print pipeline               | 8    | 1       | 0       | 1       |
-| ST-11 Performance and stability    | 5    | 2       | 0       | 0       |
+| ST-11 Performance and stability    | 6    | 1       | 0       | 0       |
 | ST-12 100-point UX audit           | 1    | 0       | 0       | 0       |
 | ST-13 Packages and hardware        | 0    | 0       | 0       | 3       |
 
@@ -112,17 +112,17 @@ Nothing in the plan is entirely missing from the code. The real gaps are the Par
 
 ## ST-08: Library
 
-| Requirement                                                        | Status  | Evidence                                                                                                                                                 |
-| ------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fast search                                                        | Done    | Library search; e2e `ui-library.spec.js`                                                                                                                 |
-| Sorting                                                            | Done    | `sortKey` in `LibraryView.jsx`                                                                                                                           |
-| Filters                                                            | Done    | filter rail in `LibraryView.jsx`                                                                                                                         |
-| Adjustable rows                                                    | Done    | `density` setting in `LibraryView.jsx`                                                                                                                   |
-| Bulk add                                                           | Done    | bulk actions in `LibraryView.jsx`                                                                                                                        |
-| Per-unit edits and SKU preservation                                | Done    | `UnitEditor.jsx`; import keeps leading zeros (`tests/csvSafety.test.js`)                                                                                 |
-| CSV validation                                                     | Partial | import reports field changes and row problems (`importUtils.js`, `ImportView.jsx`); a URL in an imported row is not checked for being well formed        |
-| Missing or malformed product URLs flagged, never silently replaced | Partial | malformed URLs are caught when a QR is read (`qrIdentity.js` `malformed_url`); there is no Library view that lists items with a missing or malformed URL |
-| Correct URL mapping, including Chiopt 75 to 250                    | Blocked | no code or data in the repo names Chiopt; the mapping lives in the owner's Library data, so it needs that data                                           |
+| Requirement                                                        | Status  | Evidence                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fast search                                                        | Done    | Library search; e2e `ui-library.spec.js`                                                                                                                                                                                     |
+| Sorting                                                            | Done    | `sortKey` in `LibraryView.jsx`                                                                                                                                                                                               |
+| Filters                                                            | Done    | filter rail in `LibraryView.jsx`                                                                                                                                                                                             |
+| Adjustable rows                                                    | Done    | `density` setting in `LibraryView.jsx`                                                                                                                                                                                       |
+| Bulk add                                                           | Done    | bulk actions in `LibraryView.jsx`                                                                                                                                                                                            |
+| Per-unit edits and SKU preservation                                | Done    | `UnitEditor.jsx`; import keeps leading zeros (`tests/csvSafety.test.js`)                                                                                                                                                     |
+| CSV validation                                                     | Done    | import reports field changes and row problems (`importUtils.js`, `ImportView.jsx`); since this batch the preview also names each product link it will not use (`refusedQrLinks`, `tests/importRefusedLinks.test.js`)         |
+| Missing or malformed product URLs flagged, never silently replaced | Partial | import now names refused links and never changes a saved link; the item editor warns on a bad link (`ItemModal.jsx`); the Library list has no filter for items whose link is bad, which needs an owner call on where it goes |
+| Correct URL mapping, including Chiopt 75 to 250                    | Blocked | no code or data in the repo names Chiopt; the mapping lives in the owner's Library data, so it needs that data                                                                                                               |
 
 ## ST-09: QR
 
@@ -151,15 +151,15 @@ Nothing in the plan is entirely missing from the code. The real gaps are the Par
 
 ## ST-11: Performance and stability
 
-| Requirement             | Status  | Evidence                                                                                                                                                           |
-| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Bounded undo history    | Done    | Free Designer `maxSteps = 60`; Production history `slice(-50)`                                                                                                     |
-| Renderer crash recovery | Done    | `ErrorBoundary.jsx`; Free Designer recovery slot                                                                                                                   |
-| Safe file handling      | Done    | `electron/fileStore.cjs`; SVG sanitising in `freeDesignDoc.js`; Free Designer pictures capped at 5 MB (`FREE_IMAGE_MAX_BYTES`)                                     |
-| Offline behaviour       | Done    | fonts bundled (`config/fonts.js`); QR resolves without network                                                                                                     |
-| Large libraries         | Partial | the Library shows 100 rows at a time and loads more (`renderLimit`, `LibraryView.jsx:419`); it is not true windowing, and there is no test with thousands of items |
-| Debounced work          | Done    | Free Designer autosave waits on a timer (`FreeDesignerWorkspace.jsx`); Library search is deferred with `useDeferredValue` (`LibraryView.jsx`)                      |
-| IPC input checks        | Partial | update requests are validated (`electron/updateGuards.cjs`); the other `ipcMain.handle` channels in `electron/main.cjs` were not each checked for input validation |
+| Requirement             | Status  | Evidence                                                                                                                                                                                                                              |
+| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bounded undo history    | Done    | Free Designer `maxSteps = 60`; Production history `slice(-50)`                                                                                                                                                                        |
+| Renderer crash recovery | Done    | `ErrorBoundary.jsx`; Free Designer recovery slot                                                                                                                                                                                      |
+| Safe file handling      | Done    | `electron/fileStore.cjs`; SVG sanitising in `freeDesignDoc.js`; Free Designer pictures capped at 5 MB (`FREE_IMAGE_MAX_BYTES`)                                                                                                        |
+| Offline behaviour       | Done    | fonts bundled (`config/fonts.js`); QR resolves without network                                                                                                                                                                        |
+| Large libraries         | Partial | the Library shows 100 rows at a time and loads more (`renderLimit`, `LibraryView.jsx:419`); it is not true windowing, and there is no test with thousands of items                                                                    |
+| Debounced work          | Done    | Free Designer autosave waits on a timer (`FreeDesignerWorkspace.jsx`); Library search is deferred with `useDeferredValue` (`LibraryView.jsx`)                                                                                         |
+| IPC input checks        | Done    | all 9 `ipcMain.handle` channels in `electron/main.cjs` check the sender (`isTrustedSender`, `electron/ipcGuards.cjs`); storage keys and values, print payloads, update preferences and install requests are each validated before use |
 
 ## ST-12: 100-point UX audit
 
@@ -179,11 +179,10 @@ Nothing in the plan is entirely missing from the code. The real gaps are the Par
 
 These are the Partial rows that can be worked on here, smallest risk first:
 
-1. ST-08: flag Library items with a missing or malformed product URL, and check URLs on import, without changing any stored URL.
-2. ST-11: check the input of every `ipcMain.handle` channel.
-3. ST-11: add a test with a library of thousands of items.
-4. ST-05: add a test that opens an older project format.
-5. ST-09: decode every built-in template's QR in a unit test.
-6. ST-02: list each page's loading, empty and error states, and check keyboard focus order.
+1. ST-08: name refused links on import (done in this batch). A Library filter for bad links waits on the owner.
+2. ST-11: add a test with a library of thousands of items.
+3. ST-05: add a test that opens an older project format.
+4. ST-09: decode every built-in template's QR in a unit test.
+5. ST-02: list each page's loading, empty and error states, and check keyboard focus order.
 
 The Blocked rows go into the owner approval packet (plan section 7, step 7).
