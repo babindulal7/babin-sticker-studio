@@ -282,4 +282,19 @@ export const DESIGNER_CSS = `
 .fd-ruler-tick-x{position:absolute;top:3px;transform:translateX(-50%);font-size:9px;font-weight:600;color:var(--text-2);line-height:1;padding-top:6px;border-left:1px solid var(--border);padding-left:2px}
 .fd-ruler-tick-y{position:absolute;left:2px;transform:translateY(-50%);font-size:9px;font-weight:600;color:var(--text-2);line-height:1;border-top:1px solid var(--border);padding-top:1px}
 .fd-artboard-svg>svg{width:100%;height:100%;display:block}
+
+.cmd-palette{display:flex;flex-direction:column;gap:10px}
+.cmd-search-wrap{display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+.cmd-search-input{border:none;background:transparent;box-shadow:none;padding-left:0}
+.cmd-list{display:flex;flex-direction:column;gap:3px;max-height:340px;overflow-y:auto}
+.cmd-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:1px solid transparent;border-radius:var(--r-md);background:transparent;color:var(--text);text-align:left;font-size:13px;cursor:pointer}
+.cmd-item:hover,.cmd-item.is-active{background:var(--surface-2);border-color:var(--border)}
+.cmd-item-label{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-item-meta{font-size:11px;color:var(--text-2);flex-shrink:0}
+.settings-search-bar{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.settings-search-results{display:flex;flex-wrap:wrap;gap:6px}
+.fd-context-backdrop{position:fixed;inset:0;z-index:80}
+.fd-context-menu{position:fixed;min-width:176px;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:0 10px 28px rgba(15,23,42,.22);display:flex;flex-direction:column;gap:2px}
+.fd-context-menu button{width:100%;padding:7px 10px;border:none;border-radius:var(--r-sm);background:transparent;color:var(--text);text-align:left;font-size:12px;font-weight:600;cursor:pointer}
+.fd-context-menu button:hover{background:var(--surface-2)}
 `;

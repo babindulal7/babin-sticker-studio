@@ -27,6 +27,7 @@ import { APP_CSS, DARK, LIGHT, initialAppTheme } from "./src/config/theme.js";
 import { useViewport } from "./src/config/useViewport.js";
 import { AppShell } from "./src/components/shell/AppShell.jsx";
 import { ErrorBoundary } from "./src/components/common/ErrorBoundary.jsx";
+import { CommandPalette } from "./src/components/common/CommandPalette.jsx";
 import { readNavCollapsed, writeNavCollapsed } from "./src/components/shell/navCollapse.js";
 import { pageHeading } from "./src/components/shell/navItems.js";
 import { Button } from "./src/components/common/Button.jsx";
@@ -147,6 +148,8 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsMounted, setSettingsMounted] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [designerIntent, setDesignerIntent] = useState(null);
 
   // Direct Print Staging Job
   const [directPrintJob, setDirectPrintJob] = useState(null);
@@ -385,15 +388,21 @@ export default function App() {
   // text field.
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        if (isSettingsOpen || isSearchOpen || (!isCommandOpen && isDialogOpen(document))) return;
+        e.preventDefault();
+        setIsCommandOpen((prev) => !prev);
+        return;
+      }
       if (e.key !== "/" || e.altKey) return;
-      if (isSettingsOpen || isSearchOpen || isDialogOpen(document)) return;
+      if (isSettingsOpen || isSearchOpen || isCommandOpen || isDialogOpen(document)) return;
       if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
       e.preventDefault();
       setIsSearchOpen(true);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isSettingsOpen, isSearchOpen]);
+  }, [isSettingsOpen, isSearchOpen, isCommandOpen]);
 
   // ST-20: Alt+1 to Alt+4 switch pages, Ctrl+, opens App Settings. Ignored while any dialog is open, including ones a
   // page owns (the item editor), so a shortcut never discards what is being typed there.
@@ -415,7 +424,7 @@ export default function App() {
     };
     window.addEventListener("keydown", handleNavShortcut);
     return () => window.removeEventListener("keydown", handleNavShortcut);
-  }, [isSettingsOpen, isSearchOpen]);
+  }, [isSettingsOpen, isSearchOpen, isCommandOpen]);
 
   // ST-20: a deep link opens the Print Queue page on one of its tabs (Job history or Verify, see PRINT_SECTIONS). The
   // sequence number makes a repeat request open it again. The request is cleared when another page is shown, so a
@@ -934,6 +943,39 @@ export default function App() {
         mainRef={mainRef}
         extras={
           <>
+            {/* ST-42 Global Command Palette (Ctrl/Cmd+K) */}
+            <CommandPalette
+              open={isCommandOpen}
+              onClose={() => setIsCommandOpen(false)}
+              items={items}
+              theme={theme}
+              onNavigate={(p) => {
+                setDesignerIntent(null);
+                setPage(p);
+              }}
+              onOpenFreeDesign={() => {
+                setDesignerIntent({ mode: "free", tab: "canvas", seq: Date.now() });
+                setPage("designer");
+              }}
+              onOpenMyDesigns={() => {
+                setDesignerIntent({ mode: "free", tab: "designs", seq: Date.now() });
+                setPage("designer");
+              }}
+              onOpenSettings={() => {
+                setSettingsMounted(true);
+                setIsSettingsOpen(true);
+              }}
+              onOpenQuickScan={() => setIsSearchOpen(true)}
+              onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+              onSelectEquipment={(item) => {
+                setDesignerIntent({ mode: "products", seq: Date.now() });
+                if (item) {
+                  handleOpenDesigner(item);
+                } else {
+                  setPage("designer");
+                }
+              }}
+            />
             {/* Quick Search & Barcode Scan Modal */}
             <QuickSearchModal
               isOpen={isSearchOpen}
@@ -1207,6 +1249,7 @@ export default function App() {
               queue={queue}
               onOpenLibrary={() => setPage("library")}
               setSelectedItem={handleChooseDesignerItem}
+              designerIntent={designerIntent}
               templateId={designerTemplate}
               setTemplateId={setDesignerTemplate}
               onAddToQueue={handleAddToQueue}

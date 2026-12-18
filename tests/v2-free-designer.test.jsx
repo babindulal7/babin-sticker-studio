@@ -337,3 +337,27 @@ describe("ST-23–ST-28 Extended Pro Designer Capabilities", () => {
     expect(resolved.layers[1].iconName).toBe("Camera");
   });
 });
+
+describe("ST-39 / ST-41 / ST-42 Whole-System Experience (Focus Mode, Settings Search, Command Palette)", () => {
+  it("renders CommandPalette with navigation, Free Designer, My Designs, and equipment items", async () => {
+    const { CommandPalette } = await import("../src/components/common/CommandPalette.jsx");
+    const html = renderToStaticMarkup(
+      <CommandPalette
+        open={true}
+        onClose={() => {}}
+        items={[{ id: "eq-99", sku: "CAM-FX9-01", name: "Sony FX9 Cinema Camera", category: "Camera" }]}
+      />
+    );
+    expect(html).toContain('data-testid="command-palette"');
+    expect(html).toContain("Open Free Designer (40×40 mm)");
+    expect(html).toContain("Open My Designs");
+    expect(html).toContain("CAM-FX9-01");
+  });
+
+  it("renders distraction-free Focus Mode toggle inside FreeDesignerWorkspace", async () => {
+    const { FreeDesignerWorkspace } = await import("../src/components/designer/FreeDesignerWorkspace.jsx");
+    const html = renderToStaticMarkup(<FreeDesignerWorkspace settings={{}} />);
+    expect(html).toContain('data-testid="free-design-focus-toggle"');
+    expect(html).toContain("Focus");
+  });
+});
