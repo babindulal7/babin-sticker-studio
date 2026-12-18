@@ -90,6 +90,30 @@ export function QrScanModal({
     return () => stopCamera();
   }, [isOpen]);
 
+  // The <video> mounts in the render that setCameraActive(true) schedules, so videoRef is still null inside
+  // startCamera. Attach the stream here instead, once the element exists.
+  useEffect(() => {
+    if (!cameraActive) return undefined;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return undefined;
+    let attached = true;
+    const attach = async () => {
+      try {
+        video.srcObject = stream;
+        await video.play();
+      } catch (err) {
+        if (!attached) return;
+        stopCamera();
+        setCameraError(err?.message || "Could not open camera.");
+      }
+    };
+    attach();
+    return () => {
+      attached = false;
+    };
+  }, [cameraActive]);
+
   const evaluateScan = (raw) => {
     const cleaned = String(raw ?? "").trim();
     if (!cleaned) return;
@@ -133,10 +157,6 @@ export function QrScanModal({
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
       streamRef.current = stream;
       setCameraActive(true);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
       const detector = new window.BarcodeDetector({ formats: ["qr_code", "code_128"] });
       scanTimerRef.current = setInterval(async () => {
         if (!videoRef.current || videoRef.current.readyState < 2) return;
