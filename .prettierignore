@@ -8,3 +8,6 @@ coverage/
 public/
 *.log
 *.local
+fable-audit/
+tasks/plan-fable-audit.md
+tasks/todo-fable-audit.md

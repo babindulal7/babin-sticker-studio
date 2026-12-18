@@ -1,0 +1,2618 @@
+{
+ "designer-1280x800": {
+  "direct": {
+   "mainChildren": [
+    "div.studio-workspace dsg-workspace"
+   ],
+   "columns": [
+    {
+     "el": "aside.dsg-selection",
+     "rect": {
+      "x": 216,
+      "y": 57,
+      "w": 243,
+      "h": 743
+     }
+    },
+    {
+     "el": "aside.studio-controls",
+     "rect": {
+      "x": 934,
+      "y": 57,
+      "w": 346,
+      "h": 743
+     }
+    },
+    {
+     "el": "section.studio-preview studio-preview--dots",
+     "rect": {
+      "x": 459,
+      "y": 57,
+      "w": 475,
+      "h": 743
+     }
+    }
+   ],
+   "gridTemplate": "243.188px 475.219px 345.594px",
+   "controls": {
+    "clientH": 584,
+    "scrollH": 2737,
+    "rect": {
+     "x": 935,
+     "y": 57,
+     "w": 345,
+     "h": 584
+    },
+    "pages": 4.69
+   },
+   "sections": [
+    {
+     "t": "H2:Sticker designer",
+     "offset": 12
+    },
+    {
+     "t": "SUMMARY:Change equipment",
+     "offset": 210
+    },
+    {
+     "t": "H2:Sticker size",
+     "offset": 279
+    },
+    {
+     "t": "SUMMARY:More sizes (6)",
+     "offset": 774
+    },
+    {
+     "t": "H2:Appearance",
+     "offset": 843
+    },
+    {
+     "t": "SUMMARY:Logo, text and guides",
+     "offset": 1021
+    },
+    {
+     "t": "H2:QR & display",
+     "offset": 1093
+    },
+    {
+     "t": "SUMMARY:Visible label elements",
+     "offset": 1515
+    },
+    {
+     "t": "H2:Smart layout & layers",
+     "offset": 1735
+    },
+    {
+     "t": "H2:Saved styles",
+     "offset": 1825
+    },
+    {
+     "t": "H2:Quantity",
+     "offset": 2067
+    },
+    {
+     "t": "H2:Optional smart sizes",
+     "offset": 2220
+    },
+    {
+     "t": "H2:Preview controls",
+     "offset": 2439
+    }
+   ],
+   "addBtn": {
+    "rect": {
+     "x": 951,
+     "y": 680,
+     "w": 313,
+     "h": 56
+    },
+    "text": "Add 1 to Print Queue",
+    "insideScroller": false,
+    "position": "static"
+   },
+   "printNow": {
+    "rect": {
+     "x": 951,
+     "y": 744,
+     "w": 313,
+     "h": 44
+    },
+    "insideScroller": false
+   },
+   "qtyOffset": 2151,
+   "preview": {
+    "x": 459,
+    "y": 57,
+    "w": 475,
+    "h": 743
+   },
+   "sticker": {
+    "x": 795,
+    "y": 470,
+    "w": 90,
+    "h": 90
+   },
+   "header": {
+    "title": "Designer",
+    "subtitle": "Choose equipment in the Library"
+   }
+  },
+  "bulkBar": [
+   "Clear",
+   "Design 3 selected",
+   "Add selected to Designer",
+   "Choose sizes for selected",
+   "Add to Print Queue",
+   "More",
+   "Delete"
+  ],
+  "fromLibrary": {
+   "mainChildren": [
+    "div.studio-workspace dsg-workspace"
+   ],
+   "columns": [
+    {
+     "el": "aside.dsg-selection",
+     "rect": {
+      "x": 216,
+      "y": 57,
+      "w": 243,
+      "h": 743
+     }
+    },
+    {
+     "el": "aside.studio-controls",
+     "rect": {
+      "x": 934,
+      "y": 57,
+      "w": 346,
+      "h": 743
+     }
+    },
+    {
+     "el": "section.studio-preview studio-preview--dots",
+     "rect": {
+      "x": 459,
+      "y": 57,
+      "w": 475,
+      "h": 743
+     }
+    }
+   ],
+   "gridTemplate": "243.188px 475.219px 345.594px",
+   "controls": {
+    "clientH": 584,
+    "scrollH": 2737,
+    "rect": {
+     "x": 935,
+     "y": 57,
+     "w": 345,
+     "h": 584
+    },
+    "pages": 4.69
+   },
+   "sections": [
+    {
+     "t": "H2:Sticker designer",
+     "offset": 12
+    },
+    {
+     "t": "SUMMARY:Change equipment",
+     "offset": 210
+    },
+    {
+     "t": "H2:Sticker size",
+     "offset": 279
+    },
+    {
+     "t": "SUMMARY:More sizes (6)",
+     "offset": 774
+    },
+    {
+     "t": "H2:Appearance",
+     "offset": 843
+    },
+    {
+     "t": "SUMMARY:Logo, text and guides",
+     "offset": 1021
+    },
+    {
+     "t": "H2:QR & display",
+     "offset": 1093
+    },
+    {
+     "t": "SUMMARY:Visible label elements",
+     "offset": 1515
+    },
+    {
+     "t": "H2:Smart layout & layers",
+     "offset": 1735
+    },
+    {
+     "t": "H2:Saved styles",
+     "offset": 1825
+    },
+    {
+     "t": "H2:Quantity",
+     "offset": 2067
+    },
+    {
+     "t": "H2:Optional smart sizes",
+     "offset": 2220
+    },
+    {
+     "t": "H2:Preview controls",
+     "offset": 2439
+    }
+   ],
+   "addBtn": {
+    "rect": {
+     "x": 951,
+     "y": 680,
+     "w": 313,
+     "h": 56
+    },
+    "text": "Add 1 to Print Queue",
+    "insideScroller": false,
+    "position": "static"
+   },
+   "printNow": {
+    "rect": {
+     "x": 951,
+     "y": 744,
+     "w": 313,
+     "h": 44
+    },
+    "insideScroller": false
+   },
+   "qtyOffset": 2151,
+   "preview": {
+    "x": 459,
+    "y": 57,
+    "w": 475,
+    "h": 743
+   },
+   "sticker": {
+    "x": 793,
+    "y": 474,
+    "w": 82,
+    "h": 82
+   },
+   "header": {
+    "title": "Designer",
+    "subtitle": "Synthetic Lens Unit 001"
+   }
+  },
+  "leftPanel": {
+   "cls": "dsg-selection",
+   "text": "Selected products 3 selected Add from Library Save current design Ordinary sizes and styles are saved on this device. Numbered and reviewed smart-size jobs remain session-only. Apply size & style to all Queue all selected designs Shared style keeps each product's own code and quantity. Numbered and ",
+   "w": 243,
+   "h": 743,
+   "scrollH": 743
+  },
+  "wheelTicksToQuantity": 17
+ },
+ "designer-1440x900": {
+  "direct": {
+   "mainChildren": [
+    "div.studio-workspace dsg-workspace"
+   ],
+   "columns": [
+    {
+     "el": "aside.dsg-selection",
+     "rect": {
+      "x": 216,
+      "y": 65,
+      "w": 260,
+      "h": 835
+     }
+    },
+    {
+     "el": "aside.studio-controls",
+     "rect": {
+      "x": 1060,
+      "y": 65,
+      "w": 380,
+      "h": 835
+     }
+    },
+    {
+     "el": "section.studio-preview studio-preview--dots",
+     "rect": {
+      "x": 476,
+      "y": 65,
+      "w": 584,
+      "h": 835
+     }
+    }
+   ],
+   "gridTemplate": "260px 584px 380px",
+   "controls": {
+    "clientH": 676,
+    "scrollH": 2688,
+    "rect": {
+     "x": 1061,
+     "y": 65,
+     "w": 379,
+     "h": 676
+    },
+    "pages": 3.98
+   },
+   "sections": [
+    {
+     "t": "H2:Sticker designer",
+     "offset": 12
+    },
+    {
+     "t": "SUMMARY:Change equipment",
+     "offset": 210
+    },
+    {
+     "t": "H2:Sticker size",
+     "offset": 279
+    },
+    {
+     "t": "SUMMARY:More sizes (6)",
+     "offset": 744
+    },
+    {
+     "t": "H2:Appearance",
+     "offset": 813
+    },
+    {
+     "t": "SUMMARY:Logo, text and guides",
+     "offset": 991
+    },
+    {
+     "t": "H2:QR & display",
+     "offset": 1063
+    },
+    {
+     "t": "SUMMARY:Visible label elements",
+     "offset": 1466
+    },
+    {
+     "t": "H2:Smart layout & layers",
+     "offset": 1685
+    },
+    {
+     "t": "H2:Saved styles",
+     "offset": 1775
+    },
+    {
+     "t": "H2:Quantity",
+     "offset": 2017
+    },
+    {
+     "t": "H2:Optional smart sizes",
+     "offset": 2170
+    },
+    {
+     "t": "H2:Preview controls",
+     "offset": 2389
+    }
+   ],
+   "addBtn": {
+    "rect": {
+     "x": 1077,
+     "y": 780,
+     "w": 347,
+     "h": 56
+    },
+    "text": "Add 1 to Print Queue",
+    "insideScroller": false,
+    "position": "static"
+   },
+   "printNow": {
+    "rect": {
+     "x": 1077,
+     "y": 844,
+     "w": 347,
+     "h": 44
+    },
+    "insideScroller": false
+   },
+   "qtyOffset": 2101,
+   "preview": {
+    "x": 476,
+    "y": 65,
+    "w": 584,
+    "h": 835
+   },
+   "sticker": {
+    "x": 891,
+    "y": 514,
+    "w": 110,
+    "h": 110
+   },
+   "header": {
+    "title": "Designer",
+    "subtitle": "Choose equipment in the Library"
+   }
+  },
+  "bulkBar": [
+   "Clear",
+   "Design 3 selected",
+   "Add selected to Designer",
+   "Choose sizes for selected",
+   "Add to Print Queue",
+   "More",
+   "Delete"
+  ],
+  "fromLibrary": {
+   "mainChildren": [
+    "div.studio-workspace dsg-workspace"
+   ],
+   "columns": [
+    {
+     "el": "aside.dsg-selection",
+     "rect": {
+      "x": 216,
+      "y": 65,
+      "w": 260,
+      "h": 835
+     }
+    },
+    {
+     "el": "aside.studio-controls",
+     "rect": {
+      "x": 1060,
+      "y": 65,
+      "w": 380,
+      "h": 835
+     }
+    },
+    {
+     "el": "section.studio-preview studio-preview--dots",
+     "rect": {
+      "x": 476,
+      "y": 65,
+      "w": 584,
+      "h": 835
+     }
+    }
+   ],
+   "gridTemplate": "260px 584px 380px",
+   "controls": {
+    "clientH": 676,
+    "scrollH": 2704,
+    "rect": {
+     "x": 1061,
+     "y": 65,
+     "w": 379,
+     "h": 676
+    },
+    "pages": 4
+   },
+   "sections": [
+    {
+     "t": "H2:Sticker designer",
+     "offset": 12
+    },
+    {
+     "t": "SUMMARY:Change equipment",
+     "offset": 210
+    },
+    {
+     "t": "H2:Sticker size",
+     "offset": 279
+    },
+    {
+     "t": "SUMMARY:More sizes (6)",
+     "offset": 761
+    },
+    {
+     "t": "H2:Appearance",
+     "offset": 830
+    },
+    {
+     "t": "SUMMARY:Logo, text and guides",
+     "offset": 1008
+    },
+    {
+     "t": "H2:QR & display",
+     "offset": 1080
+    },
+    {
+     "t": "SUMMARY:Visible label elements",
+     "offset": 1482
+    },
+    {
+     "t": "H2:Smart layout & layers",
+     "offset": 1702
+    },
+    {
+     "t": "H2:Saved styles",
+     "offset": 1792
+    },
+    {
+     "t": "H2:Quantity",
+     "offset": 2034
+    },
+    {
+     "t": "H2:Optional smart sizes",
+     "offset": 2187
+    },
+    {
+     "t": "H2:Preview controls",
+     "offset": 2406
+    }
+   ],
+   "addBtn": {
+    "rect": {
+     "x": 1077,
+     "y": 780,
+     "w": 347,
+     "h": 56
+    },
+    "text": "Add 1 to Print Queue",
+    "insideScroller": false,
+    "position": "static"
+   },
+   "printNow": {
+    "rect": {
+     "x": 1077,
+     "y": 844,
+     "w": 347,
+     "h": 44
+    },
+    "insideScroller": false
+   },
+   "qtyOffset": 2118,
+   "preview": {
+    "x": 476,
+    "y": 65,
+    "w": 584,
+    "h": 835
+   },
+   "sticker": {
+    "x": 877,
+    "y": 522,
+    "w": 94,
+    "h": 94
+   },
+   "header": {
+    "title": "Designer",
+    "subtitle": "Synthetic Lens Unit 001"
+   }
+  },
+  "leftPanel": {
+   "cls": "dsg-selection",
+   "text": "Selected products 3 selected Add from Library Save current design Ordinary sizes and styles are saved on this device. Numbered and reviewed smart-size jobs remain session-only. Apply size & style to all Queue all selected designs Shared style keeps each product's own code and quantity. Numbered and ",
+   "w": 260,
+   "h": 835,
+   "scrollH": 835
+  },
+  "wheelTicksToQuantity": 16
+ },
+ "designer-1920x1080": {
+  "direct": {
+   "mainChildren": [
+    "div.studio-workspace dsg-workspace"
+   ],
+   "columns": [
+    {
+     "el": "aside.dsg-selection",
+     "rect": {
+      "x": 216,
+      "y": 65,
+      "w": 260,
+      "h": 1015
+     }
+    },
+    {
+     "el": "aside.studio-controls",
+     "rect": {
+      "x": 1540,
+      "y": 65,
+      "w": 380,
+      "h": 1015
+     }
+    },
+    {
+     "el": "section.studio-preview studio-preview--dots",
+     "rect": {
+      "x": 476,
+      "y": 65,
+      "w": 1064,
+      "h": 1015
+     }
+    }
+   ],
+   "gridTemplate": "260px 1064px 380px",
+   "controls": {
+    "clientH": 856,
+    "scrollH": 2688,
+    "rect": {
+     "x": 1541,
+     "y": 65,
+     "w": 379,
+     "h": 856
+    },
+    "pages": 3.14
+   },
+   "sections": [
+    {
+     "t": "H2:Sticker designer",
+     "offset": 12
+    },
+    {
+     "t": "SUMMARY:Change equipment",
+     "offset": 210
+    },
+    {
+     "t": "H2:Sticker size",
+     "offset": 279
+    },
+    {
+     "t": "SUMMARY:More sizes (6)",
+     "offset": 744
+    },
+    {
+     "t": "H2:Appearance",
+     "offset": 813
+    },
+    {
+     "t": "SUMMARY:Logo, text and guides",
+     "offset": 991
+    },
+    {
+     "t": "H2:QR & display",
+     "offset": 1063
+    },
+    {
+     "t": "SUMMARY:Visible label elements",
+     "offset": 1466
+    },
+    {
+     "t": "H2:Smart layout & layers",
+     "offset": 1685
+    },
+    {
+     "t": "H2:Saved styles",
+     "offset": 1775
+    },
+    {
+     "t": "H2:Quantity",
+     "offset": 2017
+    },
+    {
+     "t": "H2:Optional smart sizes",
+     "offset": 2170
+    },
+    {
+     "t": "H2:Preview controls",
+     "offset": 2389
+    }
+   ],
+   "addBtn": {
+    "rect": {
+     "x": 1557,
+     "y": 960,
+     "w": 347,
+     "h": 56
+    },
+    "text": "Add 1 to Print Queue",
+    "insideScroller": false,
+    "position": "static"
+   },
+   "printNow": {
+    "rect": {
+     "x": 1557,
+     "y": 1024,
+     "w": 347,
+     "h": 44
+    },
+    "insideScroller": false
+   },
+   "qtyOffset": 2101,
+   "preview": {
+    "x": 476,
+    "y": 65,
+    "w": 1064,
+    "h": 1015
+   },
+   "sticker": {
+    "x": 1162,
+    "y": 590,
+    "w": 139,
+    "h": 139
+   },
+   "header": {
+    "title": "Designer",
+    "subtitle": "Choose equipment in the Library"
+   }
+  },
+  "bulkBar": [
+   "Clear",
+   "Design 3 selected",
+   "Add selected to Designer",
+   "Choose sizes for selected",
+   "Add to Print Queue",
+   "More",
+   "Delete"
+  ],
+  "fromLibrary": {
+   "mainChildren": [
+    "div.studio-workspace dsg-workspace"
+   ],
+   "columns": [
+    {
+     "el": "aside.dsg-selection",
+     "rect": {
+      "x": 216,
+      "y": 65,
+      "w": 260,
+      "h": 1015
+     }
+    },
+    {
+     "el": "aside.studio-controls",
+     "rect": {
+      "x": 1540,
+      "y": 65,
+      "w": 380,
+      "h": 1015
+     }
+    },
+    {
+     "el": "section.studio-preview studio-preview--dots",
+     "rect": {
+      "x": 476,
+      "y": 65,
+      "w": 1064,
+      "h": 1015
+     }
+    }
+   ],
+   "gridTemplate": "260px 1064px 380px",
+   "controls": {
+    "clientH": 856,
+    "scrollH": 2704,
+    "rect": {
+     "x": 1541,
+     "y": 65,
+     "w": 379,
+     "h": 856
+    },
+    "pages": 3.16
+   },
+   "sections": [
+    {
+     "t": "H2:Sticker designer",
+     "offset": 12
+    },
+    {
+     "t": "SUMMARY:Change equipment",
+     "offset": 210
+    },
+    {
+     "t": "H2:Sticker size",
+     "offset": 279
+    },
+    {
+     "t": "SUMMARY:More sizes (6)",
+     "offset": 761
+    },
+    {
+     "t": "H2:Appearance",
+     "offset": 830
+    },
+    {
+     "t": "SUMMARY:Logo, text and guides",
+     "offset": 1008
+    },
+    {
+     "t": "H2:QR & display",
+     "offset": 1080
+    },
+    {
+     "t": "SUMMARY:Visible label elements",
+     "offset": 1482
+    },
+    {
+     "t": "H2:Smart layout & layers",
+     "offset": 1702
+    },
+    {
+     "t": "H2:Saved styles",
+     "offset": 1792
+    },
+    {
+     "t": "H2:Quantity",
+     "offset": 2034
+    },
+    {
+     "t": "H2:Optional smart sizes",
+     "offset": 2187
+    },
+    {
+     "t": "H2:Preview controls",
+     "offset": 2406
+    }
+   ],
+   "addBtn": {
+    "rect": {
+     "x": 1557,
+     "y": 960,
+     "w": 347,
+     "h": 56
+    },
+    "text": "Add 1 to Print Queue",
+    "insideScroller": false,
+    "position": "static"
+   },
+   "printNow": {
+    "rect": {
+     "x": 1557,
+     "y": 1024,
+     "w": 347,
+     "h": 44
+    },
+    "insideScroller": false
+   },
+   "qtyOffset": 2118,
+   "preview": {
+    "x": 476,
+    "y": 65,
+    "w": 1064,
+    "h": 1015
+   },
+   "sticker": {
+    "x": 1117,
+    "y": 612,
+    "w": 94,
+    "h": 94
+   },
+   "header": {
+    "title": "Designer",
+    "subtitle": "Synthetic Lens Unit 001"
+   }
+  },
+  "leftPanel": {
+   "cls": "dsg-selection",
+   "text": "Selected products 3 selected Add from Library Save current design Ordinary sizes and styles are saved on this device. Numbered and reviewed smart-size jobs remain session-only. Apply size & style to all Queue all selected designs Shared style keeps each product's own code and quantity. Numbered and ",
+   "w": 260,
+   "h": 1015,
+   "scrollH": 1015
+  },
+  "wheelTicksToQuantity": 14
+ },
+ "designer-1024x768": {
+  "direct": {
+   "mainChildren": [
+    "div.studio-workspace dsg-workspace"
+   ],
+   "columns": [
+    {
+     "el": "aside.dsg-selection",
+     "rect": {
+      "x": 108,
+      "y": 57,
+      "w": 174,
+      "h": 711
+     }
+    },
+    {
+     "el": "aside.studio-controls",
+     "rect": {
+      "x": 696,
+      "y": 57,
+      "w": 328,
+      "h": 711
+     }
+    },
+    {
+     "el": "section.studio-preview studio-preview--dots",
+     "rect": {
+      "x": 282,
+      "y": 57,
+      "w": 414,
+      "h": 711
+     }
+    }
+   ],
+   "gridTemplate": "174.078px 414.25px 327.672px",
+   "controls": {
+    "clientH": 552,
+    "scrollH": 2906,
+    "rect": {
+     "x": 697,
+     "y": 57,
+     "w": 327,
+     "h": 552
+    },
+    "pages": 5.26
+   },
+   "sections": [
+    {
+     "t": "H2:Sticker designer",
+     "offset": 16
+    },
+    {
+     "t": "SUMMARY:Change equipment",
+     "offset": 222
+    },
+    {
+     "t": "H2:Sticker size",
+     "offset": 299
+    },
+    {
+     "t": "SUMMARY:More sizes (6)",
+     "offset": 844
+    },
+    {
+     "t": "H2:Appearance",
+     "offset": 921
+    },
+    {
+     "t": "SUMMARY:Logo, text and guides",
+     "offset": 1103
+    },
+    {
+     "t": "H2:QR & display",
+     "offset": 1183
+    },
+    {
+     "t": "SUMMARY:Visible label elements",
+     "offset": 1606
+    },
+    {
+     "t": "H2:Smart layout & layers",
+     "offset": 1833
+    },
+    {
+     "t": "H2:Saved styles",
+     "offset": 1931
+    },
+    {
+     "t": "H2:Quantity",
+     "offset": 2185
+    },
+    {
+     "t": "H2:Optional smart sizes",
+     "offset": 2351
+    },
+    {
+     "t": "H2:Preview controls",
+     "offset": 2600
+    }
+   ],
+   "addBtn": {
+    "rect": {
+     "x": 713,
+     "y": 648,
+     "w": 295,
+     "h": 56
+    },
+    "text": "Add 1 to Print Queue",
+    "insideScroller": false,
+    "position": "static"
+   },
+   "printNow": {
+    "rect": {
+     "x": 713,
+     "y": 712,
+     "w": 295,
+     "h": 44
+    },
+    "insideScroller": false
+   },
+   "qtyOffset": 2274,
+   "preview": {
+    "x": 282,
+    "y": 57,
+    "w": 414,
+    "h": 711
+   },
+   "sticker": {
+    "x": 574,
+    "y": 460,
+    "w": 77,
+    "h": 77
+   },
+   "header": {
+    "title": "Designer",
+    "subtitle": "Choose equipment in the Library"
+   }
+  },
+  "bulkBar": [
+   "Clear",
+   "Design 3 selected",
+   "Add selected to Designer",
+   "Choose sizes for selected",
+   "Add to Print Queue",
+   "More",
+   "Delete"
+  ],
+  "fromLibrary": {
+   "mainChildren": [
+    "div.studio-workspace dsg-workspace"
+   ],
+   "columns": [
+    {
+     "el": "aside.dsg-selection",
+     "rect": {
+      "x": 108,
+      "y": 57,
+      "w": 174,
+      "h": 711
+     }
+    },
+    {
+     "el": "aside.studio-controls",
+     "rect": {
+      "x": 696,
+      "y": 57,
+      "w": 328,
+      "h": 711
+     }
+    },
+    {
+     "el": "section.studio-preview studio-preview--dots",
+     "rect": {
+      "x": 282,
+      "y": 57,
+      "w": 414,
+      "h": 711
+     }
+    }
+   ],
+   "gridTemplate": "174.078px 414.25px 327.672px",
+   "controls": {
+    "clientH": 552,
+    "scrollH": 2923,
+    "rect": {
+     "x": 697,
+     "y": 57,
+     "w": 327,
+     "h": 552
+    },
+    "pages": 5.3
+   },
+   "sections": [
+    {
+     "t": "H2:Sticker designer",
+     "offset": 16
+    },
+    {
+     "t": "SUMMARY:Change equipment",
+     "offset": 222
+    },
+    {
+     "t": "H2:Sticker size",
+     "offset": 299
+    },
+    {
+     "t": "SUMMARY:More sizes (6)",
+     "offset": 861
+    },
+    {
+     "t": "H2:Appearance",
+     "offset": 938
+    },
+    {
+     "t": "SUMMARY:Logo, text and guides",
+     "offset": 1120
+    },
+    {
+     "t": "H2:QR & display",
+     "offset": 1200
+    },
+    {
+     "t": "SUMMARY:Visible label elements",
+     "offset": 1623
+    },
+    {
+     "t": "H2:Smart layout & layers",
+     "offset": 1850
+    },
+    {
+     "t": "H2:Saved styles",
+     "offset": 1948
+    },
+    {
+     "t": "H2:Quantity",
+     "offset": 2202
+    },
+    {
+     "t": "H2:Optional smart sizes",
+     "offset": 2368
+    },
+    {
+     "t": "H2:Preview controls",
+     "offset": 2617
+    }
+   ],
+   "addBtn": {
+    "rect": {
+     "x": 713,
+     "y": 648,
+     "w": 295,
+     "h": 56
+    },
+    "text": "Add 1 to Print Queue",
+    "insideScroller": false,
+    "position": "static"
+   },
+   "printNow": {
+    "rect": {
+     "x": 713,
+     "y": 712,
+     "w": 295,
+     "h": 44
+    },
+    "insideScroller": false
+   },
+   "qtyOffset": 2291,
+   "preview": {
+    "x": 282,
+    "y": 57,
+    "w": 414,
+    "h": 711
+   },
+   "sticker": {
+    "x": 572,
+    "y": 464,
+    "w": 70,
+    "h": 70
+   },
+   "header": {
+    "title": "Designer",
+    "subtitle": "Synthetic Lens Unit 001"
+   }
+  },
+  "leftPanel": {
+   "cls": "dsg-selection",
+   "text": "Selected products 3 selected Add from Library Save current design Ordinary sizes and styles are saved on this device. Numbered and reviewed smart-size jobs remain session-only. Apply size & style to all Queue all selected designs Shared style keeps each product's own code and quantity. Numbered and ",
+   "w": 174,
+   "h": 711,
+   "scrollH": 711
+  },
+  "wheelTicksToQuantity": 18
+ },
+ "library-1280x800": {
+  "default": {
+   "wrap": {
+    "clientW": 786,
+    "scrollW": 1389,
+    "clientH": 561,
+    "scrollH": 8484
+   },
+   "tableW": 1389,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 60
+    },
+    {
+     "t": "SKU",
+     "w": 145
+    },
+    {
+     "t": "Item",
+     "w": 250
+    },
+    {
+     "t": "Category",
+     "w": 150
+    },
+    {
+     "t": "Units",
+     "w": 84
+    },
+    {
+     "t": "Sizes",
+     "w": 320
+    },
+    {
+     "t": "Status",
+     "w": 140
+    },
+    {
+     "t": "Actions",
+     "w": 240
+    }
+   ],
+   "rowHeights": [
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211
+   ],
+   "rowsFullyVisible": 2,
+   "skuCol": {
+    "cellW": 145,
+    "maxTextW": 129
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "standard"
+  },
+  "density-compact": {
+   "wrap": {
+    "clientW": 786,
+    "scrollW": 1389,
+    "clientH": 561,
+    "scrollH": 8164
+   },
+   "tableW": 1389,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 60
+    },
+    {
+     "t": "SKU",
+     "w": 145
+    },
+    {
+     "t": "Item",
+     "w": 250
+    },
+    {
+     "t": "Category",
+     "w": 150
+    },
+    {
+     "t": "Units",
+     "w": 84
+    },
+    {
+     "t": "Sizes",
+     "w": 320
+    },
+    {
+     "t": "Status",
+     "w": 140
+    },
+    {
+     "t": "Actions",
+     "w": 240
+    }
+   ],
+   "rowHeights": [
+    203,
+    203,
+    203,
+    203,
+    203,
+    203,
+    203,
+    203,
+    203,
+    203
+   ],
+   "rowsFullyVisible": 2,
+   "skuCol": {
+    "cellW": 145,
+    "maxTextW": 129
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "compact"
+  },
+  "density-comfortable": {
+   "wrap": {
+    "clientW": 786,
+    "scrollW": 1389,
+    "clientH": 561,
+    "scrollH": 8964
+   },
+   "tableW": 1389,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 60
+    },
+    {
+     "t": "SKU",
+     "w": 145
+    },
+    {
+     "t": "Item",
+     "w": 250
+    },
+    {
+     "t": "Category",
+     "w": 150
+    },
+    {
+     "t": "Units",
+     "w": 84
+    },
+    {
+     "t": "Sizes",
+     "w": 320
+    },
+    {
+     "t": "Status",
+     "w": 140
+    },
+    {
+     "t": "Actions",
+     "w": 240
+    }
+   ],
+   "rowHeights": [
+    223,
+    223,
+    223,
+    223,
+    223,
+    223,
+    223,
+    223,
+    223,
+    223
+   ],
+   "rowsFullyVisible": 2,
+   "skuCol": {
+    "cellW": 145,
+    "maxTextW": 129
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "comfortable"
+  },
+  "density-standard": {
+   "wrap": {
+    "clientW": 786,
+    "scrollW": 1389,
+    "clientH": 561,
+    "scrollH": 8484
+   },
+   "tableW": 1389,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 60
+    },
+    {
+     "t": "SKU",
+     "w": 145
+    },
+    {
+     "t": "Item",
+     "w": 250
+    },
+    {
+     "t": "Category",
+     "w": 150
+    },
+    {
+     "t": "Units",
+     "w": 84
+    },
+    {
+     "t": "Sizes",
+     "w": 320
+    },
+    {
+     "t": "Status",
+     "w": 140
+    },
+    {
+     "t": "Actions",
+     "w": 240
+    }
+   ],
+   "rowHeights": [
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211
+   ],
+   "rowsFullyVisible": 2,
+   "skuCol": {
+    "cellW": 145,
+    "maxTextW": 129
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "standard"
+  },
+  "fitCompact": {
+   "wrap": {
+    "clientW": 786,
+    "scrollW": 1154,
+    "clientH": 561,
+    "scrollH": 10164
+   },
+   "tableW": 1154,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 60
+    },
+    {
+     "t": "SKU",
+     "w": 100
+    },
+    {
+     "t": "Item",
+     "w": 190
+    },
+    {
+     "t": "Category",
+     "w": 120
+    },
+    {
+     "t": "Units",
+     "w": 84
+    },
+    {
+     "t": "Sizes",
+     "w": 240
+    },
+    {
+     "t": "Status",
+     "w": 120
+    },
+    {
+     "t": "Actions",
+     "w": 240
+    }
+   ],
+   "rowHeights": [
+    253,
+    253,
+    253,
+    253,
+    253,
+    253,
+    253,
+    253,
+    253,
+    253
+   ],
+   "rowsFullyVisible": 2,
+   "skuCol": {
+    "cellW": 100,
+    "maxTextW": 84
+   },
+   "truncatedNames": "32/40",
+   "theadPosition": "sticky/static",
+   "density": "compact"
+  },
+  "headerAfterScroll": {
+   "thTop": 222,
+   "wrapTop": 221
+  },
+  "columnsMenu": "Create sticker",
+  "resizers": [
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize SKU column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Item column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Category column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Units column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Sizes column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Status column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Actions column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   }
+  ],
+  "noMatch": "No items match \"zzzz-no-such-item\". Clear filters"
+ },
+ "library-1440x900": {
+  "default": {
+   "wrap": {
+    "clientW": 946,
+    "scrollW": 1389,
+    "clientH": 682,
+    "scrollH": 8484
+   },
+   "tableW": 1389,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 60
+    },
+    {
+     "t": "SKU",
+     "w": 145
+    },
+    {
+     "t": "Item",
+     "w": 250
+    },
+    {
+     "t": "Category",
+     "w": 150
+    },
+    {
+     "t": "Units",
+     "w": 84
+    },
+    {
+     "t": "Sizes",
+     "w": 320
+    },
+    {
+     "t": "Status",
+     "w": 140
+    },
+    {
+     "t": "Actions",
+     "w": 240
+    }
+   ],
+   "rowHeights": [
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211
+   ],
+   "rowsFullyVisible": 3,
+   "skuCol": {
+    "cellW": 145,
+    "maxTextW": 129
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "standard"
+  },
+  "density-compact": {
+   "wrap": {
+    "clientW": 946,
+    "scrollW": 1389,
+    "clientH": 682,
+    "scrollH": 8164
+   },
+   "tableW": 1389,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 60
+    },
+    {
+     "t": "SKU",
+     "w": 145
+    },
+    {
+     "t": "Item",
+     "w": 250
+    },
+    {
+     "t": "Category",
+     "w": 150
+    },
+    {
+     "t": "Units",
+     "w": 84
+    },
+    {
+     "t": "Sizes",
+     "w": 320
+    },
+    {
+     "t": "Status",
+     "w": 140
+    },
+    {
+     "t": "Actions",
+     "w": 240
+    }
+   ],
+   "rowHeights": [
+    203,
+    203,
+    203,
+    203,
+    203,
+    203,
+    203,
+    203,
+    203,
+    203
+   ],
+   "rowsFullyVisible": 3,
+   "skuCol": {
+    "cellW": 145,
+    "maxTextW": 129
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "compact"
+  },
+  "density-comfortable": {
+   "wrap": {
+    "clientW": 946,
+    "scrollW": 1389,
+    "clientH": 682,
+    "scrollH": 8964
+   },
+   "tableW": 1389,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 60
+    },
+    {
+     "t": "SKU",
+     "w": 145
+    },
+    {
+     "t": "Item",
+     "w": 250
+    },
+    {
+     "t": "Category",
+     "w": 150
+    },
+    {
+     "t": "Units",
+     "w": 84
+    },
+    {
+     "t": "Sizes",
+     "w": 320
+    },
+    {
+     "t": "Status",
+     "w": 140
+    },
+    {
+     "t": "Actions",
+     "w": 240
+    }
+   ],
+   "rowHeights": [
+    223,
+    223,
+    223,
+    223,
+    223,
+    223,
+    223,
+    223,
+    223,
+    223
+   ],
+   "rowsFullyVisible": 2,
+   "skuCol": {
+    "cellW": 145,
+    "maxTextW": 129
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "comfortable"
+  },
+  "density-standard": {
+   "wrap": {
+    "clientW": 946,
+    "scrollW": 1389,
+    "clientH": 682,
+    "scrollH": 8484
+   },
+   "tableW": 1389,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 60
+    },
+    {
+     "t": "SKU",
+     "w": 145
+    },
+    {
+     "t": "Item",
+     "w": 250
+    },
+    {
+     "t": "Category",
+     "w": 150
+    },
+    {
+     "t": "Units",
+     "w": 84
+    },
+    {
+     "t": "Sizes",
+     "w": 320
+    },
+    {
+     "t": "Status",
+     "w": 140
+    },
+    {
+     "t": "Actions",
+     "w": 240
+    }
+   ],
+   "rowHeights": [
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211,
+    211
+   ],
+   "rowsFullyVisible": 3,
+   "skuCol": {
+    "cellW": 145,
+    "maxTextW": 129
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "standard"
+  },
+  "fitCompact": {
+   "wrap": {
+    "clientW": 946,
+    "scrollW": 1154,
+    "clientH": 682,
+    "scrollH": 10164
+   },
+   "tableW": 1154,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 60
+    },
+    {
+     "t": "SKU",
+     "w": 100
+    },
+    {
+     "t": "Item",
+     "w": 190
+    },
+    {
+     "t": "Category",
+     "w": 120
+    },
+    {
+     "t": "Units",
+     "w": 84
+    },
+    {
+     "t": "Sizes",
+     "w": 240
+    },
+    {
+     "t": "Status",
+     "w": 120
+    },
+    {
+     "t": "Actions",
+     "w": 240
+    }
+   ],
+   "rowHeights": [
+    253,
+    253,
+    253,
+    253,
+    253,
+    253,
+    253,
+    253,
+    253,
+    253
+   ],
+   "rowsFullyVisible": 2,
+   "skuCol": {
+    "cellW": 100,
+    "maxTextW": 84
+   },
+   "truncatedNames": "32/40",
+   "theadPosition": "sticky/static",
+   "density": "compact"
+  },
+  "headerAfterScroll": {
+   "thTop": 201,
+   "wrapTop": 200
+  },
+  "columnsMenu": "Create sticker",
+  "resizers": [
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize SKU column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Item column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Category column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Units column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Sizes column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Status column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Actions column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   }
+  ],
+  "noMatch": "No items match \"zzzz-no-such-item\". Clear filters"
+ },
+ "library-1920x1080": {
+  "default": {
+   "wrap": {
+    "clientW": 1426,
+    "scrollW": 1426,
+    "clientH": 862,
+    "scrollH": 7684
+   },
+   "tableW": 1426,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 62
+    },
+    {
+     "t": "SKU",
+     "w": 149
+    },
+    {
+     "t": "Item",
+     "w": 257
+    },
+    {
+     "t": "Category",
+     "w": 154
+    },
+    {
+     "t": "Units",
+     "w": 86
+    },
+    {
+     "t": "Sizes",
+     "w": 329
+    },
+    {
+     "t": "Status",
+     "w": 144
+    },
+    {
+     "t": "Actions",
+     "w": 246
+    }
+   ],
+   "rowHeights": [
+    211,
+    211,
+    161,
+    161,
+    211,
+    161,
+    161,
+    211,
+    211,
+    211
+   ],
+   "rowsFullyVisible": 4,
+   "skuCol": {
+    "cellW": 149,
+    "maxTextW": 133
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "standard"
+  },
+  "density-compact": {
+   "wrap": {
+    "clientW": 1426,
+    "scrollW": 1426,
+    "clientH": 862,
+    "scrollH": 7364
+   },
+   "tableW": 1426,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 62
+    },
+    {
+     "t": "SKU",
+     "w": 149
+    },
+    {
+     "t": "Item",
+     "w": 257
+    },
+    {
+     "t": "Category",
+     "w": 154
+    },
+    {
+     "t": "Units",
+     "w": 86
+    },
+    {
+     "t": "Sizes",
+     "w": 329
+    },
+    {
+     "t": "Status",
+     "w": 144
+    },
+    {
+     "t": "Actions",
+     "w": 246
+    }
+   ],
+   "rowHeights": [
+    203,
+    203,
+    153,
+    153,
+    203,
+    153,
+    153,
+    203,
+    203,
+    203
+   ],
+   "rowsFullyVisible": 4,
+   "skuCol": {
+    "cellW": 149,
+    "maxTextW": 133
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "compact"
+  },
+  "density-comfortable": {
+   "wrap": {
+    "clientW": 1426,
+    "scrollW": 1426,
+    "clientH": 862,
+    "scrollH": 8164
+   },
+   "tableW": 1426,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 62
+    },
+    {
+     "t": "SKU",
+     "w": 149
+    },
+    {
+     "t": "Item",
+     "w": 257
+    },
+    {
+     "t": "Category",
+     "w": 154
+    },
+    {
+     "t": "Units",
+     "w": 86
+    },
+    {
+     "t": "Sizes",
+     "w": 329
+    },
+    {
+     "t": "Status",
+     "w": 144
+    },
+    {
+     "t": "Actions",
+     "w": 246
+    }
+   ],
+   "rowHeights": [
+    223,
+    223,
+    173,
+    173,
+    223,
+    173,
+    173,
+    223,
+    223,
+    223
+   ],
+   "rowsFullyVisible": 4,
+   "skuCol": {
+    "cellW": 149,
+    "maxTextW": 133
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "comfortable"
+  },
+  "density-standard": {
+   "wrap": {
+    "clientW": 1426,
+    "scrollW": 1426,
+    "clientH": 862,
+    "scrollH": 7684
+   },
+   "tableW": 1426,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 62
+    },
+    {
+     "t": "SKU",
+     "w": 149
+    },
+    {
+     "t": "Item",
+     "w": 257
+    },
+    {
+     "t": "Category",
+     "w": 154
+    },
+    {
+     "t": "Units",
+     "w": 86
+    },
+    {
+     "t": "Sizes",
+     "w": 329
+    },
+    {
+     "t": "Status",
+     "w": 144
+    },
+    {
+     "t": "Actions",
+     "w": 246
+    }
+   ],
+   "rowHeights": [
+    211,
+    211,
+    161,
+    161,
+    211,
+    161,
+    161,
+    211,
+    211,
+    211
+   ],
+   "rowsFullyVisible": 4,
+   "skuCol": {
+    "cellW": 149,
+    "maxTextW": 133
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "standard"
+  },
+  "fitCompact": {
+   "wrap": {
+    "clientW": 1426,
+    "scrollW": 1426,
+    "clientH": 862,
+    "scrollH": 6164
+   },
+   "tableW": 1426,
+   "ths": [
+    {
+     "t": "Select all 40 shown",
+     "w": 60
+    },
+    {
+     "t": "SKU",
+     "w": 145
+    },
+    {
+     "t": "Item",
+     "w": 250
+    },
+    {
+     "t": "Category",
+     "w": 150
+    },
+    {
+     "t": "Units",
+     "w": 84
+    },
+    {
+     "t": "Sizes",
+     "w": 357
+    },
+    {
+     "t": "Status",
+     "w": 140
+    },
+    {
+     "t": "Actions",
+     "w": 240
+    }
+   ],
+   "rowHeights": [
+    153,
+    153,
+    153,
+    153,
+    153,
+    153,
+    153,
+    153,
+    153,
+    153
+   ],
+   "rowsFullyVisible": 5,
+   "skuCol": {
+    "cellW": 145,
+    "maxTextW": 129
+   },
+   "truncatedNames": "8/40",
+   "theadPosition": "sticky/static",
+   "density": "compact"
+  },
+  "headerAfterScroll": {
+   "thTop": 201,
+   "wrapTop": 200
+  },
+  "columnsMenu": "Create sticker",
+  "resizers": [
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize SKU column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Item column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Category column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Units column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Sizes column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Status column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   },
+   {
+    "cls": "lib-column-resize",
+    "label": "Resize Actions column",
+    "w": 12,
+    "h": 44,
+    "tabindex": "0"
+   }
+  ],
+  "noMatch": "No items match \"zzzz-no-such-item\". Clear filters"
+ },
+ "library-empty": "Filters All 0 Not printed 0 Printed 0 Needs reprint 0 Categories All 0 Camera 0 Lens 0 Lighting 0 Grip 0 Audio 0 Wireless 0 Battery / Power 0 Monitor 0 Accessories 0 Other 0 Sort by Library order Name A–Z Name Z–A SKU A–Z Category A–Z Units, most first Units, fewest first SKU Z–A Category Z–A Not printed first Needs reprint first Showing 0 of 0 items Create sticker Custom sizes Scan QR Export More Add item No items yet. Add an item by hand, or import a spreadsheet to fill the library. Add item I",
+ "load-error": "Your saved data could not be opened Nothing has been changed Close any other program that may be using the file, then try again. The saved data could not be read (Expected property name or '}' in JSON at position 1 (line 1 column 2)). Try again",
+ "friction": {
+  "a_afterDesign": {
+   "title": "Designer",
+   "subtitle": "Sony FX3 Cinema Line Camera Kit"
+  },
+  "a_toast": "Added 1 sticker(s) of \"Sony FX3 Cinema Line Camera Kit\" to print queue",
+  "a_pageAfterAdd": "Designer",
+  "a_print": {
+   "text": "Print 1 Stickers (1 Page)",
+   "disabled": false,
+   "inView": true,
+   "y": 832,
+   "blocker": "Print 1 Stickers (1 Page)"
+  },
+  "a_clicksToPrintButton": 4,
+  "a_alt": "Library row 'Add ... to print queue' button (off-screen at 1440 default layout, x>=1724) + Print Queue nav = 2 clicks + horizontal scroll",
+  "b": {
+   "label": "Paper Format A4 Sheet (Sheet Packing) A3 Sheet (297 × 420 mm",
+   "options": [
+    "A4 Sheet (Sheet Packing)",
+    "A3 Sheet (297 × 420 mm)",
+    "US Letter Sheet",
+    "Thermal Roll (1 Label/Page)"
+   ],
+   "offsetInPanel": 1434,
+   "panelClientH": 754,
+   "panelScrollH": 2658,
+   "inViewWithoutScroll": false,
+   "value": "A4",
+   "scrollNeededPx": 724,
+   "afterChangeOnPrintPage": "A3",
+   "settingsStored": "A4",
+   "settingsPrintingTab": {
+    "scroller": {
+     "cls": "ui-modal-body",
+     "clientH": 669,
+     "scrollH": 2578
+    },
+    "heads": [
+     {
+      "t": "App & Sticker Settings",
+      "off": -58
+     },
+     {
+      "t": "Default code & layout",
+      "off": 16
+     },
+     {
+      "t": "Default Code Type",
+      "off": 49
+     },
+     {
+      "t": "Default Code Type",
+      "off": 49
+     },
+     {
+      "t": "Logo Placement",
+      "off": 49
+     },
+     {
+      "t": "Logo Placement",
+      "off": 49
+     },
+     {
+      "t": "Font Scale",
+      "off": 130
+     },
+     {
+      "t": "Font Scale",
+      "off": 130
+     },
+     {
+      "t": "Paper & cutting",
+      "off": 229
+     },
+     {
+      "t": "Paper Size",
+      "off": 262
+     },
+     {
+      "t": "Paper Size",
+      "off": 262
+     },
+     {
+      "t": "Cutter Bleed (mm)",
+      "off": 262
+     },
+     {
+      "t": "Cutter Bleed (mm)",
+      "off": 262
+     },
+     {
+      "t": "Cutter Gap (mm)",
+      "off": 343
+     },
+     {
+      "t": "Cutter Gap (mm)",
+      "off": 343
+     },
+     {
+      "t": "Toggles",
+      "off": 508
+     },
+     {
+      "t": "Show phone number on stickers",
+      "off": 541
+     },
+     {
+      "t": "Show category badge",
+      "off": 597
+     },
+     {
+      "t": "Show cut marks",
+      "off": 653
+     },
+     {
+      "t": "Show \"If found\" on flight case labels",
+      "off": 709
+     },
+     {
+      "t": "Codes on small labels (≤19mm)",
+      "off": 765
+     },
+     {
+      "t": "Printer calibration",
+      "off": 905
+     },
+     {
+      "t": "Printer type",
+      "off": 1143
+     },
+     {
+      "t": "Printer type",
+      "off": 1143
+     },
+     {
+      "t": "Profile",
+      "off": 1225
+     },
+     {
+      "t": "Profile",
+      "off": 1225
+     },
+     {
+      "t": "Profile name",
+      "off": 1306
+     },
+     {
+      "t": "Profile name",
+      "off": 1306
+     },
+     {
+      "t": "Printer dpi",
+      "off": 1388
+     },
+     {
+      "t": "Printer dpi",
+      "off": 1388
+     },
+     {
+      "t": "Notes (paper, driver settings, media)",
+      "off": 1469
+     },
+     {
+      "t": "Notes (paper, driver settings, media)",
+      "off": 1469
+     },
+     {
+      "t": "Cutter calibration",
+      "off": 1739
+     },
+     {
+      "t": "Profile name",
+      "off": 1939
+     },
+     {
+      "t": "Profile name",
+      "off": 1939
+     },
+     {
+      "t": "HP-GL units per mm",
+      "off": 2021
+     },
+     {
+      "t": "HP-GL units per mm",
+      "off": 2021
+     },
+     {
+      "t": "Overcut (mm)",
+      "off": 2021
+     },
+     {
+      "t": "Overcut (mm)",
+      "off": 2021
+     },
+     {
+      "t": "Origin mark",
+      "off": 2127
+     },
+     {
+      "t": "Origin mark",
+      "off": 2127
+     },
+     {
+      "t": "Notes: blade, force, speed, material",
+      "off": 2208
+     },
+     {
+      "t": "Notes: blade, force, speed, material",
+      "off": 2208
+     }
+    ],
+    "controls": [
+     {
+      "tag": "SELECT",
+      "label": null,
+      "text": "Unverified (warn before printing links)Staging / Test routeVerified production r",
+      "value": "unverified"
+     },
+     {
+      "tag": "DIV",
+      "label": "Default sticker colour",
+      "text": "WhiteBlackYellow"
+     },
+     {
+      "tag": "SELECT",
+      "label": null,
+      "text": "QR Code Barcode No Code",
+      "value": "qr"
+     },
+     {
+      "tag": "SELECT",
+      "label": null,
+      "text": "Left Header Hidden",
+      "value": "left"
+     },
+     {
+      "tag": "SELECT",
+      "label": null,
+      "text": "Compact Standard Large",
+      "value": "standard"
+     },
+     {
+      "tag": "SELECT",
+      "label": null,
+      "text": "A4 A3 Sheet (297 × 420 mm; compatible printer required) Letter Roll",
+      "value": "A4"
+     },
+     {
+      "tag": "SELECT",
+      "label": null,
+      "text": "A4 sheet printer A3-capable sheet printer US Letter sheet printer Thermal roll p",
+      "value": "a4"
+     },
+     {
+      "tag": "SELECT",
+      "label": null,
+      "text": "New profile (not saved yet)",
+      "value": ""
+     },
+     {
+      "tag": "SELECT",
+      "label": null,
+      "text": "Bottom right (top edge goes into the cutter first, cutter origin on the right) B",
+      "value": "bottom-right"
+     }
+    ],
+    "dialog": {
+     "w": 720,
+     "h": 810
+    }
+   }
+  },
+  "c": {
+   "cutterMentions": [
+    {
+     "tag": "P",
+     "t": "Bleed: colour printed past each cut line, so a slightly off cut shows ",
+     "off": 425
+    },
+    {
+     "tag": "LEGEND",
+     "t": "Cutter calibration",
+     "off": 1739
+    },
+    {
+     "tag": "BUTTON",
+     "t": "1 Cutter profile",
+     "off": 1831
+    },
+    {
+     "tag": "P",
+     "t": "40 for most cutters",
+     "off": 2096
+    },
+    {
+     "tag": "P",
+     "t": "Blade depth, force and speed are set on the cutter (Setup and Test key",
+     "off": 2334
+    }
+   ],
+   "calibrationHeads": [
+    {
+     "tag": "LEGEND",
+     "t": "Printer calibration",
+     "off": 905
+    },
+    {
+     "tag": "LEGEND",
+     "t": "Cutter calibration",
+     "off": 1739
+    }
+   ],
+   "scroller": {
+    "clientH": 669,
+    "scrollH": 2578
+   },
+   "printPageMentions": []
+  }
+ }
+}

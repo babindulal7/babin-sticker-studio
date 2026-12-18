@@ -79,13 +79,17 @@ export function takenSkus(items = []) {
  * A new SKU for an item, unique against `taken` (a Set of normalised SKUs). The number counts up from 01
  * (001 when there is no model part) until the SKU is free. The new SKU is not added to `taken`.
  */
-export function makeSku({ name = "", category = "" } = {}, taken = new Set()) {
+export function makeSku({ name = "", category = "" } = {}, taken = new Set(), cursors = null) {
   const model = skuModelCode(name);
   const base = [skuCategoryCode(category, name), model].filter(Boolean).join("-");
   const width = model ? 2 : 3;
-  for (let n = 1; n < 100000; n++) {
+  const start = cursors?.get(base) ?? 1;
+  for (let n = start; n < 100000; n++) {
     const sku = `${base}-${String(n).padStart(width, "0")}`;
-    if (!taken.has(normalizeSku(sku))) return sku;
+    if (!taken.has(normalizeSku(sku))) {
+      cursors?.set(base, n + 1);
+      return sku;
+    }
   }
   throw new Error(`No free SKU left for ${base}`);
 }
@@ -97,9 +101,10 @@ export function makeSku({ name = "", category = "" } = {}, taken = new Set()) {
  */
 export function fillMissingSkus(items = [], existingItems = []) {
   const taken = takenSkus([...existingItems, ...items]);
+  const cursors = new Map();
   return items.map((item) => {
     if (normalizeSku(item?.sku)) return item;
-    const sku = makeSku(item, taken);
+    const sku = makeSku(item, taken, cursors);
     taken.add(normalizeSku(sku));
     return { ...item, sku, skuGenerated: true };
   });

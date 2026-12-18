@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import { RowDensityControl, useRowDensity } from "../common/RowDensityControl.jsx";
 import {
   AlertTriangle,
   Calculator,
@@ -8,13 +7,11 @@ import {
   ListChecks,
   LayoutDashboard,
   MapPin,
-  PackageSearch,
   PenTool,
   Printer,
   Redo2,
   RefreshCw,
   Ruler,
-  ScanLine,
   Scissors,
   ShieldCheck,
   Undo2,
@@ -22,8 +19,6 @@ import {
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { useJobHistory } from "../print/useJobHistory.js";
 import { dashboardState, productionCounts } from "../../utils/productionCounts.js";
-import { labelLifecycles, findByScan, scanRecordDrafts } from "../../utils/labelLifecycle.js";
-import { buildAssetIndex } from "../../utils/assetIdentity.js";
 import { CustomGeometryProof } from "./CustomGeometryProof.jsx";
 import { LEGACY_PROOF_CANDIDATES } from "../../utils/legacyGeometryReference.js";
 import { validateCustomSize, codeSizeCheck, safeAreaMm, geometryProofSupports } from "../../utils/customDimensions.js";
@@ -46,13 +41,13 @@ import {
 } from "../../utils/layoutDraft.js";
 import { Button, EmptyState, Field, InlineAlert, Skeleton, StatusChip } from "../common/index.js";
 
-// Production workspace: one page, six tools. Errors are inline (InlineAlert, role="alert") and each tool
-// keeps at most one alert, so the page's alerts never stack. Success notes stay role="status".
+// Production workspace: one page, five tools. Finding a printed label is on the Print Queue page (Verify tab).
+// Errors are inline (InlineAlert, role="alert") and each tool keeps at most one alert, so the page's alerts never
+// stack. Success notes stay role="status".
 // The tool selection is remembered for the browser session only (sessionStorage), never in saved data.
 
 const TOOLS = [
   ["overview", "Overview", LayoutDashboard],
-  ["verify", "Verify / lookup", ScanLine],
   ["size", "Dimensions", Ruler],
   ["cost", "Costs", Calculator],
   ["placement", "Placement", MapPin],
@@ -82,23 +77,6 @@ const TILE = {
   awaitingReprint: { label: "Awaiting reprint", tone: "amber", icon: RefreshCw },
 };
 
-// Tone for each label status in the Verify lookup. Status is shown as a chip: icon, word and tone.
-const LABEL_TONE = {
-  applied: "green",
-  verified: "green",
-  printed: "blue",
-  cut: "blue",
-  spoiled: "red",
-  failed: "red",
-};
-
-const NOT_FOUND_TEXT = {
-  clash: "More than one library item uses this asset tag. Resolve the duplicate in the Library first.",
-  no_label: "This item is in the library, but no printed label uses this asset tag yet.",
-  not_in_inventory: "No library item or printed label uses this asset tag.",
-};
-
-const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const numeric = (v) => (String(v).trim() === "" ? NaN : Number(v));
 const filled = (v) => String(v).trim() !== "";
 
@@ -782,103 +760,9 @@ function LayoutEditor({ items = [], onQueueArtwork, settings }) {
   );
 }
 
-function ScanObservation({ label, history }) {
-  const [observed, Observe] = useState(""),
-    [reason, Reason] = useState(""),
-    [busy, Busy] = useState(false),
-    [notice, Notice] = useState(null);
-  const successId = useId(),
-    failId = useId();
-  const locked = busy || history.status !== "ready";
-  const save = async (ok) => {
-    Busy(true);
-    Notice(null);
-    try {
-      const result = await history.recordAll((view) =>
-        scanRecordDrafts(view, { key: label.key, printedAt: label.printedAt, ok, observed, reason })
-      );
-      if (result.ok) {
-        Notice({ tone: "ok", text: "Scan observation saved locally." });
-        Observe("");
-        Reason("");
-      } else Notice({ tone: "error", text: result.errors.join("; ") });
-    } catch {
-      Notice({ tone: "error", text: "Scan observation could not be saved." });
-    } finally {
-      Busy(false);
-    }
-  };
-  if (!["printed", "cut", "verified", "applied"].includes(label.status)) return null;
-  const wrongValue = !locked && observed !== label.sku;
-  const needReason = !locked && !reason.trim();
-  return (
-    <div className="prod-scan">
-      <p className="prod-note">{label.recordedScanCount} saved scan observations for this sticker</p>
-      {label.lastGoodScanAt && <p className="prod-note">Last successful scan: {label.lastGoodScanAt}</p>}
-      <div className="prod-fields">
-        <Field label="Observed scanner value">
-          <input
-            className="ui-input"
-            value={observed}
-            maxLength={118}
-            onChange={(e) => Observe(e.target.value)}
-            disabled={locked}
-          />
-        </Field>
-        <Field label="Failed scan reason">
-          <input
-            className="ui-input"
-            value={reason}
-            maxLength={200}
-            onChange={(e) => Reason(e.target.value)}
-            disabled={locked}
-          />
-        </Field>
-      </div>
-      <div className="prod-row">
-        <Button
-          variant="secondary"
-          disabled={locked || observed !== label.sku}
-          aria-describedby={successId}
-          onClick={() => save(true)}
-        >
-          Record successful scan
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={locked || !reason.trim()}
-          aria-describedby={failId}
-          onClick={() => save(false)}
-        >
-          Record failed scan
-        </Button>
-      </div>
-      <p id={successId} className="prod-reason">
-        {wrongValue ? `Scanner value must equal ${label.sku}.` : ""}
-      </p>
-      <p id={failId} className="prod-reason">
-        {needReason ? "Enter a failed scan reason to record a failure." : ""}
-      </p>
-      {notice &&
-        (notice.tone === "error" ? (
-          <InlineAlert>{notice.text}</InlineAlert>
-        ) : (
-          <p className="prod-note" role="status">
-            {notice.text}
-          </p>
-        ))}
-    </div>
-  );
-}
-
 export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, onQueueArtwork, settings }) {
-  const [productionDensity, setProductionDensity] = useRowDensity("production");
   const history = useJobHistory();
-  const [tab, Tab] = useState(readStoredTool),
-    [scan, Scan] = useState(""),
-    [looked, Look] = useState(""),
-    [batchScan, setBatchScan] = useState(""),
-    [batchLog, setBatchLog] = useState([]);
+  const [tab, Tab] = useState(readStoredTool);
   useEffect(() => {
     try {
       window.sessionStorage.setItem(TOOL_KEY, tab);
@@ -888,11 +772,7 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
   }, [tab]);
   const ready = history.status === "ready";
   const counts = useMemo(() => (ready ? productionCounts(history.events) : null), [ready, history.events]);
-  const lifecycle = useMemo(() => (ready ? labelLifecycles(history.events) : null), [ready, history.events]);
   const dash = dashboardState(history, counts);
-  const index = useMemo(() => buildAssetIndex(items), [items]);
-  const found = looked && lifecycle ? findByScan(lifecycle.labels, looked, index) : null;
-  const findReasonId = useId();
   const emptyHistory = ready && dash.kind === "empty";
   // On a phone the tool strip scrolls sideways. Its trailing fade shows that more tools lie beyond the edge, and it goes
   // once the strip is scrolled to its end: the CSS only masks the strip while data-more is "true".
@@ -936,14 +816,11 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
           </button>
         ))}
       </aside>
-      <div className="studio-production-content" data-row-density={productionDensity}>
+      <div className="studio-production-content">
         <div className="ui-page-inner">
           <div className="prod-stack">
             <h2 className="prod-page-title">Production workspace</h2>
             <p className="prod-page-sub">Local history and draft tools. No changes to Rental OS.</p>
-            {tab === "verify" && (
-              <RowDensityControl workspace="Production" density={productionDensity} onChange={setProductionDensity} />
-            )}
           </div>
           {tab === "overview" && (
             <section className="ui-card ui-card--pad prod-stack">
@@ -995,142 +872,6 @@ export function ProductionWorkspace({ items = [], onOpenPrint, rollDpi = null, o
                     included.
                   </p>
                 </>
-              )}
-            </section>
-          )}
-          {tab === "verify" && (
-            <section className="ui-card ui-card--pad prod-stack">
-              <h3 className="ui-card-title">Label verification lookup</h3>
-              <p className="prod-note">
-                Lookup by existing bare SKU. Record an observed scan result against the specific printed copy. A scan is
-                not automatic verification or application; those actions stay in job history.
-              </p>
-              {!ready &&
-                (history.status === "error" ? <InlineAlert>{history.error}</InlineAlert> : <Skeleton height={44} />)}
-              {ready && (
-                <>
-                  <form
-                    className="prod-stack"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      Look(scan.trim());
-                    }}
-                  >
-                    <div className="prod-find">
-                      <div className="prod-field-w">
-                        <Field label="Asset tag">
-                          <input
-                            className="ui-input"
-                            value={scan}
-                            maxLength={118}
-                            onChange={(e) => Scan(e.target.value)}
-                          />
-                        </Field>
-                      </div>
-                      <Button type="submit" variant="primary" disabled={!scan.trim()} aria-describedby={findReasonId}>
-                        Find label
-                      </Button>
-                    </div>
-                    <p id={findReasonId} className="prod-reason">
-                      {scan.trim() ? "" : "Type or scan an asset tag to look it up."}
-                    </p>
-                  </form>
-                  {found && (
-                    <div className="prod-stack">
-                      <p className="prod-result" role="status">
-                        Lookup: {found.status.replaceAll("_", " ")}
-                      </p>
-                      {found.asset && <p className="prod-result">{found.asset.name}</p>}
-                      {found.labels.length === 0 && (
-                        <EmptyState icon={PackageSearch} title="Not found">
-                          {NOT_FOUND_TEXT[found.status] || NOT_FOUND_TEXT.not_in_inventory}
-                        </EmptyState>
-                      )}
-                      {found.labels.map((label) => (
-                        <div key={label.key} className="prod-label-card">
-                          <div className="prod-row">
-                            <code className="prod-mono">{label.key}</code>
-                            <StatusChip tone={LABEL_TONE[label.status] || "gray"}>
-                              {cap(label.status || "planned")}
-                            </StatusChip>
-                          </div>
-                          <p className="prod-note">
-                            Verified: {label.steps.verified || "Not recorded"} · Applied:{" "}
-                            {label.steps.applied || "Not recorded"}
-                          </p>
-                          <Problems messages={label.discrepancies.map((d) => d.message)} tone="warn" />
-                          {found.status !== "clash" && (
-                            <ScanObservation key={label.key + "-" + label.printedAt} label={label} history={history} />
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-              <div className="prod-row">
-                <Button variant="secondary" onClick={onOpenPrint}>
-                  Open print queue & job history
-                </Button>
-              </div>
-              {ready && (
-                <details className="dsg-disclosure" data-testid="batch-scan-verify">
-                  <summary>Batch scan-to-verify</summary>
-                  <div className="prod-stack">
-                    <p className="prod-note">
-                      Scan multiple printed stickers in sequence (press Enter after each scan) to check them against
-                      recorded print history.
-                    </p>
-                    <form
-                      className="prod-find"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const code = batchScan.trim();
-                        if (!code || !lifecycle) return;
-                        const res = findByScan(lifecycle.labels, code, index);
-                        const ok = res.labels.length > 0 && res.status !== "clash";
-                        setBatchLog((prev) => [{ code, ok, status: res.status }, ...prev].slice(0, 100));
-                        setBatchScan("");
-                      }}
-                    >
-                      <div className="prod-field-w">
-                        <Field label="Batch scan input">
-                          <input
-                            className="ui-input"
-                            value={batchScan}
-                            maxLength={118}
-                            placeholder="Scan next sticker..."
-                            onChange={(e) => setBatchScan(e.target.value)}
-                          />
-                        </Field>
-                      </div>
-                      <Button type="submit" variant="secondary" disabled={!batchScan.trim()}>
-                        Check
-                      </Button>
-                      {batchLog.length > 0 && (
-                        <Button type="button" variant="secondary" onClick={() => setBatchLog([])}>
-                          Clear
-                        </Button>
-                      )}
-                    </form>
-                    {batchLog.length > 0 && (
-                      <div className="prod-stack">
-                        <p className="prod-result" role="status">
-                          {batchLog.filter((x) => x.ok).length} matched · {batchLog.filter((x) => !x.ok).length}{" "}
-                          unmatched
-                        </p>
-                        {batchLog.slice(0, 10).map((entry, idx) => (
-                          <div key={`${entry.code}-${idx}`} className="prod-row">
-                            <code className="prod-mono">{entry.code}</code>
-                            <StatusChip tone={entry.ok ? "green" : "amber"}>
-                              {entry.ok ? "Matched" : entry.status.replaceAll("_", " ")}
-                            </StatusChip>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </details>
               )}
             </section>
           )}

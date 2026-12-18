@@ -71,12 +71,16 @@ async function designerFacts(page) {
 
 test("at phone and tablet widths the Designer has no page-wide scroll and no control under 44 px", async ({ page }) => {
   await openDesigner(page);
-  for (const size of [
-    { width: 375, height: 667 },
-    { width: 820, height: 1180 },
-    { width: 1024, height: 768 },
+  for (const [size, panel] of [
+    [{ width: 375, height: 667 }, "Quick"],
+    [{ width: 820, height: 1180 }, "Quick"],
+    [{ width: 1024, height: 768 }, "Quick"],
+    [{ width: 375, height: 667 }, "Advanced"],
+    [{ width: 820, height: 1180 }, "Advanced"],
+    [{ width: 1024, height: 768 }, "Advanced"],
   ]) {
     await page.setViewportSize(size);
+    await page.getByRole("button", { name: panel, exact: true }).click();
     await expect(page.getByTestId("designer-action-bar")).toBeVisible();
     // The app picks its phone, tablet or desktop layout from a script that runs after the resize, so measure once
     // that layout has settled: a control that stays under 44 px still fails when the wait runs out.
@@ -161,7 +165,7 @@ test("the colour choice moves with the arrow keys and keeps one tab stop", async
 
 test("the preview keyboard zoom changes the percentage shown", async ({ page }) => {
   await openDesigner(page);
-  const readout = page.getByTestId("designer-controls").locator(".dsg-zoom-read");
+  const readout = page.getByTestId("designer-zoom");
   const before = await readout.innerText();
   await page.getByRole("region", { name: /Sticker artwork/ }).focus();
   await page.keyboard.press("+");
@@ -173,18 +177,18 @@ test("the preview keyboard zoom changes the percentage shown", async ({ page }) 
 test("the zoom choice survives a trip to Print and back", async ({ page }) => {
   await openDesigner(page);
   await page.getByRole("button", { name: "Zoom out", exact: true }).click();
-  const readout = page.getByTestId("designer-controls").locator(".dsg-zoom-read");
+  const readout = page.getByTestId("designer-zoom");
   const zoomed = await readout.innerText();
   await nav(page, /Print Queue/).click();
   await nav(page, /Designer/).click();
-  await expect(page.getByTestId("designer-controls").locator(".dsg-zoom-read")).toHaveText(zoomed);
+  await expect(page.getByTestId("designer-zoom")).toHaveText(zoomed);
 });
 
 test("Settings uses four tabs that the arrow keys move between", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
   await page.getByRole("button", { name: "App Settings & Branding" }).click();
-  const brand = page.getByRole("tab", { name: "Brand", exact: true });
+  const brand = page.getByRole("tab", { name: "Brand & stickers", exact: true });
   await expect(brand).toHaveAttribute("aria-selected", "true");
   await brand.focus();
   await page.keyboard.press("ArrowRight");
@@ -223,7 +227,7 @@ test("a failed backup file shows its error inline, and a change shows Saved", as
   });
   await expect(page.getByRole("alert")).toContainText("Invalid backup file");
   expect(dialogs).toEqual([]);
-  await page.getByRole("tab", { name: "Brand", exact: true }).click();
+  await page.getByRole("tab", { name: "Brand & stickers", exact: true }).click();
   await page.getByLabel("Website", { exact: true }).fill("example.test");
   await expect(page.getByRole("dialog").getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
 });
@@ -286,4 +290,33 @@ test("a logo that will not load gives way to the next logo chosen, with no reloa
 
   await chooseLogo({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from(LOGO_PNG_BASE64, "base64") });
   await expect(stickerLogo).toHaveAttribute("src", `data:image/png;base64,${LOGO_PNG_BASE64}`);
+});
+
+test("the paper and cutter reset asks first, and leaves the sticker look alone", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
+  await page.getByRole("button", { name: "App Settings & Branding" }).click();
+  await page.getByLabel("Default Code Type", { exact: true }).selectOption("barcode");
+  await page.getByRole("tab", { name: "Printing", exact: true }).click();
+  const bleed = page.getByLabel("Cutter Bleed (mm)", { exact: true });
+  await bleed.fill("1.5");
+  const reset = page.getByRole("button", { name: "Reset paper and cutter defaults" });
+  await reset.click();
+  await page.getByRole("button", { name: "Keep my settings" }).click();
+  await expect(bleed).toHaveValue("1.5");
+  await reset.click();
+  await expect(page.getByText(/cutter bleed to 1 mm/)).toBeVisible();
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(bleed).toHaveValue("1");
+
+  // A refused number goes too, although the saved value is the default already.
+  await bleed.fill("-5");
+  await expect(page.getByText(/Enter a number from 0 to/)).toBeVisible();
+  await reset.click();
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(bleed).toHaveValue("1");
+  await expect(page.getByText(/Enter a number from 0 to/)).toHaveCount(0);
+
+  await page.getByRole("tab", { name: "Brand & stickers", exact: true }).click();
+  await expect(page.getByLabel("Default Code Type", { exact: true })).toHaveValue("barcode");
 });

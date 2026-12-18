@@ -6,13 +6,19 @@ import { expectPrintedStarts } from "./printedText.js";
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
+// Import is an action on the Library page now, not a navigation destination.
+const openImport = async (page) => {
+  await nav(page, /^Library$/).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+};
+
 // The filters and the search only change which rows are listed. Each checkbox changes its own row in the whole preview.
 test("the preview filters its rows by what the import adds and by search, and each checkbox changes its own row", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page
     .getByLabel("Or paste rows from a spreadsheet")
     .fill(
@@ -70,7 +76,7 @@ test("a row is drawn as the label it would print, and Previous and Next step thr
   const long = "Extremely long equipment name for the label preview that runs well past the end of any sticker";
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page
     .getByLabel("Or paste rows from a spreadsheet")
     .fill(`Item Name\tSKU\tCategory\nLabel Lens\tLB-001\tLens\n${long}\tLB-002\tLens\nLabel Tripod\tLB-003\tGrip\n`);
@@ -82,6 +88,8 @@ test("a row is drawn as the label it would print, and Previous and Next step thr
   await expect(panel).toContainText("Label for LB-002");
   await expect(panel).toContainText("2 of 3");
   await expect(panel.locator('[data-shortened="true"]').first()).toBeVisible();
+  // The label measures again once its font loads, so wait for the report to settle on the cut text first.
+  await expect(page.getByTestId("import-label-report")).toContainText("Cut short on this label");
   await expectPrintedStarts(page, "import-label-report");
 
   await panel.getByRole("button", { name: "Next row" }).click();
@@ -118,7 +126,7 @@ test("a duplicate SKU imports once, and a new analysis asks for the duplicate ac
 }) => {
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page
     .getByLabel("Or paste rows from a spreadsheet")
     .fill("Item Name\tSKU\tCategory\nFirst Dup\tDUP-7\tLens\nSecond Dup\tDUP-7\tLens\n");

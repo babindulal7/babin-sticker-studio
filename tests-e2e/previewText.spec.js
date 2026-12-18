@@ -5,6 +5,12 @@ import { expectPrintedStarts } from "./printedText.js";
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
+// Import is an action on the Library page now, not a navigation destination.
+const openImport = async (page) => {
+  await nav(page, /^Library$/).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+};
+
 async function openDesignerFor(page, sku) {
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
@@ -59,7 +65,7 @@ test("a name too long for its label is cut short in the designer, and the report
     "Extremely long equipment name for the designer preview that runs well past the end of any sticker label";
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page
     .getByLabel("Or paste rows from a spreadsheet")
     .fill(`Item Name\tSKU\tCategory\n${long}\tDES-LONG-1\tLens\n`);
@@ -86,7 +92,7 @@ test("stepping through 100 varied records draws each one, with no text left from
   const csv = ["Item Name,SKU,Category", ...rows].join("\n") + "\n";
 
   await page.goto("/");
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page.getByTestId("inventory-file-input").setInputFiles({
     name: "records.csv",
     mimeType: "text/csv",

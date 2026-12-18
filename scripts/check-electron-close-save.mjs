@@ -143,12 +143,27 @@ if (!existsSync(path.join(appDir, "dist", "index.html")) || !existsSync(mainFile
   console.error(`FAIL: ${appDir} is not a built app. Run npm run build there first.`);
   process.exit(1);
 }
+// On Windows the app can keep a file in the profile locked for a moment after its window closes (EBUSY/EPERM), so
+// retry the cleanup. A profile that still cannot be removed after the retries is still reported as a failure.
+async function removeProfile(dir) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await fs.rm(dir, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      const transient = error.code === "EBUSY" || error.code === "EPERM" || error.code === "ENOTEMPTY";
+      if (!transient || attempt >= 10) throw error;
+      await sleep(500);
+    }
+  }
+}
+
 const executablePath = electronExecutable();
 const parent = await fs.realpath(os.tmpdir());
 const root = await fs.realpath(await fs.mkdtemp(path.join(parent, "babin-close-save-")));
 try {
   if (await runCheck(parent, root, executablePath)) {
-    await fs.rm(root, { recursive: true, force: true });
+    await removeProfile(root);
     console.log("PASS: the change was saved when the window closed and is shown after relaunch.");
   } else {
     process.exitCode = 1;

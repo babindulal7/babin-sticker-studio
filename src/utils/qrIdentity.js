@@ -505,16 +505,20 @@ export function validateQrPrintability({
   const quietModules = moduleMm > 0 ? quietMm / moduleMm : 0;
 
   const issues = [];
+  // The issues that can stop a scan. The rest is advice.
+  const problems = [];
   let level = "ok";
 
   if (drawMm <= 0) {
     issues.push("This template does not have space for a QR code.");
+    problems.push(...issues);
     level = "error";
   } else {
     if (moduleMm < minModuleMm - 1e-6) {
       issues.push(
         `QR squares are ${moduleMm.toFixed(2)} mm (minimum ${minModuleMm.toFixed(2)} mm for ${isRoll ? `${dpi} dpi roll` : "sheet"}). Use a larger sticker, shorter payload, or lower error correction.`
       );
+      problems.push(...issues);
       level = moduleMm < minModuleMm * 0.72 ? "error" : "warn";
     }
     if (quietModules < 4 - 1e-6) {
@@ -540,6 +544,7 @@ export function validateQrPrintability({
     minModuleMm,
     marginModules,
     issues,
+    problems,
   };
 }
 

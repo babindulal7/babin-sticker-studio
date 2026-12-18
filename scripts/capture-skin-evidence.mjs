@@ -26,19 +26,42 @@ const records = [];
 const widths = [375, 820, 1280, 1440];
 const pages = ["Library", "Designer", "Print Queue", "Production", "Import", "Job history", "Verify"];
 
+// The baseline build can have the older menu, with more entries and a phone More sheet. In the current menu, Import
+// is a button on the Library page, and Job history and Verify are tabs of Print Queue.
+const INSIDE = {
+  Import: (page) => [
+    "Library",
+    page.getByTestId("library-content").getByRole("button", { name: "Import", exact: true }),
+  ],
+  "Job history": (page) => ["Print Queue", page.getByRole("tab", { name: "Job history", exact: true })],
+  Verify: (page) => ["Print Queue", page.getByRole("tab", { name: "Verify", exact: true })],
+};
+
 async function navigate(page, name) {
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   const button = nav.getByRole("button", { name, exact: true });
+  const more = nav.getByRole("button", { name: "More" });
   if (await button.isVisible()) {
     await button.click();
-  } else {
-    await nav.getByRole("button", { name: "More" }).click();
+  } else if (await more.isVisible()) {
+    await more.click();
     await page.getByRole("dialog", { name: "More" }).getByRole("button", { name, exact: true }).click();
+  } else {
+    const [parent, entry] = INSIDE[name](page);
+    await nav.getByRole("button", { name: parent, exact: true }).click();
+    await entry.click();
   }
 }
 
 async function capture(page, build, width, theme, name) {
   await page.evaluate(() => document.fonts.ready);
+  // Lazily loaded pages show a "Loading…" fallback until their chunk arrives; wait for it to clear so the screenshot
+  // shows the page, not the fallback.
+  await page
+    .getByText(/^Loading/)
+    .first()
+    .waitFor({ state: "detached", timeout: 15000 })
+    .catch(() => {});
   const file = [build, width, theme, name.toLowerCase().replaceAll(" ", "-")].join("-") + ".png";
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   await page.screenshot({ path: resolve(out, file), animations: "disabled" });

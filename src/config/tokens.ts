@@ -596,6 +596,8 @@ export const STORE_KEYS = {
   designerTemplate: "babin_sticker_designer_template",
   designerItemRef: "babin_sticker_designer_item_ref",
   productDesigns: "babin_product_designs_v1",
+  // The look new stickers of a category start with (src/utils/categoryDesigns.js)
+  categoryDesigns: "babin_category_designs_v1",
   libraryBulkTemplates: "babin_sticker_library_bulk_templates",
   libraryBatchPreference: "babin_sticker_library_batch_preference_v1",
   libraryRowTemplateChoice: "babin_sticker_library_row_choice",

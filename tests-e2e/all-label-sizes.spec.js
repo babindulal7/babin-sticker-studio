@@ -100,10 +100,7 @@ for (const smallCodes of [false, true]) {
       localStorage.setItem("babin_sticker_settings", JSON.stringify({ codeOnSmallLabels: enabled }));
     }, smallCodes);
     await page.goto("/");
-    await page
-      .locator("nav")
-      .getByRole("button", { name: /Import/ })
-      .click();
+    await page.getByTestId("library-content").getByRole("button", { name: "Import", exact: true }).click();
     await page
       .getByLabel(/Or paste rows from a spreadsheet/)
       .fill(`Item Name\tShort Name\tSKU\tCategory\n${NAME}\t${SHORT}\t${SKU}\tLens`);
@@ -114,7 +111,9 @@ for (const smallCodes of [false, true]) {
       .locator("tr", { hasText: SKU })
       .getByRole("button", { name: /Design/ })
       .click();
+    await page.getByRole("button", { name: "Advanced", exact: true }).click();
     await page.getByLabel("QR mode").selectOption("sku-only");
+    await page.getByRole("button", { name: "Quick", exact: true }).click();
 
     const report = [];
     for (const [id, w, h] of PRESETS) {

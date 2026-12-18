@@ -6,6 +6,12 @@ import { PDF_MM_TOLERANCE, pdfPageBoxes, sha256Hex } from "../src/utils/jobBundl
 
 const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
+// Import is an action on the Library page now, not a navigation destination.
+const openImport = async (page) => {
+  await nav(page, /^Library$/).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+};
+
 async function openApp(page) {
   await page.goto("/");
   // The Library is the start page and lists the sample items.
@@ -19,13 +25,14 @@ test("app loads and shows the Library", async ({ page }) => {
   await expect(nav(page, /Library/)).toBeVisible();
   await expect(nav(page, /Designer/)).toBeVisible();
   await expect(nav(page, /Print Queue/)).toBeVisible();
-  await expect(nav(page, /Import/)).toBeVisible();
+  await expect(nav(page, /Production/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test("import a CSV, design the item, queue it and see it on the Print page", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Import/).click();
+  await openImport(page);
 
   const csv = "Item Name,SKU,Category\nE2E Import Light,E2E-IMP-01,Lighting\n";
   await page.getByTestId("inventory-file-input").setInputFiles({
@@ -74,7 +81,7 @@ test("add an item by hand, queue it, and the queue survives a reload", async ({ 
 
 test("import a physical-unit JSON file, preview, confirm and retry without duplicates", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Import/).click();
+  await openImport(page);
   const unit = {
     unit_id: "e2e-unit-1",
     product_id: "e2e-product",
@@ -106,7 +113,7 @@ test("import a physical-unit JSON file, preview, confirm and retry without dupli
 
 test("preview a label catalog without modifying the library or print queue", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page.getByText("Equipment & location label preview", { exact: true }).click();
   const data = {
     schema: "babin.label-catalog.v1",
@@ -143,7 +150,7 @@ test("preview a label catalog without modifying the library or print queue", asy
 
 test("all three import entry points coexist and catalog preview leaves OS queue unchanged", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Import/).click();
+  await openImport(page);
   const unit = {
     unit_id: "combined-u1",
     product_id: "combined-p1",
@@ -467,8 +474,11 @@ test("light grey workspace keeps controls on right and preview available at all 
     .click();
   const controls = page.getByTestId("designer-controls"),
     preview = page.getByTestId("designer-preview");
-  await expect(controls.getByRole("button", { name: "Zoom in", exact: true })).toBeVisible();
-  await expect(preview.getByRole("button")).toHaveCount(0);
+  // The undo and zoom tools sit above the drawing, and the drawing itself holds no button.
+  await expect(
+    preview.getByTestId("designer-toolbar").getByRole("button", { name: "Zoom in", exact: true })
+  ).toBeVisible();
+  await expect(page.getByTestId("designer-preview-canvas").getByRole("button")).toHaveCount(0);
   await page.getByLabel("Select multiple sticker sizes", { exact: true }).check();
   await page.getByRole("button", { name: /Lens \/ monitor/ }).click();
   // The size and its unit are joined by a no-break space, which a regex does not match as a plain space.
@@ -560,7 +570,7 @@ test("fit preview controls stay left and do not alter physical print count", asy
     .locator("tr", { hasText: "CAM-FX3-01" })
     .getByRole("button", { name: /Design/ })
     .click();
-  await page.getByTestId("designer-controls").getByRole("button", { name: "Fit preview", exact: true }).click();
+  await page.getByTestId("designer-toolbar").getByRole("button", { name: "Fit preview", exact: true }).click();
   await page.getByRole("button", { name: "Add 1 to Print Queue", exact: true }).click();
   await nav(page, /Print Queue/).click();
   await page.getByTestId("print-controls").getByRole("button", { name: "Fit page", exact: true }).click();
@@ -660,7 +670,7 @@ test("legacy migration previews and adds only reviewed new equipment without rep
   page,
 }) => {
   await openApp(page);
-  await nav(page, /Import/).click();
+  await openImport(page);
   const panel = page.getByTestId("legacy-migration");
   await panel.getByText("Legacy app migration", { exact: true }).click();
   const item = {
@@ -698,6 +708,7 @@ test("preview zoom, auto-fit, keyboard and drag stay visual-only", async ({ page
   const d = page.getByTestId("designer-preview-canvas"),
     dz = page.getByTestId("designer-zoom"),
     dc = page.getByTestId("designer-controls");
+  await page.getByRole("button", { name: "Advanced", exact: true }).click();
   await expect(dc.getByLabel("Auto-fit preview")).toBeChecked();
   await d.focus();
   await d.press("0");
@@ -741,11 +752,13 @@ test("smart 7-step is opt-in and requires review of exact quantities before queu
     .click();
   const c = page.getByTestId("designer-controls"),
     smart = c.getByLabel("Smart 7-step size distribution"),
-    qty = c.getByLabel("Sticker quantity");
+    qty = c.getByLabel("Sticker quantity"),
+    show = (name) => page.getByRole("button", { name, exact: true }).click();
   await expect(smart).not.toBeChecked();
   await c.getByRole("button", { name: /Case \/ big kit/ }).click();
   await qty.fill("21");
   await expect(c.getByRole("button", { name: "Add 21 to Print Queue", exact: true })).toBeEnabled();
+  await show("Advanced");
   await smart.check();
   const breakdown = c.getByTestId("smart-size-breakdown"),
     review = breakdown.getByLabel("I reviewed the exact sizes and quantities");
@@ -753,8 +766,11 @@ test("smart 7-step is opt-in and requires review of exact quantities before queu
   await expect(breakdown.getByText("Standard Roll · 62 × 29 mm", { exact: true })).toBeVisible();
   await expect(breakdown.getByText("7 copies", { exact: true })).toHaveCount(3);
   await expect(c.getByRole("button", { name: "Add 21 to Print Queue", exact: true })).toBeDisabled();
+  await expect(page.locator("#designer-block-reason")).toContainText("Review the sizes and quantities");
   await review.check();
+  await show("Quick");
   await qty.fill("22");
+  await show("Advanced");
   await expect(review).not.toBeChecked();
   await expect(breakdown.getByText("8 copies", { exact: true })).toBeVisible();
   await review.check();
@@ -811,7 +827,7 @@ test("library, import and settings have consistent left controls on desktop and 
   await page.setViewportSize({ width: 768, height: 1024 });
   await assertLeft(left, right);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await nav(page, /Import/).click();
+  await openImport(page);
   await assertLeft(page.getByTestId("import-controls"), page.getByTestId("import-content"));
   await page.getByRole("button", { name: "App Settings & Branding" }).click();
   await assertLeft(page.getByTestId("settings-controls"), page.getByTestId("settings-content"));
@@ -987,7 +1003,7 @@ test("the item dialog starts on the name field and gives focus back when closed"
 
 test("a success message still shows while an error message is open", async ({ page }) => {
   await openApp(page);
-  await nav(page, /Import/).click();
+  await openImport(page);
   await page
     .getByTestId("inventory-file-input")
     .setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });

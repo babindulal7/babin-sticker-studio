@@ -1,18 +1,16 @@
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { CheckCircle2, Copy, ShieldAlert } from "lucide-react";
 import {
   DEFAULT_QR_BASE_URL,
   DEFAULT_QR_DESIGN_CONFIG,
   normalizeQrDesignConfig,
-  resolveQrPayload,
-  savedProductUrl,
   validateCustomQrUrl,
-  validateQrPrintability,
   validateSavedProductUrl,
 } from "../../utils/qrIdentity.js";
+import { qrDesignCheck } from "../../utils/qrCheck.js";
 import { decodeQrMatrix, matrixFromQrModel } from "../../utils/codeDecode.js";
-import { layoutTemplate, parseContents } from "../../config/tokens.js";
+import { qrToggleNote } from "../sticker/StickerRender.jsx";
 import { Button } from "../common/Button.jsx";
 import { InlineAlert } from "../common/InlineAlert.jsx";
 import { Input, Select } from "../common/Input.jsx";
@@ -59,15 +57,18 @@ export function QrSettingsPanel({
   const [editingUrl, setEditingUrl] = useState(false);
   const [urlDraft, setUrlDraft] = useState("");
   const [urlError, setUrlError] = useState("");
+  const nameNoteId = useId();
+  const nameNote = qrToggleNote(templateId, "name");
+  const placementNote = qrToggleNote(templateId, "placement");
 
   const patch = (updates) => {
     setVerifyResult(null);
     onChange({ ...cfg, ...updates });
   };
 
-  const payload = useMemo(
-    () => resolveQrPayload({ item, templateId, settings, qrConfig: cfg }),
-    [item, templateId, settings, cfg]
+  const { payload, printability, usesPublicLink, savedItemUrl, linkNote } = useMemo(
+    () => qrDesignCheck({ item, templateId, theme, settings, qrConfig: cfg }),
+    [item, templateId, theme, settings, cfg]
   );
 
   const customUrlCheck = useMemo(
@@ -75,40 +76,6 @@ export function QrSettingsPanel({
     [cfg.mode, cfg.customUrl]
   );
 
-  const hasContents = useMemo(() => {
-    const t = layoutTemplate(templateId);
-    return Boolean(t && t.h >= 45 && parseContents(item?.contents).length > 0);
-  }, [templateId, item?.contents]);
-
-  const printability = useMemo(
-    () =>
-      validateQrPrintability({
-        payload,
-        templateId,
-        theme,
-        hasContents,
-        errorCorrectionLevel: cfg.errorCorrectionLevel,
-        sizePreset: cfg.sizePreset,
-        paperSize: settings?.paperSize || "A4",
-        rollDpi: settings?.rollDpi ?? 203,
-      }),
-    [
-      payload,
-      templateId,
-      theme,
-      hasContents,
-      cfg.errorCorrectionLevel,
-      cfg.sizePreset,
-      settings?.paperSize,
-      settings?.rollDpi,
-    ]
-  );
-
-  const usesPublicLink = cfg.mode === "dual-purpose" || cfg.mode === "website-only";
-  const savedItemUrl = savedProductUrl(item);
-  const savedLinkCheck = savedItemUrl
-    ? validateSavedProductUrl(savedItemUrl, { baseUrl: settings?.qrBaseUrl || DEFAULT_QR_BASE_URL })
-    : null;
   const linkCandidate = payload !== String(item?.sku ?? "").trim() ? payload : savedItemUrl;
   const canOpenProductLink = usesPublicLink && !item?.manual && Boolean(linkCandidate);
   const productLink = canOpenProductLink ? validateCustomQrUrl(linkCandidate) : null;
@@ -188,12 +155,9 @@ export function QrSettingsPanel({
           />
         )}
 
-        {usesPublicLink && payload === String(item?.sku ?? "").trim() && (
+        {linkNote && (
           <InlineAlert tone="warn" data-testid="qr-unverified-resolver-alert">
-            {savedLinkCheck && !savedLinkCheck.ok
-              ? `The saved link can't go in the QR. ${savedLinkCheck.error} `
-              : "No valid saved product link. "}
-            This sticker uses the SKU only. You can still print it.
+            {linkNote}
           </InlineAlert>
         )}
 
@@ -293,6 +257,7 @@ export function QrSettingsPanel({
             value={cfg.placement}
             onChange={(placement) => patch({ placement })}
             options={PLACEMENT_OPTIONS}
+            helperText={placementNote}
           />
         </div>
 
@@ -303,10 +268,22 @@ export function QrSettingsPanel({
               <input type="checkbox" checked={cfg.showQr} onChange={(e) => patch({ showQr: e.target.checked })} />
               <span>Show QR code</span>
             </label>
-            <label className="ui-check">
-              <input type="checkbox" checked={cfg.showName} onChange={(e) => patch({ showName: e.target.checked })} />
-              <span>Show equipment name</span>
-            </label>
+            <div>
+              <label className="ui-check">
+                <input
+                  type="checkbox"
+                  checked={cfg.showName}
+                  onChange={(e) => patch({ showName: e.target.checked })}
+                  aria-describedby={nameNote ? nameNoteId : undefined}
+                />
+                <span>Show equipment name</span>
+              </label>
+              {nameNote && (
+                <p className="ui-help" id={nameNoteId} style={{ paddingLeft: 30 }}>
+                  {nameNote}
+                </p>
+              )}
+            </div>
             <label className="ui-check">
               <input type="checkbox" checked={cfg.showSku} onChange={(e) => patch({ showSku: e.target.checked })} />
               <span>Show SKU</span>

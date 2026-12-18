@@ -20,6 +20,7 @@ import {
   Search,
   SlidersHorizontal,
   Trash2,
+  UploadCloud,
   X,
 } from "lucide-react";
 import {
@@ -46,7 +47,7 @@ import {
 } from "../common/index.js";
 import { exportItemsToExcel, exportItemsToCsv } from "../../utils/exportUtils.js";
 import { batchFromSelection } from "../../utils/designerBatch.js";
-import { LIBRARY_SORTS } from "../../utils/librarySort.js";
+import { LIBRARY_SORTS, compareLibraryName, compareLibraryText } from "../../utils/librarySort.js";
 import {
   LIBRARY_COLUMNS,
   LIBRARY_WIDE_MIN_WIDTH,
@@ -62,11 +63,11 @@ import {
   isSizeId,
   libraryCategories,
   normalizeBatchPreference,
-  preferredSizes,
   quickEditMetadata,
   rowQueueRequest,
   togglePreferredSize,
 } from "../../utils/libraryBatch.js";
+import { librarySizes } from "../../utils/libraryLooks.js";
 import { isCustomTemplateId, parseCustomTemplate } from "../../utils/customTemplate.js";
 import { storeLoadChecked, storeSave } from "../../utils/storage.js";
 import { isOsUnit } from "../../utils/osUnitImport.js";
@@ -228,12 +229,11 @@ export function sortItems(list, { key, dir }) {
     .sort((a, b) => {
       const x = sortValue(a.item, key);
       const y = sortValue(b.item, key);
-      const order =
-        typeof x === "number" ? x - y : x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" });
+      const order = typeof x === "number" ? x - y : compareLibraryText(x, y);
       if (order !== 0) return order * sign;
       // Equal categories read in name order whichever way the column runs; any other tie keeps the list's own order.
       if (key === "category") {
-        const byName = String(a.item.name ?? "").localeCompare(String(b.item.name ?? ""), undefined, { numeric: true });
+        const byName = compareLibraryName(a.item.name, b.item.name);
         if (byName !== 0) return byName;
       }
       return a.index - b.index;
@@ -294,7 +294,12 @@ export function LibraryView({
   retiredTokens = [],
   onSaveSettings,
   onOpenImport,
+  designFor = null,
 }) {
+  // The sizes a row shows and queues in: its own, else its category look's, else the suggested one. A size changed on the
+  // row starts from the ones it shows.
+  const sizesOf = (item) => librarySizes(item, designFor?.(item));
+  const withSizes = (item) => ({ ...item, preferredStickerSizes: sizesOf(item) });
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   // Only the user's own choices are stored. Anything unset follows the width the Library opened at: below
   // LIBRARY_WIDE_MIN_WIDTH the table starts narrow (optional columns hidden, minimum widths).
@@ -641,9 +646,9 @@ export function LibraryView({
   const openSizes = (rows) => {
     if (!rows.length) return;
     setBatchTarget(rows.map(keyOf));
-    // One row starts from its own saved sizes; several start from the bulk defaults, if there are any.
+    // One row starts from the sizes it shows; several start from the bulk defaults, if there are any.
     const pref = rows.length > 1 ? savedBatch : null;
-    setBatchSizes(rows.length === 1 ? preferredSizes(rows[0]) : pref?.sizes || []);
+    setBatchSizes(rows.length === 1 ? sizesOf(rows[0]) : pref?.sizes || []);
     setBatchQty(pref?.quantities || {});
     setBatchMode(pref?.mode || "copies");
     setSizesError("");
@@ -701,10 +706,10 @@ export function LibraryView({
   const queueItem = (item) => {
     const count = labelCountFor(item);
     const sequence = count > 1 ? { enabled: true } : null;
-    return onAddToQueue(item, preferredSizes(item)[0], count, sequence, null, { wholeSet: true });
+    return onAddToQueue(item, sizesOf(item)[0], count, sequence, null, { wholeSet: true });
   };
 
-  const hasCustomSize = (item) => preferredSizes(item).some((id) => isCustomTemplateId(id));
+  const hasCustomSize = (item) => sizesOf(item).some((id) => isCustomTemplateId(id));
 
   // Returns { added, refused }: how many labels were added, and whether any row was refused (the app has said why).
   // Returns null when nothing was tried, because the batch holds a custom size.
@@ -716,18 +721,21 @@ export function LibraryView({
       setRowError(PREVIEW_ONLY_MESSAGE);
       return null;
     }
-    const multi = rows.filter((item) => preferredSizes(item).length > 1);
+    const multi = rows.filter((item) => sizesOf(item).length > 1);
     let added = 0;
     let refused = false;
     if (multi.length) {
-      const result = onAddLibraryBatch?.(multi.map(rowQueueRequest), { quiet: true });
+      const result = onAddLibraryBatch?.(
+        multi.map((item) => rowQueueRequest(item, sizesOf(item))),
+        { quiet: true }
+      );
       if (result) added += result.added;
       else refused = true;
     }
     // Every other row is still queued, even when a multi-size row was refused. A refused row has already said
     // why, so the result is null for the caller.
     for (const item of rows) {
-      if (preferredSizes(item).length !== 1) continue;
+      if (sizesOf(item).length !== 1) continue;
       const result = queueItem(item);
       if (result === false) refused = true;
       else added += Number(result) || 0;
@@ -740,7 +748,7 @@ export function LibraryView({
       setRowError(PREVIEW_ONLY_MESSAGE);
       return;
     }
-    const sizes = preferredSizes(item).length;
+    const sizes = sizesOf(item).length;
     if (sizes === 1) {
       queueItem(item);
       return;
@@ -864,8 +872,8 @@ export function LibraryView({
   // A size chip on a row turns that size on or off for the item, and is remembered with it.
   const setRowSize = (item, templateId) => {
     try {
-      const before = preferredSizes(item);
-      const sizes = togglePreferredSize(item, templateId);
+      const before = sizesOf(item);
+      const sizes = togglePreferredSize(withSizes(item), templateId);
       if (sizes.length === before.length && sizes.every((id, n) => id === before[n])) {
         setRowError("Keep at least one size. Choose another size first.");
         return;
@@ -890,7 +898,7 @@ export function LibraryView({
     // The library's own rules decide: a real custom geometry, no duplicate on the row, and a row that keeps a size.
     let sizes;
     try {
-      sizes = editCustomPreferredSize(row, oldId, newId);
+      sizes = editCustomPreferredSize(withSizes(row), oldId, newId);
     } catch (error) {
       return error.message;
     }
@@ -907,7 +915,7 @@ export function LibraryView({
   // Takes a custom size off a row. The row keeps at least one size, as with the standard ones.
   const removeCustomSize = (item, id) => {
     const row = currentRow(item);
-    const sizes = preferredSizes(row).filter((s) => s !== id);
+    const sizes = sizesOf(row).filter((s) => s !== id);
     if (!sizes.length) {
       setRowError("Keep at least one size. Choose another size first.");
       return;
@@ -1018,7 +1026,7 @@ export function LibraryView({
 
   // The row's sizes as chips: a pressed chip is a size the item queues in. Rental OS units keep their own sizes.
   const renderSizeChips = (item) => {
-    const chosen = preferredSizes(item);
+    const chosen = sizesOf(item);
     const suggested = suggestTemplate(item.category, item.name);
     const groupIds = SIZE_GROUPS.map((g) => g.templateId);
     const ids = [...groupIds, ...chosen.filter((id) => !groupIds.includes(id))];
@@ -1214,7 +1222,7 @@ export function LibraryView({
     const key = keyOf(item);
     const checked = selectedIds.has(key);
     const suggested = suggestTemplate(item.category, item.name);
-    const chosen = preferredSizes(item);
+    const chosen = sizesOf(item);
     const firstSize = sizeOf(chosen[0]);
     const queued = isQueued(item);
     return (
@@ -1630,9 +1638,9 @@ export function LibraryView({
                         ]}
                       />
                     )}
-                    {onSaveSettings && (
-                      <Button variant="secondary" size="sm" onClick={() => setCustomManager(true)}>
-                        Custom sizes
+                    {onOpenImport && (
+                      <Button variant="secondary" leftIcon={<UploadCloud size={16} />} onClick={onOpenImport}>
+                        Import
                       </Button>
                     )}
                     <Button
@@ -1661,6 +1669,16 @@ export function LibraryView({
                           disabled: items.length === 0,
                           onSelect: handleAssignBulkQrTokens,
                         },
+                        ...(onSaveSettings
+                          ? [
+                              {
+                                id: "custom-sizes",
+                                label: "Custom sizes",
+                                icon: SlidersHorizontal,
+                                onSelect: () => setCustomManager(true),
+                              },
+                            ]
+                          : []),
                       ]}
                     />
                   </div>
@@ -1902,6 +1920,7 @@ export function LibraryView({
           onClose={() => setItemModal(null)}
           item={itemModal.item}
           existingItems={items}
+          settings={settings}
           onSave={(savedItem) => {
             const editing = itemModal.item;
             try {

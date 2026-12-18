@@ -1,10 +1,16 @@
 import React, { Suspense, lazy, useState, useEffect, useRef, useCallback, useMemo, useReducer } from "react";
 import { EMPTY_TOASTS, SUCCESS_TOAST_MS, makeToast, toastReducer } from "./src/utils/toastSlots.js";
 import { PAGES, STORE_KEYS, DEFAULT_SETTINGS, resolveTemplateId } from "./src/config/tokens.js";
-import { isDialogOpen, isEditableTarget, isSettingsShortcut, pageForShortcut } from "./src/utils/navigation.js";
+import {
+  PRINT_SECTIONS,
+  isDialogOpen,
+  isEditableTarget,
+  isSettingsShortcut,
+  pageForShortcut,
+} from "./src/utils/navigation.js";
 import { storeLoadChecked, storeSave, STORAGE_ERROR_EVENT } from "./src/utils/storage.js";
 import { appendMultiSizeQueue } from "./src/utils/multiSizeQueue.js";
-import { appendLibraryBatch } from "./src/utils/libraryBatch.js";
+import { appendLibraryLooks, libraryDesign, libraryOptions } from "./src/utils/libraryLooks.js";
 import { appendDesignerBatch, batchKey } from "./src/utils/designerBatch.js";
 import { appendDesignerDrafts } from "./src/utils/designerDrafts.js";
 import {
@@ -12,6 +18,7 @@ import {
   readProductDesigns,
   serializeProductDesigns,
 } from "./src/utils/productDesignStore.js";
+import { EMPTY_CATEGORY_DESIGNS, mergeCategoryDesigns, readCategoryDesigns } from "./src/utils/categoryDesigns.js";
 import { appendReviewedSmartQueue } from "./src/utils/smartSizes.js";
 import { addToQueue, defaultQueueOptions } from "./src/utils/queueAdd.js";
 import { queueManualBatch } from "./src/utils/manualLabelBatch.js";
@@ -110,8 +117,6 @@ export default function App() {
   const [toasts, dispatchToast] = useReducer(toastReducer, EMPTY_TOASTS);
   const [theme, setTheme] = useState(() => initialAppTheme());
   const toastTimerRef = useRef(null);
-  // The phone bar's More sheet (held here so the keyboard shortcuts can stay out of its way).
-  const [moreOpen, setMoreOpen] = useState(false);
   // Storage: "idle" before the first save, "saved" with the time of the last one, "error" while a save is failing.
   const [saveState, setSaveState] = useState({ status: "idle" });
   const failedKeysRef = useRef(new Map());
@@ -133,6 +138,10 @@ export default function App() {
   const [designerDrafts, setDesignerDrafts] = useState(() => new Map());
   const [productDesignWarning, setProductDesignWarning] = useState("");
   const productDesignStorageReady = useRef(false);
+  // The look new stickers of a category start with. `ready` stays false when the saved looks cannot be read, so they are
+  // never written over.
+  const [categoryDesigns, setCategoryDesigns] = useState(EMPTY_CATEGORY_DESIGNS);
+  const [categoryDesignsReady, setCategoryDesignsReady] = useState(false);
 
   // Modals
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -204,6 +213,7 @@ export default function App() {
         storeLoadChecked(STORE_KEYS.designerItemRef),
         storeLoadChecked(STORE_KEYS.theme),
         storeLoadChecked(STORE_KEYS.productDesigns),
+        storeLoadChecked(STORE_KEYS.categoryDesigns),
       ]);
 
       if (!alive) return;
@@ -284,6 +294,13 @@ export default function App() {
           "Saved designs could not be read. Existing design data is unchanged; new designs are session-only."
         );
       }
+      try {
+        if (!results[8].ok) throw Error(results[8].error);
+        setCategoryDesigns(readCategoryDesigns(results[8].value));
+        setCategoryDesignsReady(true);
+      } catch {
+        // The looks stay off for this visit, and the saved value stays as it is. The Designer says so.
+      }
       setTheme(initialAppTheme(savedTheme));
       setLoaded(true);
     })();
@@ -308,6 +325,11 @@ export default function App() {
       setProductDesignWarning("Product designs could not be serialized. Previous saved designs are unchanged.");
     }
   }, [designerDrafts, items, loaded, persist, saveNonce]);
+
+  useEffect(() => {
+    if (!loaded || !categoryDesignsReady) return;
+    persist(STORE_KEYS.categoryDesigns, categoryDesigns);
+  }, [categoryDesigns, categoryDesignsReady, loaded, persist, saveNonce]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -357,11 +379,6 @@ export default function App() {
     setSaveNonce((n) => n + 1);
   }, []);
 
-  // The More sheet only exists on the phone bar.
-  useEffect(() => {
-    if (navMode !== "bar") setMoreOpen(false);
-  }, [navMode]);
-
   // Global Keyboard Shortcuts: "/" or Ctrl+/ (Cmd+/ on a Mac) opens Quick Search & Barcode Scanner, the key the Quick
   // Scan hint shows. Outside text fields a bare "/" types nothing, so it opens the search too. It ignores Alt
   // combinations, stays off while any dialog is open so it never stacks on one, and never steals the key from a
@@ -369,20 +386,20 @@ export default function App() {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key !== "/" || e.altKey) return;
-      if (isSettingsOpen || isSearchOpen || moreOpen || isDialogOpen(document)) return;
+      if (isSettingsOpen || isSearchOpen || isDialogOpen(document)) return;
       if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
       e.preventDefault();
       setIsSearchOpen(true);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isSettingsOpen, isSearchOpen, moreOpen]);
+  }, [isSettingsOpen, isSearchOpen]);
 
-  // ST-20: Alt+1 to Alt+5 switch pages, Ctrl+, opens App Settings. Ignored while any dialog is open, including ones a
+  // ST-20: Alt+1 to Alt+4 switch pages, Ctrl+, opens App Settings. Ignored while any dialog is open, including ones a
   // page owns (the item editor), so a shortcut never discards what is being typed there.
   useEffect(() => {
     const handleNavShortcut = (e) => {
-      if (isSettingsOpen || isSearchOpen || moreOpen || isDialogOpen(document)) return;
+      if (isSettingsOpen || isSearchOpen || isDialogOpen(document)) return;
       // Page shortcuts never steal keys from a text field (Option+digit types a character on a Mac).
       const target = isEditableTarget(e.target) ? null : pageForShortcut(e);
       if (target) {
@@ -398,10 +415,10 @@ export default function App() {
     };
     window.addEventListener("keydown", handleNavShortcut);
     return () => window.removeEventListener("keydown", handleNavShortcut);
-  }, [isSettingsOpen, isSearchOpen, moreOpen]);
+  }, [isSettingsOpen, isSearchOpen]);
 
-  // ST-20: the header's Job history and Verify entries open the print page with that section expanded. The
-  // sequence number makes a repeat click open it again. The request is cleared when another page is shown, so a
+  // ST-20: a deep link opens the Print Queue page on one of its tabs (Job history or Verify, see PRINT_SECTIONS). The
+  // sequence number makes a repeat request open it again. The request is cleared when another page is shown, so a
   // later visit to the print page does not reopen it.
   const [printSection, setPrintSection] = useState(null);
   const sectionSeqRef = useRef(0);
@@ -431,6 +448,12 @@ export default function App() {
     mainRef.current?.focus({ preventScroll: true });
   }, [page, loaded, isSettingsOpen, isSearchOpen]);
 
+  // The design a product prints in when it is queued outside the Designer. A category with no look has none.
+  const designFor = useCallback(
+    (item) => libraryDesign(item, { categoryDesigns, drafts: designerDrafts }),
+    [categoryDesigns, designerDrafts]
+  );
+
   // Add Item to Queue Handler
   const handleAddToQueue = useCallback(
     (item, templateId, qty = 1, sequenceConfig = null, options = null, { wholeSet = false } = {}) => {
@@ -439,13 +462,17 @@ export default function App() {
         return false;
       }
       const resolved = resolveTemplateId(templateId);
-      // Fill in the defaults first, so a second add of the same item matches the entry the first one made.
-      const opts = options || defaultQueueOptions(settings);
       const seq = sequenceConfig || { enabled: false };
       const count = Math.max(1, parseInt(qty, 10) || 1);
-      const line = { item, templateId: resolved, count, sequenceConfig: seq, options: opts, wholeSet };
+      let line;
       let added;
       try {
+        // Fill in the item's look, or the defaults, first, so a second add of the same item matches the entry the first
+        // one made.
+        const opts =
+          options ||
+          libraryOptions({ item, templateId: resolved, design: designFor(item), settings, numbered: seq.enabled });
+        line = { item, templateId: resolved, count, sequenceConfig: seq, options: opts, wholeSet };
         ({ added } = addToQueue(queue, line));
       } catch (error) {
         // A refused add says why here, and returns false so the caller shows no success message.
@@ -460,7 +487,7 @@ export default function App() {
       );
       return added;
     },
-    [queue, settings, showToast]
+    [queue, settings, designFor, showToast]
   );
 
   // Several manual labels pasted from a spreadsheet (ST-C03). The batch joins the queue whole or not at all, and the
@@ -535,7 +562,7 @@ export default function App() {
   const handleLibraryBatch = useCallback(
     (requests, { quiet = false } = {}) => {
       try {
-        const result = appendLibraryBatch(queue, requests, defaultQueueOptions(settings), items);
+        const result = appendLibraryLooks(queue, requests, { settings, items, designFor });
         setQueue(result.queue);
         if (!quiet) {
           showToast(
@@ -548,7 +575,7 @@ export default function App() {
         return false;
       }
     },
-    [queue, settings, items, showToast]
+    [queue, settings, items, designFor, showToast]
   );
 
   const handleQueueDesignerDrafts = (selected, drafts) => {
@@ -772,8 +799,12 @@ export default function App() {
     setPage("designer");
   };
   // Resolve selected records from the current Library, not stale snapshots after an edit/deletion.
-  const designerItemsByKey = new Map(items.map((item) => [batchKey(item), item]));
-  const liveDesignerBatch = designerBatch.map((item) => designerItemsByKey.get(batchKey(item))).filter(Boolean);
+  // Kept between renders while neither changes, because the Designer's batch check is worked out from them.
+  const designerItemsByKey = useMemo(() => new Map(items.map((item) => [batchKey(item), item])), [items]);
+  const liveDesignerBatch = useMemo(
+    () => designerBatch.map((item) => designerItemsByKey.get(batchKey(item))).filter(Boolean),
+    [designerBatch, designerItemsByKey]
+  );
   const liveDesignerItem =
     (designerItem && designerItemsByKey.get(batchKey(designerItem))) || liveDesignerBatch[0] || null;
   // The item the Designer previews: the chosen one, else the first in the Library (DesignerView falls back the same way).
@@ -896,9 +927,6 @@ export default function App() {
         onOpenSettings={() => openSettingsTab("brand")}
         onGoHome={() => setPage("library")}
         onNavigate={setPage}
-        onOpenSection={openPrintSection}
-        moreOpen={moreOpen}
-        onMoreOpenChange={setMoreOpen}
         navCollapsed={navCollapsed}
         onToggleNavCollapsed={isCompact ? undefined : toggleNavCollapsed}
         saveState={loaded ? saveState : { status: "idle" }}
@@ -916,6 +944,7 @@ export default function App() {
               onOpenImport={() => setPage("import")}
               settings={settings}
               isPhone={isPhone}
+              designFor={designFor}
             />
 
             {/* App & Brand Settings Modal */}
@@ -963,6 +992,22 @@ export default function App() {
                         setProductDesignWarning(
                           "Saved designs were not restored because local design storage could not be read."
                         );
+                      }
+                      // A backup made before category looks existed has none, and leaves this computer's alone.
+                      if (backup.categoryDesigns != null) {
+                        try {
+                          if (!categoryDesignsReady) throw Error("Saved category looks could not be read.");
+                          setCategoryDesigns(
+                            mode === "merge"
+                              ? mergeCategoryDesigns(categoryDesigns, backup.categoryDesigns)
+                              : readCategoryDesigns(backup.categoryDesigns)
+                          );
+                        } catch {
+                          showToast(
+                            "Category looks were not restored; the ones on this computer are unchanged.",
+                            "error"
+                          );
+                        }
                       }
                       // Stock profiles and printer/cutter calibration (ST-09). Backups from before them restore as before.
                       reportBackupBusy(true);
@@ -1139,6 +1184,7 @@ export default function App() {
               queue={queue}
               onSaveSettings={setSettings}
               onOpenImport={() => setPage("import")}
+              designFor={designFor}
             />
           )}
 
@@ -1151,7 +1197,14 @@ export default function App() {
               productDrafts={designerDrafts}
               productDesignWarning={productDesignWarning}
               onSaveProductDrafts={setDesignerDrafts}
+              categoryDesigns={categoryDesigns}
+              onSaveCategoryDesigns={categoryDesignsReady ? setCategoryDesigns : null}
+              onClearCategoryDesigns={() => {
+                setCategoryDesigns(EMPTY_CATEGORY_DESIGNS);
+                setCategoryDesignsReady(true);
+              }}
               onQueueProductDrafts={handleQueueDesignerDrafts}
+              queue={queue}
               onOpenLibrary={() => setPage("library")}
               setSelectedItem={handleChooseDesignerItem}
               templateId={designerTemplate}
@@ -1199,7 +1252,7 @@ export default function App() {
             {page === "production" && (
               <ProductionWorkspace
                 items={items}
-                onOpenPrint={() => setPage("print")}
+                onOpenPrint={() => openPrintSection(PRINT_SECTIONS.JOB_HISTORY)}
                 rollDpi={loadedRollDpi(mediaStore)}
                 onQueueArtwork={handleAddToQueue}
                 settings={settings}
@@ -1218,6 +1271,7 @@ export default function App() {
                 isMobile={isMobile}
                 isPhone={isPhone}
                 settings={settings}
+                designFor={designFor}
               />
             )}
           </Suspense>

@@ -51,6 +51,15 @@ describe("fillMissingSkus", () => {
     expect(out[0].skuGenerated).toBe(true);
     expect(items[0].sku).toBe("");
   });
+
+  it("uses per-prefix cursors to generate thousands of colliding SKUs linearly (LIB-11)", () => {
+    const items = Array.from({ length: 2500 }, () => ({ name: "Sony FX3 Camera Body", category: "Camera", sku: "" }));
+    const start = performance.now();
+    const out = fillMissingSkus(items, []);
+    const elapsed = performance.now() - start;
+    expect(new Set(out.map((i) => i.sku)).size).toBe(2500);
+    expect(elapsed).toBeLessThan(1000);
+  });
 });
 
 describe("import with blank SKUs", () => {
@@ -171,5 +180,77 @@ describe("import with blank SKUs", () => {
     expect(analysis.preparedRows[0]._changeType).not.toBe("new");
     expect(analysis.preparedRows[1].sku).not.toBe("CAM-FX3-01");
     expect(analysis.preparedRows[1].skuGenerated).toBe(true);
+  });
+});
+
+describe("fillMissingSkus in one batch", () => {
+  it("numbers a long batch in order without repeats, skipping SKUs already in the library", () => {
+    const batch = Array.from({ length: 400 }, () => ({ name: "Sony FX3 Camera Body", category: "Camera", sku: "" }));
+    const existing = [{ name: "Old FX3", category: "Camera", sku: "CAM-FX3-02" }];
+    const out = fillMissingSkus(batch, existing).map((item) => item.sku);
+    // 02 is taken by the library, so the batch starts at 01, then 03, 04 and on.
+    const expected = [];
+    for (let n = 1; expected.length < 400; n++) {
+      if (n !== 2) expected.push(`CAM-FX3-${String(n).padStart(2, "0")}`);
+    }
+    expect(out).toEqual(expected);
+    expect(new Set(out.map((sku) => sku.toUpperCase())).size).toBe(400);
+  });
+
+  it("keeps separate numbers for different bases in one batch", () => {
+    const out = fillMissingSkus(
+      [
+        { name: "Sony FX3 Camera Body", category: "Camera", sku: "" },
+        { name: "Sony FX6 Camera Body", category: "Camera", sku: "" },
+        { name: "Sony FX3 Camera Body", category: "Camera", sku: "" },
+        { name: "Sony FX6 Camera Body", category: "Camera", sku: "" },
+      ],
+      []
+    ).map((item) => item.sku);
+    expect(out).toEqual(["CAM-FX3-01", "CAM-FX6-01", "CAM-FX3-02", "CAM-FX6-02"]);
+  });
+});
+
+describe("makeSku with a batch cursor", () => {
+  const item = { name: "Sony FX3 Camera Body", category: "Camera" };
+
+  it("gives the same SKUs with the cursor as the plain search, when each SKU is added to taken", () => {
+    const plain = new Set(["CAM-FX3-02", "CAM-FX3-05"]);
+    const cursored = new Set(["CAM-FX3-02", "CAM-FX3-05"]);
+    const cursor = new Map();
+    const withoutCursor = [];
+    const withCursor = [];
+    for (let i = 0; i < 120; i++) {
+      const a = makeSku(item, plain);
+      plain.add(a);
+      withoutCursor.push(a);
+      const b = makeSku(item, cursored, cursor);
+      cursored.add(b);
+      withCursor.push(b);
+    }
+    expect(withCursor).toEqual(withoutCursor);
+  });
+
+  it("moves on to the next number when the caller did not add the last SKU, while a plain call still repeats it", () => {
+    // The cursor holds the number after the one it returned, as on main. Callers add each SKU to taken, which is
+    // what makes the next search start after it; a caller that skips that step gets the next number here.
+    const cursor = new Map();
+    const taken = new Set();
+    const first = makeSku(item, taken, cursor);
+    expect(makeSku(item, taken, cursor)).not.toBe(first);
+    expect(makeSku(item, taken)).toBe(first);
+  });
+
+  it("numbers the blank rows of a 150-row import in order, without repeats", () => {
+    const rows = Array.from({ length: 150 }, () => ({ Name: "Sony FX3 Camera Body", SKU: "", Category: "Camera" }));
+    const analysis = analyzeImport({
+      rawData: rows,
+      mapping: { name: "Name", sku: "SKU", category: "Category" },
+      existingItems: [],
+    });
+    const skus = analysis.preparedRows.map((row) => row.sku);
+    expect(skus[0]).toBe("CAM-FX3-01");
+    expect(skus[149]).toBe("CAM-FX3-150");
+    expect(new Set(skus).size).toBe(150);
   });
 });

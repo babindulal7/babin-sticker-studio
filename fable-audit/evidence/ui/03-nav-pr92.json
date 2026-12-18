@@ -1,0 +1,732 @@
+{
+ "collapse-1280x800": {
+  "before": {
+   "nav": "full",
+   "collapsedAttr": null,
+   "sideW": 216,
+   "toggle": {
+    "label": "Collapse sidebar",
+    "visible": true
+   },
+   "labelsShown": 7,
+   "ls": {
+    "bsa.ui.navCollapsed": "0",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1064
+  },
+  "afterCollapse": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1220
+  },
+  "focusAfterCollapse": "button.app-side-toggle \"Expand sidebar\"",
+  "collapsedNames": [
+   {
+    "name": "Library",
+    "title": "Library (Alt+1)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Designer",
+    "title": "Designer (Alt+2)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Print Queue",
+    "title": "Print Queue (Alt+3)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Job history",
+    "title": "Job history on the print page (Print Queue)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Verify",
+    "title": "Scan check after printing (Print Queue)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Import",
+    "title": "Import (Alt+4)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Production",
+    "title": "Production (Alt+5)",
+    "w": 45,
+    "h": 44
+   }
+  ],
+  "collapsed-Designer": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1220
+  },
+  "collapsed-Print Queue": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1220
+  },
+  "collapsed-Production": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1220
+  },
+  "afterReload": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1220
+  },
+  "pageAfterReload": "Production",
+  "afterExpand": {
+   "nav": "full",
+   "collapsedAttr": null,
+   "sideW": 216,
+   "toggle": {
+    "label": "Collapse sidebar",
+    "visible": true
+   },
+   "labelsShown": 7,
+   "ls": {
+    "bsa.ui.navCollapsed": "0",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1064
+  },
+  "collapsedThen1100": {
+   "nav": "rail",
+   "collapsedAttr": null,
+   "sideW": 108,
+   "toggle": null,
+   "labelsShown": 7,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 992
+  },
+  "backToDesktop": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1220
+  }
+ },
+ "collapse-1440x900": {
+  "before": {
+   "nav": "full",
+   "collapsedAttr": null,
+   "sideW": 216,
+   "toggle": {
+    "label": "Collapse sidebar",
+    "visible": true
+   },
+   "labelsShown": 7,
+   "ls": {
+    "bsa.ui.navCollapsed": "0",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1224
+  },
+  "afterCollapse": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1380
+  },
+  "focusAfterCollapse": "button.app-side-toggle \"Expand sidebar\"",
+  "collapsedNames": [
+   {
+    "name": "Library",
+    "title": "Library (Alt+1)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Designer",
+    "title": "Designer (Alt+2)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Print Queue",
+    "title": "Print Queue (Alt+3)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Job history",
+    "title": "Job history on the print page (Print Queue)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Verify",
+    "title": "Scan check after printing (Print Queue)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Import",
+    "title": "Import (Alt+4)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Production",
+    "title": "Production (Alt+5)",
+    "w": 45,
+    "h": 44
+   }
+  ],
+  "collapsed-Designer": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1380
+  },
+  "collapsed-Print Queue": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1380
+  },
+  "collapsed-Production": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1380
+  },
+  "afterReload": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1380
+  },
+  "pageAfterReload": "Production",
+  "afterExpand": {
+   "nav": "full",
+   "collapsedAttr": null,
+   "sideW": 216,
+   "toggle": {
+    "label": "Collapse sidebar",
+    "visible": true
+   },
+   "labelsShown": 7,
+   "ls": {
+    "bsa.ui.navCollapsed": "0",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1224
+  },
+  "collapsedThen1100": {
+   "nav": "rail",
+   "collapsedAttr": null,
+   "sideW": 108,
+   "toggle": null,
+   "labelsShown": 7,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 992
+  },
+  "backToDesktop": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1380
+  }
+ },
+ "collapse-1920x1080": {
+  "before": {
+   "nav": "full",
+   "collapsedAttr": null,
+   "sideW": 216,
+   "toggle": {
+    "label": "Collapse sidebar",
+    "visible": true
+   },
+   "labelsShown": 7,
+   "ls": {
+    "bsa.ui.navCollapsed": "0",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1704
+  },
+  "afterCollapse": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1860
+  },
+  "focusAfterCollapse": "button.app-side-toggle \"Expand sidebar\"",
+  "collapsedNames": [
+   {
+    "name": "Library",
+    "title": "Library (Alt+1)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Designer",
+    "title": "Designer (Alt+2)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Print Queue",
+    "title": "Print Queue (Alt+3)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Job history",
+    "title": "Job history on the print page (Print Queue)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Verify",
+    "title": "Scan check after printing (Print Queue)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Import",
+    "title": "Import (Alt+4)",
+    "w": 45,
+    "h": 44
+   },
+   {
+    "name": "Production",
+    "title": "Production (Alt+5)",
+    "w": 45,
+    "h": 44
+   }
+  ],
+  "collapsed-Designer": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1860
+  },
+  "collapsed-Print Queue": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1860
+  },
+  "collapsed-Production": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1860
+  },
+  "afterReload": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1860
+  },
+  "pageAfterReload": "Production",
+  "afterExpand": {
+   "nav": "full",
+   "collapsedAttr": null,
+   "sideW": 216,
+   "toggle": {
+    "label": "Collapse sidebar",
+    "visible": true
+   },
+   "labelsShown": 7,
+   "ls": {
+    "bsa.ui.navCollapsed": "0",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1704
+  },
+  "collapsedThen1100": {
+   "nav": "rail",
+   "collapsedAttr": null,
+   "sideW": 108,
+   "toggle": null,
+   "labelsShown": 7,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 992
+  },
+  "backToDesktop": {
+   "nav": "rail",
+   "collapsedAttr": "true",
+   "sideW": 60,
+   "toggle": {
+    "label": "Expand sidebar",
+    "visible": true
+   },
+   "labelsShown": 0,
+   "ls": {
+    "bsa.ui.navCollapsed": "1",
+    "babin_sticker_nav_collapsed": null
+   },
+   "mainW": 1860
+  }
+ },
+ "shortcuts": {
+  "Alt+2": {
+   "title": "Designer",
+   "want": "Designer",
+   "focus": "main#main.app-main \"Selected products\n\n0 selected\n\""
+  },
+  "Alt+3": {
+   "title": "Print Queue",
+   "want": "Print Queue",
+   "focus": "main#main.app-main \"Job status\nNothing in the queu\""
+  },
+  "Alt+4": {
+   "title": "Import",
+   "want": "Import",
+   "focus": "main#main.app-main \"1\nUpload\n2\nMap columns\n3\nPrevi\""
+  },
+  "Alt+5": {
+   "title": "Production",
+   "want": "Production",
+   "focus": "main#main.app-main \"Production tools\n\nOverview\nVer\""
+  },
+  "Alt+1": {
+   "title": "Library",
+   "want": "Library",
+   "focus": "main#main.app-main \"Filters\nAll\n3\nNot printed\n2\nPr\""
+  },
+  "slashOpensDialog": false,
+  "ctrlSlashOpensDialog": true,
+  "quickScanHint": {
+   "title": "Scan barcode or press '/' to quickly find and print",
+   "keyshortcuts": "/",
+   "kbd": "/"
+  },
+  "quickScanDialogText": "Scan barcode or type SKU/Name\n\nEnter adds to the queue. Esc closes. Arrow keys move through the results.\n\n3 items found.\nSony FX3 Cinema Line Camera Kit\nCAM-FX3-01\nbabinrentals.com\nSony FX3 Cinema Line Camera Kit\nCamera\nCAM-FX3-01\nDesign\nAdd\nSigma 24-70mm f/2.8 DG DN Art Lens (Sony E)\nLNS-SIG-2470\nbabinrentals.com\nSigma 24-70mm f/2.8 DG DN Art Lens (Sony E)\nLens\nLNS-SIG-2470\nDesign\nAdd\nAputure MC ",
+  "afterEscapeDialogs": 0,
+  "focusAfterQuickScanEsc": "body. \"Skip to main content\nSticker S\"",
+  "ctrlCommaOpensSettings": true,
+  "altWhileDialogTitle": "Library",
+  "focusAfterSettingsEsc": "body. \"Skip to main content\nSticker S\"",
+  "rememberedAfterReload": "Production",
+  "focusAfterReload": "body. \"Skip to main content\nSticker S\"",
+  "section-Job history": {
+   "title": "Print Queue",
+   "current": [
+    "Print Queue"
+   ],
+   "focus": "summary. \"Job history\"",
+   "openDetails": [
+    "Vinyl cutter",
+    "Job history"
+   ],
+   "allDetails": [
+    "Choose individual labels on this page",
+    "Edit this stock profile",
+    "Used areas",
+    "Vinyl cutter",
+    "Job history"
+   ],
+   "controlsScrollTop": 2008
+  },
+  "section-Verify": {
+   "title": "Print Queue",
+   "current": [
+    "Print Queue"
+   ],
+   "focus": "button.app-nav-item app-nav-item--child \"Verify\"",
+   "openDetails": [
+    "Vinyl cutter",
+    "Job history"
+   ],
+   "allDetails": [
+    "Choose individual labels on this page",
+    "Edit this stock profile",
+    "Used areas",
+    "Vinyl cutter",
+    "Job history"
+   ],
+   "controlsScrollTop": 2052
+  },
+  "afterReloadFromVerify": {
+   "title": "Print Queue",
+   "openDetails": [
+    "Vinyl cutter"
+   ],
+   "controlsScrollTop": 0
+  },
+  "brandGoesTo": "Library",
+  "firstTab": "a.skip-link \"Skip to main content\"",
+  "afterSkip": "main#main.app-main \"Filters\nAll\n3\nNot printed\n2\nPr\""
+ },
+ "phone": {
+  "bar": [
+   {
+    "name": "Library",
+    "w": 76,
+    "h": 58,
+    "fontSize": "12px",
+    "current": "page"
+   },
+   {
+    "name": "Designer",
+    "w": 76,
+    "h": 58,
+    "fontSize": "12px",
+    "current": null
+   },
+   {
+    "name": "Print Queue",
+    "w": 76,
+    "h": 58,
+    "fontSize": "12px",
+    "current": null
+   },
+   {
+    "name": "Verify",
+    "w": 76,
+    "h": 58,
+    "fontSize": "12px",
+    "current": null
+   },
+   {
+    "name": "More",
+    "w": 76,
+    "h": 58,
+    "fontSize": "12px",
+    "current": null
+   }
+  ],
+  "more": {
+   "rect": {
+    "x": 0,
+    "y": 554,
+    "w": 390,
+    "h": 290
+   },
+   "items": [
+    {
+     "t": "Job history",
+     "h": 56
+    },
+    {
+     "t": "Import",
+     "h": 56
+    },
+    {
+     "t": "Production",
+     "h": 56
+    }
+   ],
+   "role": "dialog",
+   "label": "modal-title-_r_4_"
+  },
+  "focusInMore": "div.ui-modal ui-modal--sm \"More\nJob history\nImport\nProduc\"",
+  "focusAfterMoreEsc": "button.app-nav-more \"More\"",
+  "afterProduction": {
+   "title": "Production",
+   "moreCurrent": "true",
+   "focus": "main#main.app-main \"Overview\nVerify / lookup\nDimen\""
+  },
+  "afterJobHistory": {
+   "title": "Print Queue",
+   "moreCurrent": null,
+   "current": [
+    "Print Queue"
+   ]
+  },
+  "afterVerify": {
+   "title": "Print Queue",
+   "current": [
+    "Print Queue"
+   ]
+  },
+  "headerTools": [
+   {
+    "name": "Quick Scan",
+    "w": 44,
+    "h": 44
+   },
+   {
+    "name": "Switch to dark mode",
+    "w": 44,
+    "h": 44
+   },
+   {
+    "name": "App Settings & Branding",
+    "w": 44,
+    "h": 44
+   }
+  ]
+ }
+}

@@ -305,6 +305,9 @@ const overlaps = (a, b) =>
   a.x < b.x + b.w - EPS && b.x < a.x + a.w - EPS && a.y < b.y + b.h - EPS && b.y < a.y + a.h - EPS;
 
 const sizeText = (t) => `${t.w} x ${t.h} mm`;
+// A module figure in a warning is rounded down to a thousandth of a mm, so a code below the minimum never reads as the
+// minimum itself (0.2497 mm must not print as 0.25 mm when the minimum is 0.25 mm).
+const moduleText = (mm) => (Math.floor(mm * 1000) / 1000).toFixed(3);
 
 /**
  * Plans a job.
@@ -690,7 +693,7 @@ export function planJob(queue = [], opts = {}) {
       .slice(0, 3)
       .map(
         ({ label, moduleMm }) =>
-          `${label.sku} on ${sizeText(layoutTemplate(label.templateId))} (${moduleMm.toFixed(2)} mm per dot)`
+          `${label.sku} on ${sizeText(layoutTemplate(label.templateId))} (${moduleText(moduleMm)} mm per dot)`
       );
     const printer = !isRoll
       ? ""

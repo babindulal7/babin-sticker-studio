@@ -7,6 +7,9 @@ import { InlineAlert } from "../common/InlineAlert.jsx";
 import { ConfirmDialog, Modal } from "../common/Modal.jsx";
 import { makeSku, takenSkus } from "../../utils/skuGenerator.js";
 import {
+  DEFAULT_QR_BASE_URL,
+  DEFAULT_QR_ROUTE_PREFIX,
+  QR_RESOLVER_STATUS,
   buildDualPurposeQrUrl,
   collectKnownQrTokens,
   ensureItemQrIdentity,
@@ -65,6 +68,30 @@ export function parseQuantity(draft) {
   return Number(text);
 }
 
+// The most labels one item may have. The queue allows the same 500 for a single size, so a larger item could
+// not be printed in inventory mode.
+export const MAX_ITEM_QUANTITY = 500;
+
+/** The problem with a quantity from parseQuantity, or "" when it is valid. */
+export function quantityProblem(quantity) {
+  // null is anything that is not a plain number (for example "1,000"), so the message names the whole range.
+  if (quantity === null) return `Quantity must be a whole number from 1 to ${MAX_ITEM_QUANTITY}.`;
+  if (quantity > MAX_ITEM_QUANTITY) return `Quantity must be ${MAX_ITEM_QUANTITY} or fewer.`;
+  return "";
+}
+
+/**
+ * The permanent link shown on the item form, built from the saved QR address, route and resolver mode: the same
+ * settings the Library search reads. Empty when the saved address is not valid for that mode.
+ */
+export function permanentQrLink(token, settings = null) {
+  return buildDualPurposeQrUrl(token, {
+    baseUrl: settings?.qrBaseUrl || DEFAULT_QR_BASE_URL,
+    routePrefix: settings?.qrRoutePrefix || DEFAULT_QR_ROUTE_PREFIX,
+    allowLocalhost: settings?.qrResolverStatus === QR_RESOLVER_STATUS.staging,
+  });
+}
+
 /**
  * Add or edit one library item. Validation is inline: each problem sits under its field, and the first
  * invalid field takes focus. Nothing is saved until every check passes.
@@ -73,9 +100,10 @@ export function parseQuantity(draft) {
  * @param {() => void} props.onClose
  * @param {Object|null} props.item the item being edited, or null for a new one
  * @param {Array<Object>} [props.existingItems] every item, for the SKU-clash check
+ * @param {Object|null} [props.settings] the saved settings, for the QR base address and route
  * @param {(item: Object) => void} props.onSave receives the cleaned item
  */
-export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave }) {
+export function ItemModal({ isOpen, onClose, item, existingItems = [], settings = null, onSave }) {
   // What the form started with. Anything different from it is unsaved typing, and closing asks first.
   const [start] = useState(() => {
     const form = item ? { ...item } : newItemDraft(existingItems);
@@ -163,7 +191,8 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
       );
       if (clash) next.sku = `That SKU is already used by "${clash.name}". Give this item its own SKU.`;
     }
-    if (quantity === null) next.quantity = "Quantity must be 1 or more.";
+    const quantityError = quantityProblem(quantity);
+    if (quantityError) next.quantity = quantityError;
 
     setErrors(next);
     const firstInvalid = FIELD_ORDER.find((field) => next[field]);
@@ -322,17 +351,24 @@ export function ItemModal({ isOpen, onClose, item, existingItems = [], onSave })
                 options={ENTITY_TYPE_OPTIONS}
               />
               {formData.qrToken && (
-                <Field
-                  label="Permanent QR link (immutable)"
-                  help="Stays identical when name or SKU changes so printed stickers remain valid."
-                >
-                  <input
-                    className="ui-input"
-                    readOnly
-                    value={buildDualPurposeQrUrl(formData.qrToken)}
-                    data-testid="item-qr-url-readonly"
-                  />
-                </Field>
+                <>
+                  <Field
+                    label="Permanent QR link (immutable)"
+                    help="Stays identical when name or SKU changes so printed stickers remain valid."
+                  >
+                    <input
+                      className="ui-input"
+                      readOnly
+                      value={permanentQrLink(formData.qrToken, settings)}
+                      data-testid="item-qr-url-readonly"
+                    />
+                  </Field>
+                  {!permanentQrLink(formData.qrToken, settings) && (
+                    <InlineAlert tone="warn">
+                      The saved QR base address is not valid, so this link is blank. Fix it in Settings.
+                    </InlineAlert>
+                  )}
+                </>
               )}
               <Field
                 label="Short name (optional)"

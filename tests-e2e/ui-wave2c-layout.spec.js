@@ -26,15 +26,8 @@ async function openDesigner(page) {
   await expect(page.getByTestId("designer-controls")).toBeVisible();
 }
 
-// Opens Production. Below 768 px it lives in the More sheet of the bottom bar.
 async function openProduction(page) {
-  const direct = page.locator("nav").getByRole("button", { name: "Production", exact: true });
-  if (await direct.first().isVisible()) {
-    await direct.first().click();
-  } else {
-    await page.locator("nav").getByRole("button", { name: "More", exact: true }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Production", exact: true }).click();
-  }
+  await page.locator("nav").getByRole("button", { name: "Production", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Production workspace" })).toBeVisible();
 }
 

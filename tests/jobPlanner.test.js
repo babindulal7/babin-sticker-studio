@@ -150,6 +150,27 @@ describe("planning a job", () => {
     expect(ok.warnings).toEqual([]);
   });
 
+  it("names the label size and a module that really is below the minimum, as a warning only", () => {
+    // Lower-case keeps the encoder in byte mode, so the code is dense. Its module is just under 0.25 mm; two decimals
+    // would show it as 0.25, the minimum it is below, so the warning shows three.
+    const denseSku = { id: "x", sku: `code-${"abcdefghijklmnopqrstuvwxyz".repeat(3).slice(0, 38)}`, name: "Round" };
+    const plan = planJob([{ item: denseSku, templateId: "tcr20", qty: 1, options: {} }], {
+      paperSize: "A4",
+      items: [denseSku],
+      now: fixedNow,
+    });
+    expect(plan.ok).toBe(true);
+    expect(plan.errors).toEqual([]);
+    const qrWarnings = plan.warnings.filter((w) => w.includes("QR code"));
+    expect(qrWarnings).toHaveLength(1);
+    const [warning] = qrWarnings;
+    expect(warning).toContain("below the 0.25 mm per dot");
+    expect(warning).toContain("on 20 x 20 mm");
+    const module = Number(/\(([\d.]+) mm per dot\)/.exec(warning)?.[1]);
+    expect(module).toBeGreaterThanOrEqual(0.245);
+    expect(module).toBeLessThan(0.25);
+  });
+
   it("refuses an empty queue", () => {
     const plan = planJob([], {});
     expect(plan.ok).toBe(false);

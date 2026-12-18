@@ -1,10 +1,8 @@
 // Browser checks for the restyled Import screen (DESIGN_PLAN D4, F3): the one primary verb per step, inline file
 // errors, reasons beside a disabled primary, focus moving to each step's heading, selection in the preview, the
-// touch-target size of the controls, and no horizontal scroll on the rail width. Import is in the More sheet on
-// the phone bar, so these run at the desktop and rail widths only.
+// touch-target size of the controls, and no horizontal scroll on the rail width. Import is an action on the Library
+// page, and these run at the desktop and rail widths only.
 import { test, expect } from "@playwright/test";
-
-const nav = (page, name) => page.locator("nav").getByRole("button", { name });
 
 const WIDTHS = {
   full: { width: 1440, height: 900 },
@@ -15,7 +13,7 @@ async function openImport(page, size = WIDTHS.full) {
   await page.setViewportSize(size);
   await page.goto("/");
   await expect(page.getByText("CAM-FX3-01").first()).toBeVisible();
-  await nav(page, /Import/).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Import equipment data" })).toBeVisible();
 }
 

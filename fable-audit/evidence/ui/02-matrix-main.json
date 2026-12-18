@@ -1,0 +1,9190 @@
+{
+ "main-1280x800-light-library": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "aside.lib-controls",
+    "clientW": 243,
+    "scrollW": 243,
+    "clientH": 743,
+    "scrollH": 860,
+    "x": false,
+    "y": true
+   },
+   {
+    "el": "div.ui-table-wrap",
+    "clientW": 786,
+    "scrollW": 1389,
+    "clientH": 561,
+    "scrollH": 8484,
+    "x": true,
+    "y": true
+   }
+  ],
+  "clipped": [
+   {
+    "el": "caption.sr-only",
+    "text": "Equipment library, 40 items shown",
+    "clientW": 1,
+    "scrollW": 229
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select all 40 shown",
+    "clientW": 1,
+    "scrollW": 123
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 001",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 002",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 003",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 004",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 892
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 5 W",
+    "clientW": 220,
+    "scrollW": 847
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 006",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 007",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 008",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 009",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 10 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 011",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 012",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 013",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 014",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 15 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 016",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 017",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 018",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 019",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 20 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 021",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 022",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 023",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 024",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 25 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 026",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 027",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 028",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 029",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 30 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 031",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 032",
+    "clientW": 1,
+    "scrollW": 224
+   }
+  ],
+  "clippedCount": 50,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 85,
+  "primaries": [
+   {
+    "name": "Add item",
+    "x": 1146,
+    "y": 98,
+    "w": 118,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": [
+   "th.lib-col-check",
+   "th.",
+   "th.lib-col-cat",
+   "th.lib-col-units",
+   "th.lib-col-sizes",
+   "th.lib-col-actions"
+  ]
+ },
+ "main-1280x800-light-designer": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 335,
+    "scrollW": 335,
+    "clientH": 584,
+    "scrollH": 2737,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 33,
+  "primaries": [
+   {
+    "name": "Add 1 to Print Queue",
+    "x": 951,
+    "y": 680,
+    "w": 313,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1280x800-light-print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 335,
+    "scrollW": 335,
+    "clientH": 636,
+    "scrollH": 2519,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 23,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 951,
+    "y": 732,
+    "w": 313,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1280x800-light-job-history": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 335,
+    "scrollW": 335,
+    "clientH": 636,
+    "scrollH": 2900,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 17,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 951,
+    "y": 732,
+    "w": 313,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1280x800-light-verify": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 335,
+    "scrollW": 335,
+    "clientH": 636,
+    "scrollH": 2944,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 17,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 951,
+    "y": 732,
+    "w": 313,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1280x800-light-import": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.ui-page",
+    "clientW": 1064,
+    "scrollW": 1064,
+    "clientH": 743,
+    "scrollH": 919,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 17,
+  "primaries": [
+   {
+    "name": "Choose file",
+    "x": 741,
+    "y": 355,
+    "w": 124,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1280x800-light-production": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-production-content",
+    "clientW": 844,
+    "scrollW": 844,
+    "clientH": 743,
+    "scrollH": 771,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 20,
+  "primaries": [
+   {
+    "name": "Open print queue & job history",
+    "x": 249,
+    "y": 258,
+    "w": 240,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1280x800-light-errors": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "main-1280x800-dark-library": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "aside.lib-controls",
+    "clientW": 243,
+    "scrollW": 243,
+    "clientH": 743,
+    "scrollH": 860,
+    "x": false,
+    "y": true
+   },
+   {
+    "el": "div.ui-table-wrap",
+    "clientW": 786,
+    "scrollW": 1389,
+    "clientH": 561,
+    "scrollH": 8484,
+    "x": true,
+    "y": true
+   }
+  ],
+  "clipped": [
+   {
+    "el": "caption.sr-only",
+    "text": "Equipment library, 40 items shown",
+    "clientW": 1,
+    "scrollW": 229
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select all 40 shown",
+    "clientW": 1,
+    "scrollW": 123
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 001",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 002",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 003",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 004",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 892
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 5 W",
+    "clientW": 220,
+    "scrollW": 847
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 006",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 007",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 008",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 009",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 10 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 011",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 012",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 013",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 014",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 15 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 016",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 017",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 018",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 019",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 20 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 021",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 022",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 023",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 024",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 25 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 026",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 027",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 028",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 029",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 30 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 031",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 032",
+    "clientW": 1,
+    "scrollW": 224
+   }
+  ],
+  "clippedCount": 50,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 85,
+  "primaries": [
+   {
+    "name": "Add item",
+    "x": 1146,
+    "y": 98,
+    "w": 118,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": [
+   "th.lib-col-check",
+   "th.",
+   "th.lib-col-cat",
+   "th.lib-col-units",
+   "th.lib-col-sizes",
+   "th.lib-col-actions"
+  ]
+ },
+ "main-1280x800-dark-designer": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 335,
+    "scrollW": 335,
+    "clientH": 584,
+    "scrollH": 2737,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 33,
+  "primaries": [
+   {
+    "name": "Add 1 to Print Queue",
+    "x": 951,
+    "y": 680,
+    "w": 313,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1280x800-dark-print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 335,
+    "scrollW": 335,
+    "clientH": 636,
+    "scrollH": 2519,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 23,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 951,
+    "y": 732,
+    "w": 313,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1280x800-dark-job-history": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 335,
+    "scrollW": 335,
+    "clientH": 636,
+    "scrollH": 2900,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 17,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 951,
+    "y": 732,
+    "w": 313,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1280x800-dark-verify": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 335,
+    "scrollW": 335,
+    "clientH": 636,
+    "scrollH": 2944,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 17,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 951,
+    "y": 732,
+    "w": 313,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1280x800-dark-import": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.ui-page",
+    "clientW": 1064,
+    "scrollW": 1064,
+    "clientH": 743,
+    "scrollH": 919,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 17,
+  "primaries": [
+   {
+    "name": "Choose file",
+    "x": 741,
+    "y": 355,
+    "w": 124,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1280x800-dark-production": {
+  "metrics": {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "doc": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800
+   },
+   "app": {
+    "scrollW": 1280,
+    "clientW": 1280,
+    "scrollH": 800,
+    "clientH": 800,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1064,
+    "clientW": 1064,
+    "scrollH": 743,
+    "clientH": 743,
+    "rect": {
+     "x": 216,
+     "y": 57,
+     "w": 1064,
+     "h": 743
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 800
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1064,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-production-content",
+    "clientW": 844,
+    "scrollW": 844,
+    "clientH": 743,
+    "scrollH": 771,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 20,
+  "primaries": [
+   {
+    "name": "Open print queue & job history",
+    "x": 249,
+    "y": 258,
+    "w": 240,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1280x800-dark-errors": [],
+ "main-1440x900-light-library": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "aside.lib-controls",
+    "clientW": 243,
+    "scrollW": 243,
+    "clientH": 835,
+    "scrollH": 860,
+    "x": false,
+    "y": true
+   },
+   {
+    "el": "div.ui-table-wrap",
+    "clientW": 946,
+    "scrollW": 1389,
+    "clientH": 682,
+    "scrollH": 8484,
+    "x": true,
+    "y": true
+   }
+  ],
+  "clipped": [
+   {
+    "el": "caption.sr-only",
+    "text": "Equipment library, 40 items shown",
+    "clientW": 1,
+    "scrollW": 229
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select all 40 shown",
+    "clientW": 1,
+    "scrollW": 123
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 001",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 002",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 003",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 004",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 892
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 5 W",
+    "clientW": 220,
+    "scrollW": 847
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 006",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 007",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 008",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 009",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 10 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 011",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 012",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 013",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 014",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 15 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 016",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 017",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 018",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 019",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 20 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 021",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 022",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 023",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 024",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 25 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 026",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 027",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 028",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 029",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 30 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 031",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 032",
+    "clientW": 1,
+    "scrollW": 224
+   }
+  ],
+  "clippedCount": 50,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 97,
+  "primaries": [
+   {
+    "name": "Add item",
+    "x": 1306,
+    "y": 77,
+    "w": 118,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": [
+   "th.lib-col-check",
+   "th.",
+   "th.lib-col-cat",
+   "th.lib-col-units",
+   "th.lib-col-sizes",
+   "th.lib-col-actions"
+  ]
+ },
+ "main-1440x900-light-designer": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 369,
+    "scrollW": 369,
+    "clientH": 676,
+    "scrollH": 2688,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 34,
+  "primaries": [
+   {
+    "name": "Add 1 to Print Queue",
+    "x": 1077,
+    "y": 780,
+    "w": 347,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1440x900-light-print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 378,
+    "scrollW": 378,
+    "clientH": 728,
+    "scrollH": 2367,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 25,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 1068,
+    "y": 832,
+    "w": 356,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1440x900-light-job-history": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 378,
+    "scrollW": 378,
+    "clientH": 728,
+    "scrollH": 2748,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 18,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 1068,
+    "y": 832,
+    "w": 356,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1440x900-light-verify": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 378,
+    "scrollW": 378,
+    "clientH": 728,
+    "scrollH": 2792,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 18,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 1068,
+    "y": 832,
+    "w": 356,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1440x900-light-import": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.ui-page",
+    "clientW": 1224,
+    "scrollW": 1224,
+    "clientH": 835,
+    "scrollH": 919,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 17,
+  "primaries": [
+   {
+    "name": "Choose file",
+    "x": 821,
+    "y": 363,
+    "w": 124,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1440x900-light-production": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 20,
+  "primaries": [
+   {
+    "name": "Open print queue & job history",
+    "x": 249,
+    "y": 266,
+    "w": 240,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1440x900-light-errors": [],
+ "main-1440x900-dark-library": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "aside.lib-controls",
+    "clientW": 243,
+    "scrollW": 243,
+    "clientH": 835,
+    "scrollH": 860,
+    "x": false,
+    "y": true
+   },
+   {
+    "el": "div.ui-table-wrap",
+    "clientW": 946,
+    "scrollW": 1389,
+    "clientH": 682,
+    "scrollH": 8484,
+    "x": true,
+    "y": true
+   }
+  ],
+  "clipped": [
+   {
+    "el": "caption.sr-only",
+    "text": "Equipment library, 40 items shown",
+    "clientW": 1,
+    "scrollW": 229
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select all 40 shown",
+    "clientW": 1,
+    "scrollW": 123
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 001",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 002",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 003",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 004",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 892
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 5 W",
+    "clientW": 220,
+    "scrollW": 847
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 006",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 007",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 008",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 009",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 10 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 011",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 012",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 013",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 014",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 15 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 016",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 017",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 018",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 019",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 20 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 021",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 022",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 023",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 024",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 25 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 026",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 027",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 028",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 029",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 30 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 031",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 032",
+    "clientW": 1,
+    "scrollW": 224
+   }
+  ],
+  "clippedCount": 50,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 97,
+  "primaries": [
+   {
+    "name": "Add item",
+    "x": 1306,
+    "y": 77,
+    "w": 118,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": [
+   "th.lib-col-check",
+   "th.",
+   "th.lib-col-cat",
+   "th.lib-col-units",
+   "th.lib-col-sizes",
+   "th.lib-col-actions"
+  ]
+ },
+ "main-1440x900-dark-designer": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 369,
+    "scrollW": 369,
+    "clientH": 676,
+    "scrollH": 2688,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 34,
+  "primaries": [
+   {
+    "name": "Add 1 to Print Queue",
+    "x": 1077,
+    "y": 780,
+    "w": 347,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1440x900-dark-print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 378,
+    "scrollW": 378,
+    "clientH": 728,
+    "scrollH": 2367,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 25,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 1068,
+    "y": 832,
+    "w": 356,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1440x900-dark-job-history": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 378,
+    "scrollW": 378,
+    "clientH": 728,
+    "scrollH": 2748,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 18,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 1068,
+    "y": 832,
+    "w": 356,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1440x900-dark-verify": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 378,
+    "scrollW": 378,
+    "clientH": 728,
+    "scrollH": 2792,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 18,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 1068,
+    "y": 832,
+    "w": 356,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1440x900-dark-import": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.ui-page",
+    "clientW": 1224,
+    "scrollW": 1224,
+    "clientH": 835,
+    "scrollH": 919,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 17,
+  "primaries": [
+   {
+    "name": "Choose file",
+    "x": 821,
+    "y": 363,
+    "w": 124,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1440x900-dark-production": {
+  "metrics": {
+   "inner": {
+    "w": 1440,
+    "h": 900
+   },
+   "doc": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900
+   },
+   "app": {
+    "scrollW": 1440,
+    "clientW": 1440,
+    "scrollH": 900,
+    "clientH": 900,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1224,
+    "clientW": 1224,
+    "scrollH": 835,
+    "clientH": 835,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1224,
+     "h": 835
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 900
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1224,
+    "h": 65
+   }
+  },
+  "scrollers": [],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 20,
+  "primaries": [
+   {
+    "name": "Open print queue & job history",
+    "x": 249,
+    "y": 266,
+    "w": 240,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1440x900-dark-errors": [],
+ "main-1920x1080-light-library": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.ui-table-wrap",
+    "clientW": 1426,
+    "scrollW": 1426,
+    "clientH": 862,
+    "scrollH": 7684,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [
+   {
+    "el": "caption.sr-only",
+    "text": "Equipment library, 40 items shown",
+    "clientW": 1,
+    "scrollW": 229
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select all 40 shown",
+    "clientW": 1,
+    "scrollW": 123
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 001",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 002",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 003",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 004",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 892
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 5 W",
+    "clientW": 227,
+    "scrollW": 847
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 006",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 007",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 008",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 009",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 10 ",
+    "clientW": 227,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 011",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 012",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 013",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 014",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 15 ",
+    "clientW": 227,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 016",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 017",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 018",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 019",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 20 ",
+    "clientW": 227,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 021",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 022",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 023",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 024",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 25 ",
+    "clientW": 227,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 026",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 027",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 028",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 029",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 30 ",
+    "clientW": 227,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 031",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 032",
+    "clientW": 1,
+    "scrollW": 224
+   }
+  ],
+  "clippedCount": 50,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 138,
+  "primaries": [
+   {
+    "name": "Add item",
+    "x": 1786,
+    "y": 77,
+    "w": 118,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": [
+   "th.lib-col-check",
+   "th.",
+   "th.lib-col-cat",
+   "th.lib-col-units",
+   "th.lib-col-sizes",
+   "th.lib-col-actions"
+  ]
+ },
+ "main-1920x1080-light-designer": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 369,
+    "scrollW": 369,
+    "clientH": 856,
+    "scrollH": 2688,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 39,
+  "primaries": [
+   {
+    "name": "Add 1 to Print Queue",
+    "x": 1557,
+    "y": 960,
+    "w": 347,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1920x1080-light-print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 409,
+    "scrollW": 409,
+    "clientH": 908,
+    "scrollH": 2271,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 28,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 1517,
+    "y": 1012,
+    "w": 387,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1920x1080-light-job-history": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 409,
+    "scrollW": 409,
+    "clientH": 908,
+    "scrollH": 2628,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 21,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 1517,
+    "y": 1012,
+    "w": 387,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1920x1080-light-verify": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 409,
+    "scrollW": 409,
+    "clientH": 908,
+    "scrollH": 2672,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 21,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 1517,
+    "y": 1012,
+    "w": 387,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1920x1080-light-import": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 18,
+  "primaries": [
+   {
+    "name": "Choose file",
+    "x": 1061,
+    "y": 363,
+    "w": 124,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1920x1080-light-production": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 20,
+  "primaries": [
+   {
+    "name": "Open print queue & job history",
+    "x": 455,
+    "y": 266,
+    "w": 240,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1920x1080-light-errors": [],
+ "main-1920x1080-dark-library": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.ui-table-wrap",
+    "clientW": 1426,
+    "scrollW": 1426,
+    "clientH": 862,
+    "scrollH": 7684,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [
+   {
+    "el": "caption.sr-only",
+    "text": "Equipment library, 40 items shown",
+    "clientW": 1,
+    "scrollW": 229
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select all 40 shown",
+    "clientW": 1,
+    "scrollW": 123
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 001",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 002",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 003",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 004",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 892
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 5 W",
+    "clientW": 227,
+    "scrollW": 847
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 006",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 007",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 008",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 009",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 10 ",
+    "clientW": 227,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 011",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 012",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 013",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 014",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 15 ",
+    "clientW": 227,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 016",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 017",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 018",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 019",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 20 ",
+    "clientW": 227,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 021",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 022",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 023",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 024",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 25 ",
+    "clientW": 227,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 026",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 027",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 028",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 029",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 30 ",
+    "clientW": 227,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 031",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 032",
+    "clientW": 1,
+    "scrollW": 224
+   }
+  ],
+  "clippedCount": 50,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 138,
+  "primaries": [
+   {
+    "name": "Add item",
+    "x": 1786,
+    "y": 77,
+    "w": 118,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": [
+   "th.lib-col-check",
+   "th.",
+   "th.lib-col-cat",
+   "th.lib-col-units",
+   "th.lib-col-sizes",
+   "th.lib-col-actions"
+  ]
+ },
+ "main-1920x1080-dark-designer": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 369,
+    "scrollW": 369,
+    "clientH": 856,
+    "scrollH": 2688,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 39,
+  "primaries": [
+   {
+    "name": "Add 1 to Print Queue",
+    "x": 1557,
+    "y": 960,
+    "w": 347,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1920x1080-dark-print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 409,
+    "scrollW": 409,
+    "clientH": 908,
+    "scrollH": 2271,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 28,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 1517,
+    "y": 1012,
+    "w": 387,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1920x1080-dark-job-history": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 409,
+    "scrollW": 409,
+    "clientH": 908,
+    "scrollH": 2628,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 21,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 1517,
+    "y": 1012,
+    "w": 387,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1920x1080-dark-verify": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 409,
+    "scrollW": 409,
+    "clientH": 908,
+    "scrollH": 2672,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 21,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 1517,
+    "y": 1012,
+    "w": 387,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1920x1080-dark-import": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 18,
+  "primaries": [
+   {
+    "name": "Choose file",
+    "x": 1061,
+    "y": 363,
+    "w": 124,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1920x1080-dark-production": {
+  "metrics": {
+   "inner": {
+    "w": 1920,
+    "h": 1080
+   },
+   "doc": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080
+   },
+   "app": {
+    "scrollW": 1920,
+    "clientW": 1920,
+    "scrollH": 1080,
+    "clientH": 1080,
+    "nav": "full",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 1704,
+    "clientW": 1704,
+    "scrollH": 1015,
+    "clientH": 1015,
+    "rect": {
+     "x": 216,
+     "y": 65,
+     "w": 1704,
+     "h": 1015
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 1080
+   },
+   "header": {
+    "x": 216,
+    "y": 0,
+    "w": 1704,
+    "h": 65
+   }
+  },
+  "scrollers": [],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 20,
+  "primaries": [
+   {
+    "name": "Open print queue & job history",
+    "x": 455,
+    "y": 266,
+    "w": 240,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1920x1080-dark-errors": [],
+ "main-1024x768-light-library": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "aside.lib-controls",
+    "clientW": 239,
+    "scrollW": 239,
+    "clientH": 711,
+    "scrollH": 864,
+    "x": false,
+    "y": true
+   },
+   {
+    "el": "div.ui-table-wrap",
+    "clientW": 626,
+    "scrollW": 1239,
+    "clientH": 442,
+    "scrollH": 8484,
+    "x": true,
+    "y": true
+   }
+  ],
+  "clipped": [
+   {
+    "el": "caption.sr-only",
+    "text": "Equipment library, 40 items shown",
+    "clientW": 1,
+    "scrollW": 229
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select all 40 shown",
+    "clientW": 1,
+    "scrollW": 123
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 001",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 002",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 003",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 004",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 892
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 5 W",
+    "clientW": 220,
+    "scrollW": 847
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 006",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 007",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 008",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 009",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 10 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 011",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 012",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 013",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 014",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 15 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 016",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 017",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 018",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 019",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 20 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 021",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 022",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 023",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 024",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 25 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 026",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 027",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 028",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 029",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 30 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 031",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 032",
+    "clientW": 1,
+    "scrollW": 224
+   }
+  ],
+  "clippedCount": 50,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 67,
+  "primaries": [
+   {
+    "name": "Add item",
+    "x": 538,
+    "y": 69,
+    "w": 118,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": [
+   "th.lib-col-check",
+   "th.",
+   "th.lib-col-units",
+   "th.lib-col-sizes",
+   "th.lib-col-actions"
+  ]
+ },
+ "main-1024x768-light-designer": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 317,
+    "scrollW": 317,
+    "clientH": 552,
+    "scrollH": 2906,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 31,
+  "primaries": [
+   {
+    "name": "Add 1 to Print Queue",
+    "x": 713,
+    "y": 648,
+    "w": 295,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1024x768-light-print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 337,
+    "scrollW": 337,
+    "clientH": 604,
+    "scrollH": 2547,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 22,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 693,
+    "y": 700,
+    "w": 315,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1024x768-light-job-history": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 337,
+    "scrollW": 337,
+    "clientH": 604,
+    "scrollH": 2932,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 15,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 693,
+    "y": 700,
+    "w": 315,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1024x768-light-verify": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 337,
+    "scrollW": 337,
+    "clientH": 604,
+    "scrollH": 2980,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 15,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 693,
+    "y": 700,
+    "w": 315,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1024x768-light-import": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.ui-page",
+    "clientW": 916,
+    "scrollW": 916,
+    "clientH": 711,
+    "scrollH": 931,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 16,
+  "primaries": [
+   {
+    "name": "Choose file",
+    "x": 559,
+    "y": 355,
+    "w": 124,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1024x768-light-production": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-production-content",
+    "clientW": 696,
+    "scrollW": 696,
+    "clientH": 711,
+    "scrollH": 908,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 19,
+  "primaries": [
+   {
+    "name": "Open print queue & job history",
+    "x": 149,
+    "y": 266,
+    "w": 240,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1024x768-light-errors": [],
+ "main-1024x768-dark-library": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "aside.lib-controls",
+    "clientW": 239,
+    "scrollW": 239,
+    "clientH": 711,
+    "scrollH": 864,
+    "x": false,
+    "y": true
+   },
+   {
+    "el": "div.ui-table-wrap",
+    "clientW": 626,
+    "scrollW": 1239,
+    "clientH": 442,
+    "scrollH": 8484,
+    "x": true,
+    "y": true
+   }
+  ],
+  "clipped": [
+   {
+    "el": "caption.sr-only",
+    "text": "Equipment library, 40 items shown",
+    "clientW": 1,
+    "scrollW": 229
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select all 40 shown",
+    "clientW": 1,
+    "scrollW": 123
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 001",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 002",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 003",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 004",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 892
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 5 W",
+    "clientW": 220,
+    "scrollW": 847
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 006",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 007",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 008",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 009",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 10 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 011",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 012",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 013",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 014",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 15 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 016",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 017",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 018",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 019",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 20 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 021",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 022",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 023",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 024",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 25 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 026",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 027",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 028",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 029",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 30 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 031",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 032",
+    "clientW": 1,
+    "scrollW": 224
+   }
+  ],
+  "clippedCount": 50,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 67,
+  "primaries": [
+   {
+    "name": "Add item",
+    "x": 538,
+    "y": 69,
+    "w": 118,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": [
+   "th.lib-col-check",
+   "th.",
+   "th.lib-col-units",
+   "th.lib-col-sizes",
+   "th.lib-col-actions"
+  ]
+ },
+ "main-1024x768-dark-designer": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 317,
+    "scrollW": 317,
+    "clientH": 552,
+    "scrollH": 2906,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 31,
+  "primaries": [
+   {
+    "name": "Add 1 to Print Queue",
+    "x": 713,
+    "y": 648,
+    "w": 295,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1024x768-dark-print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 337,
+    "scrollW": 337,
+    "clientH": 604,
+    "scrollH": 2547,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 22,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 693,
+    "y": 700,
+    "w": 315,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1024x768-dark-job-history": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 337,
+    "scrollW": 337,
+    "clientH": 604,
+    "scrollH": 2932,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 15,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 693,
+    "y": 700,
+    "w": 315,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1024x768-dark-verify": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 337,
+    "scrollW": 337,
+    "clientH": 604,
+    "scrollH": 2980,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 15,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 693,
+    "y": 700,
+    "w": 315,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-1024x768-dark-import": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.ui-page",
+    "clientW": 916,
+    "scrollW": 916,
+    "clientH": 711,
+    "scrollH": 931,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 16,
+  "primaries": [
+   {
+    "name": "Choose file",
+    "x": 559,
+    "y": 355,
+    "w": 124,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1024x768-dark-production": {
+  "metrics": {
+   "inner": {
+    "w": 1024,
+    "h": 768
+   },
+   "doc": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768
+   },
+   "app": {
+    "scrollW": 1024,
+    "clientW": 1024,
+    "scrollH": 768,
+    "clientH": 768,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 916,
+    "clientW": 916,
+    "scrollH": 711,
+    "clientH": 711,
+    "rect": {
+     "x": 108,
+     "y": 57,
+     "w": 916,
+     "h": 711
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 768
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 916,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-production-content",
+    "clientW": 696,
+    "scrollW": 696,
+    "clientH": 711,
+    "scrollH": 908,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 19,
+  "primaries": [
+   {
+    "name": "Open print queue & job history",
+    "x": 149,
+    "y": 266,
+    "w": 240,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-1024x768-dark-errors": [],
+ "main-820x1180-light-library": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.ui-table-wrap",
+    "clientW": 422,
+    "scrollW": 1239,
+    "clientH": 794,
+    "scrollH": 8484,
+    "x": true,
+    "y": true
+   }
+  ],
+  "clipped": [
+   {
+    "el": "caption.sr-only",
+    "text": "Equipment library, 40 items shown",
+    "clientW": 1,
+    "scrollW": 229
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select all 40 shown",
+    "clientW": 1,
+    "scrollW": 123
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 001",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 002",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 003",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 004",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 892
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 5 W",
+    "clientW": 220,
+    "scrollW": 847
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 006",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 007",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 008",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 009",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 10 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 011",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 012",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 013",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 014",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 15 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 016",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 017",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 018",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 019",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 20 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 021",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 022",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 023",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 024",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 25 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 026",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 027",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 028",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 029",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 30 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 031",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 032",
+    "clientW": 1,
+    "scrollW": 224
+   }
+  ],
+  "clippedCount": 50,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 61,
+  "primaries": [
+   {
+    "name": "Add item",
+    "x": 538,
+    "y": 77,
+    "w": 118,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": [
+   "th.lib-col-check",
+   "th.",
+   "th.lib-col-units",
+   "th.lib-col-sizes",
+   "th.lib-col-actions"
+  ]
+ },
+ "main-820x1180-light-designer": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 259,
+    "scrollW": 259,
+    "clientH": 956,
+    "scrollH": 3148,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 33,
+  "primaries": [
+   {
+    "name": "Add 1 to Print Queue",
+    "x": 567,
+    "y": 1060,
+    "w": 237,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-820x1180-light-print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 289,
+    "scrollW": 289,
+    "clientH": 1008,
+    "scrollH": 2730,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 24,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 537,
+    "y": 1112,
+    "w": 267,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-820x1180-light-job-history": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 289,
+    "scrollW": 289,
+    "clientH": 1008,
+    "scrollH": 3157,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 20,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 537,
+    "y": 1112,
+    "w": 267,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-820x1180-light-verify": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 289,
+    "scrollW": 289,
+    "clientH": 1008,
+    "scrollH": 3205,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 20,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 537,
+    "y": 1112,
+    "w": 267,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-820x1180-light-import": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [],
+  "clipped": [
+   {
+    "el": "p.app-subtitle",
+    "text": "Spreadsheet, OS unit labels or label catalog",
+    "clientW": 264,
+    "scrollW": 268
+   }
+  ],
+  "clippedCount": 1,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 17,
+  "primaries": [
+   {
+    "name": "Choose file",
+    "x": 474,
+    "y": 384,
+    "w": 124,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-820x1180-light-production": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [],
+  "clipped": [
+   {
+    "el": "p.app-subtitle",
+    "text": "Verify, dimensions, costs, placement and layout",
+    "clientW": 264,
+    "scrollW": 293
+   }
+  ],
+  "clippedCount": 1,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 19,
+  "primaries": [
+   {
+    "name": "Open print queue & job history",
+    "x": 135,
+    "y": 260,
+    "w": 240,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-820x1180-light-errors": [],
+ "main-820x1180-dark-library": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.ui-table-wrap",
+    "clientW": 422,
+    "scrollW": 1239,
+    "clientH": 794,
+    "scrollH": 8484,
+    "x": true,
+    "y": true
+   }
+  ],
+  "clipped": [
+   {
+    "el": "caption.sr-only",
+    "text": "Equipment library, 40 items shown",
+    "clientW": 1,
+    "scrollW": 229
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select all 40 shown",
+    "clientW": 1,
+    "scrollW": 123
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 001",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 002",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 003",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 004",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 892
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 5 W",
+    "clientW": 220,
+    "scrollW": 847
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 006",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 007",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 008",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 009",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 10 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 011",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 012",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 013",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 014",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 15 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 016",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 017",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 018",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 019",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 20 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 021",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 022",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 023",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 024",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 25 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 026",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 027",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 028",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 029",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 902
+   },
+   {
+    "el": "input.library-inline-field",
+    "text": "Synthetic Extremely Long Equipment Name Number 30 ",
+    "clientW": 220,
+    "scrollW": 856
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 031",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 032",
+    "clientW": 1,
+    "scrollW": 224
+   }
+  ],
+  "clippedCount": 50,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 61,
+  "primaries": [
+   {
+    "name": "Add item",
+    "x": 538,
+    "y": 77,
+    "w": 118,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": [
+   "th.lib-col-check",
+   "th.",
+   "th.lib-col-units",
+   "th.lib-col-sizes",
+   "th.lib-col-actions"
+  ]
+ },
+ "main-820x1180-dark-designer": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 259,
+    "scrollW": 259,
+    "clientH": 956,
+    "scrollH": 3148,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 33,
+  "primaries": [
+   {
+    "name": "Add 1 to Print Queue",
+    "x": 567,
+    "y": 1060,
+    "w": 237,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-820x1180-dark-print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 289,
+    "scrollW": 289,
+    "clientH": 1008,
+    "scrollH": 2730,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 24,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 537,
+    "y": 1112,
+    "w": 267,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-820x1180-dark-job-history": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 289,
+    "scrollW": 289,
+    "clientH": 1008,
+    "scrollH": 3157,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 20,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 537,
+    "y": 1112,
+    "w": 267,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-820x1180-dark-verify": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 289,
+    "scrollW": 289,
+    "clientH": 1008,
+    "scrollH": 3205,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 20,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 537,
+    "y": 1112,
+    "w": 267,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-820x1180-dark-import": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [],
+  "clipped": [
+   {
+    "el": "p.app-subtitle",
+    "text": "Spreadsheet, OS unit labels or label catalog",
+    "clientW": 264,
+    "scrollW": 268
+   }
+  ],
+  "clippedCount": 1,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 17,
+  "primaries": [
+   {
+    "name": "Choose file",
+    "x": 474,
+    "y": 384,
+    "w": 124,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-820x1180-dark-production": {
+  "metrics": {
+   "inner": {
+    "w": 820,
+    "h": 1180
+   },
+   "doc": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180
+   },
+   "app": {
+    "scrollW": 820,
+    "clientW": 820,
+    "scrollH": 1180,
+    "clientH": 1180,
+    "nav": "rail",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 712,
+    "clientW": 712,
+    "scrollH": 1115,
+    "clientH": 1115,
+    "rect": {
+     "x": 108,
+     "y": 65,
+     "w": 712,
+     "h": 1115
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 1180
+   },
+   "header": {
+    "x": 108,
+    "y": 0,
+    "w": 712,
+    "h": 65
+   }
+  },
+  "scrollers": [],
+  "clipped": [
+   {
+    "el": "p.app-subtitle",
+    "text": "Verify, dimensions, costs, placement and layout",
+    "clientW": 264,
+    "scrollW": 293
+   }
+  ],
+  "clippedCount": 1,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 19,
+  "primaries": [
+   {
+    "name": "Open print queue & job history",
+    "x": 135,
+    "y": 260,
+    "w": 240,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-820x1180-dark-errors": [],
+ "main-390x844-light-library": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.lib-cards",
+    "clientW": 366,
+    "scrollW": 366,
+    "clientH": 486,
+    "scrollH": 19328,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 001",
+    "clientW": 1,
+    "scrollW": 201
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 002",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 003",
+    "clientW": 1,
+    "scrollW": 210
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 004",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 895
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 006",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 007",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 008",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 009",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 901
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 011",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 012",
+    "clientW": 1,
+    "scrollW": 197
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 013",
+    "clientW": 1,
+    "scrollW": 220
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 014",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 901
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 016",
+    "clientW": 1,
+    "scrollW": 221
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 017",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 018",
+    "clientW": 1,
+    "scrollW": 222
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 019",
+    "clientW": 1,
+    "scrollW": 207
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 904
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 021",
+    "clientW": 1,
+    "scrollW": 220
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 022",
+    "clientW": 1,
+    "scrollW": 213
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 023",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 024",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 904
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 026",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 027",
+    "clientW": 1,
+    "scrollW": 209
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 028",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 029",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 904
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 031",
+    "clientW": 1,
+    "scrollW": 221
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 032",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 033",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 034",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 904
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 036",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 037",
+    "clientW": 1,
+    "scrollW": 222
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 038",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 039",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 904
+   }
+  ],
+  "clippedCount": 40,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 34,
+  "primaries": [
+   {
+    "name": "Add item",
+    "x": 178,
+    "y": 126,
+    "w": 118,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-light-designer": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 380,
+    "scrollW": 380,
+    "clientH": 265,
+    "scrollH": 2697,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 21,
+  "primaries": [
+   {
+    "name": "Add 1 to Print Queue",
+    "x": 12,
+    "y": 733,
+    "w": 179,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-light-print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 380,
+    "scrollW": 380,
+    "clientH": 401,
+    "scrollH": 2398,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 19,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 16,
+    "y": 717,
+    "w": 358,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-light-job-history": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 380,
+    "scrollW": 380,
+    "clientH": 401,
+    "scrollH": 2779,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 12,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 16,
+    "y": 717,
+    "w": 358,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-light-verify": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 380,
+    "scrollW": 380,
+    "clientH": 401,
+    "scrollH": 2827,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 12,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 16,
+    "y": 717,
+    "w": 358,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-light-import": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.ui-page",
+    "clientW": 390,
+    "scrollW": 390,
+    "clientH": 728,
+    "scrollH": 1559,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 10,
+  "primaries": [
+   {
+    "name": "Choose file",
+    "x": 42,
+    "y": 402,
+    "w": 124,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-light-production": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "aside.studio-production-nav",
+    "clientW": 390,
+    "scrollW": 778,
+    "clientH": 80,
+    "scrollH": 80,
+    "x": true,
+    "y": false
+   },
+   {
+    "el": "div.studio-production-content",
+    "clientW": 390,
+    "scrollW": 390,
+    "clientH": 647,
+    "scrollH": 1407,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 13,
+  "primaries": [
+   {
+    "name": "Open print queue & job history",
+    "x": 29,
+    "y": 335,
+    "w": 240,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-light-errors": [],
+ "main-390x844-dark-library": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.lib-cards",
+    "clientW": 366,
+    "scrollW": 366,
+    "clientH": 486,
+    "scrollH": 19328,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 001",
+    "clientW": 1,
+    "scrollW": 201
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 002",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 003",
+    "clientW": 1,
+    "scrollW": 210
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 004",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 895
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 006",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 007",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 008",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 009",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 901
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 011",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 012",
+    "clientW": 1,
+    "scrollW": 197
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 013",
+    "clientW": 1,
+    "scrollW": 220
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 014",
+    "clientW": 1,
+    "scrollW": 211
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 901
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 016",
+    "clientW": 1,
+    "scrollW": 221
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 017",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 018",
+    "clientW": 1,
+    "scrollW": 222
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 019",
+    "clientW": 1,
+    "scrollW": 207
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 904
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 021",
+    "clientW": 1,
+    "scrollW": 220
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 022",
+    "clientW": 1,
+    "scrollW": 213
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 023",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 024",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 904
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 026",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Audio Unit 027",
+    "clientW": 1,
+    "scrollW": 209
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 028",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 029",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 904
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 031",
+    "clientW": 1,
+    "scrollW": 221
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Camera Unit 032",
+    "clientW": 1,
+    "scrollW": 223
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lens Unit 033",
+    "clientW": 1,
+    "scrollW": 204
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Lighting Unit 034",
+    "clientW": 1,
+    "scrollW": 225
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 904
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Grip Unit 036",
+    "clientW": 1,
+    "scrollW": 200
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Monitor Unit 037",
+    "clientW": 1,
+    "scrollW": 222
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Power Unit 038",
+    "clientW": 1,
+    "scrollW": 214
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Storage Unit 039",
+    "clientW": 1,
+    "scrollW": 224
+   },
+   {
+    "el": "span.sr-only",
+    "text": "Select Synthetic Extremely Long Equipment Name Num",
+    "clientW": 1,
+    "scrollW": 904
+   }
+  ],
+  "clippedCount": 40,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 34,
+  "primaries": [
+   {
+    "name": "Add item",
+    "x": 178,
+    "y": 126,
+    "w": 118,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-dark-designer": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 380,
+    "scrollW": 380,
+    "clientH": 265,
+    "scrollH": 2697,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 21,
+  "primaries": [
+   {
+    "name": "Add 1 to Print Queue",
+    "x": 12,
+    "y": 733,
+    "w": 179,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-dark-print-queue": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 380,
+    "scrollW": 380,
+    "clientH": 401,
+    "scrollH": 2398,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 19,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 16,
+    "y": 717,
+    "w": 358,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-dark-job-history": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 380,
+    "scrollW": 380,
+    "clientH": 401,
+    "scrollH": 2779,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 12,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 16,
+    "y": 717,
+    "w": 358,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-dark-verify": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.studio-controls-scroll",
+    "clientW": 380,
+    "scrollW": 380,
+    "clientH": 401,
+    "scrollH": 2827,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 12,
+  "primaries": [
+   {
+    "name": "Print 0 Stickers (1 Page)",
+    "x": 16,
+    "y": 717,
+    "w": 358,
+    "h": 56,
+    "inView": true,
+    "disabled": true
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-dark-import": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "div.ui-page",
+    "clientW": 390,
+    "scrollW": 390,
+    "clientH": 728,
+    "scrollH": 1559,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 10,
+  "primaries": [
+   {
+    "name": "Choose file",
+    "x": 42,
+    "y": 402,
+    "w": 124,
+    "h": 56,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-dark-production": {
+  "metrics": {
+   "inner": {
+    "w": 390,
+    "h": 844
+   },
+   "doc": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844
+   },
+   "app": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 844,
+    "clientH": 844,
+    "nav": "bar",
+    "collapsed": null
+   },
+   "main": {
+    "scrollW": 390,
+    "clientW": 390,
+    "scrollH": 728,
+    "clientH": 728,
+    "rect": {
+     "x": 0,
+     "y": 57,
+     "w": 390,
+     "h": 728
+    }
+   },
+   "side": {
+    "x": 0,
+    "y": 785,
+    "w": 390,
+    "h": 59
+   },
+   "header": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 57
+   }
+  },
+  "scrollers": [
+   {
+    "el": "aside.studio-production-nav",
+    "clientW": 390,
+    "scrollW": 778,
+    "clientH": 80,
+    "scrollH": 80,
+    "x": true,
+    "y": false
+   },
+   {
+    "el": "div.studio-production-content",
+    "clientW": 390,
+    "scrollW": 390,
+    "clientH": 647,
+    "scrollH": 1407,
+    "x": false,
+    "y": true
+   }
+  ],
+  "clipped": [],
+  "clippedCount": 0,
+  "small": [],
+  "smallCount": 0,
+  "interactive": 13,
+  "primaries": [
+   {
+    "name": "Open print queue & job history",
+    "x": 29,
+    "y": 335,
+    "w": 240,
+    "h": 44,
+    "inView": true,
+    "disabled": false
+   }
+  ],
+  "sticky": []
+ },
+ "main-390x844-dark-errors": []
+}

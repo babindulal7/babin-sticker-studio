@@ -1,0 +1,99 @@
+{
+  "import5000": [
+    {
+      "parseToMapMs": 87,
+      "analyzeToPreviewMs": 3126,
+      "previewDomRows": 5000,
+      "domNodes": 110208,
+      "heapMB": 59.3,
+      "untickOneRowMs": 502.6,
+      "previewSearchMs": 253.5,
+      "confirmToToastMs": 787,
+      "toast": "Successfully processed 4999 equipment item(s). Permanent dual-purpose QR links assigned.",
+      "saveStatus": "Saved 11:09 PM",
+      "storage": {
+        "totalChars": 1680370,
+        "per": {
+          "babin_sticker_items": 1679240,
+          "babin_product_designs_v1": 23,
+          "bsa.ui.library.layout.v1": 131,
+          "babin_sticker_page": 9,
+          "babin_sticker_queue": 2,
+          "bsa.ui.import-table.Preview.v1": 133,
+          "babin_sticker_theme": 7,
+          "bsa.ui.navCollapsed": 1,
+          "babin_sticker_settings": 480,
+          "bsa.ui.import-table.Mapping.v1": 85,
+          "babin_sticker_designer_template": 4
+        }
+      },
+      "heapAfterMB": 22.6,
+      "reimportUploadToPreviewMs": 2811,
+      "reimportTiles": [
+        "Total Rows5000",
+        "New Items+1",
+        "Updates0",
+        "Unchanged4999",
+        "Invalid / Skipped0"
+      ]
+    },
+    {
+      "parseToMapMs": 70,
+      "analyzeToPreviewMs": 2875,
+      "previewDomRows": 5000,
+      "domNodes": 110208,
+      "heapMB": 59.2,
+      "untickOneRowMs": 389.9,
+      "previewSearchMs": 183.1,
+      "confirmToToastMs": 645,
+      "toast": "Successfully processed 4999 equipment item(s). Permanent dual-purpose QR links assigned.",
+      "saveStatus": "Saved 11:09 PM",
+      "storage": {
+        "totalChars": 1680370,
+        "per": {
+          "babin_sticker_items": 1679240,
+          "babin_product_designs_v1": 23,
+          "bsa.ui.library.layout.v1": 131,
+          "babin_sticker_page": 9,
+          "babin_sticker_queue": 2,
+          "bsa.ui.import-table.Preview.v1": 133,
+          "babin_sticker_theme": 7,
+          "bsa.ui.navCollapsed": 1,
+          "babin_sticker_settings": 480,
+          "bsa.ui.import-table.Mapping.v1": 85,
+          "babin_sticker_designer_template": 4
+        }
+      },
+      "heapAfterMB": 22.3
+    },
+    {
+      "parseToMapMs": 79,
+      "analyzeToPreviewMs": 3009,
+      "previewDomRows": 5000,
+      "domNodes": 110208,
+      "heapMB": 59.2,
+      "untickOneRowMs": 479.2,
+      "previewSearchMs": 211.1,
+      "confirmToToastMs": 548,
+      "toast": "Successfully processed 4999 equipment item(s). Permanent dual-purpose QR links assigned.",
+      "saveStatus": "Saved 11:10 PM",
+      "storage": {
+        "totalChars": 1680370,
+        "per": {
+          "babin_sticker_items": 1679240,
+          "babin_product_designs_v1": 23,
+          "bsa.ui.library.layout.v1": 131,
+          "babin_sticker_page": 9,
+          "babin_sticker_queue": 2,
+          "bsa.ui.import-table.Preview.v1": 133,
+          "babin_sticker_theme": 7,
+          "bsa.ui.navCollapsed": 1,
+          "babin_sticker_settings": 480,
+          "bsa.ui.import-table.Mapping.v1": 85,
+          "babin_sticker_designer_template": 4
+        }
+      },
+      "heapAfterMB": 105.9
+    }
+  ]
+}

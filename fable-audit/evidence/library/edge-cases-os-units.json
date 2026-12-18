@@ -1,0 +1,26 @@
+{
+  "schema": "babin.unit-labels.v1",
+  "units": [
+    {
+      "unit_id": "u-001",
+      "product_id": "p-001",
+      "asset_tag": "UNIT-001",
+      "asset_code": "CAM-FX3",
+      "status": "ACTIVE",
+      "name": "Sony FX3 #1",
+      "category": "Camera",
+      "serial_no": "000123",
+      "short_name": "FX3 #1"
+    },
+    {
+      "unit_id": "u-002",
+      "product_id": "p-001",
+      "asset_tag": "UNIT-002",
+      "asset_code": "CAM-FX3",
+      "status": "RETIRED",
+      "name": "Sony FX3 #2 (Retired)",
+      "category": "Camera",
+      "retired_at": "2026-01-01T00:00:00Z"
+    }
+  ]
+}

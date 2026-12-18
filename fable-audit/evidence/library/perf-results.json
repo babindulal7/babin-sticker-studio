@@ -1,0 +1,287 @@
+{
+  "100": {
+    "seedBytes": 34045,
+    "samples": [
+      {
+        "loadToRowsMs": 573,
+        "navTiming": {
+          "dcl": 135,
+          "load": 136
+        },
+        "domRowsInitial": 100,
+        "domNodes": 10727,
+        "heapMB": 16.9,
+        "searchMs": 71,
+        "clearSearchMs": 70,
+        "type9charsMs": 298,
+        "selectAllMs": "no select-all checkbox",
+        "scrollToEnd": {
+          "steps": 1,
+          "ms": 285,
+          "domRowsFinal": 100,
+          "domNodes": 10727
+        },
+        "heapAfterScrollMB": 28.7,
+        "frames": {
+          "medianMs": 16.7,
+          "p95Ms": 17.1,
+          "maxMs": 17.2
+        },
+        "storage": {
+          "totalChars": 34897,
+          "itemsChars": 34045
+        }
+      },
+      {
+        "loadToRowsMs": 497,
+        "navTiming": {
+          "dcl": 103,
+          "load": 103
+        },
+        "domRowsInitial": 100,
+        "domNodes": 10727,
+        "heapMB": 16.8,
+        "searchMs": 67.7,
+        "clearSearchMs": 72.6,
+        "type9charsMs": 296,
+        "selectAllMs": "no select-all checkbox",
+        "scrollToEnd": {
+          "steps": 1,
+          "ms": 286,
+          "domRowsFinal": 100,
+          "domNodes": 10727
+        },
+        "heapAfterScrollMB": 28.6,
+        "frames": {
+          "medianMs": 16.7,
+          "p95Ms": 17.1,
+          "maxMs": 17.3
+        },
+        "storage": {
+          "totalChars": 34897,
+          "itemsChars": 34045
+        }
+      },
+      {
+        "loadToRowsMs": 489,
+        "navTiming": {
+          "dcl": 106,
+          "load": 107
+        },
+        "domRowsInitial": 100,
+        "domNodes": 10727,
+        "heapMB": 16.9,
+        "searchMs": 86.6,
+        "clearSearchMs": 78.8,
+        "type9charsMs": 296,
+        "selectAllMs": "no select-all checkbox",
+        "scrollToEnd": {
+          "steps": 1,
+          "ms": 268,
+          "domRowsFinal": 100,
+          "domNodes": 10727
+        },
+        "heapAfterScrollMB": 28.9,
+        "frames": {
+          "medianMs": 16.7,
+          "p95Ms": 16.9,
+          "maxMs": 17
+        },
+        "storage": {
+          "totalChars": 34897,
+          "itemsChars": 34045
+        }
+      }
+    ]
+  },
+  "1000": {
+    "seedBytes": 341551,
+    "samples": [
+      {
+        "loadToRowsMs": 479,
+        "navTiming": {
+          "dcl": 104,
+          "load": 104
+        },
+        "domRowsInitial": 100,
+        "domNodes": 10729,
+        "heapMB": 19.5,
+        "searchMs": 76,
+        "clearSearchMs": 64.7,
+        "type9charsMs": 318,
+        "selectAllMs": "no select-all checkbox",
+        "scrollToEnd": {
+          "steps": 1,
+          "ms": 274,
+          "domRowsFinal": 100,
+          "domNodes": 10729
+        },
+        "heapAfterScrollMB": 33.1,
+        "frames": {
+          "medianMs": 16.7,
+          "p95Ms": 16.9,
+          "maxMs": 18.2
+        },
+        "storage": {
+          "totalChars": 342403,
+          "itemsChars": 341551
+        }
+      },
+      {
+        "loadToRowsMs": 778,
+        "navTiming": {
+          "dcl": 144,
+          "load": 144
+        },
+        "domRowsInitial": 100,
+        "domNodes": 10729,
+        "heapMB": 19.4,
+        "searchMs": 206.5,
+        "clearSearchMs": 270.5,
+        "type9charsMs": 694,
+        "selectAllMs": "no select-all checkbox",
+        "scrollToEnd": {
+          "steps": 1,
+          "ms": 300,
+          "domRowsFinal": 100,
+          "domNodes": 10729
+        },
+        "heapAfterScrollMB": 30.2,
+        "frames": {
+          "medianMs": 16.7,
+          "p95Ms": 17,
+          "maxMs": 18.9
+        },
+        "storage": {
+          "totalChars": 342403,
+          "itemsChars": 341551
+        }
+      },
+      {
+        "loadToRowsMs": 692,
+        "navTiming": {
+          "dcl": 118,
+          "load": 118
+        },
+        "domRowsInitial": 100,
+        "domNodes": 10729,
+        "heapMB": 19.4,
+        "searchMs": 80.5,
+        "clearSearchMs": 106.6,
+        "type9charsMs": 535,
+        "selectAllMs": "no select-all checkbox",
+        "scrollToEnd": {
+          "steps": 1,
+          "ms": 272,
+          "domRowsFinal": 100,
+          "domNodes": 10729
+        },
+        "heapAfterScrollMB": 30.3,
+        "frames": {
+          "medianMs": 16.6,
+          "p95Ms": 17,
+          "maxMs": 18.9
+        },
+        "storage": {
+          "totalChars": 342403,
+          "itemsChars": 341551
+        }
+      }
+    ]
+  },
+  "5000": {
+    "seedBytes": 1712212,
+    "samples": [
+      {
+        "loadToRowsMs": 1097,
+        "navTiming": {
+          "dcl": 225,
+          "load": 226
+        },
+        "domRowsInitial": 100,
+        "domNodes": 10729,
+        "heapMB": 19.9,
+        "searchMs": 120.8,
+        "clearSearchMs": 126.8,
+        "type9charsMs": 524,
+        "selectAllMs": "no select-all checkbox",
+        "scrollToEnd": {
+          "steps": 1,
+          "ms": 286,
+          "domRowsFinal": 100,
+          "domNodes": 10729
+        },
+        "heapAfterScrollMB": 44.7,
+        "frames": {
+          "medianMs": 16.7,
+          "p95Ms": 16.9,
+          "maxMs": 17.2
+        },
+        "storage": {
+          "totalChars": 1713064,
+          "itemsChars": 1712212
+        }
+      },
+      {
+        "loadToRowsMs": 836,
+        "navTiming": {
+          "dcl": 196,
+          "load": 196
+        },
+        "domRowsInitial": 100,
+        "domNodes": 10729,
+        "heapMB": 19.9,
+        "searchMs": 96,
+        "clearSearchMs": 114.8,
+        "type9charsMs": 485,
+        "selectAllMs": "no select-all checkbox",
+        "scrollToEnd": {
+          "steps": 1,
+          "ms": 279,
+          "domRowsFinal": 100,
+          "domNodes": 10729
+        },
+        "heapAfterScrollMB": 43.3,
+        "frames": {
+          "medianMs": 16.7,
+          "p95Ms": 16.9,
+          "maxMs": 17
+        },
+        "storage": {
+          "totalChars": 1713064,
+          "itemsChars": 1712212
+        }
+      },
+      {
+        "loadToRowsMs": 775,
+        "navTiming": {
+          "dcl": 177,
+          "load": 177
+        },
+        "domRowsInitial": 100,
+        "domNodes": 10729,
+        "heapMB": 19.9,
+        "searchMs": 109.9,
+        "clearSearchMs": 120.3,
+        "type9charsMs": 512,
+        "selectAllMs": "no select-all checkbox",
+        "scrollToEnd": {
+          "steps": 1,
+          "ms": 272,
+          "domRowsFinal": 100,
+          "domNodes": 10729
+        },
+        "heapAfterScrollMB": 43.2,
+        "frames": {
+          "medianMs": 16.7,
+          "p95Ms": 16.9,
+          "maxMs": 17.1
+        },
+        "storage": {
+          "totalChars": 1713064,
+          "itemsChars": 1712212
+        }
+      }
+    ]
+  }
+}

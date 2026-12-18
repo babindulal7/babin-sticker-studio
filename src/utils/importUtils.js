@@ -202,10 +202,13 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     if (norm) skusInFile.add(norm);
   });
   const takenSkus = new Set([...existingMap.keys(), ...skusInFile]);
+  // One cursor for the whole file: each made SKU's number is remembered per base, so a file of many rows with
+  // no SKU does not rescan from 01 for every row (the search was quadratic in the number of rows).
+  const skuCursor = new Map();
   const makeRowSku = (row) => {
     const name = String(row[mapping.name] ?? "").trim();
     const category = mapping.category ? String(row[mapping.category] ?? "").trim() : "";
-    const sku = makeSku({ name, category }, takenSkus);
+    const sku = makeSku({ name, category }, takenSkus, skuCursor);
     takenSkus.add(normalizeSku(sku));
     return sku;
   };

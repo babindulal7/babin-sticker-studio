@@ -26,17 +26,14 @@ export async function buildInventoryCsv(items) {
   return "﻿" + XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(inventoryRows(items).map(csvSafeRow)));
 }
 
-export async function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xlsx") {
-  if (!items || items.length === 0) return false;
-
-  const XLSX = await import("xlsx");
-  const data = inventoryRows(items);
+export function buildInventoryWorkbook(XLSX, items) {
+  const data = inventoryRows(items).map(csvSafeRow);
 
   const worksheet = XLSX.utils.json_to_sheet(data);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Inventory");
 
-  // Auto-fit column widths
+  // Auto-fit column widths iteratively (avoids spreading huge arrays into Math.max).
   const maxProps = [
     "SKU",
     "Item Name",
@@ -50,10 +47,22 @@ export async function exportItemsToExcel(items, filename = "BabinRentals-Invento
     "Notes",
   ];
   worksheet["!cols"] = maxProps.map((key) => {
-    const maxLen = Math.max(key.length, ...data.map((row) => String(row[key] || "").length));
+    let maxLen = key.length;
+    for (const row of data) {
+      const len = String(row[key] || "").length;
+      if (len > maxLen) maxLen = len;
+    }
     return { wch: Math.min(Math.max(maxLen + 2, 10), 60) };
   });
 
+  return workbook;
+}
+
+export async function exportItemsToExcel(items, filename = "BabinRentals-Inventory.xlsx") {
+  if (!items || items.length === 0) return false;
+
+  const XLSX = await import("xlsx");
+  const workbook = buildInventoryWorkbook(XLSX, items);
   XLSX.writeFile(workbook, filename);
   return true;
 }

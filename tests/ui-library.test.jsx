@@ -5,7 +5,14 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { LibraryView, cycleSort, sortItems } from "../src/components/library/LibraryView.jsx";
-import { ItemModal, parseQuantity, quantityNeedsWarning } from "../src/components/library/ItemModal.jsx";
+import {
+  ItemModal,
+  parseQuantity,
+  permanentQrLink,
+  quantityNeedsWarning,
+  quantityProblem,
+} from "../src/components/library/ItemModal.jsx";
+import { QR_RESOLVER_STATUS } from "../src/utils/qrIdentity.js";
 import { LIBRARY_CSS } from "../src/config/css/library.js";
 import { QuickSearchModal } from "../src/components/common/QuickSearchModal.jsx";
 
@@ -269,6 +276,41 @@ describe("ItemModal", () => {
     expect(field).toContain(item.qr_url);
     expect(field).not.toMatch(/readonly|disabled/i);
     expect(out.indexOf('data-testid="item-product-url"')).toBeLessThan(out.indexOf("<details"));
+  });
+
+  it("shows the permanent link on the saved QR address and route", () => {
+    const item = { ...ITEMS[0], qrToken: "7Kp4mN9xQ2aB" };
+    const settings = { qrBaseUrl: "https://example.test", qrRoutePrefix: "/t/" };
+    const out = html(<ItemModal isOpen onClose={noop} item={item} settings={settings} onSave={noop} />);
+    expect(out).toContain('value="https://example.test/t/7Kp4mN9xQ2aB"');
+  });
+
+  it("builds the permanent link from the saved QR address, route and resolver mode", () => {
+    const token = "7Kp4mN9xQ2aB";
+    expect(permanentQrLink(token, { qrBaseUrl: "https://example.test", qrRoutePrefix: "/t/" })).toBe(
+      "https://example.test/t/7Kp4mN9xQ2aB"
+    );
+    expect(permanentQrLink(token, null)).toBe("https://babinrentals.com/e/7Kp4mN9xQ2aB");
+    // A localhost address is valid only on a staging resolver.
+    expect(permanentQrLink(token, { qrBaseUrl: "http://localhost:5173" })).toBe("");
+    expect(
+      permanentQrLink(token, { qrBaseUrl: "http://localhost:5173", qrResolverStatus: QR_RESOLVER_STATUS.staging })
+    ).toBe("http://localhost:5173/e/7Kp4mN9xQ2aB");
+  });
+
+  it("says so, and leaves the link blank, when the saved QR address is not valid", () => {
+    const item = { ...ITEMS[0], qrToken: "7Kp4mN9xQ2aB" };
+    const out = html(
+      <ItemModal isOpen onClose={noop} item={item} settings={{ qrBaseUrl: "http://localhost:5173" }} onSave={noop} />
+    );
+    expect(out).toContain('data-testid="item-qr-url-readonly"');
+    expect(out).toContain("The saved QR base address is not valid");
+  });
+
+  it("limits an item to 500 labels and says so", () => {
+    expect(quantityProblem(500)).toBe("");
+    expect(quantityProblem(501)).toMatch(/500 or fewer/);
+    expect(quantityProblem(null)).toMatch(/whole number from 1 to 500/);
   });
 
   it("warns about unsafe product links without disabling the save action", () => {
@@ -647,5 +689,18 @@ describe("size group focus target", () => {
   it("gives each row's size group an id and a tabindex, so focus can move there when a chip leaves", () => {
     const out = html(<LibraryView {...libraryProps({ items: [ITEMS[1]] })} />);
     expect(out).toMatch(/<div[^>]*role="group"[^>]*id="lib-sizes-[^"]+"[^>]*tabindex="-1"/);
+  });
+});
+
+describe("sorting by category", () => {
+  it("keeps names in order within a category, whichever way the column runs", () => {
+    const list = [
+      { id: "b", name: "Bravo", category: "Lens", sku: "X", quantity: 1 },
+      { id: "a", name: "Alpha", category: "Lens", sku: "Y", quantity: 1 },
+      { id: "c", name: "Cable", category: "Audio", sku: "Z", quantity: 1 },
+    ];
+    // Ascending: Audio, then Lens. Descending reverses the categories but not the names.
+    expect(sortItems(list, { key: "category", dir: "asc" }).map((i) => i.id)).toEqual(["c", "a", "b"]);
+    expect(sortItems(list, { key: "category", dir: "desc" }).map((i) => i.id)).toEqual(["a", "b", "c"]);
   });
 });
