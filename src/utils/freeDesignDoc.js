@@ -1,6 +1,8 @@
 // ST-22 / ST-26: Versioned, independent Free Design document schema, validation,
 // sanitization, coordinate transforms, explicit resize policy, and preflight checks.
 
+import { FREE_MIN_BAR_MM, freeBarcodeGeometry, freeBarcodeMinWidthMm, qrModulesFor } from "./freeDesignCodes.js";
+
 export const DESIGN_SCHEMA_VERSION = 1;
 export const DEFAULT_FREE_SIZE_MM = Object.freeze({ widthMm: 40, heightMm: 40 });
 
@@ -386,6 +388,47 @@ export function inspectFreeDesignPreflight(doc) {
         severity: "info",
         message: `"${l.name}" sits inside the ${safe} mm safe margin.`,
       });
+    }
+
+    if (l.type === "qr" && !qrModulesFor(l.payload, l.ecc || "M")) {
+      const hasText = Boolean(String(l.payload ?? "").trim());
+      warnings.push({
+        code: hasText ? "QR_TOO_LONG" : "EMPTY_QR",
+        layerId: l.id,
+        severity: "error",
+        message: hasText
+          ? `QR "${l.name}" holds more text than a QR code can carry. Shorten it.`
+          : `QR "${l.name}" has no content, so it would print blank. Add its link or text.`,
+      });
+    }
+
+    if (l.type === "barcode") {
+      const geo = freeBarcodeGeometry(l);
+      if (!geo) {
+        warnings.push({
+          code: "EMPTY_BARCODE",
+          layerId: l.id,
+          severity: "error",
+          message: `Barcode "${l.name}" has no value it can encode, so it would print blank. Add its SKU or code.`,
+        });
+      } else {
+        if (geo.value !== String(l.payload ?? "").trim()) {
+          warnings.push({
+            code: "BARCODE_CHARS_DROPPED",
+            layerId: l.id,
+            severity: "warn",
+            message: `Barcode "${l.name}" can only carry plain letters, digits and symbols. It will encode "${geo.value}".`,
+          });
+        }
+        if (geo.moduleMm < FREE_MIN_BAR_MM) {
+          warnings.push({
+            code: "BARCODE_THIN",
+            layerId: l.id,
+            severity: "warn",
+            message: `Barcode "${l.name}" has bars ${geo.moduleMm.toFixed(2)} mm wide, under the ${FREE_MIN_BAR_MM} mm a scanner reads reliably. Make it at least ${freeBarcodeMinWidthMm(l)} mm wide or shorten the value.`,
+          });
+        }
+      }
     }
 
     if (l.type === "qr") {

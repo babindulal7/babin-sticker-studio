@@ -91,7 +91,11 @@ import {
   parseVariableBatchCsv,
   resolveDesignVariables,
 } from "../../utils/freeDesignVariables.js";
-import { createFreeDesignQueueEntry } from "../../utils/freeDesignPrintAdapter.js";
+import {
+  createFreeDesignQueueEntry,
+  freeDesignBatchErrors,
+  freeDesignQueueErrors,
+} from "../../utils/freeDesignPrintAdapter.js";
 import { FreeDesignCanvas } from "./FreeDesignCanvas.jsx";
 
 const SUBTABS = [
@@ -351,6 +355,12 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
   };
 
   const handleQueueCurrent = () => {
+    // A code that would print blank or cannot be encoded is never queued; other findings stay warnings.
+    const errors = freeDesignQueueErrors(effectiveDoc);
+    if (errors.length) {
+      onNotify?.(`Not added to Print Queue: ${errors[0].message}`);
+      return;
+    }
     const entry = createFreeDesignQueueEntry(effectiveDoc, {
       qty,
       overrideWarnings: preflightWarnings.map((w) => w.code),
@@ -366,6 +376,17 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
 
   const handleQueueBatchRows = (rows) => {
     if (!rows.length) return;
+    const blocked = freeDesignBatchErrors(doc, rows);
+    if (blocked.length) {
+      const list = blocked
+        .map((b) => b.rowNumber)
+        .slice(0, 8)
+        .join(", ");
+      onNotify?.(
+        `Nothing queued: ${blocked.length === 1 ? "row" : "rows"} ${list}${blocked.length > 8 ? " and more" : ""} would print a blank or unreadable code. ${blocked[0].errors[0].message}`
+      );
+      return;
+    }
     const entries = rows.map((r) => createFreeDesignQueueEntry(doc, { qty: r.copies || 1, variables: r.row }));
     onQueueFreeEntries?.(entries);
     onNotify?.(`Queued ${entries.length} variable labels from "${doc.name}".`);
@@ -697,7 +718,8 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
 
             {preflightWarnings.length > 0 && (
               <div className="fd-preflight-bar" role="status">
-                <strong>Preflight ({preflightWarnings.length}):</strong> {preflightWarnings[0].message}
+                <strong>Preflight ({preflightWarnings.length}):</strong>{" "}
+                {(preflightWarnings.find((w) => w.severity === "error") || preflightWarnings[0]).message}
               </div>
             )}
 

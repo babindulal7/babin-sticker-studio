@@ -25,6 +25,24 @@ export function parseFreeDesignTemplateId(id) {
   };
 }
 
+/** The preflight findings that stop a design from being queued: a code that would print blank or cannot encode. */
+export function freeDesignQueueErrors(doc) {
+  return inspectFreeDesignPreflight(doc).filter((w) => w.severity === "error");
+}
+
+/**
+ * The batch rows whose filled-in design has a queue error, as { rowNumber, errors }. A row with an empty SKU in a
+ * barcode, for example, would print a blank code, so the batch is held until it is fixed.
+ */
+export function freeDesignBatchErrors(doc, rows = []) {
+  const out = [];
+  for (const r of rows) {
+    const errors = freeDesignQueueErrors(resolveDesignVariables(doc, r.row || {}));
+    if (errors.length) out.push({ rowNumber: r.rowNumber, errors });
+  }
+  return out;
+}
+
 /**
  * Builds a Print Queue entry carrying a frozen deep-cloned DesignDocument snapshot.
  * Editing or deleting the source Free Design later NEVER mutates queued or printed jobs.
