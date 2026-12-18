@@ -221,6 +221,8 @@ export function PrintView({
   // does the same, so the scan box takes the cursor when Verify is chosen.
   const [tab, setTab] = useState(() => printTabForSection(focusSection?.id));
   const [pendingSection, setPendingSection] = useState(null);
+  // The job history is a disclosure that stays closed when its tab is pressed. Only a deep link opens it (see below).
+  const [historyOpen, setHistoryOpen] = useState(() => focusSection?.id === PRINT_SECTIONS.JOB_HISTORY);
   const jobHistoryRef = useRef(null);
   const scanCheckRef = useRef(null);
   const tabRefs = useRef([]);
@@ -228,6 +230,9 @@ export function PrintView({
     if (!focusSection) return;
     setTab(printTabForSection(focusSection.id));
     setPendingSection(focusSection.id);
+    // Only a deep link opens the job history. A tab press also sets the pending section, so that cannot tell the two
+    // apart; focusSection is set by openPrintSection alone.
+    if (focusSection.id === PRINT_SECTIONS.JOB_HISTORY) setHistoryOpen(true);
   }, [focusSection]);
   // The tabs share one scroll area, so a tab opens at its top and not where the last one was left.
   const scrollAreaRef = useRef(null);
@@ -420,6 +425,10 @@ export function PrintView({
   // Acts on a section request once the sections have loaded, so the scan box is not replaced after it takes focus. It
   // also waits for an app dialog to close: taking focus from under one would send typing and Enter to the page behind it.
   const historyLoading = history.status === "loading";
+  // The job count joins the summary's title once the history has loaded; it is the count the panel's totals give.
+  const jobCount = history.status === "ready" ? history.view.totals.jobs : null;
+  const jobHistoryTitle =
+    jobCount === null ? "Job history" : `Job history, ${jobCount} ${jobCount === 1 ? "job" : "jobs"}`;
   const stockLoading = !mediaStore;
   useEffect(() => {
     if (!pendingSection || dialogOpen || historyLoading || stockLoading) return;
@@ -438,8 +447,9 @@ export function PrintView({
       setPendingSection(null);
       return;
     }
-    // The tab has just opened at its top, so the heading is in view and only takes the focus.
-    panel.querySelector("h2")?.focus({ preventScroll: true });
+    // The tab has just opened at its top, so the summary is in view and only takes the focus. The summary is shown
+    // whether the section is open or closed, so it takes the focus either way.
+    panel.querySelector(":scope > details > summary")?.focus({ preventScroll: true });
     setPendingSection(null);
   }, [pendingSection, dialogOpen, historyLoading, stockLoading, tab, activeQueue, plan]);
 
@@ -2023,29 +2033,27 @@ export function PrintView({
           </div>
 
           <div className="prt-rail" hidden={tab !== "history"}>
-            {/* 8. Job history tab (ST-11): totals, the steps on each job, and reprints */}
-            <section
-              ref={jobHistoryRef}
-              id="job-history"
-              className="ui-card prt-card"
-              aria-labelledby="job-history-title"
-            >
-              <div className="ui-card-head">
-                <h2 className="ui-card-title" id="job-history-title" tabIndex={-1}>
-                  Job history
-                </h2>
-              </div>
-              <div className="prt-body">
-                <JobHistoryPanel
-                  history={history}
-                  showToast={showToast}
-                  paperSize={paperSize}
-                  cutterOn={cutterOn}
-                  orientation={orientation}
-                  reprintBlocked={Boolean(reprint)}
-                  onStartReprint={startReprint}
-                />
-              </div>
+            {/* 8. Job history tab (ST-11): totals, the steps on each job, and reprints. A closed disclosure: a deep link
+                opens it, and the operator opens it by its summary. */}
+            <section ref={jobHistoryRef} id="job-history" aria-labelledby="job-history-title">
+              <details
+                className="ui-card prt-disclosure"
+                open={historyOpen}
+                onToggle={(event) => setHistoryOpen(event.currentTarget.open)}
+              >
+                <summary id="job-history-title">{jobHistoryTitle}</summary>
+                <div className="prt-body">
+                  <JobHistoryPanel
+                    history={history}
+                    showToast={showToast}
+                    paperSize={paperSize}
+                    cutterOn={cutterOn}
+                    orientation={orientation}
+                    reprintBlocked={Boolean(reprint)}
+                    onStartReprint={startReprint}
+                  />
+                </div>
+              </details>
             </section>
           </div>
 

@@ -35,14 +35,19 @@ test("changing page moves focus to the page, not the header", async ({ page }) =
   await expect(page.locator("main")).toBeFocused();
 });
 
-test("the Job history tab shows the job history on the print page, and focuses it", async ({ page }) => {
+test("the Job history tab focuses its closed section, and opening it shows the history", async ({ page }) => {
   await openApp(page);
   await nav(page, /Print Queue/).click();
   await tab(page, "Job history").click();
   await expect(nav(page, /Print Queue/)).toHaveAttribute("aria-current", "page");
   await expect(tab(page, "Job history")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#job-history")).toBeVisible();
+  await expect(page.locator("#job-history-title")).toBeVisible();
   await expect(page.locator("#job-history-title")).toBeFocused();
+  // The section is closed when its tab opens, so the job list stays hidden until the summary opens it.
+  await expect(page.getByText("No job has been printed or exported yet.")).toBeHidden();
+  await page.locator("#job-history-title").click();
+  await expect(page.getByText("No job has been printed or exported yet.")).toBeVisible();
 });
 
 test("Verify says so when no print job with labels is queued", async ({ page }) => {

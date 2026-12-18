@@ -158,8 +158,14 @@ for (const size of [
     await openApp(page);
     await queueFirstItem(page);
     await openPrintTab(page, "Job history");
-    await expect(page.getByText("No job has been printed or exported yet.")).toBeAttached();
+    // The summary takes the focus. The section is closed, so its job list stays out of view until it is opened.
     await expect(page.locator("#job-history-title")).toBeFocused();
+    await expect(page.locator("#job-history-title")).toBeInViewport({ ratio: 1 });
+    expect(await page.getByTestId("print-scroll-area").evaluate((el) => el.scrollTop)).toBe(0);
+    await expect(page.getByText("No job has been printed or exported yet.")).toBeHidden();
+    // Opening it shows the loaded panel, and the page still stays at its top.
+    await page.locator("#job-history-title").click();
+    await expect(page.getByText("No job has been printed or exported yet.")).toBeVisible();
     await expect(page.locator("#job-history-title")).toBeInViewport({ ratio: 1 });
     expect(await page.getByTestId("print-scroll-area").evaluate((el) => el.scrollTop)).toBe(0);
     await expect(page.locator("nav")).toBeInViewport({ ratio: 1 });
@@ -218,7 +224,7 @@ for (const [entry, target] of [
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     // The history has loaded while the dialog is open. The Verify tab does not show the history, so the read's own
-    // flag says so; the Job history tab also shows its loaded panel.
+    // flag says so; the Job history panel has loaded inside its closed section, so it is attached but not shown.
     await page.waitForFunction(() => window.__historyRead === true);
     if (entry === "Job history") {
       await expect(page.getByText("No job has been printed or exported yet.")).toBeAttached();
