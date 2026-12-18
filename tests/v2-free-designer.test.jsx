@@ -241,3 +241,99 @@ describe("ST-22 / ST-29: FreeDesignerWorkspace SSR render without library data",
     expect(html).toContain("Variables &amp; Batch");
   });
 });
+
+describe("ST-23–ST-28 Extended Pro Designer Capabilities", () => {
+  it("supports official Babin Rentals category icons, flipX/flipY, and physical-mm PDF MediaBox", async () => {
+    const { createBlankDesign, createLayer, CATEGORY_ICON_NAMES, BRAND_KIT } =
+      await import("../src/utils/freeDesignDoc.js");
+    const { flipLayers, computeMoveWithSnapGuides, selectLayersInRect, replaceTextAndLogosBatch } =
+      await import("../src/utils/freeDesignOps.js");
+    const { renderDesignToSvgString, buildPhysicalMmPdfBytes } = await import("../src/utils/freeDesignSvg.js");
+
+    expect(CATEGORY_ICON_NAMES).toContain("Camera");
+    expect(CATEGORY_ICON_NAMES).toContain("Battery / Power");
+    expect(BRAND_KIT.colors.length).toBeGreaterThanOrEqual(6);
+
+    let doc = createBlankDesign({ widthMm: 40, heightMm: 40 });
+    const iconLyr = createLayer("icon", { xMm: 4, yMm: 4, widthMm: 8, heightMm: 8, iconName: "Camera" });
+    const textLyr = createLayer("text", { xMm: 14, yMm: 4, widthMm: 20, heightMm: 6, text: "Old Brand" });
+    doc = { ...doc, layers: [iconLyr, textLyr] };
+
+    // Flip X
+    doc = flipLayers(doc, [iconLyr.id], "x");
+    expect(doc.layers[0].flipX).toBe(true);
+    const svg = renderDesignToSvgString(doc);
+    expect(svg).toContain("scale(-1 1)");
+    expect(svg).toContain("M4.5 7H19.5"); // Camera icon SVG path
+
+    // Neighbor snap guides (moving textLyr left edge near iconLyr right edge = 12 mm)
+    const snapped = computeMoveWithSnapGuides(doc, [textLyr.id], -1.8, 0, { snapGridMm: 0, snapNeighbors: true });
+    expect(snapped.doc.layers[1].xMm).toBe(12);
+    expect(snapped.guides.some((g) => g.axis === "x" && g.posMm === 12)).toBe(true);
+
+    // Alt override disables snapping
+    const unsnapped = computeMoveWithSnapGuides(doc, [textLyr.id], -1.8, 0, {
+      snapGridMm: 1,
+      snapNeighbors: true,
+      disableSnap: true,
+    });
+    expect(unsnapped.doc.layers[1].xMm).toBe(12.2);
+    expect(unsnapped.guides).toHaveLength(0);
+
+    // Marquee selection
+    const hit = selectLayersInRect(doc, { x1: 0, y1: 0, x2: 13, y2: 13 });
+    expect(hit).toEqual([iconLyr.id]);
+
+    // Batch text replace
+    const replaced = replaceTextAndLogosBatch(doc, { findText: "Old Brand", replaceText: "Babin Rentals" });
+    expect(replaced.layers[1].text).toBe("Babin Rentals");
+
+    // Physical-mm PDF MediaBox exact point verification (40mm = 113.386 pt)
+    const fakeJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+    const pdfBytes = buildPhysicalMmPdfBytes(fakeJpeg, 472, 472, 40, 40);
+    const pdfText = new TextDecoder().decode(pdfBytes);
+    expect(pdfText.startsWith("%PDF-1.4")).toBe(true);
+    expect(pdfText).toContain("/MediaBox [0 0 113.386 113.386]");
+    expect(pdfText).toContain("/TrimBox [0 0 113.386 113.386]");
+    expect(pdfText).toContain("%%EOF");
+  });
+
+  it("maps Library equipment items into non-mutating variable batch rows with serial overrides and copies", async () => {
+    const { equipmentItemsToBatchRows, resolveDesignVariables } = await import("../src/utils/freeDesignVariables.js");
+    const { createBlankDesign, createLayer } = await import("../src/utils/freeDesignDoc.js");
+
+    const sampleItems = [
+      {
+        id: "eq-1",
+        sku: "CAM-FX6-01",
+        name: "Sony FX6 Cinema Camera",
+        category: "Camera",
+        serial_number: "SN-900",
+        qr_url: "https://babinrentals.com/p/cam-fx6-01",
+      },
+    ];
+    const rows = equipmentItemsToBatchRows(sampleItems, {
+      serialOverrides: { "eq-1": "SN-900" },
+      copiesOverrides: { "eq-1": 2 },
+    });
+    expect(rows).toHaveLength(2);
+    expect(rows[0].sku).toBe("CAM-FX6-01");
+    expect(rows[0].serial).toBe("SN-900-01");
+    expect(rows[1].serial).toBe("SN-900-02");
+    expect(rows[0].url).toBe("https://babinrentals.com/p/cam-fx6-01");
+    // Original item untouched
+    expect(sampleItems[0].serial_number).toBe("SN-900");
+
+    let doc = createBlankDesign();
+    doc = {
+      ...doc,
+      layers: [
+        createLayer("text", { text: "{{sku}} · {{serial}}" }),
+        createLayer("icon", { iconName: "Other", bindCategory: true }),
+      ],
+    };
+    const resolved = resolveDesignVariables(doc, rows[0]);
+    expect(resolved.layers[0].text).toBe("CAM-FX6-01 · SN-900-01");
+    expect(resolved.layers[1].iconName).toBe("Camera");
+  });
+});
