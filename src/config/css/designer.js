@@ -148,6 +148,7 @@ export const DESIGNER_CSS = `
 }
 @media(max-width:767px){
 .studio-workspace.dsg-workspace{position:relative;box-sizing:border-box;height:100%;max-height:100%;grid-template-rows:44px minmax(0,46%) minmax(0,1fr);grid-template-areas:"selection" "preview" "controls";overflow:hidden}
+  @media(max-width:767px) and (min-height:600px){.studio-workspace.dsg-workspace{grid-template-rows:44px minmax(max(46%,260px),46%) minmax(0,1fr)}}
 .dsg-workspace>.studio-controls{overflow:hidden}
 .dsg-workspace .studio-controls-scroll{min-height:0;flex:1 1 0}
 .dsg-workspace .studio-preview-scroll{padding:4px 8px}
@@ -314,5 +315,6 @@ export const DESIGNER_CSS = `
 .dsg-workspace .dsg-foot,.dsg-workspace .studio-controls-foot{padding:8px 12px;gap:6px}
 .dsg-workspace .dsg-actions{gap:6px}
 .dsg-workspace .dsg-actions .ui-btn{min-height:44px;padding:6px 10px;font-size:12.5px;line-height:1.2}
+  .dsg-workspace .dsg-actions .ui-btn.ui-btn--tall{min-height:var(--hit-primary)}
 .dsg-workspace .dsg-actions--batch>:not(:first-child){white-space:nowrap}
 `;
