@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Selects Playwright test files for CI: full suite for main, ready PRs, and integration/release candidates;
-// affected spec files (plus core smoke) for intermediate draft development.
+// Selects Playwright test files for CI. STICKER_E2E_SCOPE=full runs every spec (manual full_browser runs, or a
+// push whose earlier main head cannot be found); otherwise the specs for the areas changed since
+// STICKER_E2E_BASE (the main head before the push), plus core smoke. Anything it cannot work out runs everything.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -21,7 +22,14 @@ if (scope === "full") {
 let changed = [];
 try {
   const baseRef = process.env.STICKER_E2E_BASE || "origin/main";
-  const out = execFileSync("git", ["diff", "--name-only", `${baseRef}...HEAD`], { encoding: "utf8" });
+  // Three dots compare from the common ancestor; a shallow checkout may not have one, so fall back to comparing
+  // the two commits directly (the same files for a push, since the earlier head is an ancestor).
+  let out;
+  try {
+    out = execFileSync("git", ["diff", "--name-only", `${baseRef}...HEAD`], { encoding: "utf8", stdio: "pipe" });
+  } catch {
+    out = execFileSync("git", ["diff", "--name-only", baseRef, "HEAD"], { encoding: "utf8", stdio: "pipe" });
+  }
   changed = out.split(/\r?\n/).filter(Boolean);
 } catch {
   process.stdout.write(allSpecs.join(" "));
@@ -55,7 +63,7 @@ const selected = new Set(["tests-e2e/smoke.spec.js", "tests-e2e/win-finish.spec.
 
 const areaMap = [
   [
-    /^src\/components\/designer\/|^src\/utils\/(designer|qr|manual|smart|style)/i,
+    /^src\/components\/designer\/|^src\/utils\/(designer|freeDesign|qr|manual|smart|style)/i,
     [
       "tests-e2e/ui-designer.spec.js",
       "tests-e2e/designerAutosave.spec.js",

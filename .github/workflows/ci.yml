@@ -53,20 +53,45 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
+      # A push can carry several commits. Compare against the main head before the push, not only the last
+      # commit, so a code commit followed by a docs commit is still tested. When that commit cannot be found,
+      # the base is left empty and the run checks everything.
+      - name: Find the commits this push brought
+        id: range
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base=""
+          if [[ "$EVENT_NAME" == "push" && "$BEFORE" =~ ^[0-9a-f]{40}$ && ! "$BEFORE" =~ ^0+$ ]]; then
+            if git cat-file -e "${BEFORE}^{commit}" 2>/dev/null \
+              || git fetch --no-tags --depth=1 origin "$BEFORE" >/dev/null 2>&1; then
+              base="$BEFORE"
+            fi
+          elif [[ "$EVENT_NAME" != "push" ]] && git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            base="HEAD^1"
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "Changes compared from: ${base:-unknown, checking everything}" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Check for documentation-only changes
         id: scope
         shell: bash
+        env:
+          BASE: ${{ steps.range.outputs.base }}
         run: |
           set -euo pipefail
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if ! git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+          if [[ -z "$BASE" ]]; then
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          changed="$(git diff --name-only HEAD^1 HEAD)"
+          changed="$(git diff --name-only "$BASE" HEAD)"
           if [[ -z "$changed" ]]; then
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
             exit 0
@@ -147,8 +172,8 @@ jobs:
         if: steps.scope.outputs.docs_only != 'true'
         env:
           STICKER_E2E_PREBUILT: "1"
-          STICKER_E2E_SCOPE: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_browser) && 'full' || 'affected' }}
-          STICKER_E2E_BASE: "HEAD^1"
+          STICKER_E2E_SCOPE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_browser) || steps.range.outputs.base == '') && 'full' || 'affected' }}
+          STICKER_E2E_BASE: ${{ steps.range.outputs.base }}
         shell: bash
         run: |
           set -euo pipefail
