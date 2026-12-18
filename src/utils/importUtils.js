@@ -260,6 +260,7 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
       try {
         incoming.sku = makeRowSku(row, incoming.quantity);
       } catch (err) {
+        if (err?.code !== "NO_FREE_SKU") throw err;
         skuError = `${err.message}. Enter a SKU for this row.`;
       }
     }

@@ -101,7 +101,9 @@ export function makeSku({ name = "", category = "", quantity = 1 } = {}, taken =
   }
   // Every number of this base is taken, and a batch's taken SKUs only grow, so later calls for the base fail at once.
   cursors?.set(base, 100000);
-  throw new Error(`No free SKU left for ${base}`);
+  const error = new Error(`No free SKU left for ${base}`);
+  error.code = "NO_FREE_SKU";
+  throw error;
 }
 
 // A made SKU is free when no SKU is taken and, for an item with several units, none of its unit codes is taken.

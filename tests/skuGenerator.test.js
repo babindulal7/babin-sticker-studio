@@ -284,9 +284,16 @@ describe("makeSku for an item with several units", () => {
     expect(makeSku({ ...cage, quantity: "99999999999" }, new Set())).toBe("CAM-FX3-01");
   });
 
-  it("fails at once for the same base after the numbers run out", () => {
+  it("fails at once for the same base after the numbers run out, with a code the import reads", () => {
     const cursor = new Map();
-    expect(() => makeSku(cage, { has: () => true }, cursor)).toThrow(/No free SKU left for CAM-FX3/);
+    let thrown;
+    try {
+      makeSku(cage, { has: () => true }, cursor);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown.message).toMatch(/No free SKU left for CAM-FX3/);
+    expect(thrown.code).toBe("NO_FREE_SKU");
     expect(cursor.get("CAM-FX3")).toBe(100000);
   });
 });
