@@ -226,11 +226,17 @@ export function pasteLayersFromClipboard(doc, clipboardLayers, offsetMm = 2) {
   };
 }
 
-// True when two documents hold the same layers at the same position, size and rotation. Layers are matched by id
-// (ids are unique in a document), so object identity and the revision stamp do not matter. A drag that ends where it
-// started returns a new document object, so the canvas uses this to skip recording an undo step for it.
+function hasUniqueLayerIds(doc) {
+  return new Set(doc.layers.map((l) => l.id)).size === doc.layers.length;
+}
+
+// True when two documents hold the same layers at the same position, size and rotation. Layers are matched by id, so
+// object identity and the revision stamp do not matter. A repeated id makes that match ambiguous, so a document with
+// one never counts as unchanged. A drag that ends where it started returns a new document object, so the canvas uses
+// this to skip recording an undo step for it.
 export function sameLayerGeometry(a, b) {
   if (a.layers.length !== b.layers.length) return false;
+  if (!hasUniqueLayerIds(a) || !hasUniqueLayerIds(b)) return false;
   const fields = ["xMm", "yMm", "widthMm", "heightMm", "rotationDeg"];
   const bById = new Map(b.layers.map((l) => [l.id, l]));
   return a.layers.every((la) => {

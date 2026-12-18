@@ -111,4 +111,12 @@ describe("Designer undo: sameLayerGeometry tells a drag that changed nothing fro
     const renamed = { ...doc, layers: [{ ...text, id: "t2" }] };
     expect(sameLayerGeometry(doc, renamed)).toBe(false);
   });
+
+  it("is false when a layer id repeats, because matching by id is then ambiguous", () => {
+    // Two layers share the id t1. An identical copy is still a change: the id match cannot tell the twins apart.
+    const twins = { ...doc, layers: [text, { ...text }] };
+    const copy = { ...doc, layers: [{ ...text }, { ...text }] };
+    expect(sameLayerGeometry(twins, copy)).toBe(false);
+    expect(sameLayerGeometry(copy, twins)).toBe(false);
+  });
 });
