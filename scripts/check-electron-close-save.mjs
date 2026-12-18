@@ -84,6 +84,10 @@ async function openDesigner(page) {
     .getByRole("button", { name: /^Designer/ })
     .first()
     .click({ timeout: 30000 });
+  const reopen = page.getByTestId("designer-controls-reopen");
+  if (await reopen.isVisible().catch(() => false)) {
+    await reopen.click({ timeout: 30000 });
+  }
   await page.getByRole("radio", { name: "Yellow" }).first().waitFor({ state: "visible", timeout: 30000 });
 }
 

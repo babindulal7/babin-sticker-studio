@@ -35,7 +35,8 @@ describe("PrintView static markup", () => {
     for (const id of ["print-workspace", "print-controls", "print-scroll-area", "print-preview", "print-action-bar"]) {
       expect(empty, id).toContain(`data-testid="${id}"`);
     }
-    expect(empty).toContain('aria-label="Next page"');
+    expect(empty).not.toContain('aria-label="Next page"');
+    expect(empty).toContain('data-testid="print-controls-collapse"');
     expect(empty).toContain('aria-label="Print preview"');
   });
 

@@ -18,6 +18,8 @@ import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
+  PanelRightClose,
+  PanelRightOpen,
 } from "lucide-react";
 import { TEMPLATES, resolveTemplateId, parseSkuSeed, blackOnThermal } from "../../config/tokens.js";
 import {
@@ -212,6 +214,7 @@ export function PrintView({
   onBusyChange, // told true while a print or PDF export runs, so the update guard can wait for it
 }) {
   const [queueDensity, setQueueDensity] = useRowDensity("print-queue");
+  const [controlsOpen, setControlsOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 1440);
   // ST-20: the page has three tabs: the queue, the job history and the scan check (Verify). A deep link opens the tab
   // of its section. The section then takes focus once it has loaded (see the pending section below), and a tab press
   // does the same, so the scan box takes the cursor when Verify is chosen.
@@ -1009,28 +1012,46 @@ export function PrintView({
   const verifySections = scanCheckAvailable ? [scanCheckSection, lookupSection] : [lookupSection, scanCheckSection];
 
   return (
-    <div className="studio-workspace" data-testid="print-workspace">
+    <div className="studio-workspace" data-testid="print-workspace" data-controls={controlsOpen ? "open" : "collapsed"}>
       <aside className="studio-controls" data-testid="print-controls" aria-label="Print controls">
-        <div className="ui-tabs prt-tabs" role="tablist" aria-label="Print Queue sections">
-          {PRINT_TABS.map((item, index) => (
-            <button
-              key={item.id}
-              ref={(el) => {
-                tabRefs.current[index] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`print-tab-${item.id}`}
-              className="ui-tab"
-              aria-selected={tab === item.id}
-              aria-controls="print-tabpanel"
-              tabIndex={tab === item.id ? 0 : -1}
-              onClick={() => selectTab(item.id)}
-              onKeyDown={(e) => onTabKeyDown(e, index)}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div className="studio-drawer-head" style={{ paddingRight: 12 }}>
+          <div
+            className="ui-tabs prt-tabs"
+            role="tablist"
+            aria-label="Print Queue sections"
+            style={{ flex: "1 1 auto", minWidth: 0 }}
+          >
+            {PRINT_TABS.map((item, index) => (
+              <button
+                key={item.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`print-tab-${item.id}`}
+                className="ui-tab"
+                aria-selected={tab === item.id}
+                aria-controls="print-tabpanel"
+                tabIndex={tab === item.id ? 0 : -1}
+                onClick={() => selectTab(item.id)}
+                onKeyDown={(e) => onTabKeyDown(e, index)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="studio-drawer-toggle"
+            data-testid="print-controls-collapse"
+            aria-label="Hide print controls"
+            title="Hide controls"
+            onClick={() => setControlsOpen(false)}
+          >
+            <PanelRightClose size={16} aria-hidden="true" focusable="false" />
+            <span>Hide</span>
+          </button>
         </div>
         <div
           ref={scrollAreaRef}
@@ -1098,102 +1119,104 @@ export function PrintView({
             </section>
 
             {/* 2. Preview bar: pages, zoom and fit for the sheet beside it */}
-            <div className="prt-previewbar" role="group" aria-label="Preview pages and zoom">
-              <div className="prt-pager">
-                <span className="prt-pager-text" role="status">
-                  {paperSize === "Roll"
-                    ? `${rollRows ? "Row" : "Label"} ${activePageIdx + 1} of ${totalPages}`
-                    : `Page ${activePageIdx + 1} of ${totalPages}`}
-                </span>
-                <IconButton
-                  variant="secondary"
-                  ariaLabel="Previous page"
-                  disabled={activePageIdx === 0}
-                  onClick={() => goPage(-1)}
-                >
-                  <ChevronLeft size={16} aria-hidden="true" focusable="false" />
-                </IconButton>
-                <IconButton
-                  variant="secondary"
-                  ariaLabel="Next page"
-                  disabled={activePageIdx >= totalPages - 1}
-                  onClick={() => goPage(1)}
-                >
-                  <ChevronRight size={16} aria-hidden="true" focusable="false" />
-                </IconButton>
-              </div>
-              <div className="prt-zoom">
-                <IconButton
-                  variant="secondary"
-                  ariaLabel="Zoom out"
-                  onClick={() => navigation.manualZoom((z) => z - 0.15)}
-                >
-                  <ZoomOut size={16} aria-hidden="true" focusable="false" />
-                </IconButton>
-                <span className="prt-zoom-value" data-testid="print-zoom">
-                  {Math.round(previewZoom * 100)}%
-                </span>
-                <IconButton
-                  variant="secondary"
-                  ariaLabel="Zoom in"
-                  onClick={() => navigation.manualZoom((z) => z + 0.15)}
-                >
-                  <ZoomIn size={16} aria-hidden="true" focusable="false" />
-                </IconButton>
-              </div>
-              <div className="prt-zoom">
-                <Button variant="secondary" size="sm" onClick={navigation.fitNow}>
-                  Fit page
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => navigation.manualZoom(actualSizeZoom)}
-                  title="Draw the page at its printed size"
-                >
-                  Actual size
-                </Button>
-                <Button variant="secondary" size="sm" onClick={navigation.reset}>
-                  Reset zoom
-                </Button>
-              </div>
-              <label className="prt-check-line">
-                <input
-                  type="checkbox"
-                  checked={navigation.autoFit}
-                  onChange={(e) => navigation.setAutoFit(e.target.checked)}
-                />{" "}
-                Auto-fit preview
-              </label>
-              {totalPages > 1 && (
-                <label className="prt-check-line">
-                  Go to {paperSize === "Roll" ? rollUnit : "page"}{" "}
-                  <select
-                    className="ui-select prt-goto"
-                    aria-label="Go to preview page"
-                    value={activePageIdx}
-                    onChange={(e) => setPreviewPage(Number(e.target.value))}
+            {stickerList.length > 0 && (
+              <div className="prt-previewbar" role="group" aria-label="Preview pages and zoom">
+                <div className="prt-pager">
+                  <span className="prt-pager-text" role="status">
+                    {paperSize === "Roll"
+                      ? `${rollRows ? "Row" : "Label"} ${activePageIdx + 1} of ${totalPages}`
+                      : `Page ${activePageIdx + 1} of ${totalPages}`}
+                  </span>
+                  <IconButton
+                    variant="secondary"
+                    ariaLabel="Previous page"
+                    disabled={activePageIdx === 0}
+                    onClick={() => goPage(-1)}
                   >
-                    {Array.from({ length: totalPages }, (_, i) => (
-                      <option key={i} value={i}>
-                        {i + 1}
-                      </option>
-                    ))}
-                  </select>
+                    <ChevronLeft size={16} aria-hidden="true" focusable="false" />
+                  </IconButton>
+                  <IconButton
+                    variant="secondary"
+                    ariaLabel="Next page"
+                    disabled={activePageIdx >= totalPages - 1}
+                    onClick={() => goPage(1)}
+                  >
+                    <ChevronRight size={16} aria-hidden="true" focusable="false" />
+                  </IconButton>
+                </div>
+                <div className="prt-zoom">
+                  <IconButton
+                    variant="secondary"
+                    ariaLabel="Zoom out"
+                    onClick={() => navigation.manualZoom((z) => z - 0.15)}
+                  >
+                    <ZoomOut size={16} aria-hidden="true" focusable="false" />
+                  </IconButton>
+                  <span className="prt-zoom-value" data-testid="print-zoom">
+                    {Math.round(previewZoom * 100)}%
+                  </span>
+                  <IconButton
+                    variant="secondary"
+                    ariaLabel="Zoom in"
+                    onClick={() => navigation.manualZoom((z) => z + 0.15)}
+                  >
+                    <ZoomIn size={16} aria-hidden="true" focusable="false" />
+                  </IconButton>
+                </div>
+                <div className="prt-zoom">
+                  <Button variant="secondary" size="sm" onClick={navigation.fitNow}>
+                    Fit page
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => navigation.manualZoom(actualSizeZoom)}
+                    title="Draw the page at its printed size"
+                  >
+                    Actual size
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={navigation.reset}>
+                    Reset zoom
+                  </Button>
+                </div>
+                <label className="prt-check-line">
+                  <input
+                    type="checkbox"
+                    checked={navigation.autoFit}
+                    onChange={(e) => navigation.setAutoFit(e.target.checked)}
+                  />{" "}
+                  Auto-fit preview
                 </label>
-              )}
-              {paperSize !== "Roll" && (
-                <SheetThumbnails
-                  pages={previewPages}
-                  pageW={paperDims.w}
-                  pageH={paperDims.h}
-                  usedAreas={plan.usedAreas}
-                  activeIndex={activePageIdx}
-                  onPick={setPreviewPage}
-                />
-              )}
-              <p className="prt-mute">Drag to pan. Focus canvas: + / −, F, 0, Page Up / Down.</p>
-            </div>
+                {totalPages > 1 && (
+                  <label className="prt-check-line">
+                    Go to {paperSize === "Roll" ? rollUnit : "page"}{" "}
+                    <select
+                      className="ui-select prt-goto"
+                      aria-label="Go to preview page"
+                      value={activePageIdx}
+                      onChange={(e) => setPreviewPage(Number(e.target.value))}
+                    >
+                      {Array.from({ length: totalPages }, (_, i) => (
+                        <option key={i} value={i}>
+                          {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {paperSize !== "Roll" && (
+                  <SheetThumbnails
+                    pages={previewPages}
+                    pageW={paperDims.w}
+                    pageH={paperDims.h}
+                    usedAreas={plan.usedAreas}
+                    activeIndex={activePageIdx}
+                    onPick={setPreviewPage}
+                  />
+                )}
+                <p className="prt-mute">Drag to pan. Focus canvas: + / −, F, 0, Page Up / Down.</p>
+              </div>
+            )}
 
             {/* 3. Queue */}
             <section className="ui-card prt-card" aria-labelledby="print-queue-title">
@@ -1213,7 +1236,9 @@ export function PrintView({
                 <Menu label="Queue actions" variant="secondary" align="right" items={queueMenuItems} />
               </div>
               <div className="prt-queue" data-row-density={queueDensity}>
-                <RowDensityControl workspace="Print Queue" density={queueDensity} onChange={setQueueDensity} />
+                {queue.length > 0 && (
+                  <RowDensityControl workspace="Print Queue" density={queueDensity} onChange={setQueueDensity} />
+                )}
                 {queueError && (
                   <InlineAlert tone="error" onDismiss={() => setQueueError("")}>
                     {queueError}
@@ -2045,8 +2070,22 @@ export function PrintView({
       <section className="studio-preview" data-testid="print-preview" aria-label="Print preview">
         <div className="studio-preview-head">
           <span>Print preview</span>
-          <span>
-            {paperSize === "Roll" ? "Thermal roll" : paperSize + " sheet"} · {stickerList.length} labels
+          <span className="prt-zoom">
+            <span>
+              {paperSize === "Roll" ? "Thermal roll" : paperSize + " sheet"} · {stickerList.length} labels
+            </span>
+            {!controlsOpen && (
+              <button
+                type="button"
+                className="studio-drawer-reopen"
+                data-testid="print-controls-reopen"
+                aria-label="Show print controls"
+                onClick={() => setControlsOpen(true)}
+              >
+                <PanelRightOpen size={15} aria-hidden="true" focusable="false" />
+                <span>Controls</span>
+              </button>
+            )}
           </span>
         </div>
         {/* Visual Sheet Canvas: the navigation hook pans it with a mouse drag and keyboard keys. */}

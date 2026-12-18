@@ -128,9 +128,11 @@ export const DESIGNER_CSS = `
 .dsg-selection-toggle{display:none}
 @media(min-width:1280px){
 .studio-workspace.dsg-workspace{grid-template-columns:clamp(190px,19vw,260px) minmax(0,1fr) clamp(320px,27vw,380px);grid-template-areas:"selection preview controls"}
+.studio-workspace.dsg-workspace[data-controls="collapsed"]{grid-template-columns:clamp(190px,19vw,260px) minmax(0,1fr);grid-template-areas:"selection preview"}
 }
 @media(min-width:768px) and (max-width:1279px){
 .studio-workspace.dsg-workspace{grid-template-columns:clamp(140px,17vw,210px) minmax(0,1fr) clamp(270px,32vw,340px);grid-template-rows:minmax(0,1fr);grid-template-areas:"selection preview controls"}
+.studio-workspace.dsg-workspace[data-controls="collapsed"]{grid-template-columns:clamp(140px,17vw,210px) minmax(0,1fr);grid-template-areas:"selection preview"}
 .dsg-colour{padding:8px 8px 8px 10px;gap:6px}
 /* The Selected products column is 140 px here, so its button labels wrap instead of running past the border. */
 .dsg-selection-head>.ui-btn{width:100%;min-width:0;white-space:normal;text-align:center}

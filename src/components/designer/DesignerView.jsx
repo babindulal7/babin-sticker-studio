@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ListChecks, Palette, Plus, Printer, Search, Star, X } from "lucide-react";
+import { ListChecks, Palette, PanelRightClose, PanelRightOpen, Plus, Printer, Search, Star, X } from "lucide-react";
 import {
   TEMPLATES,
   SIZE_GROUPS,
@@ -246,6 +246,7 @@ export function DesignerView({
   const [showCutMarks, setShowCutMarks] = useState(false);
   const [qty, setQty] = useState(1);
   const [multiSize, setMultiSize] = useState(false);
+  const [controlsOpen, setControlsOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 1440);
   const [pickedSizes, setPickedSizes] = useState([]);
   const [smartSize, setSmartSize] = useState(false);
   const [reviewedSmart, setReviewedSmart] = useState("");
@@ -1061,7 +1062,11 @@ export function DesignerView({
   const previewSizesWord = `${selectedSizes.length} ${selectedSizes.length === 1 ? "size" : "sizes"}`;
 
   return (
-    <div className="studio-workspace dsg-workspace" data-testid="designer-workspace">
+    <div
+      className="studio-workspace dsg-workspace"
+      data-testid="designer-workspace"
+      data-controls={controlsOpen ? "open" : "collapsed"}
+    >
       <aside
         className="dsg-selection"
         data-testid="designer-selected-products"
@@ -1163,7 +1168,22 @@ export function DesignerView({
       <aside className="studio-controls" data-testid="designer-controls" aria-label="Designer controls">
         <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
           <section className="dsg-section">
-            <h2 className="dsg-title">Sticker designer</h2>
+            <div className="studio-drawer-head">
+              <h2 className="dsg-title" style={{ margin: 0 }}>
+                Sticker designer
+              </h2>
+              <button
+                type="button"
+                className="studio-drawer-toggle"
+                data-testid="designer-controls-collapse"
+                aria-label="Hide designer controls"
+                title="Hide controls"
+                onClick={() => setControlsOpen(false)}
+              >
+                <PanelRightClose size={16} aria-hidden="true" focusable="false" />
+                <span>Hide</span>
+              </button>
+            </div>
             <div className="dsg-source-tabs" role="group" aria-label="Sticker designer tabs">
               <button
                 type="button"
@@ -1502,6 +1522,22 @@ export function DesignerView({
                     className="dsg-stack"
                     onKeyDown={multiSize ? undefined : onSizeKeyDown}
                   >
+                    {multiSize && (
+                      <div className="dsg-row">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            setPickedSizes([...SIZE_GROUPS.map((g) => g.templateId), ...MORE_TEMPLATE_IDS])
+                          }
+                        >
+                          Select all sizes
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => setPickedSizes([templateId])}>
+                          Keep current only
+                        </Button>
+                      </div>
+                    )}
                     <div className="dsg-sizes">
                       {SIZE_GROUPS.map((g) =>
                         renderSizeCard(
@@ -1966,8 +2002,22 @@ export function DesignerView({
         />
         <div className="studio-preview-head">
           <span>Live preview</span>
-          <span>
-            {previewSizesWord} · {colourName}
+          <span className="dsg-row">
+            <span>
+              {previewSizesWord} · {colourName}
+            </span>
+            {!controlsOpen && (
+              <button
+                type="button"
+                className="studio-drawer-reopen"
+                data-testid="designer-controls-reopen"
+                aria-label="Show designer controls"
+                onClick={() => setControlsOpen(true)}
+              >
+                <PanelRightOpen size={15} aria-hidden="true" focusable="false" />
+                <span>Controls</span>
+              </button>
+            )}
           </span>
         </div>
         <div className="dsg-preview-tools">
