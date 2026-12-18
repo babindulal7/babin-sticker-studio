@@ -1,6 +1,7 @@
 // Pure JavaScript tokens, constants, and geometry helpers
 import { fitsInLines } from "./fonts.js";
 import { parseCustomTemplate } from "../utils/customTemplate.js";
+import { parseFreeDesignTemplateId } from "../utils/freeDesignPrintAdapter.js";
 
 export type ColorToken =
   | "bg"
@@ -883,9 +884,11 @@ export function resolveTemplateId(templateId: string): string {
 // Layout-specific resolver: preserve a validated custom geometry ID without mutating TEMPLATES.
 // Unknown legacy IDs keep their original fallback; malformed custom IDs are blocked by the planner.
 export function resolveLayoutTemplateId(id: string): string {
-  return parseCustomTemplate(id)?.id || resolveTemplateId(id);
+  return parseFreeDesignTemplateId(id)?.id || parseCustomTemplate(id)?.id || resolveTemplateId(id);
 }
 export function layoutTemplate(id: string): Template {
+  const freeTpl = parseFreeDesignTemplateId(id);
+  if (freeTpl) return freeTpl as unknown as Template;
   const custom = parseCustomTemplate(id);
   if (custom) {
     // Custom templates have shape as string, cast to TemplateShape for compatibility

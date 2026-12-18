@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   ListChecks,
@@ -63,6 +63,10 @@ import { DEFAULT_LAYOUT_DRAFT } from "../../utils/layoutDraft.js";
 import { artworkItemSupported, artworkTemplateSupported, snapshotArtwork } from "../../utils/layoutArtwork.js";
 import { currentStyleVersion, designMatchesStyle, styleRefOf, usableStyles } from "../../utils/styleTemplates.js";
 import { StyleLibraryPanel } from "./StyleLibraryPanel.jsx";
+
+const FreeDesignerWorkspace = lazy(() =>
+  import("./FreeDesignerWorkspace.jsx").then((m) => ({ default: m.FreeDesignerWorkspace }))
+);
 import { QrSettingsPanel } from "./QrSettingsPanel.jsx";
 import { DesignerLayerEditor } from "./DesignerLayerEditor.jsx";
 import { DesignerLayerOverlay } from "./DesignerLayerOverlay.jsx";
@@ -202,6 +206,8 @@ export function DesignerView({
   onAddSizesToQueue,
   onAddSmartToQueue,
   onAddManualBatch,
+  onQueueFreeEntries,
+  onShowToast,
   onDirectPrintItem,
   onOpenImport,
   onUpdateProductUrl,
@@ -209,7 +215,8 @@ export function DesignerView({
   settings,
 }) {
   // No demo fallback: an empty Library shows an empty state (DESIGN_PLAN D2 task 4).
-  const [manualMode, setManualMode] = useState(initialSection !== "products");
+  const [freeDesignMode, setFreeDesignMode] = useState(initialSection === "free");
+  const [manualMode, setManualMode] = useState(initialSection !== "products" && initialSection !== "free");
   const [manualSection, setManualSection] = useState(initialSection === "location" ? "location" : "other");
   const [manualPresetId, setManualPresetId] = useState("");
   const [manualPresetSearch, setManualPresetSearch] = useState("");
@@ -1074,6 +1081,64 @@ export function DesignerView({
   const colourWord = COLOUR_WORDS[theme] || "white";
   const previewSizesWord = `${selectedSizes.length} ${selectedSizes.length === 1 ? "size" : "sizes"}`;
 
+  if (freeDesignMode) {
+    return (
+      <div className="fd-host" data-testid="designer-free-host">
+        <div className="fd-mode-bar" role="group" aria-label="Sticker designer mode">
+          <button
+            type="button"
+            className="ui-chip"
+            aria-pressed={false}
+            onClick={() => {
+              setFreeDesignMode(false);
+              setManualMode(false);
+            }}
+          >
+            Products
+          </button>
+          <button
+            type="button"
+            className="ui-chip"
+            aria-pressed={false}
+            onClick={() => {
+              setFreeDesignMode(false);
+              openManualSection("location");
+            }}
+          >
+            Rack &amp; Shelf
+          </button>
+          <button
+            type="button"
+            className="ui-chip"
+            aria-pressed={false}
+            onClick={() => {
+              setFreeDesignMode(false);
+              openManualSection("other");
+            }}
+          >
+            Other Stickers
+          </button>
+          <button type="button" className="ui-chip" aria-pressed={true}>
+            Free Design
+          </button>
+        </div>
+        <Suspense
+          fallback={
+            <div className="ui-page">
+              <p className="ui-help">Loading Free Designer...</p>
+            </div>
+          }
+        >
+          <FreeDesignerWorkspace
+            settings={settings}
+            onQueueFreeEntries={onQueueFreeEntries}
+            onNotify={(msg) => onShowToast?.(msg)}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
   return (
     <div
       className="studio-workspace dsg-workspace"
@@ -1240,6 +1305,18 @@ export function DesignerView({
                 onClick={() => openManualSection("other")}
               >
                 <span>Other Stickers</span>
+              </button>
+              <button
+                type="button"
+                className="ui-choice"
+                data-testid="designer-tab-free"
+                aria-pressed={freeDesignMode}
+                onClick={() => {
+                  commitPendingDesign();
+                  setFreeDesignMode(true);
+                }}
+              >
+                <span>Free Design</span>
               </button>
             </div>
             {manualMode && (

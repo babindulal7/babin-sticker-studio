@@ -1213,6 +1213,11 @@ export default function App() {
               onAddSizesToQueue={handleAddSizesToQueue}
               onAddSmartToQueue={handleSmartQueue}
               onAddManualBatch={handleAddManualBatch}
+              onQueueFreeEntries={(entries) => {
+                if (!Array.isArray(entries) || entries.length === 0) return;
+                setQueue((prev) => [...prev, ...entries]);
+              }}
+              onShowToast={showToast}
               onDirectPrintItem={handleDirectPrintItem}
               onUpdateProductUrl={(targetItem, url) => {
                 if (!targetItem?.id) return;

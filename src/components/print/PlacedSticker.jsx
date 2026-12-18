@@ -62,6 +62,7 @@ export function PlacedSticker({
           rollDpi={rollDpi}
           qrConfig={entry?.options?.qrConfig || null}
           editableArtwork={entry?.options?.editableArtwork || null}
+          freeDesignSnapshot={entry?.options?.freeDesignSnapshot || null}
         />
       </div>
     </div>
