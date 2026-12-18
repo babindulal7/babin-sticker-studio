@@ -306,4 +306,12 @@ export const DESIGNER_CSS = `
 .fd-focus-btn[aria-pressed="true"]{background:var(--nav-active);border-color:var(--text);color:var(--text)}
 .fd-layer-hit{border:1.5px solid transparent}
 .fd-layer-hit.is-selected{border-color:var(--link);background:rgba(37,99,235,.05)}
+/* Phone: the mode bar wrapped to two rows (111 px at 375 px) and left the label preview a 12 px sliver. Keep it to one
+   scrolling row, and give the preview the same height it had before the bar moved above the workspace. */
+@media(max-width:767px){
+.fd-mode-bar{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:4px 8px}
+.fd-mode-bar::-webkit-scrollbar{display:none}
+.fd-mode-bar>.ui-chip{flex-shrink:0}
+.fd-host>.studio-workspace.dsg-workspace{grid-template-rows:44px minmax(0,51%) minmax(0,1fr)}
+}
 `;
