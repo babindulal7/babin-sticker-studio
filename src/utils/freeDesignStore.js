@@ -393,12 +393,33 @@ export function hashAssetContent(str) {
   return `ast-${(h >>> 0).toString(16).padStart(8, "0")}-${s.length.toString(36)}`;
 }
 
+/**
+ * Stores an SVG picture as a percent-encoded data URL of its sanitised markup. The input payload is base64 (what
+ * FileReader.readAsDataURL writes, with UTF-8 bytes) or percent-encoded text.
+ */
+function sanitizedSvgDataUrl(dataUrl) {
+  const comma = dataUrl.indexOf(",");
+  let markup = dataUrl;
+  if (comma >= 0) {
+    const payload = dataUrl.slice(comma + 1);
+    if (/;base64$/i.test(dataUrl.slice(0, comma))) {
+      try {
+        markup = new TextDecoder("utf-8").decode(Uint8Array.from(atob(payload), (ch) => ch.charCodeAt(0)));
+      } catch {
+        // Malformed base64 has no readable markup. Store an empty picture rather than throw out of the import.
+        markup = "";
+      }
+    } else {
+      markup = decodeURIComponent(payload);
+    }
+  }
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sanitizeSvgMarkup(markup))}`;
+}
+
 export function addAssetDedup(assets, { name, mimeType, dataUrl, naturalWidth = 0, naturalHeight = 0 }) {
   let safeUrl = String(dataUrl || "");
   if (mimeType === "image/svg+xml" || safeUrl.startsWith("data:image/svg+xml")) {
-    const rawSvg = safeUrl.includes(",") ? decodeURIComponent(safeUrl.split(",").slice(1).join(",")) : safeUrl;
-    const cleaned = sanitizeSvgMarkup(rawSvg);
-    safeUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cleaned)}`;
+    safeUrl = sanitizedSvgDataUrl(safeUrl);
   }
   const hash = hashAssetContent(safeUrl);
   const existing = assets.find((a) => a.hash === hash);
@@ -464,13 +485,7 @@ export function importProjectBundle(rawText) {
     ? parsed.assets.map((a) => ({
         ...a,
         dataUrl:
-          a.mimeType === "image/svg+xml" && typeof a.dataUrl === "string"
-            ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-                sanitizeSvgMarkup(
-                  a.dataUrl.includes(",") ? decodeURIComponent(a.dataUrl.split(",").slice(1).join(",")) : a.dataUrl
-                )
-              )}`
-            : a.dataUrl,
+          a.mimeType === "image/svg+xml" && typeof a.dataUrl === "string" ? sanitizedSvgDataUrl(a.dataUrl) : a.dataUrl,
       }))
     : [];
   return {
