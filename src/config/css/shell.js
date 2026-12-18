@@ -16,7 +16,7 @@ export const SHELL_CSS = `
 .app-logo--custom{mix-blend-mode:normal}
 .app-brand-word{padding-left:10px;border-left:1px solid var(--border);color:var(--text-2);font-size:13px;font-weight:600;white-space:nowrap}
 .app-nav{display:flex;flex:1;flex-direction:column;gap:2px;min-height:0;padding:8px;overflow-y:auto}
-.app-nav-item{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:var(--hit);padding:0 12px;border:0;border-radius:var(--r-md);background:transparent;color:var(--text-2);font-family:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
+.app-nav-item{font-weight:600;position:relative;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:var(--hit);padding:0 12px;border:0;border-radius:var(--r-md);background:transparent;color:var(--text-2);font-family:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
 .app-nav-item svg{flex-shrink:0}
 .app-nav-item[aria-current="page"]{background:var(--nav-active);color:var(--text);font-weight:600;box-shadow:inset 3px 0 0 var(--text)}
 @media (hover:hover) and (pointer:fine){.app-nav-item:not([aria-current="page"]):hover{background:var(--surface-2);color:var(--text)}}

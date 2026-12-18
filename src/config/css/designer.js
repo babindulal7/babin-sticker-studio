@@ -297,4 +297,13 @@ export const DESIGNER_CSS = `
 .fd-context-menu{position:fixed;min-width:176px;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:0 10px 28px rgba(15,23,42,.22);display:flex;flex-direction:column;gap:2px}
 .fd-context-menu button{width:100%;padding:7px 10px;border:none;border-radius:var(--r-sm);background:transparent;color:var(--text);text-align:left;font-size:12px;font-weight:600;cursor:pointer}
 .fd-context-menu button:hover{background:var(--surface-2)}
+
+.fd-host>.studio-workspace{flex:1;min-height:0}
+.fd-save-badge{min-width:76px;text-align:center;flex-shrink:0;white-space:nowrap;display:inline-block}
+.fd-canvas-toolbar{flex-wrap:nowrap;overflow-x:auto;min-height:46px;scrollbar-width:thin}
+.fd-canvas-toolbar .fd-row{flex-wrap:nowrap;flex-shrink:0}
+.fd-focus-btn{min-width:64px}
+.fd-focus-btn[aria-pressed="true"]{background:var(--nav-active);border-color:var(--text);color:var(--text)}
+.fd-layer-hit{border:1.5px solid transparent}
+.fd-layer-hit.is-selected{border-color:var(--link);background:rgba(37,99,235,.05)}
 `;

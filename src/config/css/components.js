@@ -85,7 +85,7 @@ export const COMPONENT_CSS = `
 .ui-tabs{display:flex;align-items:center;gap:4px;overflow-x:auto;border-bottom:1px solid var(--border);scrollbar-width:none}
 .ui-tabs::-webkit-scrollbar{display:none}
 .ui-tabs[data-fade-end="true"]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
-.ui-tab{box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;flex-shrink:0;min-height:var(--hit);min-width:var(--hit);padding:0 12px;border:0;border-bottom:2px solid transparent;background:none;color:var(--text-2);font-family:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;transition:border-color .16s ease,color .16s ease,background-color .16s ease}
+.ui-tab{font-weight:600;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;flex-shrink:0;min-height:var(--hit);min-width:var(--hit);padding:0 12px;border:0;border-bottom:2px solid transparent;background:none;color:var(--text-2);font-family:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;transition:border-color .16s ease,color .16s ease,background-color .16s ease}
 .ui-tab .ui-n{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
 .ui-tab[aria-pressed="true"],.ui-tab[aria-selected="true"],.ui-tab[aria-current="true"]{border-bottom-color:var(--text);color:var(--text);font-weight:600}
 .ui-tab[data-tone="red"]{color:var(--st-red-fg)}
