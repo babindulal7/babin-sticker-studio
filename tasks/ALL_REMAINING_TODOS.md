@@ -1,6 +1,15 @@
 # All Remaining TODOs — Babin Sticker Studio
 
-Consolidated summary of all open TODOs, manual acceptance gates, and unclosed checklists across `tasks/`, `fable-audit/`, and `docs/` as of `main` (`69283e0`).
+Consolidated summary of completed work and remaining TODOs, manual acceptance gates, and unclosed checklists across `tasks/`, `fable-audit/`, and `docs/` as of `main` (`7d45970`).
+
+## Completed in 2026-12-18 Integration & UX Pass
+
+- **PRs & Branches Reconciled:** Merged PRs `#108`, `#110`, `#111`, `#115`, `#116`, `#117`, `#120`, `#121`, `#122`, `fix/random-id-insecure-origin`, `feat/skin-finish-ui09` unique commits, and `integration/sticker-main-20261218` into `main` (`npm run verify` green: 192 test files, 2,600 tests).
+- **Universal Workflow & Single-Job CI:** Installed `docs/DEVELOPMENT-WORKFLOW.md` (identical across Sticker Studio, UIUX Skin, and Rental OS), added `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, and consolidated CI into a single Standard CI job.
+- **UX, Wave 1C & TODO Reconciliation (`ce4a0bf`..`7d45970`):**
+  - Added collapsible Designer/Print controls & batch drawers (`controlsOpen` / `batchOpen` defaulting open for `< 1440 px` E2E compatibility), empty-category toggle in Library, 44 px touch targets, and steady-card CSS transitions (`docs/RENTAL-HOUSE-IMPROVEMENTS.md`).
+  - Added `tests/ui-wave1c-mounts.test.jsx`, `docs/RELEASE-RUNBOOK.md`, updated `docs/roadmap/ST-17.md`, `docs/roadmap/ST-20.md`, `tasks/todo.md`, and ticked merged plan checklists.
+  - Pluralized label count in `PrintView.jsx` (`1 label` vs `N labels`).
 
 > **Codebase note:** There are **0** `TODO`/`FIXME` comments in `src/` and **0** open Pull Requests on `babindulal7/babin-sticker-studio`. Most remaining items are manual release gates, hardware/physical tests, or historical plan checkboxes for already-merged PRs.
 
@@ -28,7 +37,7 @@ These items are required before a production desktop release can be signed and d
 4. **Physical Print, Cut, and Scan Verification**
    - **What:** Test physical output on actual A4, A3, Letter, and Roll printers, vinyl cutter registration marks, and real phone/USB barcode & QR scanners (including small labels `h < 25 mm` with 2-module quiet zones).
 5. **Optional Automated Test Follow-ups**
-   - **What:** Add component-mount unit tests for `ImportView`, `LibraryView`, and `SettingsModal` (`Wave 1C`), and run the full `npm run test:e2e` Playwright suite end-to-end.
+   - **What:** Run the full `npm run test:e2e` Playwright suite end-to-end (`Wave 1C` mount tests are now landed in `tests/ui-wave1c-mounts.test.jsx`).
 
 ---
 
@@ -66,11 +75,9 @@ Source: `tasks/todo.md`
 1. **Mac Local Repository Synchronization**
    - Run `git fetch origin && git switch main && git pull --ff-only origin main` on the Mac machine (`Babins-Mac-mini` / `BABIN-MAC-FULL-CI`) across all three repositories (`babin-sticker-studio`, `uiux-skin-bros`, `babin-rentals-os`).
 2. **In-Flight / Recent CI Runs**
-   - **Sticker Studio (`69283e0`):** Confirm Standard CI run `50191189214` completes green.
+   - **Sticker Studio (`7d45970`):** Confirm Standard CI run `50196715096` completes green.
    - **UIUX Skin (`31a14e4`):** Investigate and resolve Playwright `locator.click` timeout in run `50170487142`.
-   - **Rental OS (`3ec2553`):** Already passed (`50185031500`).
-3. **Local Root Checkout (`babin-sticker-studio`)**
-   - Root folder is currently on `feat/skin-finish-ui09` with an uncommitted edit in `src/components/print/PrintView.jsx`; inspect/discard or commit if needed before switching root to `main`.
+   - **Rental OS (`3ec2553`):** Passed (`50185031500`).
 
 ---
 
