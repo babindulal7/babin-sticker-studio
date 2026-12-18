@@ -27,7 +27,7 @@ The previous "Done (Local)" entries in `V2-PROGRESS.md` are kept only where the 
 | ST-08 Library                      | 7    | 1       | 0       | 1       |
 | ST-09 QR                           | 4    | 0       | 0       | 1       |
 | ST-10 Print pipeline               | 8    | 1       | 0       | 1       |
-| ST-11 Performance and stability    | 6    | 1       | 0       | 0       |
+| ST-11 Performance and stability    | 7    | 0       | 0       | 0       |
 | ST-12 100-point UX audit           | 1    | 0       | 0       | 0       |
 | ST-13 Packages and hardware        | 0    | 0       | 0       | 3       |
 
@@ -151,15 +151,15 @@ Nothing in the plan is entirely missing from the code. The real gaps are the Par
 
 ## ST-11: Performance and stability
 
-| Requirement             | Status  | Evidence                                                                                                                                                                                                                              |
-| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bounded undo history    | Done    | Free Designer `maxSteps = 60`; Production history `slice(-50)`                                                                                                                                                                        |
-| Renderer crash recovery | Done    | `ErrorBoundary.jsx`; Free Designer recovery slot                                                                                                                                                                                      |
-| Safe file handling      | Done    | `electron/fileStore.cjs`; SVG sanitising in `freeDesignDoc.js`; Free Designer pictures capped at 5 MB (`FREE_IMAGE_MAX_BYTES`)                                                                                                        |
-| Offline behaviour       | Done    | fonts bundled (`config/fonts.js`); QR resolves without network                                                                                                                                                                        |
-| Large libraries         | Partial | the Library shows 100 rows at a time and loads more (`renderLimit`, `LibraryView.jsx:419`); it is not true windowing, and there is no test with thousands of items                                                                    |
-| Debounced work          | Done    | Free Designer autosave waits on a timer (`FreeDesignerWorkspace.jsx`); Library search is deferred with `useDeferredValue` (`LibraryView.jsx`)                                                                                         |
-| IPC input checks        | Done    | all 9 `ipcMain.handle` channels in `electron/main.cjs` check the sender (`isTrustedSender`, `electron/ipcGuards.cjs`); storage keys and values, print payloads, update preferences and install requests are each validated before use |
+| Requirement             | Status | Evidence                                                                                                                                                                                                                                                               |
+| ----------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bounded undo history    | Done   | Free Designer `maxSteps = 60`; Production history `slice(-50)`                                                                                                                                                                                                         |
+| Renderer crash recovery | Done   | `ErrorBoundary.jsx`; Free Designer recovery slot                                                                                                                                                                                                                       |
+| Safe file handling      | Done   | `electron/fileStore.cjs`; SVG sanitising in `freeDesignDoc.js`; Free Designer pictures capped at 5 MB (`FREE_IMAGE_MAX_BYTES`)                                                                                                                                         |
+| Offline behaviour       | Done   | fonts bundled (`config/fonts.js`); QR resolves without network                                                                                                                                                                                                         |
+| Large libraries         | Done   | the Library draws 100 rows and loads more on scroll or Show more (`renderLimit`, `LibraryView.jsx`); `tests/libraryPerformance.test.jsx` renders 1,000, 5,000 and 10,000 items and, since this batch, checks only 100 rows are drawn. It is paging, not true windowing |
+| Debounced work          | Done   | Free Designer autosave waits on a timer (`FreeDesignerWorkspace.jsx`); Library search is deferred with `useDeferredValue` (`LibraryView.jsx`)                                                                                                                          |
+| IPC input checks        | Done   | all 9 `ipcMain.handle` channels in `electron/main.cjs` check the sender (`isTrustedSender`, `electron/ipcGuards.cjs`); storage keys and values, print payloads, update preferences and install requests are each validated before use                                  |
 
 ## ST-12: 100-point UX audit
 
@@ -180,7 +180,6 @@ Nothing in the plan is entirely missing from the code. The real gaps are the Par
 These are the Partial rows that can be worked on here, smallest risk first:
 
 1. ST-08: name refused links on import (done in this batch). A Library filter for bad links waits on the owner.
-2. ST-11: add a test with a library of thousands of items.
-3. ST-02: list each page's loading, empty and error states, and check keyboard focus order.
+2. ST-02: list each page's loading, empty and error states, and check keyboard focus order.
 
 The Blocked rows go into the owner approval packet (plan section 7, step 7).

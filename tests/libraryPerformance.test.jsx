@@ -42,6 +42,9 @@ describe("LibraryView synthetic scale benchmark", () => {
       const ms = performance.now() - t0;
       console.log(`BENCH_${n}: ${ms.toFixed(1)}ms (html=${(markup.length / 1024).toFixed(0)}KB)`);
       expect(markup.length).toBeGreaterThan(0);
+      // Only the first 100 rows are drawn; the rest wait behind Show more, so the page stays the same size.
+      expect((markup.match(/<tr[\s>]/g) || []).length).toBeLessThanOrEqual(101);
+      expect(markup).toContain(`Show more (100 of ${n})`);
     });
   }
 });
