@@ -80,6 +80,17 @@ describe("PrintView static markup", () => {
     expect(empty).not.toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Verify</);
   });
 
+  it("keeps the job history disclosure closed, and a deep link to the job history opens it", () => {
+    const props = { queue: [], setQueue: () => {}, showToast: () => {}, settings: {}, items: [] };
+    expect(empty).toContain(
+      '<details class="ui-card prt-disclosure"><summary id="job-history-title">Job history</summary>'
+    );
+    const history = html(<PrintView {...props} focusSection={{ id: "job-history", seq: 1 }} />);
+    expect(history).toContain(
+      '<details class="ui-card prt-disclosure" open=""><summary id="job-history-title">Job history</summary>'
+    );
+  });
+
   it("does not put a confirm on the window or an inline layout style on the rail", () => {
     expect(empty).not.toContain("window.confirm");
     expect(empty).not.toMatch(/<section[^>]*style=/);
