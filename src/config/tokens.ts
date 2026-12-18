@@ -941,11 +941,12 @@ export function getEquipmentType(category = "", name = ""): Category {
   return "Accessories";
 }
 
-// Cable words match whole words: "cord" must not match "record" or "cordura", and an "extension arm" is not a cable.
-// "patch" keeps only its start boundary, so "patchcord" counts and "dispatch" does not. Connector names stay
-// unbounded, so a model name such as "XLR3" still counts.
+// Cable words match whole words: "cord" must not match "record" or "cordura". "patch" keeps only its start boundary,
+// so "patchcord" counts and "dispatch" does not. A bare "extension" is a cable (USB extension, Power extension 5m), but
+// not when it names an accessory: extension arm, tube, ring, pole, rod, bar, head, mount or clamp.
+// Connector names stay unbounded, so a model name such as "XLR3" still counts.
 const CABLE_WORDS =
-  /\bcables?\b|\bcord(?:set)?s?\b|\bleads?\b|\bpatch|\bwire\b|power cable|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|powercon/;
+  /\bcables?\b|\bcord(?:set)?s?\b|\bleads?\b|\bextensions?\b(?!\s+(?:arm|tube|ring|pole|rod|bar|head|mount|clamp)s?\b)|\bpatch|\bwire\b|power cable|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|powercon/;
 
 export function suggestTemplate(category: string, name = ""): string {
   const raw = `${category || ""} ${name || ""}`.toLowerCase();
