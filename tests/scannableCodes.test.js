@@ -352,3 +352,28 @@ describe("a barcode too thin to scan prints as a QR code", () => {
     }
   });
 });
+
+describe("the 32 x 10 mm micro label has no barcode layout, so a barcode request prints a QR code", () => {
+  // StickerRender draws only a QR code on the micro label (t1). A short SKU's bars (0.26 mm for BT-01) are thick
+  // enough to pass the too-thin check, so the label used to print with no code and no warning.
+  it("resolves a barcode request to a QR code for short SKUs", () => {
+    for (const sku of ["BT-01", "0007"]) {
+      expect(labelCodeType({ templateId: "t1", requested: "barcode", settings: ALL_CODES, sku }), sku).toBe("qr");
+    }
+  });
+
+  it("draws a QR that scans to the SKU on the micro label", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(StickerRender, {
+        templateId: "t1",
+        item: { sku: "BT-01", name: "Test item", category: "Audio" },
+        theme: "light",
+        codeType: "barcode",
+        settings: ALL_CODES,
+      })
+    );
+    const svg = qrSvgFrom(markup);
+    expect(svg).not.toBeNull();
+    expect(normalizeScan(decodeQrMatrix(matrixFromQrSvg(svg)).text)).toBe("BT-01");
+  });
+});
