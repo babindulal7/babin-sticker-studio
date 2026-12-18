@@ -1,6 +1,7 @@
-import { uid, getEquipmentType } from "../config/tokens.js";
+import { uid, getEquipmentType, labelCountFor } from "../config/tokens.js";
 import { serializedCopiesError } from "./serialUnits.js";
 import { makeSku } from "./skuGenerator.js";
+import { unitFieldsForCount, unitsOf } from "./itemUnits.js";
 
 export const APP_FIELDS = [
   { key: "name", label: "Item Name", required: true },
@@ -202,6 +203,14 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     if (norm) skusInFile.add(norm);
   });
   const takenSkus = new Set([...existingMap.keys(), ...skusInFile]);
+  // A made SKU must not be a unit code of an existing item either: unit 2 of CAM-FX3-01 is CAM-FX3-02. unitsOf lists
+  // every unit's code, as the Library's SKU check does.
+  existingItems.forEach((item) => {
+    unitsOf(item).forEach((unit) => {
+      const key = normalizeSku(unit.sku);
+      if (key) takenSkus.add(key);
+    });
+  });
   // One cursor for the whole file: each made SKU's number is remembered per base, so a file of many rows with
   // no SKU does not rescan from 01 for every row (the search was quadratic in the number of rows).
   const skuCursor = new Map();
@@ -216,6 +225,8 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
   const preparedRows = [];
   const invalidRows = [];
   const duplicateRows = [];
+  // Rows that import, but not the change they ask for (a quantity the Library would refuse to lower).
+  const warnings = [];
   const seenSkusInFile = new Set();
 
   let newCount = 0;
@@ -331,6 +342,28 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
         }
       });
 
+      // A lower quantity drops the units past it. The Library's rule decides (unitFieldsForCount): the change is refused
+      // while a dropped unit holds a serial, and otherwise the unit fields move with it so no serial leaves the item.
+      // A refused change keeps the existing quantity and the import result carries a warning.
+      if (fieldChanges.quantity && Number(fieldChanges.quantity.to) < labelCountFor(existing)) {
+        try {
+          const fields = unitFieldsForCount(
+            { ...existing, serial_number: merged.serial_number },
+            Number(fieldChanges.quantity.to)
+          );
+          merged.units = fields.units;
+          merged.unitsVersion = fields.unitsVersion;
+          merged.serial_number = fields.serial_number;
+        } catch (err) {
+          const message = `Row ${rowNum}: quantity stays ${labelCountFor(existing)} for ${existing.sku}. ${err.message}`;
+          delete fieldChanges.quantity;
+          merged.quantity = existing.quantity;
+          merged._warning = message;
+          warnings.push({ rowNum, sku: existing.sku, message });
+          hasChanges = Object.keys(fieldChanges).length > 0;
+        }
+      }
+
       if (hasChanges) {
         if (isFirstOccurrence) updateCount++;
         merged._changeType = "update";
@@ -358,6 +391,7 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     unchangedItems: preparedRows.filter((r) => r._changeType === "unchanged"),
     duplicateRows,
     invalidRows,
+    warnings,
     preparedRows,
   };
 }
@@ -451,6 +485,7 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
         _rowNum,
         _copies,
         _possibleMatchSkus,
+        _warning,
         ...cleanItem
       } = incoming;
       result.push(cleanItem);
@@ -473,6 +508,7 @@ export function mergeImportedItems({ existingItems = [], preparedRows = [] }) {
         _rowNum,
         _copies,
         _possibleMatchSkus,
+        _warning,
         ...cleanItem
       } = item;
       result.push(cleanItem);

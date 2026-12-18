@@ -181,6 +181,20 @@ describe("import with blank SKUs", () => {
     expect(analysis.preparedRows[1].sku).not.toBe("CAM-FX3-01");
     expect(analysis.preparedRows[1].skuGenerated).toBe(true);
   });
+
+  it("never makes a SKU that is a unit code of a library item (unit 2 of CAM-FX3-01 is CAM-FX3-02)", () => {
+    // CAM-FX3-01 has three units: CAM-FX3-01, CAM-FX3-02 and CAM-FX3-03. A made SKU must skip all three.
+    const library = [{ id: "cam", name: "Sony FX3 Camera Body", sku: "CAM-FX3-01", category: "Camera", quantity: "3" }];
+    const analysis = analyzeImport({
+      rawData: [{ Name: "Sony FX3 Cage", Category: "Camera" }],
+      mapping: { name: "Name", category: "Category" },
+      existingItems: library,
+    });
+    const row = analysis.preparedRows[0];
+    expect(row.skuGenerated).toBe(true);
+    expect(["CAM-FX3-01", "CAM-FX3-02", "CAM-FX3-03"]).not.toContain(row.sku);
+    expect(row.sku).toBe("CAM-FX3-04");
+  });
 });
 
 describe("fillMissingSkus in one batch", () => {

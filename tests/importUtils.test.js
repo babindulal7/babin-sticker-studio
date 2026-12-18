@@ -8,6 +8,7 @@ import {
   normalizeQuantity,
   isWholeQuantity,
 } from "../src/utils/importUtils.js";
+import { unitsOf } from "../src/utils/itemUnits.js";
 
 describe("importUtils - Inventory Reimport Integrity & Idempotence", () => {
   it("normalizes SKUs consistently with trimming and case-insensitivity", () => {
@@ -318,5 +319,53 @@ describe("Babin Rentals OS inventory export", () => {
     expect(analysis.summary.updateCount).toBe(1);
     expect(analysis.summary.unchangedCount).toBe(0);
     expect(rowsToImport(analysis.preparedRows)).toHaveLength(1);
+  });
+});
+
+describe("quantity changes keep unit serials", () => {
+  // CAM-FX3-01 with three units, each holding its own serial.
+  const threeUnits = (units) => ({
+    id: "cam",
+    name: "Sony FX3 Camera Body",
+    sku: "CAM-FX3-01",
+    category: "Camera",
+    quantity: "3",
+    units,
+    unitsVersion: 1,
+  });
+  const importQuantity = (existing, quantity) => {
+    const analysis = analyzeImport({
+      rawData: [{ Name: "Sony FX3 Camera Body", SKU: "CAM-FX3-01", Qty: quantity }],
+      mapping: { name: "Name", sku: "SKU", quantity: "Qty" },
+      existingItems: [existing],
+    });
+    const [item] = mergeImportedItems({ existingItems: [existing], preparedRows: analysis.preparedRows });
+    return { analysis, item };
+  };
+
+  it("keeps the quantity and every serial when the import would drop a unit that holds one", () => {
+    const existing = threeUnits([
+      { id: "u1", serial: "SN-1" },
+      { id: "u2", serial: "SN-2" },
+      { id: "u3", serial: "SN-3" },
+    ]);
+    const { analysis, item } = importQuantity(existing, "1");
+    expect(item.quantity).toBe("3");
+    expect(unitsOf(item).map((unit) => unit.serial)).toEqual(["SN-1", "SN-2", "SN-3"]);
+    expect(analysis.warnings).toHaveLength(1);
+    expect(analysis.warnings[0].message).toMatch(/Clear the serial on unit 2 before lowering the quantity/);
+    expect(Object.keys(item).filter((key) => key.startsWith("_"))).toEqual([]);
+  });
+
+  it("lowers the quantity when the dropped units are blank, and keeps unit 1's serial", () => {
+    const existing = threeUnits([
+      { id: "u1", serial: "SN-1" },
+      { id: "u2", serial: "" },
+      { id: "u3", serial: "" },
+    ]);
+    const { analysis, item } = importQuantity(existing, "1");
+    expect(item.quantity).toBe("1");
+    expect(unitsOf(item).map((unit) => unit.serial)).toEqual(["SN-1"]);
+    expect(analysis.warnings).toEqual([]);
   });
 });
