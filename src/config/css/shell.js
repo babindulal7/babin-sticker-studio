@@ -97,4 +97,9 @@ export const SHELL_CSS = `
 .app-loaderror{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:100dvh;padding:24px;background:var(--canvas);color:var(--text)}
 .app-loaderror-card{display:flex;flex-direction:column;align-items:stretch;gap:16px;width:100%;max-width:520px}
 .app-loaderror-title{margin:0;font-size:22px;font-weight:600;line-height:1.25}
+
+.app-header-center{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:0 4px}
+.app-titles{max-width:200px}
+.app-subtitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-header-center:empty{display:none}
 `;

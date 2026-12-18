@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -219,6 +220,19 @@ export function DesignerView({
   // No demo fallback: an empty Library shows an empty state (DESIGN_PLAN D2 task 4).
   const [freeDesignMode, setFreeDesignMode] = useState(initialSection === "free");
   const [freeInitialTab, setFreeInitialTab] = useState("canvas");
+  const [headerSlot, setHeaderSlot] = useState(null);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return undefined;
+    const mq = window.matchMedia ? window.matchMedia("(min-width: 1280px)") : null;
+    const sync = () => {
+      const slot = document.getElementById("app-header-center");
+      setHeaderSlot(slot && (!mq || mq.matches) ? slot : null);
+    };
+    sync();
+    if (!mq) return undefined;
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
 
   useEffect(() => {
     if (!designerIntent) return;
@@ -1099,73 +1113,81 @@ export function DesignerView({
   const colourWord = COLOUR_WORDS[theme] || "white";
   const previewSizesWord = `${selectedSizes.length} ${selectedSizes.length === 1 ? "size" : "sizes"}`;
 
+  const modeBar = (
+    <div
+      className={`fd-mode-bar${headerSlot ? " fd-mode-bar--header" : ""}`}
+      role="group"
+      aria-label="Sticker designer tabs"
+    >
+      <button
+        type="button"
+        className="ui-chip"
+        aria-pressed={!freeDesignMode && !manualMode}
+        onClick={() => {
+          commitPendingDesign();
+          setFreeDesignMode(false);
+          setManualMode(false);
+        }}
+      >
+        Products
+      </button>
+      <button
+        type="button"
+        className="ui-chip"
+        aria-pressed={!freeDesignMode && manualMode && manualSection === "location"}
+        onClick={() => {
+          setFreeDesignMode(false);
+          openManualSection("location");
+        }}
+      >
+        Rack &amp; Shelf
+      </button>
+      <button
+        type="button"
+        className="ui-chip"
+        aria-label="Other Stickers"
+        aria-pressed={!freeDesignMode && manualMode && manualSection === "other"}
+        onClick={() => {
+          setFreeDesignMode(false);
+          openManualSection("other");
+        }}
+      >
+        Other Stickers
+      </button>
+      <button
+        type="button"
+        className="ui-chip"
+        data-testid="designer-tab-free"
+        data-designer-mode="free-design"
+        aria-pressed={freeDesignMode && freeInitialTab !== "designs"}
+        onClick={() => {
+          commitPendingDesign();
+          setFreeInitialTab("canvas");
+          setFreeDesignMode(true);
+        }}
+      >
+        Free Design
+      </button>
+      <button
+        type="button"
+        className="ui-chip"
+        data-testid="designer-tab-my-designs"
+        data-designer-mode="my-designs"
+        aria-pressed={freeDesignMode && freeInitialTab === "designs"}
+        onClick={() => {
+          commitPendingDesign();
+          setFreeInitialTab("designs");
+          setFreeDesignMode(true);
+        }}
+      >
+        My Designs
+      </button>
+    </div>
+  );
+
   return (
     <div className="fd-host" data-testid={freeDesignMode ? "designer-free-host" : "designer-page-host"}>
-      <div className="fd-mode-bar" role="group" aria-label="Sticker designer tabs">
-        <button
-          type="button"
-          className="ui-chip"
-          aria-pressed={!freeDesignMode && !manualMode}
-          onClick={() => {
-            commitPendingDesign();
-            setFreeDesignMode(false);
-            setManualMode(false);
-          }}
-        >
-          Products
-        </button>
-        <button
-          type="button"
-          className="ui-chip"
-          aria-pressed={!freeDesignMode && manualMode && manualSection === "location"}
-          onClick={() => {
-            setFreeDesignMode(false);
-            openManualSection("location");
-          }}
-        >
-          Rack &amp; Shelf
-        </button>
-        <button
-          type="button"
-          className="ui-chip"
-          aria-label="Other Stickers"
-          aria-pressed={!freeDesignMode && manualMode && manualSection === "other"}
-          onClick={() => {
-            setFreeDesignMode(false);
-            openManualSection("other");
-          }}
-        >
-          Other Stickers
-        </button>
-        <button
-          type="button"
-          className="ui-chip"
-          data-testid="designer-tab-free"
-          data-designer-mode="free-design"
-          aria-pressed={freeDesignMode && freeInitialTab !== "designs"}
-          onClick={() => {
-            commitPendingDesign();
-            setFreeInitialTab("canvas");
-            setFreeDesignMode(true);
-          }}
-        >
-          Free Design
-        </button>
-        <button
-          type="button"
-          className="ui-chip"
-          data-testid="designer-tab-my-designs"
-          data-designer-mode="my-designs"
-          aria-pressed={freeDesignMode && freeInitialTab === "designs"}
-          onClick={() => {
-            commitPendingDesign();
-            setFreeInitialTab("designs");
-            setFreeDesignMode(true);
-          }}
-        >
-          My Designs
-        </button>
-      </div>
+      {headerSlot ? createPortal(modeBar, headerSlot) : modeBar}
       {freeDesignMode ? (
         <Suspense
           fallback={

@@ -156,4 +156,10 @@ export const PRINT_CSS = `
 .prt-disclosure-body{padding:12px}
 .prt-pair{grid-template-columns:minmax(0,1fr)}
 }
+
+.prt-rail{gap:8px;padding:8px}
+.prt-body{gap:8px;padding:8px 12px 10px}
+.prt-card>.ui-card-head{padding:8px 12px}
+.prt-empty{padding:14px 12px;gap:8px}
+.prt-foot,.prt-actions{padding:8px 12px;gap:6px}
 `;

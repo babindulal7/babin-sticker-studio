@@ -306,4 +306,13 @@ export const DESIGNER_CSS = `
 .fd-focus-btn[aria-pressed="true"]{background:var(--nav-active);border-color:var(--text);color:var(--text)}
 .fd-layer-hit{border:1.5px solid transparent}
 .fd-layer-hit.is-selected{border-color:var(--link);background:rgba(37,99,235,.05)}
+
+.fd-mode-bar--header{padding:0;border-bottom:0;background:transparent;gap:4px}
+.fd-mode-bar--header>.ui-chip{padding:0 10px;font-size:12.5px}
+.dsg-workspace .dsg-section{padding:10px 12px}
+.dsg-workspace .dsg-stack{gap:8px}
+.dsg-workspace .dsg-foot,.dsg-workspace .studio-controls-foot{padding:8px 12px;gap:6px}
+.dsg-workspace .dsg-actions{gap:6px}
+.dsg-workspace .dsg-actions .ui-btn{min-height:44px;padding:6px 10px;font-size:12.5px;line-height:1.2}
+.dsg-workspace .dsg-actions--batch>:not(:first-child){white-space:nowrap}
 `;

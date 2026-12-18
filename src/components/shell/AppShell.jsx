@@ -205,6 +205,7 @@ export function AppShell({
             </h1>
             {subtitle && <p className="app-subtitle">{subtitle}</p>}
           </div>
+          <div id="app-header-center" className="app-header-center" />
           <div className="app-tools">
             <SaveStatus saveState={saveState} />
             <Button
