@@ -211,6 +211,7 @@ export function DesignerView({
   onDirectPrintItem,
   onOpenImport,
   onUpdateProductUrl,
+  onSectionChange,
   isPhone,
   settings,
 }) {
@@ -218,6 +219,11 @@ export function DesignerView({
   const [freeDesignMode, setFreeDesignMode] = useState(initialSection === "free");
   const [manualMode, setManualMode] = useState(initialSection !== "products" && initialSection !== "free");
   const [manualSection, setManualSection] = useState(initialSection === "location" ? "location" : "other");
+  // Tell the app which section is open, so leaving the Designer and coming back reopens it (MI-004).
+  const openSection = freeDesignMode ? "free" : manualMode ? manualSection : "products";
+  useEffect(() => {
+    onSectionChange?.(openSection);
+  }, [openSection, onSectionChange]);
   const [manualPresetId, setManualPresetId] = useState("");
   const [manualPresetSearch, setManualPresetSearch] = useState("");
   const [manualFields, setManualFields] = useState({ title: "", code: "", badge: "" });

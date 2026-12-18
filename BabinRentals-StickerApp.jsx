@@ -1194,6 +1194,7 @@ export default function App() {
               selectedItem={liveDesignerItem}
               batch={liveDesignerBatch}
               initialSection={designerSection}
+              onSectionChange={setDesignerSection}
               productDrafts={designerDrafts}
               productDesignWarning={productDesignWarning}
               onSaveProductDrafts={setDesignerDrafts}
