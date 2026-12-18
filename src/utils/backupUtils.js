@@ -2,6 +2,8 @@ import { normalizeSku } from "./importUtils.js";
 import { pickProfileBackup, profileBackupErrors, profileBackupSummary } from "./profileBackup.js";
 
 const PRE_RESTORE_SNAPSHOT_KEY = "babin_pre_restore_snapshot";
+// The live data that Roll Back replaces. It has its own key, so the restore point above is not overwritten.
+const PRE_ROLLBACK_SNAPSHOT_KEY = "babin_pre_rollback_snapshot";
 const MAX_BACKUP_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB max limit
 
 /**
@@ -109,9 +111,9 @@ function errorText(err) {
 }
 
 /**
- * Saves an emergency pre-restore snapshot so any accidental overwrite can be recovered. It goes to the
- * browser's localStorage and, in the desktop app, to the desktop save file. Each copy is tried on its own:
- * a full browser store does not stop the desktop copy, and a refused or failed desktop copy is reported
+ * Saves an emergency snapshot of the live data under `storageKey`, so any accidental overwrite can be recovered.
+ * It goes to the browser's localStorage and, in the desktop app, to the desktop save file. Each copy is tried on
+ * its own: a full browser store does not stop the desktop copy, and a refused or failed desktop copy is reported
  * instead of being ignored.
  *
  * Resolves to:
@@ -121,7 +123,7 @@ function errorText(err) {
  * - warning: why the desktop copy did not save, when ok and the browser copy is then the only one (otherwise null)
  * - error: why no copy could be saved (when not ok)
  */
-export async function createPreRestoreSnapshot({ items = [], queue = [], settings = {}, profiles = null } = {}) {
+async function saveSafetySnapshot(storageKey, { items = [], queue = [], settings = {}, profiles = null } = {}) {
   const timestamp = new Date().toISOString();
   let serialized;
   try {
@@ -151,7 +153,7 @@ export async function createPreRestoreSnapshot({ items = [], queue = [], setting
 
   if (hasWindow && window.localStorage) {
     try {
-      window.localStorage.setItem(PRE_RESTORE_SNAPSHOT_KEY, serialized);
+      window.localStorage.setItem(storageKey, serialized);
       browserOk = true;
     } catch (err) {
       browserOk = false;
@@ -161,7 +163,7 @@ export async function createPreRestoreSnapshot({ items = [], queue = [], setting
 
   if (hasWindow && window.storage?.set) {
     try {
-      const res = await window.storage.set(PRE_RESTORE_SNAPSHOT_KEY, serialized);
+      const res = await window.storage.set(storageKey, serialized);
       desktopOk = !(res && res.ok === false);
       if (!desktopOk) desktopError = res.error || "the save was refused";
     } catch (err) {
@@ -187,6 +189,19 @@ export async function createPreRestoreSnapshot({ items = [], queue = [], setting
     desktopOk === false ? `Safety snapshot kept in the browser only: the desktop save failed (${desktopError}).` : null;
   if (warning) console.warn(warning);
   return { ok: true, timestamp, browserOk, desktopOk, warning };
+}
+
+/** Saves the emergency pre-restore snapshot, the restore point that Roll Back returns to. See saveSafetySnapshot. */
+export async function createPreRestoreSnapshot(live = {}) {
+  return saveSafetySnapshot(PRE_RESTORE_SNAPSHOT_KEY, live);
+}
+
+/**
+ * Saves the live data that Roll Back is about to replace (the restored backup plus the edits made since), under its own
+ * key. The restore point is left as it is, so Roll Back can still use it. See saveSafetySnapshot.
+ */
+export async function createPreRollbackSnapshot(live = {}) {
+  return saveSafetySnapshot(PRE_ROLLBACK_SNAPSHOT_KEY, live);
 }
 
 /**
