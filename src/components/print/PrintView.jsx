@@ -1385,57 +1385,63 @@ export function PrintView({
                               </Button>
                             )}
                           </div>
-                          {!selection && (
-                            <div className="prt-rowactions">
-                              <div className="prt-qty">
-                                <IconButton
-                                  variant="secondary"
-                                  ariaLabel={`Decrease quantity of ${itemName}`}
-                                  disabled={printing || exporting || osUnit}
-                                  onClick={() => (qty > 1 ? changeQty(idx, qty - 1) : removeQueueLine(idx))}
-                                >
-                                  <Minus size={16} aria-hidden="true" focusable="false" />
-                                </IconButton>
-                                <input
-                                  key={`${idx}:${entry.qty}`}
-                                  className="ui-input prt-qty-input"
-                                  aria-label={"Quantity for " + entry.item?.sku + " " + t.name}
-                                  type="number"
-                                  min="1"
-                                  max={maxQueueQuantity(entry)}
-                                  defaultValue={qty}
-                                  disabled={osUnit || printing || exporting}
-                                  onBlur={(e) => {
-                                    if (Number(e.target.value) !== Number(entry.qty)) {
-                                      changeQty(idx, e.target.value);
-                                      e.target.value = String(Number(entry.qty) || 1);
-                                    }
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") e.currentTarget.blur();
-                                  }}
-                                />
-                                <IconButton
-                                  variant="secondary"
-                                  ariaLabel={osUnit ? OS_ASSET_RAISE_REASON : `Increase quantity of ${itemName}`}
-                                  title={osUnit ? OS_ASSET_RAISE_REASON : undefined}
-                                  disabled={printing || exporting || osUnit || qty >= maxQueueQuantity(entry)}
-                                  onClick={() => changeQty(idx, qty + 1)}
-                                >
-                                  <Plus size={16} aria-hidden="true" focusable="false" />
-                                </IconButton>
-                              </div>
+                          <div className="prt-rowactions">
+                            <div className="prt-qty">
                               <IconButton
-                                variant="ghost"
-                                ariaLabel={`Remove ${itemName} from queue`}
-                                title="Remove from queue"
-                                disabled={printing || exporting}
-                                onClick={() => removeQueueLine(idx)}
+                                variant="secondary"
+                                ariaLabel={`Decrease quantity of ${itemName}`}
+                                title={selection ? QUEUE_LOCKED_REASON : undefined}
+                                disabled={printing || exporting || osUnit || Boolean(selection)}
+                                onClick={() => (qty > 1 ? changeQty(idx, qty - 1) : removeQueueLine(idx))}
                               >
-                                <X size={16} aria-hidden="true" focusable="false" />
+                                <Minus size={16} aria-hidden="true" focusable="false" />
+                              </IconButton>
+                              <input
+                                key={`${idx}:${entry.qty}`}
+                                className="ui-input prt-qty-input"
+                                aria-label={"Quantity for " + entry.item?.sku + " " + t.name}
+                                type="number"
+                                min="1"
+                                max={maxQueueQuantity(entry)}
+                                defaultValue={qty}
+                                disabled={osUnit || printing || exporting || Boolean(selection)}
+                                title={selection ? QUEUE_LOCKED_REASON : undefined}
+                                onBlur={(e) => {
+                                  if (Number(e.target.value) !== Number(entry.qty)) {
+                                    changeQty(idx, e.target.value);
+                                    e.target.value = String(Number(entry.qty) || 1);
+                                  }
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") e.currentTarget.blur();
+                                }}
+                              />
+                              <IconButton
+                                variant="secondary"
+                                ariaLabel={osUnit ? OS_ASSET_RAISE_REASON : `Increase quantity of ${itemName}`}
+                                title={osUnit ? OS_ASSET_RAISE_REASON : selection ? QUEUE_LOCKED_REASON : undefined}
+                                disabled={
+                                  printing ||
+                                  exporting ||
+                                  osUnit ||
+                                  Boolean(selection) ||
+                                  qty >= maxQueueQuantity(entry)
+                                }
+                                onClick={() => changeQty(idx, qty + 1)}
+                              >
+                                <Plus size={16} aria-hidden="true" focusable="false" />
                               </IconButton>
                             </div>
-                          )}
+                            <IconButton
+                              variant="ghost"
+                              ariaLabel={`Remove ${itemName} from queue`}
+                              title={selection ? QUEUE_LOCKED_REASON : "Remove from queue"}
+                              disabled={printing || exporting || Boolean(selection)}
+                              onClick={() => removeQueueLine(idx)}
+                            >
+                              <X size={16} aria-hidden="true" focusable="false" />
+                            </IconButton>
+                          </div>
                           {!selection && styleLine === idx && (
                             <div className="prt-numbering" data-testid="line-style-editor">
                               <Select
