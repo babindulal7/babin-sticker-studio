@@ -1099,62 +1099,74 @@ export function DesignerView({
   const colourWord = COLOUR_WORDS[theme] || "white";
   const previewSizesWord = `${selectedSizes.length} ${selectedSizes.length === 1 ? "size" : "sizes"}`;
 
-  if (freeDesignMode) {
-    return (
-      <div className="fd-host" data-testid="designer-free-host">
-        <div className="fd-mode-bar" role="group" aria-label="Sticker designer mode">
-          <button
-            type="button"
-            className="ui-chip"
-            aria-pressed={false}
-            onClick={() => {
-              setFreeDesignMode(false);
-              setManualMode(false);
-            }}
-          >
-            Products
-          </button>
-          <button
-            type="button"
-            className="ui-chip"
-            aria-pressed={false}
-            onClick={() => {
-              setFreeDesignMode(false);
-              openManualSection("location");
-            }}
-          >
-            Rack &amp; Shelf
-          </button>
-          <button
-            type="button"
-            className="ui-chip"
-            aria-pressed={false}
-            onClick={() => {
-              setFreeDesignMode(false);
-              openManualSection("other");
-            }}
-          >
-            Other Stickers
-          </button>
-          <button
-            type="button"
-            className="ui-chip"
-            data-designer-mode="free-design"
-            aria-pressed={freeInitialTab !== "designs"}
-            onClick={() => setFreeInitialTab("canvas")}
-          >
-            Free Design
-          </button>
-          <button
-            type="button"
-            className="ui-chip"
-            data-designer-mode="my-designs"
-            aria-pressed={freeInitialTab === "designs"}
-            onClick={() => setFreeInitialTab("designs")}
-          >
-            My Designs
-          </button>
-        </div>
+  return (
+    <div className="fd-host" data-testid={freeDesignMode ? "designer-free-host" : "designer-page-host"}>
+      <div className="fd-mode-bar" role="group" aria-label="Sticker designer tabs">
+        <button
+          type="button"
+          className="ui-chip"
+          aria-pressed={!freeDesignMode && !manualMode}
+          onClick={() => {
+            commitPendingDesign();
+            setFreeDesignMode(false);
+            setManualMode(false);
+          }}
+        >
+          Products
+        </button>
+        <button
+          type="button"
+          className="ui-chip"
+          aria-pressed={!freeDesignMode && manualMode && manualSection === "location"}
+          onClick={() => {
+            setFreeDesignMode(false);
+            openManualSection("location");
+          }}
+        >
+          Rack &amp; Shelf
+        </button>
+        <button
+          type="button"
+          className="ui-chip"
+          aria-label="Other Stickers"
+          aria-pressed={!freeDesignMode && manualMode && manualSection === "other"}
+          onClick={() => {
+            setFreeDesignMode(false);
+            openManualSection("other");
+          }}
+        >
+          Other Stickers
+        </button>
+        <button
+          type="button"
+          className="ui-chip"
+          data-testid="designer-tab-free"
+          data-designer-mode="free-design"
+          aria-pressed={freeDesignMode && freeInitialTab !== "designs"}
+          onClick={() => {
+            commitPendingDesign();
+            setFreeInitialTab("canvas");
+            setFreeDesignMode(true);
+          }}
+        >
+          Free Design
+        </button>
+        <button
+          type="button"
+          className="ui-chip"
+          data-testid="designer-tab-my-designs"
+          data-designer-mode="my-designs"
+          aria-pressed={freeDesignMode && freeInitialTab === "designs"}
+          onClick={() => {
+            commitPendingDesign();
+            setFreeInitialTab("designs");
+            setFreeDesignMode(true);
+          }}
+        >
+          My Designs
+        </button>
+      </div>
+      {freeDesignMode ? (
         <Suspense
           fallback={
             <div className="ui-page">
@@ -1170,1134 +1182,1096 @@ export function DesignerView({
             onNotify={(msg, type) => onShowToast?.(msg, type === "error" ? "error" : undefined)}
           />
         </Suspense>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className="studio-workspace dsg-workspace"
-      data-testid="designer-workspace"
-      data-controls={controlsOpen ? "open" : "collapsed"}
-      data-batch={batchOpen ? "open" : "collapsed"}
-    >
-      <aside
-        className="dsg-selection"
-        data-testid="designer-selected-products"
-        data-expanded={selectionExpanded}
-        aria-label="Selected products"
-      >
-        <button
-          type="button"
-          className="dsg-selection-toggle ui-choice"
-          aria-expanded={selectionExpanded}
-          onClick={() => setSelectionExpanded((value) => !value)}
+      ) : (
+        <div
+          className="studio-workspace dsg-workspace"
+          data-testid="designer-workspace"
+          data-controls={controlsOpen ? "open" : "collapsed"}
+          data-batch={batchOpen ? "open" : "collapsed"}
         >
-          Selected products ({selectedProducts.length}) · {selectionExpanded ? "Hide" : "Show"}
-        </button>
-        <div className="dsg-selection-head">
-          <div className="studio-drawer-head">
-            <h2 className="dsg-title" style={{ margin: 0 }}>
-              Selected products
-            </h2>
+          <aside
+            className="dsg-selection"
+            data-testid="designer-selected-products"
+            data-expanded={selectionExpanded}
+            aria-label="Selected products"
+          >
             <button
               type="button"
-              className="studio-drawer-toggle"
-              data-testid="designer-batch-collapse"
-              aria-label="Hide selected products"
-              title="Hide batch panel"
-              onClick={() => setBatchOpen(false)}
+              className="dsg-selection-toggle ui-choice"
+              aria-expanded={selectionExpanded}
+              onClick={() => setSelectionExpanded((value) => !value)}
             >
-              <PanelLeftClose size={16} aria-hidden="true" focusable="false" />
+              Selected products ({selectedProducts.length}) · {selectionExpanded ? "Hide" : "Show"}
             </button>
-          </div>
-          <p className="dsg-count">{selectedProducts.length} selected</p>
-          {onOpenLibrary && (
-            <Button
-              variant="secondary"
-              leftIcon={<Plus size={16} />}
-              onClick={() => {
-                commitPendingDesign();
-                onOpenLibrary();
-              }}
-            >
-              Add from Library
-            </Button>
-          )}
-          {!manualMode && currentItem && (
-            <>
-              <Button variant="secondary" disabled={!autosaveAllowed} onClick={saveCurrentDesign}>
-                Save current design
-              </Button>
-              <p className="ui-help">
-                Changes to a design are saved on this device as you make them. Numbered and reviewed smart-size jobs
-                remain session-only.
-              </p>
-              {productDesignWarning && (
-                <p role="status" className="ui-help">
-                  {productDesignWarning}
-                </p>
+            <div className="dsg-selection-head">
+              <div className="studio-drawer-head">
+                <h2 className="dsg-title" style={{ margin: 0 }}>
+                  Selected products
+                </h2>
+                <button
+                  type="button"
+                  className="studio-drawer-toggle"
+                  data-testid="designer-batch-collapse"
+                  aria-label="Hide selected products"
+                  title="Hide batch panel"
+                  onClick={() => setBatchOpen(false)}
+                >
+                  <PanelLeftClose size={16} aria-hidden="true" focusable="false" />
+                </button>
+              </div>
+              <p className="dsg-count">{selectedProducts.length} selected</p>
+              {onOpenLibrary && (
+                <Button
+                  variant="secondary"
+                  leftIcon={<Plus size={16} />}
+                  onClick={() => {
+                    commitPendingDesign();
+                    onOpenLibrary();
+                  }}
+                >
+                  Add from Library
+                </Button>
               )}
-            </>
-          )}
-          {selectedProducts.length > 1 && !manualMode && (
-            <>
-              <Button
-                variant="secondary"
-                disabled={smartSize || sequenceConfig.enabled}
-                onClick={applyDesignToSelection}
-              >
-                Apply size &amp; style to all
-              </Button>
-              <p className="ui-help">
-                Saves this look to every selected product. Each keeps its own code and quantity.
-              </p>
-            </>
-          )}
-          {selectedProducts.length > 1 && (
-            <input
-              className="ui-input"
-              aria-label="Search selected products"
-              placeholder="Search selected..."
-              value={selectionSearch}
-              onChange={(event) => setSelectionSearch(event.target.value)}
-            />
-          )}
-        </div>
-        <div role="group" aria-label="Items opened together from the Library" className="dsg-selection-list">
-          {visibleSelection.map((item) => {
-            const active = !manualMode && currentItem && batchKey(item) === batchKey(currentItem);
-            return (
-              <button
-                key={batchKey(item)}
-                type="button"
-                className="ui-choice dsg-stack-choice"
-                aria-pressed={Boolean(active)}
-                onClick={() => {
-                  setManualMode(false);
-                  chooseEquipment(item);
-                }}
-              >
-                {item.name}
-                <span className="ui-choice-sub">{item.sku}</span>
-                {drafts.has(batchKey(item)) && <span className="ui-choice-sub">Design saved</span>}
-              </button>
-            );
-          })}
-          {!visibleSelection.length && (
-            <p className="ui-help">
-              {selectedProducts.length
-                ? "No matching selected products."
-                : "Select equipment in Library to build a design batch."}
-            </p>
-          )}
-        </div>
-      </aside>
-      <aside className="studio-controls" data-testid="designer-controls" aria-label="Designer controls">
-        <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
-          <section className="dsg-section">
-            <div className="studio-drawer-head">
-              <h2 className="dsg-title" style={{ margin: 0 }}>
-                Sticker designer
-              </h2>
-              <button
-                type="button"
-                className="studio-drawer-toggle"
-                data-testid="designer-controls-collapse"
-                aria-label="Hide designer controls"
-                title="Hide controls"
-                onClick={() => setControlsOpen(false)}
-              >
-                <PanelRightClose size={16} aria-hidden="true" focusable="false" />
-                <span>Hide</span>
-              </button>
-            </div>
-            <div className="dsg-source-tabs" role="group" aria-label="Sticker designer tabs">
-              <button
-                type="button"
-                className="ui-choice"
-                aria-pressed={!manualMode}
-                onClick={() => {
-                  commitPendingDesign();
-                  setManualMode(false);
-                }}
-              >
-                <span>Products</span>
-              </button>
-              <button
-                type="button"
-                className="ui-choice"
-                aria-pressed={manualMode && manualSection === "location"}
-                onClick={() => openManualSection("location")}
-              >
-                <span>Rack &amp; Shelf</span>
-              </button>
-              <button
-                type="button"
-                className="ui-choice"
-                aria-label="Other Stickers"
-                aria-pressed={manualMode && manualSection === "other"}
-                onClick={() => openManualSection("other")}
-              >
-                <span>Other Stickers</span>
-              </button>
-              <button
-                type="button"
-                className="ui-choice"
-                data-testid="designer-tab-free"
-                aria-pressed={freeDesignMode && freeInitialTab !== "designs"}
-                onClick={() => {
-                  commitPendingDesign();
-                  setFreeInitialTab("canvas");
-                  setFreeDesignMode(true);
-                }}
-              >
-                <span>Free Design</span>
-              </button>
-              <button
-                type="button"
-                className="ui-choice"
-                data-testid="designer-tab-my-designs"
-                data-designer-mode="my-designs"
-                aria-pressed={freeDesignMode && freeInitialTab === "designs"}
-                onClick={() => {
-                  commitPendingDesign();
-                  setFreeInitialTab("designs");
-                  setFreeDesignMode(true);
-                }}
-              >
-                <span>My Designs</span>
-              </button>
-            </div>
-            {manualMode && (
-              <div className="dsg-stack" data-testid="manual-label-form">
-                <p className="ui-help">
-                  {manualSection === "location"
-                    ? "Name racks, shelves, bins and storage zones without creating equipment records."
-                    : "Create case, kit, workflow, warning and other labels outside the equipment Library."}
-                </p>
+              {!manualMode && currentItem && (
+                <>
+                  <Button variant="secondary" disabled={!autosaveAllowed} onClick={saveCurrentDesign}>
+                    Save current design
+                  </Button>
+                  <p className="ui-help">
+                    Changes to a design are saved on this device as you make them. Numbered and reviewed smart-size jobs
+                    remain session-only.
+                  </p>
+                  {productDesignWarning && (
+                    <p role="status" className="ui-help">
+                      {productDesignWarning}
+                    </p>
+                  )}
+                </>
+              )}
+              {selectedProducts.length > 1 && !manualMode && (
+                <>
+                  <Button
+                    variant="secondary"
+                    disabled={smartSize || sequenceConfig.enabled}
+                    onClick={applyDesignToSelection}
+                  >
+                    Apply size &amp; style to all
+                  </Button>
+                  <p className="ui-help">
+                    Saves this look to every selected product. Each keeps its own code and quantity.
+                  </p>
+                </>
+              )}
+              {selectedProducts.length > 1 && (
                 <input
                   className="ui-input"
-                  aria-label="Filter preset list"
-                  placeholder="Filter sticker types..."
-                  value={manualPresetSearch}
-                  onChange={(event) => setManualPresetSearch(event.target.value)}
+                  aria-label="Search selected products"
+                  placeholder="Search selected..."
+                  value={selectionSearch}
+                  onChange={(event) => setSelectionSearch(event.target.value)}
                 />
-                <Select
-                  label="Sticker type"
-                  name="manual-sticker-type"
-                  value={manualPresetId}
-                  onChange={applyManualPreset}
-                  options={[
-                    { value: "", label: "Blank manual sticker" },
-                    ...filteredManualPresets.map((preset) => ({
-                      value: preset.id,
-                      label: preset.label,
-                    })),
-                  ]}
-                />
-                {activeManualPreset && (
-                  <div className="dsg-stack" data-testid="manual-preset-guidance">
-                    <p className="ui-help">{activeManualPreset.description}</p>
-                    <p className="ui-help">
-                      Example: {activeManualPreset.exampleTitle} · {activeManualPreset.exampleCode}
-                    </p>
-                    <p className="ui-help">Suggested size: {TEMPLATES[activeManualPreset.templateId].name}</p>
-                  </div>
-                )}
+              )}
+            </div>
+            <div role="group" aria-label="Items opened together from the Library" className="dsg-selection-list">
+              {visibleSelection.map((item) => {
+                const active = !manualMode && currentItem && batchKey(item) === batchKey(currentItem);
+                return (
+                  <button
+                    key={batchKey(item)}
+                    type="button"
+                    className="ui-choice dsg-stack-choice"
+                    aria-pressed={Boolean(active)}
+                    onClick={() => {
+                      setManualMode(false);
+                      chooseEquipment(item);
+                    }}
+                  >
+                    {item.name}
+                    <span className="ui-choice-sub">{item.sku}</span>
+                    {drafts.has(batchKey(item)) && <span className="ui-choice-sub">Design saved</span>}
+                  </button>
+                );
+              })}
+              {!visibleSelection.length && (
                 <p className="ui-help">
-                  Enter your own unique label code. Examples are guidance only and do not register a location in Rental
-                  OS.
+                  {selectedProducts.length
+                    ? "No matching selected products."
+                    : "Select equipment in Library to build a design batch."}
                 </p>
-                {[
-                  { key: "title", label: "Label text", max: MANUAL_LIMITS.titleChars },
-                  { key: "code", label: "Code", max: MANUAL_LIMITS.codeChars },
-                  { key: "badge", label: "Corner word (optional)", max: MANUAL_LIMITS.badgeChars },
-                ].map((field) => (
-                  <label key={field.key} className="dsg-stack">
-                    {field.label}
+              )}
+            </div>
+          </aside>
+          <aside className="studio-controls" data-testid="designer-controls" aria-label="Designer controls">
+            <div className="studio-controls-scroll" data-testid="designer-controls-scroll">
+              <section className="dsg-section">
+                <div className="studio-drawer-head">
+                  <h2 className="dsg-title" style={{ margin: 0 }}>
+                    Sticker designer
+                  </h2>
+                  <button
+                    type="button"
+                    className="studio-drawer-toggle"
+                    data-testid="designer-controls-collapse"
+                    aria-label="Hide designer controls"
+                    title="Hide controls"
+                    onClick={() => setControlsOpen(false)}
+                  >
+                    <PanelRightClose size={16} aria-hidden="true" focusable="false" />
+                    <span>Hide</span>
+                  </button>
+                </div>
+                {manualMode && (
+                  <div className="dsg-stack" data-testid="manual-label-form">
+                    <p className="ui-help">
+                      {manualSection === "location"
+                        ? "Name racks, shelves, bins and storage zones without creating equipment records."
+                        : "Create case, kit, workflow, warning and other labels outside the equipment Library."}
+                    </p>
                     <input
                       className="ui-input"
-                      value={manualFields[field.key]}
-                      maxLength={field.max}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        setManualFields((previous) => ({ ...previous, [field.key]: value }));
+                      aria-label="Filter preset list"
+                      placeholder="Filter sticker types..."
+                      value={manualPresetSearch}
+                      onChange={(event) => setManualPresetSearch(event.target.value)}
+                    />
+                    <Select
+                      label="Sticker type"
+                      name="manual-sticker-type"
+                      value={manualPresetId}
+                      onChange={applyManualPreset}
+                      options={[
+                        { value: "", label: "Blank manual sticker" },
+                        ...filteredManualPresets.map((preset) => ({
+                          value: preset.id,
+                          label: preset.label,
+                        })),
+                      ]}
+                    />
+                    {activeManualPreset && (
+                      <div className="dsg-stack" data-testid="manual-preset-guidance">
+                        <p className="ui-help">{activeManualPreset.description}</p>
+                        <p className="ui-help">
+                          Example: {activeManualPreset.exampleTitle} · {activeManualPreset.exampleCode}
+                        </p>
+                        <p className="ui-help">Suggested size: {TEMPLATES[activeManualPreset.templateId].name}</p>
+                      </div>
+                    )}
+                    <p className="ui-help">
+                      Enter your own unique label code. Examples are guidance only and do not register a location in
+                      Rental OS.
+                    </p>
+                    {[
+                      { key: "title", label: "Label text", max: MANUAL_LIMITS.titleChars },
+                      { key: "code", label: "Code", max: MANUAL_LIMITS.codeChars },
+                      { key: "badge", label: "Corner word (optional)", max: MANUAL_LIMITS.badgeChars },
+                    ].map((field) => (
+                      <label key={field.key} className="dsg-stack">
+                        {field.label}
+                        <input
+                          className="ui-input"
+                          value={manualFields[field.key]}
+                          maxLength={field.max}
+                          onChange={(event) => {
+                            const value = event.target.value;
+                            setManualFields((previous) => ({ ...previous, [field.key]: value }));
+                          }}
+                        />
+                      </label>
+                    ))}
+                    {manualProblems.length > 0 && <InlineAlert tone="error">{manualProblems.join(" ")}</InlineAlert>}
+                    {manualSection === "location" && (
+                      <RackShelfBulkPanel
+                        items={items}
+                        savedLabels={savedManualList}
+                        hierarchy={manualHierarchy}
+                        onChangeHierarchy={setManualHierarchy}
+                        onQueueBatch={
+                          onAddManualBatch ? (batch) => onAddManualBatch(batch, templateId, appearance) : null
+                        }
+                      />
+                    )}
+                    {manualSection === "other" && (
+                      <MarketingStickerPanel
+                        marketing={manualMarketing}
+                        onChange={setManualMarketing}
+                        onApplyToSticker={(m) => {
+                          const title = [m.message, m.contact]
+                            .filter(Boolean)
+                            .join(" · ")
+                            .slice(0, MANUAL_LIMITS.titleChars);
+                          setManualFields((prev) => ({
+                            ...prev,
+                            ...(title ? { title } : {}),
+                            ...(m.campaign ? { badge: m.campaign.slice(0, MANUAL_LIMITS.badgeChars) } : {}),
+                          }));
+                        }}
+                        onApplyPublicQr={(url) => {
+                          setCodeType("qr");
+                          setQrConfig({ ...qrConfig, mode: "custom-url", customUrl: url });
+                        }}
+                      />
+                    )}
+                    <SavedManualLabels
+                      fields={manualFields}
+                      templateId={templateId}
+                      items={items}
+                      section={manualSection}
+                      category={manualPresetId || undefined}
+                      hierarchy={manualSection === "location" ? manualHierarchy : null}
+                      marketing={manualSection === "other" ? manualMarketing : null}
+                      onLabelsLoaded={setSavedManualList}
+                      onUse={(entry) => {
+                        setManualPresetId(entry.category || "");
+                        setManualFields({ title: entry.title, code: entry.code, badge: entry.badge });
+                        if (entry.hierarchy) setManualHierarchy(entry.hierarchy);
+                        if (entry.marketing) setManualMarketing(entry.marketing);
+                        if (entry.templateId) {
+                          setMultiSize(false);
+                          setTemplateId(entry.templateId);
+                        }
+                      }}
+                      onClone={(entry) => {
+                        setManualPresetId(entry.category || "");
+                        setManualFields({
+                          title: entry.title,
+                          code: `${entry.code}-COPY`.slice(0, MANUAL_LIMITS.codeChars),
+                          badge: entry.badge,
+                        });
+                        if (entry.hierarchy) setManualHierarchy(entry.hierarchy);
+                        if (entry.marketing) setManualMarketing(entry.marketing);
+                        if (entry.templateId) {
+                          setMultiSize(false);
+                          setTemplateId(entry.templateId);
+                        }
                       }}
                     />
-                  </label>
-                ))}
-                {manualProblems.length > 0 && <InlineAlert tone="error">{manualProblems.join(" ")}</InlineAlert>}
-                {manualSection === "location" && (
-                  <RackShelfBulkPanel
-                    items={items}
-                    savedLabels={savedManualList}
-                    hierarchy={manualHierarchy}
-                    onChangeHierarchy={setManualHierarchy}
-                    onQueueBatch={onAddManualBatch ? (batch) => onAddManualBatch(batch, templateId, appearance) : null}
-                  />
-                )}
-                {manualSection === "other" && (
-                  <MarketingStickerPanel
-                    marketing={manualMarketing}
-                    onChange={setManualMarketing}
-                    onApplyToSticker={(m) => {
-                      const title = [m.message, m.contact]
-                        .filter(Boolean)
-                        .join(" · ")
-                        .slice(0, MANUAL_LIMITS.titleChars);
-                      setManualFields((prev) => ({
-                        ...prev,
-                        ...(title ? { title } : {}),
-                        ...(m.campaign ? { badge: m.campaign.slice(0, MANUAL_LIMITS.badgeChars) } : {}),
-                      }));
-                    }}
-                    onApplyPublicQr={(url) => {
-                      setCodeType("qr");
-                      setQrConfig({ ...qrConfig, mode: "custom-url", customUrl: url });
-                    }}
-                  />
-                )}
-                <SavedManualLabels
-                  fields={manualFields}
-                  templateId={templateId}
-                  items={items}
-                  section={manualSection}
-                  category={manualPresetId || undefined}
-                  hierarchy={manualSection === "location" ? manualHierarchy : null}
-                  marketing={manualSection === "other" ? manualMarketing : null}
-                  onLabelsLoaded={setSavedManualList}
-                  onUse={(entry) => {
-                    setManualPresetId(entry.category || "");
-                    setManualFields({ title: entry.title, code: entry.code, badge: entry.badge });
-                    if (entry.hierarchy) setManualHierarchy(entry.hierarchy);
-                    if (entry.marketing) setManualMarketing(entry.marketing);
-                    if (entry.templateId) {
-                      setMultiSize(false);
-                      setTemplateId(entry.templateId);
-                    }
-                  }}
-                  onClone={(entry) => {
-                    setManualPresetId(entry.category || "");
-                    setManualFields({
-                      title: entry.title,
-                      code: `${entry.code}-COPY`.slice(0, MANUAL_LIMITS.codeChars),
-                      badge: entry.badge,
-                    });
-                    if (entry.hierarchy) setManualHierarchy(entry.hierarchy);
-                    if (entry.marketing) setManualMarketing(entry.marketing);
-                    if (entry.templateId) {
-                      setMultiSize(false);
-                      setTemplateId(entry.templateId);
-                    }
-                  }}
-                />
-                {onAddManualBatch && (
-                  <ManualBatchPaste
-                    items={items}
-                    templateId={templateId}
-                    onQueue={(batch) => onAddManualBatch(batch, templateId, appearance)}
-                  />
-                )}
-              </div>
-            )}
-            {!manualMode && !currentItem && (
-              <EmptyState
-                icon={Palette}
-                title="No equipment yet"
-                actions={
-                  onOpenImport ? (
-                    <Button variant="secondary" onClick={onOpenImport}>
-                      Import items
-                    </Button>
-                  ) : null
-                }
-              >
-                Add items in the Library or import a spreadsheet, then choose one to design.
-              </EmptyState>
-            )}
-            {!manualMode && currentItem && (
-              <div className="dsg-stack">
-                <div>
-                  <p className="dsg-item-name" data-testid="designer-equipment-name">
-                    {currentItem.name}
-                  </p>
-                  <div className="dsg-item-meta">
-                    <span>{currentItem.sku}</span>
-                    <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
-                  </div>
-                </div>
-                <div className="dsg-record">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    aria-label="Previous equipment record"
-                    disabled={!previousRecord}
-                    onClick={() => previousRecord && chooseEquipment(previousRecord)}
-                  >
-                    Previous
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    aria-label="Next equipment record"
-                    disabled={!nextRecord}
-                    onClick={() => nextRecord && chooseEquipment(nextRecord)}
-                  >
-                    Next
-                  </Button>
-                  {recordLabel && (
-                    <span data-testid="record-position" className="ui-help">
-                      {recordLabel}
-                    </span>
-                  )}
-                </div>
-                <details
-                  className="dsg-disclosure"
-                  open={pickerOpen}
-                  onToggle={(e) => setPickerOpen(e.currentTarget.open)}
-                >
-                  <summary ref={equipmentTriggerRef}>Change equipment</summary>
-                  <div className="dsg-stack">
-                    <div className="ui-search">
-                      <Search size={16} aria-hidden="true" focusable="false" />
-                      <input
-                        type="text"
-                        className="ui-input"
-                        aria-label="Search equipment"
-                        placeholder="Search equipment..."
-                        autoComplete="off"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+                    {onAddManualBatch && (
+                      <ManualBatchPaste
+                        items={items}
+                        templateId={templateId}
+                        onQueue={(batch) => onAddManualBatch(batch, templateId, appearance)}
                       />
-                      {search && (
-                        <button
-                          type="button"
-                          className="ui-search-clear"
-                          aria-label="Clear equipment search"
-                          onClick={() => setSearch("")}
-                        >
-                          <X size={16} aria-hidden="true" focusable="false" />
-                        </button>
+                    )}
+                  </div>
+                )}
+                {!manualMode && !currentItem && (
+                  <EmptyState
+                    icon={Palette}
+                    title="No equipment yet"
+                    actions={
+                      onOpenImport ? (
+                        <Button variant="secondary" onClick={onOpenImport}>
+                          Import items
+                        </Button>
+                      ) : null
+                    }
+                  >
+                    Add items in the Library or import a spreadsheet, then choose one to design.
+                  </EmptyState>
+                )}
+                {!manualMode && currentItem && (
+                  <div className="dsg-stack">
+                    <div>
+                      <p className="dsg-item-name" data-testid="designer-equipment-name">
+                        {currentItem.name}
+                      </p>
+                      <div className="dsg-item-meta">
+                        <span>{currentItem.sku}</span>
+                        <CategoryTypeBadge category={currentItem.category} name={currentItem.name} compact />
+                      </div>
+                    </div>
+                    <div className="dsg-record">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        aria-label="Previous equipment record"
+                        disabled={!previousRecord}
+                        onClick={() => previousRecord && chooseEquipment(previousRecord)}
+                      >
+                        Previous
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        aria-label="Next equipment record"
+                        disabled={!nextRecord}
+                        onClick={() => nextRecord && chooseEquipment(nextRecord)}
+                      >
+                        Next
+                      </Button>
+                      {recordLabel && (
+                        <span data-testid="record-position" className="ui-help">
+                          {recordLabel}
+                        </span>
                       )}
                     </div>
-                    <p className="dsg-count">
-                      {search.trim()
-                        ? `${filteredItems.length} of ${items.length} items`
-                        : `${items.length} ${items.length === 1 ? "item" : "items"}`}
-                    </p>
-                    <div className="dsg-list">
-                      {filteredItems.map((item) => {
-                        const key = item.id || item.sku;
-                        const active = key === (currentItem.id || currentItem.sku);
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            className="ui-choice dsg-stack-choice"
-                            aria-pressed={active}
-                            onClick={() => pickItem(item)}
-                          >
-                            {item.name}
-                            <span className="ui-choice-sub">{item.sku}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {!filteredItems.length && <p className="ui-help">No matching equipment.</p>}
+                    <details
+                      className="dsg-disclosure"
+                      open={pickerOpen}
+                      onToggle={(e) => setPickerOpen(e.currentTarget.open)}
+                    >
+                      <summary ref={equipmentTriggerRef}>Change equipment</summary>
+                      <div className="dsg-stack">
+                        <div className="ui-search">
+                          <Search size={16} aria-hidden="true" focusable="false" />
+                          <input
+                            type="text"
+                            className="ui-input"
+                            aria-label="Search equipment"
+                            placeholder="Search equipment..."
+                            autoComplete="off"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                          />
+                          {search && (
+                            <button
+                              type="button"
+                              className="ui-search-clear"
+                              aria-label="Clear equipment search"
+                              onClick={() => setSearch("")}
+                            >
+                              <X size={16} aria-hidden="true" focusable="false" />
+                            </button>
+                          )}
+                        </div>
+                        <p className="dsg-count">
+                          {search.trim()
+                            ? `${filteredItems.length} of ${items.length} items`
+                            : `${items.length} ${items.length === 1 ? "item" : "items"}`}
+                        </p>
+                        <div className="dsg-list">
+                          {filteredItems.map((item) => {
+                            const key = item.id || item.sku;
+                            const active = key === (currentItem.id || currentItem.sku);
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                className="ui-choice dsg-stack-choice"
+                                aria-pressed={active}
+                                onClick={() => pickItem(item)}
+                              >
+                                {item.name}
+                                <span className="ui-choice-sub">{item.sku}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {!filteredItems.length && <p className="ui-help">No matching equipment.</p>}
+                      </div>
+                    </details>
                   </div>
-                </details>
-              </div>
-            )}
-          </section>
+                )}
+              </section>
 
-          {currentItem && (
-            <div className="dsg-panels">
-              <SegmentedControl ariaLabel="Designer options" items={PANELS} value={panel} onChange={choosePanel} />
-            </div>
-          )}
-          {/* Both panels stay on the page, so a half-finished edit in one is still there after a look at the other. */}
-          <div hidden={panel !== "quick"} data-testid="designer-quick">
-            {currentItem &&
-              !manualMode &&
-              (quickStyles.length > 0 || stylesUnreadable || onSaveCategoryDesigns !== undefined) && (
-                <section className="dsg-section">
-                  <h2 className="dsg-title">Style</h2>
-                  <div className="dsg-stack">
-                    {stylesUnreadable && (
-                      <p className="ui-help" role="status">
-                        Saved styles could not be read. The reason is under Advanced, Saved styles.
-                      </p>
-                    )}
-                    {quickStyles.length > 0 && (
+              {currentItem && (
+                <div className="dsg-panels">
+                  <SegmentedControl ariaLabel="Designer options" items={PANELS} value={panel} onChange={choosePanel} />
+                </div>
+              )}
+              {/* Both panels stay on the page, so a half-finished edit in one is still there after a look at the other. */}
+              <div hidden={panel !== "quick"} data-testid="designer-quick">
+                {currentItem &&
+                  !manualMode &&
+                  (quickStyles.length > 0 || stylesUnreadable || onSaveCategoryDesigns !== undefined) && (
+                    <section className="dsg-section">
+                      <h2 className="dsg-title">Style</h2>
+                      <div className="dsg-stack">
+                        {stylesUnreadable && (
+                          <p className="ui-help" role="status">
+                            Saved styles could not be read. The reason is under Advanced, Saved styles.
+                          </p>
+                        )}
+                        {quickStyles.length > 0 && (
+                          <Select
+                            label="Saved style"
+                            name="quick-style"
+                            value={appliedStyleMatches ? appliedStyle.ref.id : ""}
+                            onChange={chooseQuickStyle}
+                            options={[
+                              { value: "", label: "Choose a saved style" },
+                              ...quickStyles.map((st) => ({ value: st.id, label: st.name })),
+                            ]}
+                          />
+                        )}
+                        {onSaveCategoryDesigns !== undefined && (
+                          <CategoryLook
+                            item={currentItem}
+                            design={design}
+                            categoryDesigns={categoryDesigns}
+                            onSave={onSaveCategoryDesigns}
+                            onClear={onClearCategoryDesigns}
+                            disabled={!autosaveAllowed}
+                          />
+                        )}
+                      </div>
+                    </section>
+                  )}
+                {currentItem && (
+                  <section className="dsg-section">
+                    <h2 className="dsg-title">Sticker size</h2>
+                    <div className="dsg-stack">
+                      <label className="ui-check">
+                        <input
+                          type="checkbox"
+                          checked={multiSize}
+                          disabled={smartSize}
+                          onChange={(e) => {
+                            setMultiSize(e.target.checked);
+                            setPickedSizes([templateId]);
+                          }}
+                        />
+                        <span>Select multiple sticker sizes</span>
+                      </label>
+                      <div
+                        ref={sizeGroupRef}
+                        role="group"
+                        aria-label={multiSize ? "Sticker sizes" : "Sticker size"}
+                        className="dsg-stack"
+                        onKeyDown={multiSize ? undefined : onSizeKeyDown}
+                      >
+                        {multiSize && (
+                          <div className="dsg-row">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() =>
+                                setPickedSizes([...SIZE_GROUPS.map((g) => g.templateId), ...MORE_TEMPLATE_IDS])
+                              }
+                            >
+                              Select all sizes
+                            </Button>
+                            <Button variant="ghost" size="sm" onClick={() => setPickedSizes([templateId])}>
+                              Keep current only
+                            </Button>
+                          </div>
+                        )}
+                        <div className="dsg-sizes">
+                          {SIZE_GROUPS.map((g) =>
+                            renderSizeCard(
+                              g.templateId,
+                              `${g.label} · ${TEMPLATES[g.templateId].w}×${TEMPLATES[g.templateId].h}\u00A0mm`,
+                              suggestedId === g.templateId
+                            )
+                          )}
+                        </div>
+                        {/* The labelled select for the other sizes stays visible: inside the closed disclosure it could not be
+                      reached by keyboard, screen reader or test. Choosing from it is the same as choosing a card. */}
+                        {!multiSize && (
+                          <Select
+                            label="More sticker sizes"
+                            name="more-sticker-sizes"
+                            value={MORE_TEMPLATE_IDS.includes(templateId) ? templateId : ""}
+                            onChange={(id) => {
+                              if (id) chooseSize(id);
+                            }}
+                            options={[
+                              { value: "", label: "More sizes…" },
+                              ...MORE_TEMPLATE_IDS.map((id) => ({
+                                value: id,
+                                label: `${TEMPLATES[id].name} (${TEMPLATES[id].size})`,
+                              })),
+                            ]}
+                          />
+                        )}
+                        <details
+                          className="dsg-disclosure"
+                          open={moreOpen || choiceIsInMore}
+                          onToggle={(e) => setMoreOpen(e.currentTarget.open)}
+                        >
+                          {/* The chosen size is a tab stop; it must stay visible, so the disclosure cannot close over it. */}
+                          <summary
+                            onClick={(e) => {
+                              if (choiceIsInMore) e.preventDefault();
+                            }}
+                          >
+                            More sizes ({MORE_TEMPLATE_IDS.length})
+                          </summary>
+                          <div className="dsg-stack">
+                            <div className="dsg-sizes">
+                              {MORE_TEMPLATE_IDS.map((id) =>
+                                renderSizeCard(
+                                  id,
+                                  `${TEMPLATES[id].name} · ${TEMPLATES[id].w}×${TEMPLATES[id].h}\u00A0mm`,
+                                  suggestedId === id
+                                )
+                              )}
+                            </div>
+                          </div>
+                        </details>
+                      </div>
+                      {mixed && !smartSize && (
+                        <p role="status" className="ui-help">
+                          {selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview includes
+                          all selected sizes. Mixed sizes use the print queue; use A4/Letter or separate thermal stock.
+                        </p>
+                      )}
+                    </div>
+                  </section>
+                )}
+                {currentItem && (
+                  <section className="dsg-section">
+                    <h2 className="dsg-title">Appearance</h2>
+                    <div className="dsg-stack">
+                      <div role="radiogroup" aria-label="Sticker colour" className="dsg-colours">
+                        {STICKER_COLOURS.map((c, index) => {
+                          const picked = theme === c.id;
+                          return (
+                            <button
+                              key={c.id}
+                              ref={(el) => {
+                                colourRefs.current[index] = el;
+                              }}
+                              type="button"
+                              role="radio"
+                              aria-checked={picked}
+                              tabIndex={picked ? 0 : -1}
+                              className="ui-choice dsg-colour"
+                              onClick={() => setTheme(c.id)}
+                              onKeyDown={(e) => onColourKeyDown(e, index)}
+                            >
+                              <span className="dsg-swatch" aria-hidden="true" style={{ background: c.swatch }} />
+                              {c.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                       <Select
-                        label="Saved style"
-                        name="quick-style"
-                        value={appliedStyleMatches ? appliedStyle.ref.id : ""}
-                        onChange={chooseQuickStyle}
+                        label="Code type"
+                        name="code-type"
+                        value={codeType}
+                        onChange={setCodeType}
                         options={[
-                          { value: "", label: "Choose a saved style" },
-                          ...quickStyles.map((st) => ({ value: st.id, label: st.name })),
+                          { value: "qr", label: "QR code" },
+                          { value: "barcode", label: "Barcode" },
+                          { value: "none", label: "Text only" },
                         ]}
                       />
-                    )}
-                    {onSaveCategoryDesigns !== undefined && (
-                      <CategoryLook
-                        item={currentItem}
-                        design={design}
-                        categoryDesigns={categoryDesigns}
-                        onSave={onSaveCategoryDesigns}
-                        onClear={onClearCategoryDesigns}
-                        disabled={!autosaveAllowed}
-                      />
-                    )}
-                  </div>
-                </section>
-              )}
-            {currentItem && (
-              <section className="dsg-section">
-                <h2 className="dsg-title">Sticker size</h2>
-                <div className="dsg-stack">
-                  <label className="ui-check">
-                    <input
-                      type="checkbox"
-                      checked={multiSize}
-                      disabled={smartSize}
-                      onChange={(e) => {
-                        setMultiSize(e.target.checked);
-                        setPickedSizes([templateId]);
-                      }}
-                    />
-                    <span>Select multiple sticker sizes</span>
-                  </label>
-                  <div
-                    ref={sizeGroupRef}
-                    role="group"
-                    aria-label={multiSize ? "Sticker sizes" : "Sticker size"}
-                    className="dsg-stack"
-                    onKeyDown={multiSize ? undefined : onSizeKeyDown}
-                  >
-                    {multiSize && (
+                      {codeType !== "none" &&
+                        resolveCodeType({ templateId, requested: codeType, settings }) === "none" && (
+                          <InlineAlert tone="info">
+                            This size prints without a code. Check the code settings in Settings if you expected one.
+                          </InlineAlert>
+                        )}
+                      {hasNotes && (
+                        <div className="dsg-stack" data-testid="quick-qr-notes">
+                          {designNotes.blocking.length > 0 && (
+                            <InlineAlert tone="warn" title="This design would stop the print job.">
+                              {designNotes.blocking.join(" ")}
+                            </InlineAlert>
+                          )}
+                          {designNotes.scan.length > 0 && (
+                            <InlineAlert tone="warn" title="The QR code may not scan.">
+                              {designNotes.scan.join(" ")}
+                            </InlineAlert>
+                          )}
+                          {designNotes.advice.length > 0 && <p className="ui-help">{designNotes.advice.join(" ")}</p>}
+                          {designNotes.link && <p className="ui-help">{designNotes.link}</p>}
+                          <div className="dsg-row">
+                            <Button variant="secondary" size="sm" onClick={openDetails}>
+                              QR and layout details
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                      {codeType === "barcode" &&
+                        selectedSizes.some(
+                          (id) => TEMPLATES[id]?.shape === "circle" || TEMPLATES[id]?.shape === "oval"
+                        ) && (
+                          <InlineAlert tone="info">Round and oval sizes use QR codes rather than barcodes.</InlineAlert>
+                        )}
+                      {blackOnThermal(settings?.paperSize, [theme]) && (
+                        <InlineAlert tone="warn">
+                          A full black sticker on a roll printer prints patchy and wears the print head.
+                        </InlineAlert>
+                      )}
+                    </div>
+                  </section>
+                )}
+                {currentItem && (
+                  <section className="dsg-section">
+                    <h2 className="dsg-title">Quantity</h2>
+                    <div className="dsg-stack">
                       <div className="dsg-row">
                         <Button
                           variant="secondary"
                           size="sm"
-                          onClick={() =>
-                            setPickedSizes([...SIZE_GROUPS.map((g) => g.templateId), ...MORE_TEMPLATE_IDS])
-                          }
+                          disabled={smartSize || manualMode}
+                          onClick={() => {
+                            setQty(labelCountFor(currentItem));
+                            setSequenceConfig((prev) => ({ ...prev, enabled: false }));
+                          }}
                         >
-                          Select all sizes
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => setPickedSizes([templateId])}>
-                          Keep current only
+                          Use inventory quantity ({labelCountFor(currentItem)}) as copies
                         </Button>
                       </div>
-                    )}
-                    <div className="dsg-sizes">
-                      {SIZE_GROUPS.map((g) =>
-                        renderSizeCard(
-                          g.templateId,
-                          `${g.label} · ${TEMPLATES[g.templateId].w}×${TEMPLATES[g.templateId].h}\u00A0mm`,
-                          suggestedId === g.templateId
-                        )
-                      )}
-                    </div>
-                    {/* The labelled select for the other sizes stays visible: inside the closed disclosure it could not be
-                      reached by keyboard, screen reader or test. Choosing from it is the same as choosing a card. */}
-                    {!multiSize && (
-                      <Select
-                        label="More sticker sizes"
-                        name="more-sticker-sizes"
-                        value={MORE_TEMPLATE_IDS.includes(templateId) ? templateId : ""}
-                        onChange={(id) => {
-                          if (id) chooseSize(id);
-                        }}
-                        options={[
-                          { value: "", label: "More sizes…" },
-                          ...MORE_TEMPLATE_IDS.map((id) => ({
-                            value: id,
-                            label: `${TEMPLATES[id].name} (${TEMPLATES[id].size})`,
-                          })),
-                        ]}
-                      />
-                    )}
-                    <details
-                      className="dsg-disclosure"
-                      open={moreOpen || choiceIsInMore}
-                      onToggle={(e) => setMoreOpen(e.currentTarget.open)}
-                    >
-                      {/* The chosen size is a tab stop; it must stay visible, so the disclosure cannot close over it. */}
-                      <summary
-                        onClick={(e) => {
-                          if (choiceIsInMore) e.preventDefault();
+                      <div
+                        className="dsg-row"
+                        onChange={(e) => {
+                          // Main applies a typed number as it is typed. The stepper commits its text on blur or Enter, so a
+                          // valid entry is applied here too; the stepper still clamps and tidies the text when it commits.
+                          const typed = parseInt(e.target.value, 10);
+                          if (Number.isFinite(typed)) setQty(Math.min(MAX_QTY, Math.max(1, typed)));
                         }}
                       >
-                        More sizes ({MORE_TEMPLATE_IDS.length})
-                      </summary>
-                      <div className="dsg-stack">
-                        <div className="dsg-sizes">
-                          {MORE_TEMPLATE_IDS.map((id) =>
-                            renderSizeCard(
-                              id,
-                              `${TEMPLATES[id].name} · ${TEMPLATES[id].w}×${TEMPLATES[id].h}\u00A0mm`,
-                              suggestedId === id
-                            )
+                        <QuantityStepper
+                          value={qty}
+                          onChange={setQty}
+                          min={1}
+                          max={MAX_QTY}
+                          label="stickers"
+                          inputLabel="Sticker quantity"
+                        />
+                      </div>
+                      {qty >= MAX_QTY && <p className="ui-help">Up to {MAX_QTY} stickers per size.</p>}
+                      {serialRefusal && (
+                        <p
+                          role="alert"
+                          id="designer-serial-note"
+                          data-testid="serial-copies-note"
+                          className="dsg-reason"
+                        >
+                          {serialRefusal} Tick Number each copy to print a series of units.
+                        </p>
+                      )}
+                      {qty > 1 && (
+                        <label className="ui-check">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(sequenceConfig.enabled)}
+                            disabled={smartSize}
+                            onChange={(e) => setSequenceConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
+                          />
+                          <span>
+                            Number each copy
+                            {sequenceConfig.enabled && (
+                              <>
+                                {" "}
+                                <span className="dsg-seq">
+                                  {makeSequencedSku(currentItem.sku, sequenceConfig, 0)} →{" "}
+                                  {makeSequencedSku(currentItem.sku, sequenceConfig, qty - 1)}
+                                </span>
+                              </>
+                            )}
+                          </span>
+                        </label>
+                      )}
+                    </div>
+                  </section>
+                )}
+              </div>
+              <div
+                ref={advancedRef}
+                hidden={panel !== "advanced"}
+                data-testid="designer-advanced"
+                role="group"
+                aria-label="Advanced options"
+                tabIndex={-1}
+              >
+                {currentItem && codeType === "qr" && (
+                  <QrSettingsPanel
+                    qrConfig={qrConfig}
+                    onChange={setQrConfig}
+                    item={previewItem}
+                    templateId={templateId}
+                    theme={theme}
+                    settings={settings}
+                    onUpdateProductUrl={onUpdateProductUrl}
+                  />
+                )}
+
+                {currentItem && (
+                  <section className="dsg-section">
+                    <h2 className="dsg-title">Logo and text</h2>
+                    <div className="dsg-stack">
+                      <Select
+                        label="Logo position"
+                        name="logo-placement"
+                        value={logoPlacement}
+                        onChange={setLogoPlacement}
+                        options={[
+                          { value: "left", label: "Left column" },
+                          { value: "header", label: "Top bar" },
+                          { value: "hidden", label: "Hidden" },
+                        ]}
+                        helperText={logoPositionNote(
+                          logoPositionKind({ templateId, codeType, settings, item: previewItem, qrConfig }),
+                          logoPlacement
+                        )}
+                      />
+                      <Select
+                        label="Text size"
+                        name="font-scale"
+                        value={fontScale}
+                        onChange={setFontScale}
+                        options={[
+                          { value: "standard", label: "Standard" },
+                          { value: "large", label: "Large" },
+                          { value: "compact", label: "Compact" },
+                        ]}
+                      />
+                    </div>
+                  </section>
+                )}
+                {currentItem && !manualMode && (
+                  <DesignerLayerEditor
+                    templateId={templateId}
+                    item={currentItem}
+                    codeType={codeType}
+                    numbered={Boolean(sequenceConfig.enabled)}
+                    settings={settings}
+                    enabled={customLayoutEnabled}
+                    onToggleEnabled={toggleCustomLayout}
+                    elements={activeArtworkElements}
+                    onChangeElements={(nextEls) => setArtworkForSize(nextEls)}
+                    selectedLayer={selectedLayer}
+                    onSelectLayer={setSelectedLayer}
+                    canUndo={history.canUndo}
+                    canRedo={history.canRedo}
+                    onUndo={history.undo}
+                    onRedo={history.redo}
+                    onResetLayout={(defaults) => setArtworkForSize(defaults)}
+                  />
+                )}
+
+                {currentItem && !manualMode && (
+                  <section className="dsg-section">
+                    <h2 className="dsg-title">Saved styles</h2>
+                    <StyleLibraryPanel
+                      design={styleDesign}
+                      onUse={applyStyleDesign}
+                      applied={appliedStyle?.ref ?? null}
+                      appliedMatches={appliedStyleMatches}
+                      onLibrary={setStyleLibrary}
+                      onReadError={reportStylesUnreadable}
+                    />
+                  </section>
+                )}
+                {currentItem && (
+                  <section className="dsg-section">
+                    <h2 className="dsg-title">Optional smart sizes</h2>
+                    <div className="dsg-stack">
+                      <label className="ui-check">
+                        <input
+                          type="checkbox"
+                          checked={smartSize}
+                          disabled={!smartSize && smartUnavailable}
+                          onChange={(e) => {
+                            setSmartSize(e.target.checked);
+                            setReviewedSmart("");
+                          }}
+                        />
+                        <span>Smart 7-step size distribution</span>
+                      </label>
+                      <p className="ui-help">
+                        Off by default. This uses your total quantity: up to 7 at the starting size, 7 at the next
+                        smaller size, and the rest at the final supported size. Every copy keeps the same SKU. Choose a
+                        larger ordinary preset to enable it; numbered, multi-select and Rental OS units are excluded.
+                      </p>
+                      {smartSize && (
+                        <div data-testid="smart-size-breakdown" className="dsg-smart">
+                          {smartError ? (
+                            <p role="alert" className="dsg-reason">
+                              {smartError}
+                            </p>
+                          ) : (
+                            <>
+                              {smartRows.map((row) => (
+                                <div key={row.templateId} className="dsg-smart-row">
+                                  <span>
+                                    {TEMPLATES[row.templateId].name} · {row.w} × {row.h}&nbsp;mm
+                                  </span>
+                                  <strong>{row.qty} copies</strong>
+                                </div>
+                              ))}
+                              <strong>{totalQty} total copies</strong>
+                              <p className="ui-help">
+                                These are current presets, not the old app&apos;s dimensions. Mixed thermal sizes need
+                                separate stock. Nothing is sent directly to the printer.
+                              </p>
+                              <label className="ui-check">
+                                <input
+                                  type="checkbox"
+                                  checked={smartReviewed}
+                                  onChange={(e) => setReviewedSmart(e.target.checked ? reviewKey : "")}
+                                />
+                                <span>I reviewed the exact sizes and quantities</span>
+                              </label>
+                            </>
                           )}
                         </div>
-                      </div>
-                    </details>
-                  </div>
-                  {mixed && !smartSize && (
-                    <p role="status" className="ui-help">
-                      {selectedSizes.length} sizes selected · {totalQty} stickers ({qty} per size). Preview includes all
-                      selected sizes. Mixed sizes use the print queue; use A4/Letter or separate thermal stock.
-                    </p>
-                  )}
-                </div>
-              </section>
-            )}
-            {currentItem && (
-              <section className="dsg-section">
-                <h2 className="dsg-title">Appearance</h2>
-                <div className="dsg-stack">
-                  <div role="radiogroup" aria-label="Sticker colour" className="dsg-colours">
-                    {STICKER_COLOURS.map((c, index) => {
-                      const picked = theme === c.id;
-                      return (
-                        <button
-                          key={c.id}
-                          ref={(el) => {
-                            colourRefs.current[index] = el;
-                          }}
-                          type="button"
-                          role="radio"
-                          aria-checked={picked}
-                          tabIndex={picked ? 0 : -1}
-                          className="ui-choice dsg-colour"
-                          onClick={() => setTheme(c.id)}
-                          onKeyDown={(e) => onColourKeyDown(e, index)}
-                        >
-                          <span className="dsg-swatch" aria-hidden="true" style={{ background: c.swatch }} />
-                          {c.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <Select
-                    label="Code type"
-                    name="code-type"
-                    value={codeType}
-                    onChange={setCodeType}
-                    options={[
-                      { value: "qr", label: "QR code" },
-                      { value: "barcode", label: "Barcode" },
-                      { value: "none", label: "Text only" },
-                    ]}
-                  />
-                  {codeType !== "none" && resolveCodeType({ templateId, requested: codeType, settings }) === "none" && (
-                    <InlineAlert tone="info">
-                      This size prints without a code. Check the code settings in Settings if you expected one.
-                    </InlineAlert>
-                  )}
-                  {hasNotes && (
-                    <div className="dsg-stack" data-testid="quick-qr-notes">
-                      {designNotes.blocking.length > 0 && (
-                        <InlineAlert tone="warn" title="This design would stop the print job.">
-                          {designNotes.blocking.join(" ")}
-                        </InlineAlert>
                       )}
-                      {designNotes.scan.length > 0 && (
-                        <InlineAlert tone="warn" title="The QR code may not scan.">
-                          {designNotes.scan.join(" ")}
-                        </InlineAlert>
-                      )}
-                      {designNotes.advice.length > 0 && <p className="ui-help">{designNotes.advice.join(" ")}</p>}
-                      {designNotes.link && <p className="ui-help">{designNotes.link}</p>}
+                    </div>
+                  </section>
+                )}
+                {currentItem && (
+                  <section className="dsg-section">
+                    <h2 className="dsg-title">Preview options</h2>
+                    <div className="dsg-stack">
                       <div className="dsg-row">
-                        <Button variant="secondary" size="sm" onClick={openDetails}>
-                          QR and layout details
+                        <Button variant="secondary" size="sm" onClick={navigation.reset}>
+                          Actual size
                         </Button>
                       </div>
+                      <label className="ui-check">
+                        <input
+                          type="checkbox"
+                          checked={navigation.autoFit}
+                          onChange={(e) => navigation.setAutoFit(e.target.checked)}
+                        />
+                        <span>Auto-fit preview</span>
+                      </label>
+                      <label className="ui-check" title="Show bleed and safe-area guides">
+                        <input
+                          type="checkbox"
+                          checked={showDielines}
+                          onChange={(e) => setShowDielines(e.target.checked)}
+                        />
+                        <span>Show guides</span>
+                      </label>
+                      <label className="ui-check">
+                        <input
+                          type="checkbox"
+                          checked={showCutMarks}
+                          onChange={(e) => setShowCutMarks(e.target.checked)}
+                        />
+                        <span>Cut marks</span>
+                      </label>
+                      <p className="ui-help">
+                        Drag the preview to pan. Focus it, then + or − to zoom, F to fit, 0 to reset.
+                      </p>
                     </div>
-                  )}
-                  {codeType === "barcode" &&
-                    selectedSizes.some(
-                      (id) => TEMPLATES[id]?.shape === "circle" || TEMPLATES[id]?.shape === "oval"
-                    ) && <InlineAlert tone="info">Round and oval sizes use QR codes rather than barcodes.</InlineAlert>}
-                  {blackOnThermal(settings?.paperSize, [theme]) && (
-                    <InlineAlert tone="warn">
-                      A full black sticker on a roll printer prints patchy and wears the print head.
-                    </InlineAlert>
-                  )}
-                </div>
-              </section>
-            )}
+                  </section>
+                )}
+              </div>
+            </div>
+
             {currentItem && (
-              <section className="dsg-section">
-                <h2 className="dsg-title">Quantity</h2>
-                <div className="dsg-stack">
-                  <div className="dsg-row">
+              <div className="ui-actionbar" data-testid="designer-action-bar">
+                <p className="ui-actionbar-info" aria-live="polite">
+                  {selectedSizes.length} {selectedSizes.length === 1 ? "size" : "sizes"} · {totalQty}{" "}
+                  {totalQty === 1 ? "sticker" : "stickers"}
+                </p>
+                {blockReason && (
+                  <p id="designer-block-reason" className="dsg-reason">
+                    {blockReason}
+                  </p>
+                )}
+                {isBatch && batchBlocked && (
+                  <p id="designer-batch-reason" className="dsg-reason">
+                    Numbered and smart-size jobs are added one product at a time.
+                  </p>
+                )}
+                {notice && (
+                  <InlineAlert data-testid="designer-notice" tone="error" onDismiss={() => setNotice(null)}>
+                    {notice}
+                  </InlineAlert>
+                )}
+                <div
+                  className={`dsg-actions${isBatch ? " dsg-actions--batch" : ""}${soloAction ? " dsg-actions--solo" : ""}`}
+                >
+                  {isBatch && (
+                    <Button
+                      tall
+                      onClick={openReview}
+                      disabled={batchBlocked}
+                      leftIcon={<ListChecks size={18} />}
+                      aria-describedby={batchBlocked ? "designer-batch-reason" : undefined}
+                    >
+                      Check and add all {selectedProducts.length} products
+                    </Button>
+                  )}
+                  <Button
+                    tall={!isBatch}
+                    variant={isBatch ? "secondary" : "primary"}
+                    onClick={handleQueueStickers}
+                    disabled={blocked}
+                    leftIcon={<Plus size={isBatch ? 16 : 18} strokeWidth={2.5} />}
+                    aria-describedby={
+                      blockReason ? "designer-block-reason" : serialRefusal ? "designer-serial-note" : undefined
+                    }
+                  >
+                    {isBatch ? `Only this one (${totalQty})` : `Add ${totalQty} to Print Queue`}
+                  </Button>
+                  {!soloAction && (
                     <Button
                       variant="secondary"
-                      size="sm"
-                      disabled={smartSize || manualMode}
-                      onClick={() => {
-                        setQty(labelCountFor(currentItem));
-                        setSequenceConfig((prev) => ({ ...prev, enabled: false }));
-                      }}
+                      onClick={handleInstantPrint}
+                      disabled={blocked}
+                      leftIcon={<Printer size={16} />}
+                      title="Print directly to roll label printer or single sheet without going to queue"
+                      aria-describedby={
+                        blockReason ? "designer-block-reason" : serialRefusal ? "designer-serial-note" : undefined
+                      }
                     >
-                      Use inventory quantity ({labelCountFor(currentItem)}) as copies
+                      Print Now ({qty})
                     </Button>
-                  </div>
-                  <div
-                    className="dsg-row"
-                    onChange={(e) => {
-                      // Main applies a typed number as it is typed. The stepper commits its text on blur or Enter, so a
-                      // valid entry is applied here too; the stepper still clamps and tidies the text when it commits.
-                      const typed = parseInt(e.target.value, 10);
-                      if (Number.isFinite(typed)) setQty(Math.min(MAX_QTY, Math.max(1, typed)));
-                    }}
-                  >
-                    <QuantityStepper
-                      value={qty}
-                      onChange={setQty}
-                      min={1}
-                      max={MAX_QTY}
-                      label="stickers"
-                      inputLabel="Sticker quantity"
-                    />
-                  </div>
-                  {qty >= MAX_QTY && <p className="ui-help">Up to {MAX_QTY} stickers per size.</p>}
-                  {serialRefusal && (
-                    <p role="alert" id="designer-serial-note" data-testid="serial-copies-note" className="dsg-reason">
-                      {serialRefusal} Tick Number each copy to print a series of units.
-                    </p>
-                  )}
-                  {qty > 1 && (
-                    <label className="ui-check">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(sequenceConfig.enabled)}
-                        disabled={smartSize}
-                        onChange={(e) => setSequenceConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
-                      />
-                      <span>
-                        Number each copy
-                        {sequenceConfig.enabled && (
-                          <>
-                            {" "}
-                            <span className="dsg-seq">
-                              {makeSequencedSku(currentItem.sku, sequenceConfig, 0)} →{" "}
-                              {makeSequencedSku(currentItem.sku, sequenceConfig, qty - 1)}
-                            </span>
-                          </>
-                        )}
-                      </span>
-                    </label>
                   )}
                 </div>
-              </section>
+              </div>
             )}
-          </div>
-          <div
-            ref={advancedRef}
-            hidden={panel !== "advanced"}
-            data-testid="designer-advanced"
-            role="group"
-            aria-label="Advanced options"
-            tabIndex={-1}
+          </aside>
+
+          <section
+            className="studio-preview studio-preview--dots"
+            data-testid="designer-preview"
+            aria-label="Sticker preview"
           >
-            {currentItem && codeType === "qr" && (
-              <QrSettingsPanel
-                qrConfig={qrConfig}
-                onChange={setQrConfig}
-                item={previewItem}
-                templateId={templateId}
-                theme={theme}
-                settings={settings}
-                onUpdateProductUrl={onUpdateProductUrl}
+            <PreviewToolbar
+              history={history}
+              zoom={zoom}
+              onZoomIn={() => zoomBy(ZOOM_BUTTON_STEP)}
+              onZoomOut={() => zoomBy(-ZOOM_BUTTON_STEP)}
+              onFit={navigation.fitNow}
+            />
+            <div className="studio-preview-head">
+              <span className="dsg-row">
+                {!batchOpen && (
+                  <button
+                    type="button"
+                    className="studio-drawer-reopen"
+                    data-testid="designer-batch-reopen"
+                    aria-label="Show selected products"
+                    onClick={() => setBatchOpen(true)}
+                  >
+                    <PanelLeftOpen size={15} aria-hidden="true" focusable="false" />
+                    <span>Batch ({selectedProducts.length})</span>
+                  </button>
+                )}
+                <span>Live preview</span>
+              </span>
+              <span className="dsg-row">
+                <span>
+                  {previewSizesWord} · {colourName}
+                </span>
+                {!controlsOpen && (
+                  <button
+                    type="button"
+                    className="studio-drawer-reopen"
+                    data-testid="designer-controls-reopen"
+                    aria-label="Show designer controls"
+                    onClick={() => setControlsOpen(true)}
+                  >
+                    <PanelRightOpen size={15} aria-hidden="true" focusable="false" />
+                    <span>Controls</span>
+                  </button>
+                )}
+              </span>
+            </div>
+            <div className="dsg-preview-tools">
+              <Select
+                name="preview-sample"
+                aria-label="Preview sample text"
+                label="Sample text"
+                value={sample}
+                onChange={setSample}
+                options={PREVIEW_SAMPLES.map((s) => ({ value: s.id, label: s.label }))}
               />
-            )}
-
-            {currentItem && (
-              <section className="dsg-section">
-                <h2 className="dsg-title">Logo and text</h2>
-                <div className="dsg-stack">
-                  <Select
-                    label="Logo position"
-                    name="logo-placement"
-                    value={logoPlacement}
-                    onChange={setLogoPlacement}
-                    options={[
-                      { value: "left", label: "Left column" },
-                      { value: "header", label: "Top bar" },
-                      { value: "hidden", label: "Hidden" },
-                    ]}
-                    helperText={logoPositionNote(
-                      logoPositionKind({ templateId, codeType, settings, item: previewItem, qrConfig }),
-                      logoPlacement
-                    )}
-                  />
-                  <Select
-                    label="Text size"
-                    name="font-scale"
-                    value={fontScale}
-                    onChange={setFontScale}
-                    options={[
-                      { value: "standard", label: "Standard" },
-                      { value: "large", label: "Large" },
-                      { value: "compact", label: "Compact" },
-                    ]}
-                  />
-                </div>
-              </section>
-            )}
-            {currentItem && !manualMode && (
-              <DesignerLayerEditor
-                templateId={templateId}
-                item={currentItem}
-                codeType={codeType}
-                numbered={Boolean(sequenceConfig.enabled)}
-                settings={settings}
-                enabled={customLayoutEnabled}
-                onToggleEnabled={toggleCustomLayout}
-                elements={activeArtworkElements}
-                onChangeElements={(nextEls) => setArtworkForSize(nextEls)}
-                selectedLayer={selectedLayer}
-                onSelectLayer={setSelectedLayer}
-                canUndo={history.canUndo}
-                canRedo={history.canRedo}
-                onUndo={history.undo}
-                onRedo={history.redo}
-                onResetLayout={(defaults) => setArtworkForSize(defaults)}
-              />
-            )}
-
-            {currentItem && !manualMode && (
-              <section className="dsg-section">
-                <h2 className="dsg-title">Saved styles</h2>
-                <StyleLibraryPanel
-                  design={styleDesign}
-                  onUse={applyStyleDesign}
-                  applied={appliedStyle?.ref ?? null}
-                  appliedMatches={appliedStyleMatches}
-                  onLibrary={setStyleLibrary}
-                  onReadError={reportStylesUnreadable}
-                />
-              </section>
-            )}
-            {currentItem && (
-              <section className="dsg-section">
-                <h2 className="dsg-title">Optional smart sizes</h2>
-                <div className="dsg-stack">
-                  <label className="ui-check">
-                    <input
-                      type="checkbox"
-                      checked={smartSize}
-                      disabled={!smartSize && smartUnavailable}
-                      onChange={(e) => {
-                        setSmartSize(e.target.checked);
-                        setReviewedSmart("");
-                      }}
-                    />
-                    <span>Smart 7-step size distribution</span>
-                  </label>
-                  <p className="ui-help">
-                    Off by default. This uses your total quantity: up to 7 at the starting size, 7 at the next smaller
-                    size, and the rest at the final supported size. Every copy keeps the same SKU. Choose a larger
-                    ordinary preset to enable it; numbered, multi-select and Rental OS units are excluded.
-                  </p>
-                  {smartSize && (
-                    <div data-testid="smart-size-breakdown" className="dsg-smart">
-                      {smartError ? (
-                        <p role="alert" className="dsg-reason">
-                          {smartError}
-                        </p>
-                      ) : (
-                        <>
-                          {smartRows.map((row) => (
-                            <div key={row.templateId} className="dsg-smart-row">
-                              <span>
-                                {TEMPLATES[row.templateId].name} · {row.w} × {row.h}&nbsp;mm
-                              </span>
-                              <strong>{row.qty} copies</strong>
-                            </div>
-                          ))}
-                          <strong>{totalQty} total copies</strong>
-                          <p className="ui-help">
-                            These are current presets, not the old app&apos;s dimensions. Mixed thermal sizes need
-                            separate stock. Nothing is sent directly to the printer.
-                          </p>
-                          <label className="ui-check">
-                            <input
-                              type="checkbox"
-                              checked={smartReviewed}
-                              onChange={(e) => setReviewedSmart(e.target.checked ? reviewKey : "")}
-                            />
-                            <span>I reviewed the exact sizes and quantities</span>
-                          </label>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </section>
-            )}
-            {currentItem && (
-              <section className="dsg-section">
-                <h2 className="dsg-title">Preview options</h2>
-                <div className="dsg-stack">
-                  <div className="dsg-row">
-                    <Button variant="secondary" size="sm" onClick={navigation.reset}>
-                      Actual size
-                    </Button>
-                  </div>
-                  <label className="ui-check">
-                    <input
-                      type="checkbox"
-                      checked={navigation.autoFit}
-                      onChange={(e) => navigation.setAutoFit(e.target.checked)}
-                    />
-                    <span>Auto-fit preview</span>
-                  </label>
-                  <label className="ui-check" title="Show bleed and safe-area guides">
-                    <input type="checkbox" checked={showDielines} onChange={(e) => setShowDielines(e.target.checked)} />
-                    <span>Show guides</span>
-                  </label>
-                  <label className="ui-check">
-                    <input type="checkbox" checked={showCutMarks} onChange={(e) => setShowCutMarks(e.target.checked)} />
-                    <span>Cut marks</span>
-                  </label>
-                  <p className="ui-help">
-                    Drag the preview to pan. Focus it, then + or − to zoom, F to fit, 0 to reset.
-                  </p>
-                </div>
-              </section>
-            )}
-          </div>
-        </div>
-
-        {currentItem && (
-          <div className="ui-actionbar" data-testid="designer-action-bar">
-            <p className="ui-actionbar-info" aria-live="polite">
-              {selectedSizes.length} {selectedSizes.length === 1 ? "size" : "sizes"} · {totalQty}{" "}
-              {totalQty === 1 ? "sticker" : "stickers"}
+            </div>
+            <p data-testid="shortened-report" role="status" className="dsg-shortened">
+              {cutShortReport(shortened)}
             </p>
-            {blockReason && (
-              <p id="designer-block-reason" className="dsg-reason">
-                {blockReason}
-              </p>
-            )}
-            {isBatch && batchBlocked && (
-              <p id="designer-batch-reason" className="dsg-reason">
-                Numbered and smart-size jobs are added one product at a time.
-              </p>
-            )}
-            {notice && (
-              <InlineAlert data-testid="designer-notice" tone="error" onDismiss={() => setNotice(null)}>
-                {notice}
-              </InlineAlert>
-            )}
+            {/* The preview is a focusable pan region; its keys are a shortcut, and the zoom buttons are the accessible control. */}
             <div
-              className={`dsg-actions${isBatch ? " dsg-actions--batch" : ""}${soloAction ? " dsg-actions--solo" : ""}`}
+              ref={previewRef}
+              className="studio-preview-scroll studio-pan-canvas"
+              role="region"
+              data-testid="designer-preview-canvas"
+              aria-keyshortcuts="+ - 0 F"
+              {...previewPanProps}
+              aria-label="Sticker artwork. Drag to pan; plus or minus to zoom; F to fit; zero to reset."
             >
-              {isBatch && (
-                <Button
-                  tall
-                  onClick={openReview}
-                  disabled={batchBlocked}
-                  leftIcon={<ListChecks size={18} />}
-                  aria-describedby={batchBlocked ? "designer-batch-reason" : undefined}
-                >
-                  Check and add all {selectedProducts.length} products
-                </Button>
+              {!currentItem && (
+                <EmptyState icon={Palette} title="Nothing to preview" className="dsg-empty">
+                  Choose equipment from the Library to see its stickers here.
+                </EmptyState>
               )}
-              <Button
-                tall={!isBatch}
-                variant={isBatch ? "secondary" : "primary"}
-                onClick={handleQueueStickers}
-                disabled={blocked}
-                leftIcon={<Plus size={isBatch ? 16 : 18} strokeWidth={2.5} />}
-                aria-describedby={
-                  blockReason ? "designer-block-reason" : serialRefusal ? "designer-serial-note" : undefined
-                }
-              >
-                {isBatch ? `Only this one (${totalQty})` : `Add ${totalQty} to Print Queue`}
-              </Button>
-              {!soloAction && (
-                <Button
-                  variant="secondary"
-                  onClick={handleInstantPrint}
-                  disabled={blocked}
-                  leftIcon={<Printer size={16} />}
-                  title="Print directly to roll label printer or single sheet without going to queue"
-                  aria-describedby={
-                    blockReason ? "designer-block-reason" : serialRefusal ? "designer-serial-note" : undefined
-                  }
-                >
-                  Print Now ({qty})
-                </Button>
+              {currentItem && (
+                <div className="dsg-stage">
+                  {selectedSizes.map((id) => {
+                    const t = TEMPLATES[id] || TEMPLATES.t3;
+                    const settled = resolveCodeType({ templateId: id, requested: codeType, settings });
+                    const code = labelCodeType({
+                      templateId: id,
+                      requested: codeType,
+                      settings,
+                      sku: previewItem?.sku || currentItem.sku || "SKU-XXXX",
+                      hasContents: t.h >= 45 && parseContents(previewItem?.contents).length > 0,
+                      logoHidden: (logoPlacement !== "auto" ? logoPlacement : settings?.logoPlacement) === "hidden",
+                    });
+                    // A barcode too thin to scan on this size prints as a QR code; say so under the preview.
+                    const barcodeSwapped = settled === "barcode" && code === "qr";
+                    const copies = smartSize ? smartRows.find((row) => row.templateId === id)?.qty : undefined;
+                    return (
+                      <div key={id} className="dsg-piece">
+                        <p className="dsg-caption">
+                          {t.name} · {t.w} × {t.h}&nbsp;mm{copies ? ` · ${copies} copies` : ""}
+                          {barcodeSwapped ? " · QR code: a barcode is not used for this SKU here" : ""}
+                        </p>
+                        <div
+                          className="dsg-sticker"
+                          style={{ position: "relative" }}
+                          role="img"
+                          aria-label={`${currentItem.name}, ${t.w} × ${t.h} mm, ${colourWord}, ${CODE_WORDS[code] || "no code"}, SKU ${currentItem.sku}`}
+                        >
+                          <StickerRender
+                            templateId={id}
+                            item={previewItem}
+                            scale={MM_TO_PX * zoom * (isPhone ? PHONE_SCALE : 1)}
+                            showDielines={showDielines}
+                            showCutMarks={showCutMarks}
+                            theme={theme}
+                            codeType={codeType}
+                            logoPlacement={logoPlacement}
+                            fontScale={fontScale}
+                            settings={settings}
+                            qrConfig={codeType === "qr" ? qrConfig : null}
+                            editableArtwork={
+                              !manualMode &&
+                              artworkBySize[id] &&
+                              artworkTemplateSupported(id) &&
+                              artworkItemSupported(previewItem) &&
+                              codeType === "qr" &&
+                              !sequenceConfig.enabled
+                                ? artworkBySize[id]
+                                : null
+                            }
+                          />
+                          {!manualMode &&
+                            id === templateId &&
+                            customLayoutEnabled &&
+                            artworkItemSupported(previewItem) && (
+                              <DesignerLayerOverlay
+                                elements={activeArtworkElements}
+                                templateId={id}
+                                selectedLayer={selectedLayer}
+                                onSelectLayer={setSelectedLayer}
+                                onChangeElements={(nextEls) => setArtworkForSize(nextEls)}
+                              />
+                            )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
-          </div>
-        )}
-      </aside>
+          </section>
 
-      <section
-        className="studio-preview studio-preview--dots"
-        data-testid="designer-preview"
-        aria-label="Sticker preview"
-      >
-        <PreviewToolbar
-          history={history}
-          zoom={zoom}
-          onZoomIn={() => zoomBy(ZOOM_BUTTON_STEP)}
-          onZoomOut={() => zoomBy(-ZOOM_BUTTON_STEP)}
-          onFit={navigation.fitNow}
-        />
-        <div className="studio-preview-head">
-          <span className="dsg-row">
-            {!batchOpen && (
-              <button
-                type="button"
-                className="studio-drawer-reopen"
-                data-testid="designer-batch-reopen"
-                aria-label="Show selected products"
-                onClick={() => setBatchOpen(true)}
-              >
-                <PanelLeftOpen size={15} aria-hidden="true" focusable="false" />
-                <span>Batch ({selectedProducts.length})</span>
-              </button>
-            )}
-            <span>Live preview</span>
-          </span>
-          <span className="dsg-row">
-            <span>
-              {previewSizesWord} · {colourName}
-            </span>
-            {!controlsOpen && (
-              <button
-                type="button"
-                className="studio-drawer-reopen"
-                data-testid="designer-controls-reopen"
-                aria-label="Show designer controls"
-                onClick={() => setControlsOpen(true)}
-              >
-                <PanelRightOpen size={15} aria-hidden="true" focusable="false" />
-                <span>Controls</span>
-              </button>
-            )}
-          </span>
-        </div>
-        <div className="dsg-preview-tools">
-          <Select
-            name="preview-sample"
-            aria-label="Preview sample text"
-            label="Sample text"
-            value={sample}
-            onChange={setSample}
-            options={PREVIEW_SAMPLES.map((s) => ({ value: s.id, label: s.label }))}
+          <BatchReviewDialog
+            isOpen={reviewOpen && isBatch}
+            onClose={() => setReviewOpen(false)}
+            rows={reviewRows}
+            queue={queue}
+            items={items}
+            sameForAll={sameForAll}
+            onSameForAll={setSameForAll}
+            settings={settings}
+            onEdit={editReviewed}
+            onAdd={addReviewed}
           />
         </div>
-        <p data-testid="shortened-report" role="status" className="dsg-shortened">
-          {cutShortReport(shortened)}
-        </p>
-        {/* The preview is a focusable pan region; its keys are a shortcut, and the zoom buttons are the accessible control. */}
-        <div
-          ref={previewRef}
-          className="studio-preview-scroll studio-pan-canvas"
-          role="region"
-          data-testid="designer-preview-canvas"
-          aria-keyshortcuts="+ - 0 F"
-          {...previewPanProps}
-          aria-label="Sticker artwork. Drag to pan; plus or minus to zoom; F to fit; zero to reset."
-        >
-          {!currentItem && (
-            <EmptyState icon={Palette} title="Nothing to preview" className="dsg-empty">
-              Choose equipment from the Library to see its stickers here.
-            </EmptyState>
-          )}
-          {currentItem && (
-            <div className="dsg-stage">
-              {selectedSizes.map((id) => {
-                const t = TEMPLATES[id] || TEMPLATES.t3;
-                const settled = resolveCodeType({ templateId: id, requested: codeType, settings });
-                const code = labelCodeType({
-                  templateId: id,
-                  requested: codeType,
-                  settings,
-                  sku: previewItem?.sku || currentItem.sku || "SKU-XXXX",
-                  hasContents: t.h >= 45 && parseContents(previewItem?.contents).length > 0,
-                  logoHidden: (logoPlacement !== "auto" ? logoPlacement : settings?.logoPlacement) === "hidden",
-                });
-                // A barcode too thin to scan on this size prints as a QR code; say so under the preview.
-                const barcodeSwapped = settled === "barcode" && code === "qr";
-                const copies = smartSize ? smartRows.find((row) => row.templateId === id)?.qty : undefined;
-                return (
-                  <div key={id} className="dsg-piece">
-                    <p className="dsg-caption">
-                      {t.name} · {t.w} × {t.h}&nbsp;mm{copies ? ` · ${copies} copies` : ""}
-                      {barcodeSwapped ? " · QR code: a barcode is not used for this SKU here" : ""}
-                    </p>
-                    <div
-                      className="dsg-sticker"
-                      style={{ position: "relative" }}
-                      role="img"
-                      aria-label={`${currentItem.name}, ${t.w} × ${t.h} mm, ${colourWord}, ${CODE_WORDS[code] || "no code"}, SKU ${currentItem.sku}`}
-                    >
-                      <StickerRender
-                        templateId={id}
-                        item={previewItem}
-                        scale={MM_TO_PX * zoom * (isPhone ? PHONE_SCALE : 1)}
-                        showDielines={showDielines}
-                        showCutMarks={showCutMarks}
-                        theme={theme}
-                        codeType={codeType}
-                        logoPlacement={logoPlacement}
-                        fontScale={fontScale}
-                        settings={settings}
-                        qrConfig={codeType === "qr" ? qrConfig : null}
-                        editableArtwork={
-                          !manualMode &&
-                          artworkBySize[id] &&
-                          artworkTemplateSupported(id) &&
-                          artworkItemSupported(previewItem) &&
-                          codeType === "qr" &&
-                          !sequenceConfig.enabled
-                            ? artworkBySize[id]
-                            : null
-                        }
-                      />
-                      {!manualMode && id === templateId && customLayoutEnabled && artworkItemSupported(previewItem) && (
-                        <DesignerLayerOverlay
-                          elements={activeArtworkElements}
-                          templateId={id}
-                          selectedLayer={selectedLayer}
-                          onSelectLayer={setSelectedLayer}
-                          onChangeElements={(nextEls) => setArtworkForSize(nextEls)}
-                        />
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <BatchReviewDialog
-        isOpen={reviewOpen && isBatch}
-        onClose={() => setReviewOpen(false)}
-        rows={reviewRows}
-        queue={queue}
-        items={items}
-        sameForAll={sameForAll}
-        onSameForAll={setSameForAll}
-        settings={settings}
-        onEdit={editReviewed}
-        onAdd={addReviewed}
-      />
+      )}
     </div>
   );
 }

@@ -69,7 +69,7 @@ export const PRINT_CSS = `
 .prt-howto ol{margin:6px 0 0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5}
 
 /* toggles: pressed is a quiet selected state, never the ink primary */
-.prt-toggle{justify-content:flex-start;width:100%}
+.prt-toggle{font-weight:600;justify-content:flex-start;width:100%}
 .prt-toggle[aria-pressed="true"]{background:var(--nav-active);border-color:var(--text);color:var(--text);font-weight:600}
 
 /* sticker gap slider */

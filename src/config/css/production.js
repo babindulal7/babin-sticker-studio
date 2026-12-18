@@ -77,7 +77,7 @@ export const PRODUCTION_CSS = `
 .prod-stage{min-width:0;padding:16px;border-radius:var(--r-lg);background:var(--preview-bg)}
 .prod-canvas{position:relative;width:100%;max-width:560px;aspect-ratio:70/30;margin-bottom:12px;overflow:hidden;border:1px solid var(--paper-border);background:var(--paper-bg);color:var(--paper-text);box-shadow:var(--shadow-sticker)}
 .prod-canvas-el{position:absolute;box-sizing:border-box;margin:0;padding:1px;overflow:hidden;touch-action:none;border:1px dashed var(--text-2);background:var(--paper-bg);color:var(--paper-text);font-family:inherit;font-size:clamp(7px,1.5vw,12px);line-height:1.2;cursor:move}
-.prod-canvas-el[aria-pressed="true"]{border:2px solid var(--btn-bg);z-index:1}
+.prod-canvas-el[aria-pressed="true"]{border-color:var(--btn-bg);box-shadow:inset 0 0 0 1px var(--btn-bg);z-index:1}
 .prod-canvas-el[data-locked="true"]{cursor:default;background:color-mix(in srgb,var(--paper-text) 8%,var(--paper-bg))}
 .prod-canvas-el img{display:block;max-width:100%;max-height:100%;object-fit:contain}
 .prod-chips{display:flex;flex-wrap:wrap;gap:8px}

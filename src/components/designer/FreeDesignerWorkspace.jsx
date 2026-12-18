@@ -686,6 +686,17 @@ export function FreeDesignerWorkspace({
           >
             <Redo2 size={15} aria-hidden="true" />
           </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="fd-focus-btn"
+            data-testid="free-design-focus-toggle"
+            title={focusMode ? "Exit distraction-free focus mode" : "Distraction-free focus mode"}
+            aria-pressed={focusMode}
+            onClick={toggleFocusMode}
+          >
+            <span>Focus</span>
+          </Button>
           <Button variant="secondary" size="sm" onClick={handleExportSvg}>
             <Download size={15} aria-hidden="true" />
             <span>SVG</span>
@@ -951,12 +962,20 @@ export function FreeDesignerWorkspace({
           <section className="fd-center-stage" aria-label="Design canvas">
             <div className="fd-canvas-toolbar">
               <div className="fd-row">
-                {!leftOpen && (
-                  <button type="button" className="studio-drawer-reopen" onClick={() => setLeftOpen(true)}>
+                <button
+                  type="button"
+                  className="studio-drawer-reopen"
+                  aria-pressed={leftOpen}
+                  aria-label={leftOpen ? "Hide tools panel" : "Show tools panel"}
+                  onClick={() => setLeftOpen((v) => !v)}
+                >
+                  {leftOpen ? (
+                    <PanelLeftClose size={15} aria-hidden="true" />
+                  ) : (
                     <PanelLeftOpen size={15} aria-hidden="true" />
-                    <span>Tools</span>
-                  </button>
-                )}
+                  )}
+                  <span>Tools</span>
+                </button>
                 <span className="fd-dim-pill">
                   {doc.widthMm} × {doc.heightMm} mm · {doc.shape}
                 </span>
@@ -1006,16 +1025,6 @@ export function FreeDesignerWorkspace({
                 <Button
                   variant="ghost"
                   size="sm"
-                  data-testid="free-design-focus-toggle"
-                  title="Distraction-free focus mode"
-                  aria-pressed={focusMode}
-                  onClick={toggleFocusMode}
-                >
-                  <span>{focusMode ? "Exit Focus" : "Focus"}</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
                   title="Fit canvas (Shift+1)"
                   onClick={() => {
                     setZoom(1);
@@ -1024,32 +1033,38 @@ export function FreeDesignerWorkspace({
                 >
                   <span>Fit</span>
                 </Button>
-                {selectedIds.length > 0 && (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      title="Flip Horizontal"
-                      onClick={() => commitDoc(flipLayers(doc, selectedIds, "x"))}
-                    >
-                      <span>Flip H</span>
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      title="Flip Vertical"
-                      onClick={() => commitDoc(flipLayers(doc, selectedIds, "y"))}
-                    >
-                      <span>Flip V</span>
-                    </Button>
-                  </>
-                )}
-                {!rightOpen && (
-                  <button type="button" className="studio-drawer-reopen" onClick={() => setRightOpen(true)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  title="Flip Horizontal"
+                  disabled={selectedIds.length === 0}
+                  onClick={() => commitDoc(flipLayers(doc, selectedIds, "x"))}
+                >
+                  <span>Flip H</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  title="Flip Vertical"
+                  disabled={selectedIds.length === 0}
+                  onClick={() => commitDoc(flipLayers(doc, selectedIds, "y"))}
+                >
+                  <span>Flip V</span>
+                </Button>
+                <button
+                  type="button"
+                  className="studio-drawer-reopen"
+                  aria-pressed={rightOpen}
+                  aria-label={rightOpen ? "Hide inspector panel" : "Show inspector panel"}
+                  onClick={() => setRightOpen((v) => !v)}
+                >
+                  {rightOpen ? (
+                    <PanelRightClose size={15} aria-hidden="true" />
+                  ) : (
                     <PanelRightOpen size={15} aria-hidden="true" />
-                    <span>Inspector</span>
-                  </button>
-                )}
+                  )}
+                  <span>Inspector</span>
+                </button>
               </div>
             </div>
 
