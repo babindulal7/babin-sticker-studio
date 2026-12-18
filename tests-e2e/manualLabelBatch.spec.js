@@ -13,7 +13,10 @@ test("designer queues pasted manual label rows without touching the Library", as
   await nav(page, /Designer/).click();
 
   const controls = page.getByTestId("designer-controls");
-  await controls.getByRole("button", { name: "Other Stickers" }).click();
+  await page
+    .getByRole("group", { name: "Sticker designer tabs" })
+    .getByRole("button", { name: "Other Stickers" })
+    .click();
   const panel = controls.getByTestId("manual-batch-paste");
   await panel.getByText("Paste several labels").click();
 

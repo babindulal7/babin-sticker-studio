@@ -15,6 +15,7 @@
 
 import { TEMPLATES } from "../config/tokens.js";
 import { parseCustomTemplate } from "./customTemplate.js";
+import { parseFreeDesignTemplateId } from "./freeDesignPrintAdapter.js";
 import {
   buildSheetCutSvg,
   buildSheetHpgl,
@@ -508,7 +509,8 @@ export function pltCutPaths(text, page, cutter) {
 
 /** The cut path the plan gives one placed label, in page mm: the same points the cut files are made from. */
 export function expectedCutPath(placement, overcutMm = 0) {
-  const template = TEMPLATES[placement?.templateId] || parseCustomTemplate(placement?.templateId);
+  const id = placement?.templateId;
+  const template = TEMPLATES[id] || parseCustomTemplate(id) || parseFreeDesignTemplateId(id);
   if (!template) throw new Error(`Label ${placement?.sku ?? ""} has a size the app does not know.`);
   return labelCutPath(placement, labelRadiusMm(placement.templateId, template.h), overcutMm);
 }

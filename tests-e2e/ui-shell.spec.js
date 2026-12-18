@@ -84,7 +84,8 @@ test.describe("layout modes", () => {
     await openApp(page, SIZES.full);
     await page.getByRole("button", { name: "Collapse sidebar" }).click();
     await expect(page.locator(".app")).toHaveAttribute("data-nav", "rail");
-    expect(Math.round((await page.locator(".app-side").boundingBox()).width)).toBe(60);
+    // The sidebar slides to the rail, so read its width once the slide has finished.
+    await expect.poll(async () => Math.round((await page.locator(".app-side").boundingBox()).width)).toBe(60);
     await expect(page.locator(".app")).toHaveAttribute("data-desktop-collapsed", "true");
     await expect(nav(page, /^Library$/)).toHaveAttribute("aria-current", "page");
     await nav(page, /^Designer$/).click();

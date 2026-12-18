@@ -28,6 +28,7 @@ import { normalizeQrDesignConfig, resolveQrPayload } from "../../utils/qrIdentit
 import { TypeBadge } from "./TypeBadge.jsx";
 import { dataUrlImageAspect } from "../../utils/imageAspect.js";
 import { LayoutArtwork } from "../production/LayoutArtwork.jsx";
+import { renderDesignToSvgString } from "../../utils/freeDesignSvg.js";
 import { artworkTemplateSupported } from "../../utils/layoutArtwork.js";
 
 export const STICKER_THEMES = {
@@ -99,6 +100,7 @@ export function StickerRender({
   settings = null,
   qrConfig = null,
   editableArtwork = null,
+  freeDesignSnapshot = null,
   paperSize = null,
   rollDpi = null,
   outline = true,
@@ -110,6 +112,29 @@ export function StickerRender({
   const id = resolveLayoutTemplateId(templateId);
   const t = layoutTemplate(id);
   if (!t) return null;
+  if (freeDesignSnapshot) {
+    const svg = renderDesignToSvgString(freeDesignSnapshot, {
+      inlineUniqueIds: true,
+      logoUri: settings?.customLogo || undefined,
+      includeCutContour: Boolean(showCutMarks),
+    });
+    const wPx = freeDesignSnapshot.widthMm * scale;
+    const hPx = freeDesignSnapshot.heightMm * scale;
+    return (
+      <div
+        data-free-design-id={freeDesignSnapshot.id}
+        style={{
+          width: wPx,
+          height: hPx,
+          overflow: "hidden",
+          outline: outline ? "1px solid rgba(0,0,0,0.12)" : "none",
+        }}
+        dangerouslySetInnerHTML={{
+          __html: svg.replace(/<svg\s+([^>]*?)>/, `<svg $1 style="display:block;width:${wPx}px;height:${hPx}px">`),
+        }}
+      />
+    );
+  }
   if (editableArtwork && artworkTemplateSupported(id)) {
     return (
       <LayoutArtwork

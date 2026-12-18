@@ -4,8 +4,10 @@ import { SKIN_LAYOUT } from "../skinReference.js";
 // Shared rules come from components.js (.ui-*); this file only adds Library-specific layout.
 
 export const LIBRARY_CSS = `
-.lib{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-width:0;min-height:0;overflow:auto;background:var(--canvas)}
-.lib-controls{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px;border-right:1px solid var(--border);background:var(--surface)}
+/* No scrollbar-gutter on .lib-controls or .lib-content: the 60 px filter rail and the table at 1280 px have no room
+   for a reserved scrollbar, and the reserve cut the rail's Filters button and pushed the table 11 px wide. */
+.lib{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-width:0;min-height:0;overflow:auto;background:var(--canvas);transition:grid-template-columns .22s cubic-bezier(.22,1,.36,1)}
+.lib-controls{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px;border-right:1px solid var(--border);background:var(--surface)}
 .lib-controls>*{flex-shrink:0}
 .lib-content{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;background:var(--canvas)}
 .lib-head{display:flex;flex-direction:column;gap:8px;flex-shrink:0;padding:12px 24px;border-bottom:1px solid var(--border);background:var(--surface)}
@@ -106,7 +108,7 @@ export const LIBRARY_CSS = `
 
 .lib-cell-stack{display:grid;gap:4px;min-width:0}
 .lib-col-units{width:84px}
-.lib-col-sizes{width:320px;min-width:240px}
+.lib-col-sizes{width:248px;min-width:190px;max-width:260px}
 .lib-alert{flex-shrink:0;padding:8px 24px 0}
 .lib-size-list{display:flex;flex-direction:column}
 .lib-size-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--hit);border-bottom:1px solid var(--border)}
@@ -117,6 +119,9 @@ export const LIBRARY_CSS = `
 .lib-qty-warn{align-self:start}
 .lib-head-line{display:flex;align-items:center;gap:8px;min-width:0}
 .lib-head-body{flex:1;min-width:0}
+.lib-cat-empty-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:var(--hit);min-width:var(--hit);padding:0 10px;border:1px dashed var(--border);border-radius:var(--r-full);background:transparent;color:var(--text-2);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.lib-cat-empty-toggle:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.lib-cat-empty-toggle:hover{color:var(--text);border-color:var(--border-hover);background:var(--surface-2)}}
 .lib-cat-group{display:grid;gap:6px;min-width:0}
 .lib-cat-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--hit);padding:0 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--control);color:var(--text);font-family:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
 .lib-cats[hidden]{display:none}

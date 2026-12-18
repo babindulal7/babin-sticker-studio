@@ -18,8 +18,10 @@ import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
+  PanelRightClose,
+  PanelRightOpen,
 } from "lucide-react";
-import { TEMPLATES, resolveTemplateId, parseSkuSeed, blackOnThermal } from "../../config/tokens.js";
+import { TEMPLATES, layoutTemplate, parseSkuSeed, blackOnThermal } from "../../config/tokens.js";
 import {
   Button,
   ConfirmDialog,
@@ -43,6 +45,7 @@ import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
 import {
   editableNumbering,
   editQueueNumbering,
+  hasRecordedHistory,
   keyOfLabel,
   maxQueueQuantity,
   queueForSelectedKeys,
@@ -212,6 +215,7 @@ export function PrintView({
   onBusyChange, // told true while a print or PDF export runs, so the update guard can wait for it
 }) {
   const [queueDensity, setQueueDensity] = useRowDensity("print-queue");
+  const [controlsOpen, setControlsOpen] = useState(true);
   // ST-20: the page has three tabs: the queue, the job history and the scan check (Verify). A deep link opens the tab
   // of its section. The section then takes focus once it has loaded (see the pending section below), and a tab press
   // does the same, so the scan box takes the cursor when Verify is chosen.
@@ -654,24 +658,34 @@ export function PrintView({
   };
   const openNumbering = (entry, idx) => {
     const seed = parseSkuSeed(entry.item?.sku);
+    setQueueError("");
     setEditLine({
       idx,
       entry,
       enabled: Boolean(entry.sequenceConfig?.enabled),
       start: entry.sequenceConfig?.start ?? seed?.start ?? 1,
       pad: entry.sequenceConfig?.pad ?? seed?.pad ?? 2,
+      error: "",
     });
   };
   const saveNumbering = () => {
+    if (!editLine) return;
     try {
       if (editLine.entry !== queue[editLine.idx]) throw Error("Queue changed. Reopen the editor.");
-      const updated = editQueueNumbering(queue, editLine.idx, editLine, items, history.view);
+      const updated = editQueueNumbering(queue, editLine.idx, editLine, items);
+      const repeated = hasRecordedHistory(updated[editLine.idx], history.view);
       setQueue(updated);
       setEditLine(null);
       setQueueError("");
-      showToast("Numbering updated. Review the generated codes before printing.");
+      showToast(
+        repeated
+          ? "Numbering saved. Some codes were printed before — review before printing."
+          : "Numbering updated. Review the generated codes before printing."
+      );
     } catch (error) {
-      setQueueError(error.message);
+      const msg = error?.message || "Could not save numbering.";
+      setEditLine((prev) => (prev ? { ...prev, error: msg } : prev));
+      setQueueError(msg);
     }
   };
   const viewDims =
@@ -1009,28 +1023,46 @@ export function PrintView({
   const verifySections = scanCheckAvailable ? [scanCheckSection, lookupSection] : [lookupSection, scanCheckSection];
 
   return (
-    <div className="studio-workspace" data-testid="print-workspace">
+    <div className="studio-workspace" data-testid="print-workspace" data-controls={controlsOpen ? "open" : "collapsed"}>
       <aside className="studio-controls" data-testid="print-controls" aria-label="Print controls">
-        <div className="ui-tabs prt-tabs" role="tablist" aria-label="Print Queue sections">
-          {PRINT_TABS.map((item, index) => (
-            <button
-              key={item.id}
-              ref={(el) => {
-                tabRefs.current[index] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`print-tab-${item.id}`}
-              className="ui-tab"
-              aria-selected={tab === item.id}
-              aria-controls="print-tabpanel"
-              tabIndex={tab === item.id ? 0 : -1}
-              onClick={() => selectTab(item.id)}
-              onKeyDown={(e) => onTabKeyDown(e, index)}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div className="studio-drawer-head" style={{ paddingRight: 12 }}>
+          <div
+            className="ui-tabs prt-tabs"
+            role="tablist"
+            aria-label="Print Queue sections"
+            style={{ flex: "1 1 auto", minWidth: 0 }}
+          >
+            {PRINT_TABS.map((item, index) => (
+              <button
+                key={item.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`print-tab-${item.id}`}
+                className="ui-tab"
+                aria-selected={tab === item.id}
+                aria-controls="print-tabpanel"
+                tabIndex={tab === item.id ? 0 : -1}
+                onClick={() => selectTab(item.id)}
+                onKeyDown={(e) => onTabKeyDown(e, index)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="studio-drawer-toggle"
+            data-testid="print-controls-collapse"
+            aria-label="Hide print controls"
+            title="Hide controls"
+            onClick={() => setControlsOpen(false)}
+          >
+            <PanelRightClose size={16} aria-hidden="true" focusable="false" />
+            <span>Hide</span>
+          </button>
         </div>
         <div
           ref={scrollAreaRef}
@@ -1098,102 +1130,104 @@ export function PrintView({
             </section>
 
             {/* 2. Preview bar: pages, zoom and fit for the sheet beside it */}
-            <div className="prt-previewbar" role="group" aria-label="Preview pages and zoom">
-              <div className="prt-pager">
-                <span className="prt-pager-text" role="status">
-                  {paperSize === "Roll"
-                    ? `${rollRows ? "Row" : "Label"} ${activePageIdx + 1} of ${totalPages}`
-                    : `Page ${activePageIdx + 1} of ${totalPages}`}
-                </span>
-                <IconButton
-                  variant="secondary"
-                  ariaLabel="Previous page"
-                  disabled={activePageIdx === 0}
-                  onClick={() => goPage(-1)}
-                >
-                  <ChevronLeft size={16} aria-hidden="true" focusable="false" />
-                </IconButton>
-                <IconButton
-                  variant="secondary"
-                  ariaLabel="Next page"
-                  disabled={activePageIdx >= totalPages - 1}
-                  onClick={() => goPage(1)}
-                >
-                  <ChevronRight size={16} aria-hidden="true" focusable="false" />
-                </IconButton>
-              </div>
-              <div className="prt-zoom">
-                <IconButton
-                  variant="secondary"
-                  ariaLabel="Zoom out"
-                  onClick={() => navigation.manualZoom((z) => z - 0.15)}
-                >
-                  <ZoomOut size={16} aria-hidden="true" focusable="false" />
-                </IconButton>
-                <span className="prt-zoom-value" data-testid="print-zoom">
-                  {Math.round(previewZoom * 100)}%
-                </span>
-                <IconButton
-                  variant="secondary"
-                  ariaLabel="Zoom in"
-                  onClick={() => navigation.manualZoom((z) => z + 0.15)}
-                >
-                  <ZoomIn size={16} aria-hidden="true" focusable="false" />
-                </IconButton>
-              </div>
-              <div className="prt-zoom">
-                <Button variant="secondary" size="sm" onClick={navigation.fitNow}>
-                  Fit page
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => navigation.manualZoom(actualSizeZoom)}
-                  title="Draw the page at its printed size"
-                >
-                  Actual size
-                </Button>
-                <Button variant="secondary" size="sm" onClick={navigation.reset}>
-                  Reset zoom
-                </Button>
-              </div>
-              <label className="prt-check-line">
-                <input
-                  type="checkbox"
-                  checked={navigation.autoFit}
-                  onChange={(e) => navigation.setAutoFit(e.target.checked)}
-                />{" "}
-                Auto-fit preview
-              </label>
-              {totalPages > 1 && (
-                <label className="prt-check-line">
-                  Go to {paperSize === "Roll" ? rollUnit : "page"}{" "}
-                  <select
-                    className="ui-select prt-goto"
-                    aria-label="Go to preview page"
-                    value={activePageIdx}
-                    onChange={(e) => setPreviewPage(Number(e.target.value))}
+            {stickerList.length > 0 && (
+              <div className="prt-previewbar" role="group" aria-label="Preview pages and zoom">
+                <div className="prt-pager">
+                  <span className="prt-pager-text" role="status">
+                    {paperSize === "Roll"
+                      ? `${rollRows ? "Row" : "Label"} ${activePageIdx + 1} of ${totalPages}`
+                      : `Page ${activePageIdx + 1} of ${totalPages}`}
+                  </span>
+                  <IconButton
+                    variant="secondary"
+                    ariaLabel="Previous page"
+                    disabled={activePageIdx === 0}
+                    onClick={() => goPage(-1)}
                   >
-                    {Array.from({ length: totalPages }, (_, i) => (
-                      <option key={i} value={i}>
-                        {i + 1}
-                      </option>
-                    ))}
-                  </select>
+                    <ChevronLeft size={16} aria-hidden="true" focusable="false" />
+                  </IconButton>
+                  <IconButton
+                    variant="secondary"
+                    ariaLabel="Next page"
+                    disabled={activePageIdx >= totalPages - 1}
+                    onClick={() => goPage(1)}
+                  >
+                    <ChevronRight size={16} aria-hidden="true" focusable="false" />
+                  </IconButton>
+                </div>
+                <div className="prt-zoom">
+                  <IconButton
+                    variant="secondary"
+                    ariaLabel="Zoom out"
+                    onClick={() => navigation.manualZoom((z) => z - 0.15)}
+                  >
+                    <ZoomOut size={16} aria-hidden="true" focusable="false" />
+                  </IconButton>
+                  <span className="prt-zoom-value" data-testid="print-zoom">
+                    {Math.round(previewZoom * 100)}%
+                  </span>
+                  <IconButton
+                    variant="secondary"
+                    ariaLabel="Zoom in"
+                    onClick={() => navigation.manualZoom((z) => z + 0.15)}
+                  >
+                    <ZoomIn size={16} aria-hidden="true" focusable="false" />
+                  </IconButton>
+                </div>
+                <div className="prt-zoom">
+                  <Button variant="secondary" size="sm" onClick={navigation.fitNow}>
+                    Fit page
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => navigation.manualZoom(actualSizeZoom)}
+                    title="Draw the page at its printed size"
+                  >
+                    Actual size
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={navigation.reset}>
+                    Reset zoom
+                  </Button>
+                </div>
+                <label className="prt-check-line">
+                  <input
+                    type="checkbox"
+                    checked={navigation.autoFit}
+                    onChange={(e) => navigation.setAutoFit(e.target.checked)}
+                  />{" "}
+                  Auto-fit preview
                 </label>
-              )}
-              {paperSize !== "Roll" && (
-                <SheetThumbnails
-                  pages={previewPages}
-                  pageW={paperDims.w}
-                  pageH={paperDims.h}
-                  usedAreas={plan.usedAreas}
-                  activeIndex={activePageIdx}
-                  onPick={setPreviewPage}
-                />
-              )}
-              <p className="prt-mute">Drag to pan. Focus canvas: + / −, F, 0, Page Up / Down.</p>
-            </div>
+                {totalPages > 1 && (
+                  <label className="prt-check-line">
+                    Go to {paperSize === "Roll" ? rollUnit : "page"}{" "}
+                    <select
+                      className="ui-select prt-goto"
+                      aria-label="Go to preview page"
+                      value={activePageIdx}
+                      onChange={(e) => setPreviewPage(Number(e.target.value))}
+                    >
+                      {Array.from({ length: totalPages }, (_, i) => (
+                        <option key={i} value={i}>
+                          {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {paperSize !== "Roll" && (
+                  <SheetThumbnails
+                    pages={previewPages}
+                    pageW={paperDims.w}
+                    pageH={paperDims.h}
+                    usedAreas={plan.usedAreas}
+                    activeIndex={activePageIdx}
+                    onPick={setPreviewPage}
+                  />
+                )}
+                <p className="prt-mute">Drag to pan. Focus canvas: + / −, F, 0, Page Up / Down.</p>
+              </div>
+            )}
 
             {/* 3. Queue */}
             <section className="ui-card prt-card" aria-labelledby="print-queue-title">
@@ -1213,7 +1247,9 @@ export function PrintView({
                 <Menu label="Queue actions" variant="secondary" align="right" items={queueMenuItems} />
               </div>
               <div className="prt-queue" data-row-density={queueDensity}>
-                <RowDensityControl workspace="Print Queue" density={queueDensity} onChange={setQueueDensity} />
+                {queue.length > 0 && (
+                  <RowDensityControl workspace="Print Queue" density={queueDensity} onChange={setQueueDensity} />
+                )}
                 {queueError && (
                   <InlineAlert tone="error" onDismiss={() => setQueueError("")}>
                     {queueError}
@@ -1288,7 +1324,7 @@ export function PrintView({
                   (selection ? selection.entries.map((entry, idx) => ({ entry, idx })) : sortedQueue).map(
                     ({ entry, idx }) => {
                       const rowKey = selection ? `selection-${idx}` : queueKeys[idx];
-                      const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
+                      const t = layoutTemplate(entry.templateId); // custom and Free Design sizes show as themselves
                       const qty = parseInt(entry.qty, 10) || 1;
                       const osUnit = isOsUnit(entry.item);
                       const itemName = entry.item?.name ?? entry.item?.sku ?? "item";
@@ -1365,7 +1401,7 @@ export function PrintView({
                               <Button
                                 variant="secondary"
                                 size="sm"
-                                disabled={Boolean(selection) || !historyReady || printing || exporting}
+                                disabled={Boolean(selection) || printing || exporting}
                                 title={selection ? SELECTED_NUMBERING_REASON : undefined}
                                 onClick={() => openNumbering(entry, idx)}
                               >
@@ -1385,57 +1421,63 @@ export function PrintView({
                               </Button>
                             )}
                           </div>
-                          {!selection && (
-                            <div className="prt-rowactions">
-                              <div className="prt-qty">
-                                <IconButton
-                                  variant="secondary"
-                                  ariaLabel={`Decrease quantity of ${itemName}`}
-                                  disabled={printing || exporting || osUnit}
-                                  onClick={() => (qty > 1 ? changeQty(idx, qty - 1) : removeQueueLine(idx))}
-                                >
-                                  <Minus size={16} aria-hidden="true" focusable="false" />
-                                </IconButton>
-                                <input
-                                  key={`${idx}:${entry.qty}`}
-                                  className="ui-input prt-qty-input"
-                                  aria-label={"Quantity for " + entry.item?.sku + " " + t.name}
-                                  type="number"
-                                  min="1"
-                                  max={maxQueueQuantity(entry)}
-                                  defaultValue={qty}
-                                  disabled={osUnit || printing || exporting}
-                                  onBlur={(e) => {
-                                    if (Number(e.target.value) !== Number(entry.qty)) {
-                                      changeQty(idx, e.target.value);
-                                      e.target.value = String(Number(entry.qty) || 1);
-                                    }
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") e.currentTarget.blur();
-                                  }}
-                                />
-                                <IconButton
-                                  variant="secondary"
-                                  ariaLabel={osUnit ? OS_ASSET_RAISE_REASON : `Increase quantity of ${itemName}`}
-                                  title={osUnit ? OS_ASSET_RAISE_REASON : undefined}
-                                  disabled={printing || exporting || osUnit || qty >= maxQueueQuantity(entry)}
-                                  onClick={() => changeQty(idx, qty + 1)}
-                                >
-                                  <Plus size={16} aria-hidden="true" focusable="false" />
-                                </IconButton>
-                              </div>
+                          <div className="prt-rowactions">
+                            <div className="prt-qty">
                               <IconButton
-                                variant="ghost"
-                                ariaLabel={`Remove ${itemName} from queue`}
-                                title="Remove from queue"
-                                disabled={printing || exporting}
-                                onClick={() => removeQueueLine(idx)}
+                                variant="secondary"
+                                ariaLabel={`Decrease quantity of ${itemName}`}
+                                title={selection ? QUEUE_LOCKED_REASON : undefined}
+                                disabled={printing || exporting || osUnit || Boolean(selection)}
+                                onClick={() => (qty > 1 ? changeQty(idx, qty - 1) : removeQueueLine(idx))}
                               >
-                                <X size={16} aria-hidden="true" focusable="false" />
+                                <Minus size={16} aria-hidden="true" focusable="false" />
+                              </IconButton>
+                              <input
+                                key={`${idx}:${entry.qty}`}
+                                className="ui-input prt-qty-input"
+                                aria-label={"Quantity for " + entry.item?.sku + " " + t.name}
+                                type="number"
+                                min="1"
+                                max={maxQueueQuantity(entry)}
+                                defaultValue={qty}
+                                disabled={osUnit || printing || exporting || Boolean(selection)}
+                                title={selection ? QUEUE_LOCKED_REASON : undefined}
+                                onBlur={(e) => {
+                                  if (Number(e.target.value) !== Number(entry.qty)) {
+                                    changeQty(idx, e.target.value);
+                                    e.target.value = String(Number(entry.qty) || 1);
+                                  }
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") e.currentTarget.blur();
+                                }}
+                              />
+                              <IconButton
+                                variant="secondary"
+                                ariaLabel={osUnit ? OS_ASSET_RAISE_REASON : `Increase quantity of ${itemName}`}
+                                title={osUnit ? OS_ASSET_RAISE_REASON : selection ? QUEUE_LOCKED_REASON : undefined}
+                                disabled={
+                                  printing ||
+                                  exporting ||
+                                  osUnit ||
+                                  Boolean(selection) ||
+                                  qty >= maxQueueQuantity(entry)
+                                }
+                                onClick={() => changeQty(idx, qty + 1)}
+                              >
+                                <Plus size={16} aria-hidden="true" focusable="false" />
                               </IconButton>
                             </div>
-                          )}
+                            <IconButton
+                              variant="ghost"
+                              ariaLabel={`Remove ${itemName} from queue`}
+                              title={selection ? QUEUE_LOCKED_REASON : "Remove from queue"}
+                              disabled={printing || exporting || Boolean(selection)}
+                              onClick={() => removeQueueLine(idx)}
+                            >
+                              <X size={16} aria-hidden="true" focusable="false" />
+                            </IconButton>
+                          </div>
                           {!selection && styleLine === idx && (
                             <div className="prt-numbering" data-testid="line-style-editor">
                               <Select
@@ -1481,12 +1523,14 @@ export function PrintView({
                             </div>
                           )}
                           {!selection && editLine?.idx === idx && (
-                            <div className="prt-numbering">
+                            <div className="prt-numbering" data-testid="numbering-editor">
                               <label className="prt-check-line">
                                 <input
                                   type="checkbox"
                                   checked={editLine.enabled}
-                                  onChange={(e) => setEditLine((prev) => ({ ...prev, enabled: e.target.checked }))}
+                                  onChange={(e) =>
+                                    setEditLine((prev) => ({ ...prev, enabled: e.target.checked, error: "" }))
+                                  }
                                 />{" "}
                                 Number each unit
                               </label>
@@ -1501,7 +1545,12 @@ export function PrintView({
                                       min="1"
                                       max="999999"
                                       value={editLine.start}
-                                      onChange={(e) => setEditLine((prev) => ({ ...prev, start: e.target.value }))}
+                                      onChange={(e) =>
+                                        setEditLine((prev) => ({ ...prev, start: e.target.value, error: "" }))
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") saveNumbering();
+                                      }}
                                     />
                                   </label>
                                   <label className="prt-label">
@@ -1513,13 +1562,50 @@ export function PrintView({
                                       min="1"
                                       max="8"
                                       value={editLine.pad}
-                                      onChange={(e) => setEditLine((prev) => ({ ...prev, pad: e.target.value }))}
+                                      onChange={(e) =>
+                                        setEditLine((prev) => ({ ...prev, pad: e.target.value, error: "" }))
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") saveNumbering();
+                                      }}
                                     />
                                   </label>
+                                  {Number.isSafeInteger(Number(editLine.start)) &&
+                                    Number(editLine.start) >= 1 &&
+                                    Number(editLine.start) <= 999999 &&
+                                    Number.isInteger(Number(editLine.pad)) &&
+                                    Number(editLine.pad) >= 1 &&
+                                    Number(editLine.pad) <= 8 && (
+                                      <p className="prt-mute">
+                                        Preview:{" "}
+                                        {(() => {
+                                          const preview = sequenceRange({
+                                            ...entry,
+                                            sequenceConfig: {
+                                              enabled: true,
+                                              start: Number(editLine.start),
+                                              pad: Number(editLine.pad),
+                                            },
+                                          });
+                                          return preview.first === preview.last
+                                            ? preview.first
+                                            : `${preview.first} → ${preview.last}`;
+                                        })()}
+                                      </p>
+                                    )}
                                   <p className="prt-mute">
-                                    Uses the existing SKU prefix. Previously recorded labels cannot be renumbered.
+                                    Uses the existing SKU prefix. Past print history stays unchanged; duplicate codes
+                                    warn before printing.
                                   </p>
                                 </>
+                              )}
+                              {editLine.error && (
+                                <InlineAlert
+                                  tone="error"
+                                  onDismiss={() => setEditLine((prev) => (prev ? { ...prev, error: "" } : prev))}
+                                >
+                                  {editLine.error}
+                                </InlineAlert>
                               )}
                               <div className="prt-pair">
                                 <Button variant="secondary" size="sm" onClick={saveNumbering}>
@@ -1587,8 +1673,7 @@ export function PrintView({
                                   checked={labelSelection.includes(keyOfLabel(label))}
                                   onChange={() => toggleLabel(keyOfLabel(label))}
                                 />{" "}
-                                {label.sku} · {TEMPLATES[resolveTemplateId(label.templateId)]?.size} · copy{" "}
-                                {label.copyIndex + 1}
+                                {label.sku} · {layoutTemplate(label.templateId)?.size} · copy {label.copyIndex + 1}
                               </label>
                             ))}
                           </div>
@@ -2039,8 +2124,23 @@ export function PrintView({
       <section className="studio-preview" data-testid="print-preview" aria-label="Print preview">
         <div className="studio-preview-head">
           <span>Print preview</span>
-          <span>
-            {paperSize === "Roll" ? "Thermal roll" : paperSize + " sheet"} · {stickerList.length} labels
+          <span className="prt-zoom">
+            <span>
+              {paperSize === "Roll" ? "Thermal roll" : paperSize + " sheet"} · {stickerList.length}{" "}
+              {stickerList.length === 1 ? "label" : "labels"}
+            </span>
+            {!controlsOpen && (
+              <button
+                type="button"
+                className="studio-drawer-reopen"
+                data-testid="print-controls-reopen"
+                aria-label="Show print controls"
+                onClick={() => setControlsOpen(true)}
+              >
+                <PanelRightOpen size={15} aria-hidden="true" focusable="false" />
+                <span>Controls</span>
+              </button>
+            )}
           </span>
         </div>
         {/* Visual Sheet Canvas: the navigation hook pans it with a mouse drag and keyboard keys. */}

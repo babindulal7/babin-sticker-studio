@@ -391,6 +391,7 @@ export function LibraryView({
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [catsOpen, setCatsOpen] = useState(() => !isPhone); // the category chips can fold away
+  const [showEmptyCats, setShowEmptyCats] = useState(false);
   // Below LIBRARY_WIDE_MIN_WIDTH the filter card starts folded, so the table gets the room. A saved choice still wins.
   // Server rendering has no window, so there the card starts open, as it always has.
   const [filtersOpen, setFiltersOpen] = useState(() => !isPhone && !startsNarrow);
@@ -1559,20 +1560,40 @@ export function LibraryView({
               aria-label="Filter by category"
               hidden={!catsOpen}
             >
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className="ui-chip"
-                  aria-pressed={catFilter === cat}
-                  onClick={() => setCatFilter(cat)}
-                >
-                  {cat}
-                  <span className="ui-n" aria-hidden="true">
-                    {cat === "All" ? items.length : categoryCount(cat)}
-                  </span>
-                </button>
-              ))}
+              {(() => {
+                const emptyCats = categories.filter((c) => c !== "All" && c !== catFilter && categoryCount(c) === 0);
+                const visibleCats = showEmptyCats
+                  ? categories
+                  : categories.filter((c) => c === "All" || c === catFilter || categoryCount(c) > 0);
+                return (
+                  <>
+                    {visibleCats.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        className="ui-chip"
+                        aria-pressed={catFilter === cat}
+                        onClick={() => setCatFilter(cat)}
+                      >
+                        {cat}
+                        <span className="ui-n" aria-hidden="true">
+                          {cat === "All" ? items.length : categoryCount(cat)}
+                        </span>
+                      </button>
+                    ))}
+                    {emptyCats.length > 0 && (
+                      <button
+                        type="button"
+                        className="lib-cat-empty-toggle"
+                        aria-expanded={showEmptyCats}
+                        onClick={() => setShowEmptyCats((open) => !open)}
+                      >
+                        {showEmptyCats ? "Hide empty" : `Show empty (${emptyCats.length})`}
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
 

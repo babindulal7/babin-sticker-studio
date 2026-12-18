@@ -6,6 +6,7 @@ import {
   queueQuantity,
   editQueueNumbering,
   editableNumbering,
+  hasRecordedHistory,
   maxQueueQuantity,
 } from "../src/utils/queueEditing.js";
 import { appendMultiSizeQueue } from "../src/utils/multiSizeQueue.js";
@@ -46,20 +47,33 @@ describe("selective print and queue editing", () => {
     expect(() => queueQuantity(line, 501)).toThrow();
     expect(queueQuantity({ ...line, sequenceConfig: { enabled: false } }, 2).copies).toBe(true);
   });
-  it("renumbers only local unrecorded lines and validates collision", () => {
-    const history = { labels: new Map() };
-    const edited = editQueueNumbering([line], 0, { enabled: true, start: 9, pad: 3 }, [item], history);
+  it("renumbers local lines even with prior print history, flags history overlap, and validates bounds", () => {
+    const history = {
+      labels: new Map([
+        ["CAM-01#1", {}],
+        ["CAM-009#1", {}],
+      ]),
+    };
+    const edited = editQueueNumbering([line], 0, { enabled: true, start: 9, pad: 3 }, [item]);
     expect(planJob(edited).labels.map((l) => l.sku)).toEqual(["CAM-009", "CAM-010", "CAM-011"]);
+    expect(hasRecordedHistory(edited[0], history)).toBe(true);
+    expect(hasRecordedHistory(edited[0], { labels: new Map() })).toBe(false);
+
     const conflictingItems = [item, { id: "b", sku: "CAM-02", name: "Other" }];
-    const overlapping = editQueueNumbering([line], 0, { enabled: true, start: 2, pad: 2 }, conflictingItems, history);
+    const overlapping = editQueueNumbering([line], 0, { enabled: true, start: 2, pad: 2 }, conflictingItems);
     const identity = checkJobIdentities(validateQueueIdentity(overlapping, conflictingItems), conflictingItems);
     expect(identity.errors).toEqual([]);
     expect(identity.collisions).toEqual(expect.arrayContaining([expect.objectContaining({ sku: "CAM-02" })]));
     expect(identity.warnings.join(" ")).toContain("CAM-02");
-    expect(() =>
-      editQueueNumbering([line], 0, { enabled: true, start: 9, pad: 3 }, [item], {
-        labels: new Map([["CAM-01#1", {}]]),
-      })
-    ).toThrow();
+
+    // Invalid start/pad and serialized-copies disable are still refused cleanly
+    expect(() => editQueueNumbering([line], 0, { enabled: true, start: 0, pad: 2 }, [item])).toThrow(/Start must be/);
+    const serialized = {
+      item: { ...item, serial_number: "SN-99" },
+      templateId: "t3",
+      qty: 2,
+      sequenceConfig: { enabled: true },
+    };
+    expect(() => editQueueNumbering([serialized], 0, { enabled: false }, [serialized.item])).toThrow(/serial number/i);
   });
 });
