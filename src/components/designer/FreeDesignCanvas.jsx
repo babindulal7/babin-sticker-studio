@@ -240,7 +240,7 @@ export function FreeDesignCanvas({
     }
     if (g.mode === "pan") return;
     if (g.hasMoved && g.latestDoc && g.latestDoc !== g.baseDoc) {
-      onCommitChange?.(g.latestDoc);
+      onCommitChange?.(g.latestDoc, { before: g.baseDoc });
     }
   };
 

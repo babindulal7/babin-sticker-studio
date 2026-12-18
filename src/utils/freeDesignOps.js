@@ -237,8 +237,10 @@ export function createHistoryStack(initialDoc, maxSteps = 60) {
   };
 }
 
-export function pushHistory(stack, nextDoc, { coalesceKey = null } = {}) {
-  if (!nextDoc || nextDoc === stack.present) return stack;
+// `before` is the document the step starts from; it defaults to the current present. A live drag has already written
+// its moved document into present, so the drag passes its base document here or the step is dropped as a no-op.
+export function pushHistory(stack, nextDoc, { coalesceKey = null, before = stack.present } = {}) {
+  if (!nextDoc || nextDoc === before) return stack;
   if (coalesceKey && stack.lastCoalesceKey === coalesceKey && stack.past.length > 0) {
     return {
       ...stack,
@@ -246,7 +248,7 @@ export function pushHistory(stack, nextDoc, { coalesceKey = null } = {}) {
       future: [],
     };
   }
-  const past = [...stack.past, stack.present].slice(-stack.maxSteps);
+  const past = [...stack.past, before].slice(-stack.maxSteps);
   return {
     ...stack,
     past,

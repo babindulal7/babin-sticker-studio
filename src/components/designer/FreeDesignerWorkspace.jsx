@@ -1086,7 +1086,7 @@ export function FreeDesignerWorkspace({
                 selectedIds={selectedIds}
                 onSelectIds={setSelectedIds}
                 onLiveChange={(nextDoc) => setHistory((h) => ({ ...h, present: nextDoc }))}
-                onCommitChange={(nextDoc) => commitDoc(nextDoc)}
+                onCommitChange={(nextDoc, opts) => commitDoc(nextDoc, opts)}
                 onCanvasPlaceTool={handleCanvasPlaceTool}
                 onCommitPenPath={handleCommitPenPath}
                 onDropImageFile={handleImageFile}
