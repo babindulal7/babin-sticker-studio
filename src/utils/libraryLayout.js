@@ -5,7 +5,7 @@ export const LIBRARY_CHOICES_KEY = "bsa.ui.library.layout.v2";
 
 // Below this width the Library opens narrow: the filter rail folds, Category and Units hide, and the columns start at
 // their minimum widths, so the table fits. At this width and wider the Library opens with its usual defaults.
-export const LIBRARY_WIDE_MIN_WIDTH = 1480;
+export const LIBRARY_WIDE_MIN_WIDTH = 1600;
 
 export const LIBRARY_COLUMNS = {
   SKU: { initial: 145, min: 100, max: 420 },
