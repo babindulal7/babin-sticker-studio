@@ -131,6 +131,9 @@ test("phone and tablet: print controls are 44 px or more, and nothing runs past 
     await page.setViewportSize(size);
     // The shell switches to this navigation mode after the resize; measure only once it has.
     await expect(page.locator(".app")).toHaveAttribute("data-nav", size.nav);
+    // The controls panel slides in after the resize (panelFadeIn, 0.16 s). Mid-slide its fractional offset makes a
+    // 44 px button measure 43.99999 px, so measure once every running animation has finished.
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
     const audit = await page.evaluate(() => {
       const visible = (el) => {
         for (let n = el; n && n.parentElement; n = n.parentElement) {
