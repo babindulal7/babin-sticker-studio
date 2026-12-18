@@ -1101,7 +1101,7 @@ export function DesignerView({
 
   return (
     <div className="fd-host" data-testid={freeDesignMode ? "designer-free-host" : "designer-page-host"}>
-      <div className="fd-mode-bar" role="group" aria-label="Sticker designer mode">
+      <div className="fd-mode-bar" role="group" aria-label="Sticker designer tabs">
         <button
           type="button"
           className="ui-chip"
