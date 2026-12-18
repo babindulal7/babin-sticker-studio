@@ -78,6 +78,11 @@ export function takenSkus(items = []) {
 /**
  * A new SKU for an item, unique against `taken` (a Set of normalised SKUs). The number counts up from 01
  * (001 when there is no model part) until the SKU is free. The new SKU is not added to `taken`.
+ *
+ * `cursors` (optional Map, one per batch) makes a long batch cheap. It keeps, for each base, the number the last
+ * call returned, and the next search starts at that number. Every number below it was taken when it was found, and
+ * taken SKUs are not freed within a batch. Storing the number itself, not the one after it, means a SKU the caller
+ * did not add to `taken` is returned again, as it is with no cursor.
  */
 export function makeSku({ name = "", category = "" } = {}, taken = new Set(), cursors = null) {
   const model = skuModelCode(name);
@@ -87,7 +92,7 @@ export function makeSku({ name = "", category = "" } = {}, taken = new Set(), cu
   for (let n = start; n < 100000; n++) {
     const sku = `${base}-${String(n).padStart(width, "0")}`;
     if (!taken.has(normalizeSku(sku))) {
-      cursors?.set(base, n + 1);
+      cursors?.set(base, n);
       return sku;
     }
   }
