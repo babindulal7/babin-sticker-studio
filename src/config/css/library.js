@@ -24,7 +24,8 @@ export const LIBRARY_CSS = `
 .lib-tabs>.ui-tab{width:100%;justify-content:space-between;min-height:var(--hit);padding:0 12px;border-bottom:0;border-left:3px solid transparent;border-radius:var(--r-md)}
 .lib-tabs>.ui-tab[aria-pressed="true"]{border-left-color:var(--text)}
 .lib-cats{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
-.lib-cats>.ui-chip{min-height:var(--hit)}
+.lib-link-filter{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.lib-cats>.ui-chip,.lib-link-filter>.ui-chip{min-height:var(--hit)}
 .lib-active{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:8px;color:var(--text-2);font-size:13px}
 .lib-active .ui-chip{min-height:var(--hit);padding:0 12px;font-size:13px}
 .lib-filter-head{display:flex;flex-shrink:0;align-items:center;min-width:0}

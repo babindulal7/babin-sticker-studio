@@ -91,6 +91,7 @@ import {
   DEFAULT_QR_ROUTE_PREFIX,
   QR_RESOLVER_STATUS,
   ensureBulkQrIdentities,
+  hasBadProductLink,
   parseQrPayload,
 } from "../../utils/qrIdentity.js";
 
@@ -399,6 +400,9 @@ export function LibraryView({
   const [presetEditor, setPresetEditor] = useState(null); // null, or { id } where id is null for a new reusable size
   const [customEdit, setCustomEdit] = useState(null); // null, or { item, id } where id is null for a new custom size
   const [statusFilter, setStatusFilter] = useState("all");
+  // Shows only items whose saved product link is not a valid HTTPS link. It sits beside the categories, not with
+  // the print-state tabs.
+  const [badLinkOnly, setBadLinkOnly] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [unitEditKey, setUnitEditKey] = useState(null);
   const [itemModal, setItemModal] = useState(null); // null when closed, otherwise { item: null | item }
@@ -452,15 +456,19 @@ export function LibraryView({
     }
     return { all: inCategory.length, unprinted, printed, reprint };
   }, [inCategory]);
+  const badLinkCount = useMemo(() => inCategory.filter(hasBadProductLink).length, [inCategory]);
   const filtered = useMemo(
     () =>
       sortItems(
         inCategory.filter(
-          (item) => matchesStatus(item, statusFilter) && matchesSearch(item, query, deferredSearch, settings)
+          (item) =>
+            matchesStatus(item, statusFilter) &&
+            (!badLinkOnly || hasBadProductLink(item)) &&
+            matchesSearch(item, query, deferredSearch, settings)
         ),
         sort
       ),
-    [inCategory, statusFilter, query, deferredSearch, settings, sort]
+    [inCategory, statusFilter, badLinkOnly, query, deferredSearch, settings, sort]
   );
   const renderedItems = useMemo(
     () => (filtered.length > renderLimit ? filtered.slice(0, renderLimit) : filtered),
@@ -469,7 +477,7 @@ export function LibraryView({
 
   useEffect(() => {
     setRenderLimit(100);
-  }, [catFilter, statusFilter, query, sort]);
+  }, [catFilter, statusFilter, badLinkOnly, query, sort]);
 
   const selectedVisible = useMemo(
     () => filtered.filter((item) => selectedIds.has(keyOf(item))),
@@ -502,6 +510,7 @@ export function LibraryView({
       kind: "print state",
       clear: () => setStatusFilter("all"),
     },
+    badLinkOnly && { key: "link", label: "Bad link", kind: "link", clear: () => setBadLinkOnly(false) },
   ].filter(Boolean);
 
   // Selection follows the visible rows: when a filter hides a selected item, it is dropped from the selection.
@@ -623,6 +632,7 @@ export function LibraryView({
     setSearch("");
     setCatFilter("All");
     setStatusFilter("all");
+    setBadLinkOnly(false);
   };
 
   // The rows the sizes chooser applies to, and what it would add.
@@ -1596,6 +1606,24 @@ export function LibraryView({
               })()}
             </div>
           </div>
+
+          {(badLinkCount > 0 || badLinkOnly) && (
+            <div className="lib-link-filter" role="group" aria-label="Filter by product link">
+              <button
+                type="button"
+                className="ui-chip"
+                data-testid="bad-link-filter"
+                aria-pressed={badLinkOnly}
+                title="Items whose saved product link is not a valid HTTPS link"
+                onClick={() => setBadLinkOnly((on) => !on)}
+              >
+                Bad link
+                <span className="ui-n" aria-hidden="true">
+                  {badLinkCount}
+                </span>
+              </button>
+            </div>
+          )}
 
           <Select
             label="Sort by"

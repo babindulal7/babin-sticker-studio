@@ -339,6 +339,15 @@ export function savedProductUrl(item) {
 }
 
 /**
+ * True when an item has a saved product link that is not a valid HTTPS link. An item with no link is not flagged:
+ * its label can still carry a permanent QR link or its SKU.
+ */
+export function hasBadProductLink(item) {
+  const raw = savedProductUrl(item);
+  return raw !== "" && !validateCustomQrUrl(raw).ok;
+}
+
+/**
  * Checks a link against what a sticker QR accepts: HTTPS, the approved shop origin, and a /products/<handle> page.
  * Returns the reason when it is refused, so the Designer can tell the user instead of silently printing the SKU.
  */

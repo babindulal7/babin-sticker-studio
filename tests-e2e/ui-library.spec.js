@@ -625,3 +625,30 @@ test("Library fit and optional columns preserve required controls and preference
   await expect(table).not.toHaveAttribute("data-hide-category", "true");
   await expect(table).not.toHaveAttribute("data-hide-units", "true");
 });
+
+test("the Bad link chip shows only items whose saved product link is not a valid HTTPS link", async ({ page }) => {
+  const items = [
+    { id: "bl-1", sku: "BL-GOOD-01", name: "Good link camera", category: "Camera", qr_url: "" },
+    { id: "bl-2", sku: "BL-BAD-01", name: "Bad link lens", category: "Lens", qr_url: "http://example.com/products/x" },
+  ];
+  await page.addInitScript((list) => {
+    if (localStorage.getItem("babin_sticker_items")) return;
+    localStorage.setItem("babin_sticker_items", JSON.stringify(list));
+  }, items);
+  await page.goto("/");
+  await expect(page.getByText("BL-GOOD-01").first()).toBeVisible();
+  await openFilters(page);
+
+  const chip = page.getByTestId("bad-link-filter");
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  const rows = page.locator(".lib-table tbody tr");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("BL-BAD-01");
+
+  // The filter is listed with the others and clears like them.
+  await page.getByRole("button", { name: "Remove link filter: Bad link" }).click();
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+  await expect(rows).toHaveCount(2);
+});
