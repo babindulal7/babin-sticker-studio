@@ -24,3 +24,33 @@ describe("category of monitors and wireless gear (DS-03)", () => {
     expect(suggestTemplate("", "Wire harness")).toBe("tc");
   });
 });
+
+// A cable keyword inside another word is not a cable: "cord" in "recorder" and "cordura", "patch" in "dispatch",
+// and "extension" on its own in "extension arm".
+describe("cable keywords match whole words only", () => {
+  it.each([
+    ["Audio", "Zoom H6 Recorder", "t2"],
+    ["Grip", "Extension arm 8in", "t4"],
+    ["Case", "Cordura bag", "t1"],
+    ["Case", "Dispatch case", "t1"],
+  ])("sizes %s / %s as %s, not as a cable", (category, name, template) => {
+    expect(suggestTemplate(category, name)).toBe(template);
+  });
+
+  it.each([
+    "HDMI cable 3m",
+    "Wire harness",
+    "XLR",
+    "BNC",
+    "SDI",
+    "D-tap",
+    "USB-C",
+    "powercon",
+    "patch lead",
+    "patchcord 1m",
+    "extension cable",
+    "extension cord 10m",
+  ])("still sizes %s as a cable", (name) => {
+    expect(suggestTemplate("", name)).toBe("tc");
+  });
+});
