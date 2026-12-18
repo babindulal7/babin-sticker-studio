@@ -222,11 +222,13 @@ export const SCANNABLE_BAR_MM = minBarMm({ roll: true, dpi: 203 });
 /**
  * The code a label really prints. Settings and label size decide first (resolveCodeType). A barcode whose
  * bars would come out thinner than SCANNABLE_BAR_MM, because the SKU is long or the label is small, prints a
- * QR code instead, so no label leaves the printer with a barcode that cannot scan.
+ * QR code instead, so no label leaves the printer with a barcode that cannot scan. The 32 x 10 mm micro label
+ * (t1) has no barcode layout at all, so a barcode asked for there prints a QR code too.
  */
 export function labelCodeType({ templateId, requested, settings, sku, hasContents = false, logoHidden = false }) {
   const code = resolveCodeType({ templateId, requested, settings });
   if (code !== "barcode") return code;
+  if (layoutTemplate(templateId).id === "t1") return "qr";
   // Code 128 carries printable ASCII only. A SKU with anything else (accents, an en dash, Greek) would be
   // printed as a barcode of a different value, the SKU with those characters dropped, so it prints a QR code
   // instead. An empty SKU has nothing to encode, so it gets a QR code too rather than an empty barcode.
