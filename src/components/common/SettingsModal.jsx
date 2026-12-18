@@ -6,7 +6,12 @@ import { DEFAULT_SETTINGS, STICKER_COLOURS } from "../../config/tokens.js";
 import { DEFAULT_QR_BASE_URL, QR_RESOLVER_STATUS, validateQrBaseUrl } from "../../utils/qrIdentity.js";
 import { STICKER_LOGO } from "../../config/stickerLogo.js";
 import { exportBackupJson } from "../../utils/exportUtils.js";
-import { validateBackupPayload, createPreRestoreSnapshot, getPreRestoreSnapshot } from "../../utils/backupUtils.js";
+import {
+  validateBackupPayload,
+  createPreRestoreSnapshot,
+  createPreRollbackSnapshot,
+  getPreRestoreSnapshot,
+} from "../../utils/backupUtils.js";
 import { MAX_CUT_BLEED_MM, MAX_CUT_GAP_MM } from "../../utils/cutterUtils.js";
 import { PRINT_DEFAULT_KEYS, STICKER_DEFAULT_KEYS, resetSettings } from "../../utils/settingsDefaults.js";
 import {
@@ -386,15 +391,16 @@ export function SettingsModal({
   };
 
   // The safety snapshot and the restore count as busy until the restore has been handed to the app (the app counts
-  // the apply itself).
-  const handleConfirmRestore = async (mode) => {
+  // the apply itself). A Roll Back counts the same way.
+  const withBackupBusy = async (work) => {
     onBackupBusyChange?.(true);
     try {
-      await runConfirmRestore(mode);
+      await work();
     } finally {
       onBackupBusyChange?.(false);
     }
   };
+  const handleConfirmRestore = (mode) => withBackupBusy(() => runConfirmRestore(mode));
 
   const requestRollback = async () => {
     setBackupError(null);
@@ -406,11 +412,40 @@ export function SettingsModal({
     setRollbackSnapshot(snapshot);
   };
 
+  // Roll Back replaces the live data (the restored backup plus the edits made since), so that data is saved first,
+  // under its own key. The restore point stays for Roll Back. As for Replace, a copy that is not complete blocks
+  // the Roll Back.
+  const runConfirmRollback = async (snapshot) => {
+    let profiles;
+    let dropped = null;
+    let profilesUnreadable = false;
+    try {
+      ({ backup: profiles, dropped } = await collectProfileBackupWithNotes());
+    } catch (_) {
+      profiles = null;
+      profilesUnreadable = true;
+    }
+    const copyResult = await createPreRollbackSnapshot({
+      settings: currentSettings,
+      items: allItems,
+      queue: allQueue,
+      profiles,
+    });
+    const left = dropped ? leftOutNote(dropped) : null;
+    if (!copyResult.ok || profilesUnreadable || Boolean(left)) {
+      setBackupError(
+        "Roll Back was blocked: a complete copy of the current data could not be saved. Nothing was rolled back."
+      );
+      return;
+    }
+    onRestoreBackup(snapshot, "replace");
+    showToast?.("Rolled back to previous snapshot successfully.");
+  };
+
   const confirmRollback = () => {
     const snapshot = rollbackSnapshot;
     setRollbackSnapshot(null);
-    onRestoreBackup(snapshot, "replace");
-    showToast?.("Rolled back to previous snapshot successfully.");
+    withBackupBusy(() => runConfirmRollback(snapshot));
   };
 
   // Arrow, Home and End move between the tabs (APG tabs); the active tab is the only one in the tab order.

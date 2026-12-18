@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach } from "vitest";
 import { createPreRestoreSnapshot, getPreRestoreSnapshot, mergeBackupData } from "../src/utils/backupUtils.js";
+// Namespace import, so a missing export fails only the tests that call it.
+import * as backupUtils from "../src/utils/backupUtils.js";
 
 const SNAPSHOT_KEY = "babin_pre_restore_snapshot";
+const ROLLBACK_SNAPSHOT_KEY = "babin_pre_rollback_snapshot";
 const QUOTA_ERROR = "QuotaExceededError: storage is full";
 
 // Browser localStorage stand-in. With failSet, every write throws, as a full store does.
@@ -170,5 +174,56 @@ describe("merging queue entries", () => {
     });
 
     expect(merged.queue).toHaveLength(2);
+  });
+});
+
+// Roll Back replaces the live data with the restore point. The live data it replaces (the restored backup plus the
+// edits made since) must be saved first, under its own key, so the restore point stays available for Roll Back.
+describe("Roll Back keeps the live data it replaces", () => {
+  it("saves the live data under its own key and leaves the restore point in place", async () => {
+    const local = makeLocalStorage();
+    const desktop = makeDesktop("ok");
+    global.window = { localStorage: local, storage: desktop };
+    await createPreRestoreSnapshot({ items: [{ id: "a", name: "Before Replace", sku: "RP-01" }] });
+
+    const result = await backupUtils.createPreRollbackSnapshot({
+      items: [{ id: "b", name: "Restored, then edited", sku: "ED-01" }],
+      queue: [],
+      settings: { brand: "Edited brand" },
+    });
+
+    expect(result.ok).toBe(true);
+    expect(JSON.parse(local.store[ROLLBACK_SNAPSHOT_KEY]).items[0].sku).toBe("ED-01");
+    expect(JSON.parse(desktop.saved[ROLLBACK_SNAPSHOT_KEY]).items[0].sku).toBe("ED-01");
+    const restorePoint = await getPreRestoreSnapshot();
+    expect(restorePoint.items[0].sku).toBe("RP-01");
+  });
+
+  it("reports a copy that could not be saved, so Roll Back can be blocked", async () => {
+    global.window = { localStorage: makeLocalStorage({ failSet: QUOTA_ERROR }), storage: makeDesktop("fail") };
+
+    const result = await backupUtils.createPreRollbackSnapshot({
+      items: [{ id: "b", name: "Edited", sku: "ED-01" }],
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain("QuotaExceededError");
+    expect(result.error).toContain("disk full");
+  });
+
+  it("saves the live data first, blocks Roll Back when that fails, and counts as busy", () => {
+    const source = readFileSync(new URL("../src/components/common/SettingsModal.jsx", import.meta.url), "utf8");
+    const start = source.indexOf("const runConfirmRollback");
+    const save = source.indexOf("await createPreRollbackSnapshot(", start);
+    const gate = source.indexOf("if (!copyResult.ok", start);
+    const apply = source.indexOf('onRestoreBackup(snapshot, "replace")', start);
+    expect(start, "Roll Back has a step that saves the live data").toBeGreaterThanOrEqual(0);
+    expect(save, "the live data is saved").toBeGreaterThan(start);
+    expect(gate, "a failed save is checked").toBeGreaterThan(save);
+    expect(apply, "the restore point is applied after the save").toBeGreaterThan(gate);
+    expect(source.slice(gate, apply)).toContain("return;");
+    expect(source.slice(gate, apply)).toContain("Roll Back was blocked");
+    // The save counts as busy for the update guard, as the Replace save does.
+    expect(source).toContain("withBackupBusy(() => runConfirmRollback(snapshot));");
   });
 });
