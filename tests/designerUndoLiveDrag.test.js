@@ -62,7 +62,7 @@ describe("Designer undo: the drag commit is wired to the gesture base document",
 
   it("FreeDesignCanvas skips the commit when the drag leaves every layer where it started", () => {
     const canvas = source("../src/components/designer/FreeDesignCanvas.jsx");
-    expect(canvas).toMatch(/sameLayerGeometry\(g\.baseDoc, g\.latestDoc\)/);
+    expect(canvas).toMatch(/!sameLayerGeometry\(g\.baseDoc, g\.latestDoc\)/);
   });
 
   it("FreeDesignerWorkspace forwards the commit options to pushHistory", () => {
