@@ -37,10 +37,10 @@
 - `readCategoryDesigns(raw): { version: 1, looks: Record<string, { sizes, options }> }`, throws on a shape it does not know
 - `withCategoryLook(store, category, design | null)`, `categoryDraft(store, item): draft | null`, `mergeCategoryDesigns(local, incoming)`
 
-- [ ] Failing tests: round trip; custom URL and quantity never stored; unknown version throws; cable and lens keys; `categoryDraft` is null with no look; merge takes the backup's look and keeps other local ones.
-- [ ] Implement with `sharedDesign` and `storableDesign`.
-- [ ] Backup: collected, checked in `profileBackupErrors`, restored by the App (replace takes the backup's, merge joins, a backup without the key changes nothing). Tests in `tests/categoryDesigns.test.js`.
-- [ ] App: load with `storeLoadChecked`, save only when the first load was readable, pass `categoryDesigns` and `onSaveCategoryDesigns` to `DesignerView`.
+- [x] Failing tests: round trip; custom URL and quantity never stored; unknown version throws; cable and lens keys; `categoryDraft` is null with no look; merge takes the backup's look and keeps other local ones.
+- [x] Implement with `sharedDesign` and `storableDesign`.
+- [x] Backup: collected, checked in `profileBackupErrors`, restored by the App (replace takes the backup's, merge joins, a backup without the key changes nothing). Tests in `tests/categoryDesigns.test.js`.
+- [x] App: load with `storeLoadChecked`, save only when the first load was readable, pass `categoryDesigns` and `onSaveCategoryDesigns` to `DesignerView`.
 
 ### Task 2: Whole-design undo
 
@@ -48,8 +48,8 @@
 
 **Produces:** `EMPTY_HISTORY`, `recordChange(history, previous, { merge }): history`, `undoStep(history, present): { history, snapshot } | null`, `redoStep(history, present)`; `useDesignHistory({ scope, snapshot, onRestore }): { canUndo, canRedo, undo, redo }`.
 
-- [ ] Failing tests: record, undo, redo, a new change clears redo, 50-step limit, merged changes keep the first starting point.
-- [ ] Implement; replace `artworkHistory` in `DesignerView.jsx`. The layer editor's Undo and Redo use the same history.
+- [x] Failing tests: record, undo, redo, a new change clears redo, 50-step limit, merged changes keep the first starting point.
+- [x] Implement; replace `artworkHistory` in `DesignerView.jsx`. The layer editor's Undo and Redo use the same history.
 
 ### Task 3: Batch check rules
 
@@ -57,8 +57,8 @@
 
 **Produces:** `batchRows({ selected, drafts, current, currentKey, categoryDesigns, sameForAll }): { item, key, draft, source: "screen"|"own"|"category"|"shared" }[]`; `checkRows({ queue, rows, items }): (row & { problem: string | null, labels: number })[]`.
 
-- [ ] Failing tests: the priority order in the spec; `sameForAll` ignores own designs and leaves `drafts` unchanged; a refused row has the reason and does not stop the next row; labels counts copies times sizes.
-- [ ] Implement `checkRows` with `appendDesignerDrafts`, one row at a time, on the queue as it grows.
+- [x] Failing tests: the priority order in the spec; `sameForAll` ignores own designs and leaves `drafts` unchanged; a refused row has the reason and does not stop the next row; labels counts copies times sizes.
+- [x] Implement `checkRows` with `appendDesignerDrafts`, one row at a time, on the queue as it grows.
 
 ### Task 4: Check screen
 
@@ -66,16 +66,16 @@
 
 **Produces:** `BatchReviewDialog({ isOpen, onClose, rows, sameForAll, onSameForAll, settings, onEdit, onAdd })`.
 
-- [ ] Draw 24 products at a time until all are drawn; the add button reads "Checking 48 of 200" until then.
-- [ ] Failing markup tests: source labels, the problem text, "Add 2 of 3 products".
+- [x] Draw 24 products at a time until all are drawn; the add button reads "Checking 48 of 200" until then.
+- [x] Failing markup tests: source labels, the problem text, "Add 2 of 3 products".
 
 ### Task 5: Designer layout
 
 **Files:** Modify `DesignerView.jsx`, `StyleLibraryPanel.jsx` (an `onLibrary` callback), `designer.js` CSS, tests and browser tests that use moved controls. Create `src/components/designer/PreviewToolbar.jsx`, `tests-e2e/designerQuick.spec.js`.
 
-- [ ] Regroup into Quick and Advanced as the spec lists them; toolbar above the preview; new action bar for a batch.
-- [ ] Browser tests: a batch of three queued in one press without saved designs; same look for all leaves saved designs alone; a category look is used for the next lens; undo and redo of colour, also with Ctrl+Z; Ctrl+Z in a text field does not undo the design.
+- [x] Regroup into Quick and Advanced as the spec lists them; toolbar above the preview; new action bar for a batch.
+- [x] Browser tests: a batch of three queued in one press without saved designs; same look for all leaves saved designs alone; a category look is used for the next lens; undo and redo of colour, also with Ctrl+Z; Ctrl+Z in a text field does not undo the design.
 
 ### Task 6: Full check and pull request
 
-- [ ] `npm run verify`, all browser tests, screenshots at 1440, 820, 390 and 320 px, independent review, draft pull request on top of the menu pull request.
+- [x] `npm run verify`, all browser tests, screenshots at 1440, 820, 390 and 320 px, independent review, draft pull request on top of the menu pull request.

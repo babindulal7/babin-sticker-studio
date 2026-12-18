@@ -40,12 +40,12 @@
 
 - Produces: `PRINT_TABS` and `printTabForSection(sectionId): "queue"|"history"|"verify"` in `src/utils/navigation.js`; `NAV_ITEMS` with ids `library, designer, print, production`; `menuPage(page: string): string` in `navItems.js`, which returns `"library"` for `"import"` and the page itself otherwise.
 
-- [ ] **Step 1:** `git cherry-pick --no-commit ed1ca1b`. Resolve: keep the `/` shortcut, `shortLabel: "Print"`, the Create sticker menu and queue density from the candidate; take the four entries, tabs and Import button from `ed1ca1b`.
-- [ ] **Step 2:** Change the expected label in the ported tests from "Dashboard" to "Production".
-- [ ] **Step 3:** Add failing tests in `tests/ui-shell.test.jsx`: `menuPage("import") === "library"`, and the shell rendered with `page="import"` has exactly one `aria-current="page"`, on Library.
-- [ ] **Step 4:** Implement `menuPage` and use it for `aria-current` in `AppShell.jsx`.
-- [ ] **Step 5:** Add a failing browser test in `tests-e2e/dashboard.spec.js`: Production's "Open print queue & job history" lands on the Print Queue page with the Job history tab selected. Pass `onOpenPrint={() => openPrintSection(PRINT_SECTIONS.JOB_HISTORY)}` in `BabinRentals-StickerApp.jsx`.
-- [ ] **Step 6:** Run `npx vitest run`. Expected: all pass. Commit.
+- [x] **Step 1:** `git cherry-pick --no-commit ed1ca1b`. Resolve: keep the `/` shortcut, `shortLabel: "Print"`, the Create sticker menu and queue density from the candidate; take the four entries, tabs and Import button from `ed1ca1b`.
+- [x] **Step 2:** Change the expected label in the ported tests from "Dashboard" to "Production".
+- [x] **Step 3:** Add failing tests in `tests/ui-shell.test.jsx`: `menuPage("import") === "library"`, and the shell rendered with `page="import"` has exactly one `aria-current="page"`, on Library.
+- [x] **Step 4:** Implement `menuPage` and use it for `aria-current` in `AppShell.jsx`.
+- [x] **Step 5:** Add a failing browser test in `tests-e2e/dashboard.spec.js`: Production's "Open print queue & job history" lands on the Print Queue page with the Job history tab selected. Pass `onOpenPrint={() => openPrintSection(PRINT_SECTIONS.JOB_HISTORY)}` in `BabinRentals-StickerApp.jsx`.
+- [x] **Step 6:** Run `npx vitest run`. Expected: all pass. Commit.
 
 ### Task 2: One Verify place
 
@@ -60,11 +60,11 @@
 - Consumes: `history` from `useJobHistory()` as `PrintView` already holds it, `items`.
 - Produces: `LabelLookup({ items = [], history })`, which renders the find form, the results with scan observations, and the batch scan disclosure (`data-testid="batch-scan-verify"`).
 
-- [ ] **Step 1:** Write failing tests: `LabelLookup` with a ready, empty history shows "Find label" disabled and "Batch scan-to-verify"; with `status: "error"` it shows `history.error` and no form; Production markup has five tools and no "Verify / lookup".
-- [ ] **Step 2:** Move `ScanObservation`, `LABEL_TONE`, `NOT_FOUND_TEXT` and the `tab === "verify"` markup into `LabelLookup.jsx`, with the row density control (storage key `production`, so the saved choice is kept). Drop the "Open print queue & job history" button there: Job history is the next tab.
-- [ ] **Step 3:** Mount it in the Verify tab under the scan check, in a card titled "Find a printed label". Remove the tool, its state and the now unused density control from Production.
-- [ ] **Step 4:** Browser tests: with an empty queue, the Verify tab shows the scan check reason and finds "Not found" for an unknown tag; with `bsa.ui.production` set to `verify` in sessionStorage, Production opens on Overview.
-- [ ] **Step 5:** Run `npx vitest run`. Expected: all pass. Commit.
+- [x] **Step 1:** Write failing tests: `LabelLookup` with a ready, empty history shows "Find label" disabled and "Batch scan-to-verify"; with `status: "error"` it shows `history.error` and no form; Production markup has five tools and no "Verify / lookup".
+- [x] **Step 2:** Move `ScanObservation`, `LABEL_TONE`, `NOT_FOUND_TEXT` and the `tab === "verify"` markup into `LabelLookup.jsx`, with the row density control (storage key `production`, so the saved choice is kept). Drop the "Open print queue & job history" button there: Job history is the next tab.
+- [x] **Step 3:** Mount it in the Verify tab under the scan check, in a card titled "Find a printed label". Remove the tool, its state and the now unused density control from Production.
+- [x] **Step 4:** Browser tests: with an empty queue, the Verify tab shows the scan check reason and finds "Not found" for an unknown tag; with `bsa.ui.production` set to `verify` in sessionStorage, Production opens on Overview.
+- [x] **Step 5:** Run `npx vitest run`. Expected: all pass. Commit.
 
 ### Task 3: Settings tabs
 
@@ -78,19 +78,19 @@
 
 - Produces: `STICKER_DEFAULT_KEYS = ["defaultTheme","defaultCodeType","logoPlacement","fontScale","showPhone","showCategoryBadge","showIfFound","codeOnSmallLabels"]`, `PRINT_DEFAULT_KEYS = ["paperSize","cutterBleedMm","cutterGapMm","showCutMarks"]`, `resetSettings(settings: object, keys: string[]): object`.
 
-- [ ] **Step 1:** Write failing unit tests: `resetSettings` changes only the listed keys; the two key lists do not overlap; neither contains `brand`, `phone`, `website`, `propertyText`, `customLogo` or any `qr*` key.
-- [ ] **Step 2:** Implement `src/utils/settingsDefaults.js`.
-- [ ] **Step 3:** Write failing markup tests: tab labels are "Brand & stickers", "Printing", "Backup", "Updates"; the Printing panel has no "Logo Placement", "Default Code Type" or "Show phone number on stickers"; the Backup panel has no "Software update".
-- [ ] **Step 4:** Regroup the fields as the spec lists them. Tab ids stay `brand`, `printing`, `backup`, `updates`, so `openSettingsTab` is unchanged. Field labels stay as they are.
-- [ ] **Step 5:** Add the two reset buttons, each opening a `ConfirmDialog` that lists what it changes. Remount the number fields after a reset (a counter in their `key`).
-- [ ] **Step 6:** Move the backup advice to `SoftwareUpdatePanel.jsx`: "Export a backup before installing a desktop release. Do not install test-only packages or unverified downloads."
-- [ ] **Step 7:** Browser tests: cancel leaves bleed at 1.5; confirm returns it to 1 and keeps code type "Barcode"; an invalid bleed entry is cleared by the reset.
-- [ ] **Step 8:** Run `npx vitest run`. Expected: all pass. Commit.
+- [x] **Step 1:** Write failing unit tests: `resetSettings` changes only the listed keys; the two key lists do not overlap; neither contains `brand`, `phone`, `website`, `propertyText`, `customLogo` or any `qr*` key.
+- [x] **Step 2:** Implement `src/utils/settingsDefaults.js`.
+- [x] **Step 3:** Write failing markup tests: tab labels are "Brand & stickers", "Printing", "Backup", "Updates"; the Printing panel has no "Logo Placement", "Default Code Type" or "Show phone number on stickers"; the Backup panel has no "Software update".
+- [x] **Step 4:** Regroup the fields as the spec lists them. Tab ids stay `brand`, `printing`, `backup`, `updates`, so `openSettingsTab` is unchanged. Field labels stay as they are.
+- [x] **Step 5:** Add the two reset buttons, each opening a `ConfirmDialog` that lists what it changes. Remount the number fields after a reset (a counter in their `key`).
+- [x] **Step 6:** Move the backup advice to `SoftwareUpdatePanel.jsx`: "Export a backup before installing a desktop release. Do not install test-only packages or unverified downloads."
+- [x] **Step 7:** Browser tests: cancel leaves bleed at 1.5; confirm returns it to 1 and keeps code type "Barcode"; an invalid bleed entry is cleared by the reset.
+- [x] **Step 8:** Run `npx vitest run`. Expected: all pass. Commit.
 
 ### Task 4: Full check and pull request
 
-- [ ] **Step 1:** Update `docs/roadmap/ST-20.md` (shortcuts, tabs) and the roadmap's "Main views" line with a dated note that Print History is a Print Queue tab.
-- [ ] **Step 2:** `npm run verify`, then `npx playwright test --trace off` on a free port. Expected: all pass.
-- [ ] **Step 3:** Screenshots at 1440 and 390 px of the menu, each Print Queue tab and each Settings tab. Look at each one.
-- [ ] **Step 4:** Independent review of the whole branch. Fix what it finds.
-- [ ] **Step 5:** Push and open a draft pull request against `integration/sticker-final-candidate-20261218`.
+- [x] **Step 1:** Update `docs/roadmap/ST-20.md` (shortcuts, tabs) and the roadmap's "Main views" line with a dated note that Print History is a Print Queue tab.
+- [x] **Step 2:** `npm run verify`, then `npx playwright test --trace off` on a free port. Expected: all pass.
+- [x] **Step 3:** Screenshots at 1440 and 390 px of the menu, each Print Queue tab and each Settings tab. Look at each one.
+- [x] **Step 4:** Independent review of the whole branch. Fix what it finds.
+- [x] **Step 5:** Push and open a draft pull request against `integration/sticker-final-candidate-20261218`.
