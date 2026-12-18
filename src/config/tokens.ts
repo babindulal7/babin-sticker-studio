@@ -941,10 +941,16 @@ export function getEquipmentType(category = "", name = ""): Category {
   return "Accessories";
 }
 
+// Cable words match whole words: "cord" must not match "record" or "cordura". "patch" keeps only its start boundary,
+// so "patchcord" counts and "dispatch" does not. A bare "extension" is a cable (USB extension, Power extension 5m), but
+// not when it names an accessory: extension arm, tube, ring, pole, rod, bar, head, mount or clamp.
+// Connector names stay unbounded, so a model name such as "XLR3" still counts.
+const CABLE_WORDS =
+  /\bcables?\b|\bcord(?:set)?s?\b|\bleads?\b|\b(?:usb-?c|usb|ethernet|lan|network|power|mains|data|dmx)\s+extensions?\b|\bextensions?\s+(?:reels?|leads?|cords?|cables?|sockets?)\b|\bpatch|\bwire\b|power cable|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|powercon/;
+
 export function suggestTemplate(category: string, name = ""): string {
   const raw = `${category || ""} ${name || ""}`.toLowerCase();
-  if (/cable|cables|cord|\bwire\b|lead|extension|patch|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|power cable|powercon/.test(raw))
-    return "tc";
+  if (CABLE_WORDS.test(raw)) return "tc";
   const type = getEquipmentType(category, name);
   // Case and Gimbal have their own icons now, but their default size stays what it was (Accessories, 32 x 10 mm).
   const sizeType = type === "Case" || type === "Gimbal" ? "Accessories" : type;
