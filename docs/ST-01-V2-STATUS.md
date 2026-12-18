@@ -21,12 +21,12 @@ The previous "Done (Local)" entries in `V2-PROGRESS.md` are kept only where the 
 | ST-02 Navigation and states audit  | 3    | 3       | 0       | 1       |
 | ST-03 Shared UI tokens from Skin   | 1    | 1       | 0       | 0       |
 | ST-04 Free Designer editing        | 17   | 3       | 0       | 0       |
-| ST-05 Projects, autosave, recovery | 4    | 1       | 0       | 0       |
+| ST-05 Projects, autosave, recovery | 4    | 1       | 0       | 1       |
 | ST-06 Equipment Designer           | 5    | 1       | 0       | 0       |
 | ST-07 Sizes, shapes, presets       | 5    | 1       | 0       | 0       |
 | ST-08 Library                      | 6    | 2       | 0       | 1       |
 | ST-09 QR                           | 3    | 1       | 0       | 1       |
-| ST-10 Print pipeline               | 7    | 1       | 0       | 1       |
+| ST-10 Print pipeline               | 8    | 1       | 0       | 1       |
 | ST-11 Performance and stability    | 5    | 2       | 0       | 0       |
 | ST-12 100-point UX audit           | 1    | 0       | 0       | 0       |
 | ST-13 Packages and hardware        | 0    | 0       | 0       | 3       |
