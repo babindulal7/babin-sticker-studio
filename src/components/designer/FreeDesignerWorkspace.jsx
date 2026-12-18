@@ -98,6 +98,9 @@ import {
 } from "../../utils/freeDesignPrintAdapter.js";
 import { FreeDesignCanvas } from "./FreeDesignCanvas.jsx";
 
+/** The largest picture file that can be added to a Free Design. */
+const FREE_IMAGE_MAX_BYTES = 2 * 1048576;
+
 const SUBTABS = [
   { id: "canvas", label: "Canvas" },
   { id: "templates", label: "Templates" },
@@ -278,6 +281,14 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
   const handleImageUpload = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    // Every queued copy carries its own frozen copy of the picture, so a large picture fills saved storage fast.
+    if (file.size > FREE_IMAGE_MAX_BYTES) {
+      onNotify?.(
+        `"${file.name}" is ${(file.size / 1048576).toFixed(1)} MB. Pictures up to ${FREE_IMAGE_MAX_BYTES / 1048576} MB can be added; save a smaller copy and try again.`
+      );
+      event.target.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = String(reader.result || "");
@@ -387,7 +398,9 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
       );
       return;
     }
-    const entries = rows.map((r) => createFreeDesignQueueEntry(doc, { qty: r.copies || 1, variables: r.row }));
+    const entries = rows.map((r) =>
+      createFreeDesignQueueEntry(doc, { qty: r.copies || 1, variables: r.row, rowNumber: r.rowNumber })
+    );
     onQueueFreeEntries?.(entries);
     onNotify?.(`Queued ${entries.length} variable labels from "${doc.name}".`);
   };

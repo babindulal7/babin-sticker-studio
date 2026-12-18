@@ -21,7 +21,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
 } from "lucide-react";
-import { TEMPLATES, resolveTemplateId, parseSkuSeed, blackOnThermal } from "../../config/tokens.js";
+import { TEMPLATES, layoutTemplate, parseSkuSeed, blackOnThermal } from "../../config/tokens.js";
 import {
   Button,
   ConfirmDialog,
@@ -1313,7 +1313,7 @@ export function PrintView({
                   (selection ? selection.entries.map((entry, idx) => ({ entry, idx })) : sortedQueue).map(
                     ({ entry, idx }) => {
                       const rowKey = selection ? `selection-${idx}` : queueKeys[idx];
-                      const t = TEMPLATES[resolveTemplateId(entry.templateId)] || TEMPLATES.t3;
+                      const t = layoutTemplate(entry.templateId); // custom and Free Design sizes show as themselves
                       const qty = parseInt(entry.qty, 10) || 1;
                       const osUnit = isOsUnit(entry.item);
                       const itemName = entry.item?.name ?? entry.item?.sku ?? "item";
@@ -1618,8 +1618,7 @@ export function PrintView({
                                   checked={labelSelection.includes(keyOfLabel(label))}
                                   onChange={() => toggleLabel(keyOfLabel(label))}
                                 />{" "}
-                                {label.sku} · {TEMPLATES[resolveTemplateId(label.templateId)]?.size} · copy{" "}
-                                {label.copyIndex + 1}
+                                {label.sku} · {layoutTemplate(label.templateId)?.size} · copy {label.copyIndex + 1}
                               </label>
                             ))}
                           </div>

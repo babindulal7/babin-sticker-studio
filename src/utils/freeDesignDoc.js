@@ -492,5 +492,27 @@ export function inspectFreeDesignPreflight(doc) {
     }
   });
 
+  // The cutter cuts rounded rectangles (see freeDesignCutRadiusMm). Say so when the drawn outline is something else,
+  // so nobody expects the cut file to follow an oval, a drawn outline or extra cut lines.
+  const shapeNote =
+    doc.shape === "ellipse" && Math.abs((doc.widthMm || 0) - (doc.heightMm || 0)) > 0.05
+      ? "an oval"
+      : doc.shape === "path"
+        ? "a drawn outline"
+        : null;
+  if (shapeNote) {
+    warnings.push({
+      code: "CUT_SHAPE_APPROX",
+      severity: "warn",
+      message: `The sticker is ${shapeNote}, but cut files cut a rounded rectangle round it.`,
+    });
+  }
+  if (doc.layers.some((l) => l.isCutContour && l.visible !== false)) {
+    warnings.push({
+      code: "CUT_LAYERS_NOT_CUT",
+      severity: "warn",
+      message: "Extra cut lines show in the preview only. Cut files cut the sticker's outline.",
+    });
+  }
   return warnings;
 }
