@@ -258,8 +258,8 @@ export function DesignerView({
   const [showCutMarks, setShowCutMarks] = useState(false);
   const [qty, setQty] = useState(1);
   const [multiSize, setMultiSize] = useState(false);
-  const [controlsOpen, setControlsOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 1440);
-  const [batchOpen, setBatchOpen] = useState(() => selectedProducts.length > 0);
+  const [controlsOpen, setControlsOpen] = useState(true);
+  const [batchOpen, setBatchOpen] = useState(true);
   const [pickedSizes, setPickedSizes] = useState([]);
   const [smartSize, setSmartSize] = useState(false);
   const [reviewedSmart, setReviewedSmart] = useState("");

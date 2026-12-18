@@ -214,7 +214,7 @@ export function PrintView({
   onBusyChange, // told true while a print or PDF export runs, so the update guard can wait for it
 }) {
   const [queueDensity, setQueueDensity] = useRowDensity("print-queue");
-  const [controlsOpen, setControlsOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 1440);
+  const [controlsOpen, setControlsOpen] = useState(true);
   // ST-20: the page has three tabs: the queue, the job history and the scan check (Verify). A deep link opens the tab
   // of its section. The section then takes focus once it has loaded (see the pending section below), and a tab press
   // does the same, so the scan box takes the cursor when Verify is chosen.
