@@ -2072,7 +2072,8 @@ export function PrintView({
           <span>Print preview</span>
           <span className="prt-zoom">
             <span>
-              {paperSize === "Roll" ? "Thermal roll" : paperSize + " sheet"} · {stickerList.length} labels
+              {paperSize === "Roll" ? "Thermal roll" : paperSize + " sheet"} · {stickerList.length}{" "}
+              {stickerList.length === 1 ? "label" : "labels"}
             </span>
             {!controlsOpen && (
               <button
