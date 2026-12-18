@@ -176,7 +176,7 @@ export const DESIGNER_CSS = `
 .studio-control-group{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 
 .fd-host{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;overflow:hidden;background:var(--canvas)}
-.fd-mode-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
+.fd-mode-bar{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex-shrink:0;padding:6px 12px;border-bottom:1px solid var(--border);background:var(--surface)}.fd-mode-bar>.ui-chip{flex-shrink:0;white-space:nowrap}
 .fd-root{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;overflow:hidden}
 .fd-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
 .fd-subtabs{display:flex;align-items:center;gap:4px;overflow-x:auto}

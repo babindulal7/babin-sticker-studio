@@ -887,6 +887,18 @@ export function SettingsModal({
           placeholder="Search settings (e.g. logo, QR, bleed, calibration, backup)..."
           value={settingsQuery}
           onChange={(e) => setSettingsQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && settingsQuery.trim()) {
+              const first = SETTINGS_SEARCH_INDEX.find((item) =>
+                `${item.title} ${item.keywords}`.toLowerCase().includes(settingsQuery.trim().toLowerCase())
+              );
+              if (first) {
+                e.preventDefault();
+                setSettingsTab(first.tab);
+                setSettingsQuery("");
+              }
+            }
+          }}
         />
         {settingsQuery.trim() && (
           <div className="settings-search-results" role="region" aria-label="Matching settings">

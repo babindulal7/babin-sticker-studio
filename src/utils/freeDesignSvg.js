@@ -252,7 +252,7 @@ function renderLayerNode(l, { logoUri }) {
  */
 export function renderDesignToSvgString(
   doc,
-  { logoUri = DEFAULT_LOGO_WHITE, includeCutContour = true, monochrome = false } = {}
+  { logoUri = DEFAULT_LOGO_WHITE, includeCutContour = true, monochrome = false, inlineUniqueIds = false } = {}
 ) {
   const w = doc.widthMm;
   const h = doc.heightMm;
@@ -267,8 +267,10 @@ export function renderDesignToSvgString(
     .map((l) => renderLayerNode({ ...l, fill: "none", stroke: "#E11D48" }, { logoUri }))
     .join("");
 
+  const artworkId = inlineUniqueIds ? `artwork-${escXml(doc.id || "doc")}` : "artwork";
+  const cutId = inlineUniqueIds ? `cut-contour-${escXml(doc.id || "doc")}` : "cut-contour";
   const cutContourGroup = includeCutContour
-    ? `<g id="cut-contour" data-layer="cut" fill="none" stroke="#E11D48" stroke-width="0.2">${clipEl}${customCutsSvg}</g>`
+    ? `<g id="${cutId}" data-layer="cut" fill="none" stroke="#E11D48" stroke-width="0.2">${clipEl}${customCutsSvg}</g>`
     : "";
 
   const monoFilter = monochrome ? ' style="filter:grayscale(1) contrast(1.6)"' : "";
@@ -276,7 +278,7 @@ export function renderDesignToSvgString(
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"${monoFilter}>`,
     `<defs><clipPath id="${clipId}">${clipEl}</clipPath></defs>`,
-    `<g id="artwork" clip-path="url(#${clipId})">`,
+    `<g id="${artworkId}" data-layer="artwork" clip-path="url(#${clipId})">`,
     `<rect x="0" y="0" width="${w}" height="${h}" fill="${escXml(doc.background || "#FFFFFF")}" />`,
     artworkSvg,
     `</g>`,

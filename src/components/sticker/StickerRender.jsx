@@ -114,6 +114,7 @@ export function StickerRender({
   if (!t) return null;
   if (freeDesignSnapshot) {
     const svg = renderDesignToSvgString(freeDesignSnapshot, {
+      inlineUniqueIds: true,
       logoUri: settings?.customLogo || undefined,
       includeCutContour: Boolean(showCutMarks),
     });

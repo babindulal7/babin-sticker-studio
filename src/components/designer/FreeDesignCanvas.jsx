@@ -56,7 +56,7 @@ export function FreeDesignCanvas({
   const artH = Math.round(doc.heightMm * pxPerMm);
 
   const svgMarkup = useMemo(
-    () => renderDesignToSvgString(doc, { logoUri, includeCutContour: showCutContour }),
+    () => renderDesignToSvgString(doc, { logoUri, includeCutContour: showCutContour, inlineUniqueIds: true }),
     [doc, logoUri, showCutContour]
   );
 
