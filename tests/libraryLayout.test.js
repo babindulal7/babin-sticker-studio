@@ -3,7 +3,10 @@ import {
   clampLibraryWidth,
   fitLibraryWidths,
   LIBRARY_COLUMNS,
+  migrateLegacyLibraryLayout,
+  normalizeLibraryChoices,
   normalizeLibraryLayout,
+  resolveLibraryLayout,
 } from "../src/utils/libraryLayout.js";
 
 describe("library layout preferences", () => {
@@ -33,6 +36,50 @@ describe("library layout preferences", () => {
       "Category",
       "Units",
     ]);
+  });
+
+  it("opens narrow with the optional columns hidden and SKU, Item and Sizes at their minimums", () => {
+    const narrow = resolveLibraryLayout({}, true);
+    expect(narrow.hidden).toEqual(["Category", "Units"]);
+    expect(narrow.widths).toEqual({
+      SKU: LIBRARY_COLUMNS.SKU.min,
+      Item: LIBRARY_COLUMNS.Item.min,
+      Category: LIBRARY_COLUMNS.Category.initial,
+      Units: LIBRARY_COLUMNS.Units.initial,
+      Sizes: LIBRARY_COLUMNS.Sizes.min,
+      Status: LIBRARY_COLUMNS.Status.initial,
+      Actions: LIBRARY_COLUMNS.Actions.initial,
+    });
+    expect(narrow.density).toBe("standard");
+  });
+
+  it("opens wide with the usual defaults", () => {
+    expect(resolveLibraryLayout({}, false)).toEqual(normalizeLibraryLayout(null));
+  });
+
+  it("lets a stored choice win over the opening width, one column at a time", () => {
+    const choices = normalizeLibraryChoices({ hidden: { Category: false }, widths: { SKU: 180 } });
+    const narrow = resolveLibraryLayout(choices, true);
+    expect(narrow.hidden).toEqual(["Units"]);
+    expect(narrow.widths.SKU).toBe(180);
+    expect(narrow.widths.Item).toBe(LIBRARY_COLUMNS.Item.min);
+    expect(resolveLibraryLayout(choices, false).hidden).toEqual([]);
+  });
+
+  it("stores only real choices", () => {
+    expect(normalizeLibraryChoices({ density: "invalid", hidden: ["Category"], widths: {} })).toEqual({});
+    expect(normalizeLibraryChoices({ hidden: { Category: true, SKU: true }, widths: { SKU: 10 } })).toEqual({
+      hidden: { Category: true },
+      widths: { SKU: 100 },
+    });
+  });
+
+  it("migrates version 1 without turning its saved defaults into choices", () => {
+    // Version 1 wrote the full layout on every open, so its defaults must not survive as choices.
+    expect(migrateLegacyLibraryLayout(normalizeLibraryLayout(null))).toEqual({ density: "standard" });
+    expect(
+      migrateLegacyLibraryLayout({ density: "compact", hidden: ["Units"], widths: { SKU: 180, Item: 250 } })
+    ).toEqual({ density: "compact", hidden: { Units: true }, widths: { SKU: 180 } });
   });
 
   it("fits visible columns without violating minimum or maximum widths", () => {

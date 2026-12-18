@@ -9,6 +9,20 @@ async function openLibrary(page) {
   await expect(page.getByText(SAMPLE_SKU).first()).toBeVisible();
 }
 
+// Below 1480 px the filter rail starts folded and Category and Units start hidden. Tests that need the rail's controls,
+// or an optional column to edit, open them first.
+async function openFilters(page) {
+  const toggle = page.getByRole("button", { name: /^(Show|Hide) filters$/ });
+  if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+}
+
+async function showColumns(page, columns) {
+  const menu = page.locator(".lib-columns-menu > summary");
+  await menu.click();
+  for (const column of columns) await page.getByRole("checkbox", { name: `${column} column` }).check();
+  await menu.click();
+}
+
 const selectionBar = (page) => page.getByRole("region", { name: "Selection actions" });
 
 test("Skin compact library uses desktop gutters without shrinking selection targets", async ({ page }) => {
@@ -28,6 +42,7 @@ test("Skin compact library uses desktop gutters without shrinking selection targ
 test.describe("selection is limited to the rows on screen", () => {
   test("a filter that hides a selected row drops it from the selection", async ({ page }) => {
     await openLibrary(page);
+    await openFilters(page);
     const row = page.locator("tr", { hasText: SAMPLE_SKU });
     await row.getByRole("checkbox").check();
     await expect(selectionBar(page)).toBeVisible();
@@ -176,6 +191,7 @@ test.describe("Quick Search", () => {
 test.describe("the view remembers its filters", () => {
   test("search text survives a reload in the same tab", async ({ page }) => {
     await openLibrary(page);
+    await openFilters(page);
     await page.getByRole("textbox", { name: "Search library" }).fill("CAM");
     await expect(page.getByRole("textbox", { name: "Search library" })).toHaveValue("CAM");
     await page.reload();
@@ -189,6 +205,7 @@ test.describe("filter card", () => {
     page,
   }) => {
     await openLibrary(page);
+    await openFilters(page);
     const toggle = page.getByRole("button", { name: "Hide filters" });
     const search = page.getByRole("textbox", { name: "Search library" });
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -218,6 +235,7 @@ test.describe("filter card", () => {
     page,
   }) => {
     await openLibrary(page);
+    await openFilters(page);
     const controls = page.getByTestId("library-controls");
     const toggle = page.getByRole("button", { name: "Hide filters" });
     await expect(controls).toBeVisible();
@@ -238,6 +256,7 @@ test.describe("filter card", () => {
 
   test("Sort by orders the rows on screen, and the choice survives a reload", async ({ page }) => {
     await openLibrary(page);
+    await openFilters(page);
     const rows = page.locator("table.lib-table tbody tr");
     await expect(rows.nth(1)).toContainText("LNS-SIG-2470");
 
@@ -310,6 +329,7 @@ test("compact Library retains SKU editing and filters across viewport changes", 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
+  await openFilters(page);
   await page.getByRole("button", { name: "Hide filters" }).click();
   await expect(page.locator("#library-filter-body")).toBeHidden();
   await expect(page.getByTestId("library-controls")).toBeVisible();
@@ -330,6 +350,7 @@ test("compact Library retains SKU editing and filters across viewport changes", 
 
 test("collapsed filters retain their count and sorting survives a reload", async ({ page }) => {
   await openLibrary(page);
+  await openFilters(page);
   const rows = page.locator("table.lib-table tbody tr");
   const sort = page.getByRole("combobox", { name: "Sort by" });
   await sort.selectOption("sku-asc");
@@ -508,6 +529,7 @@ test("sorting by Item lists the names A to Z, and a second press reverses them",
 
 test("a SKU and a unit serial keep their leading zeros", async ({ page }) => {
   await openLibrary(page);
+  await showColumns(page, ["Units"]);
   // Two units give the serial editor two rows.
   const units = page.getByLabel("Units owned of CAM-FX3-01");
   await units.fill("2");

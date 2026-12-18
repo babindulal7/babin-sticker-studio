@@ -580,6 +580,14 @@ test("fit preview controls stay left and do not alter physical print count", asy
 
 test("Library remembers bulk defaults, supports custom categories and safe quick editing", async ({ page }) => {
   await openApp(page);
+  // Category and Units start hidden below 1480 px, so show both through the Columns menu before editing them.
+  await page.locator(".lib-columns-menu > summary").click();
+  await page.getByRole("checkbox", { name: "Category column" }).check();
+  await page.getByRole("checkbox", { name: "Units column" }).check();
+  await page.locator(".lib-columns-menu > summary").click();
+  // The category chips and the print-state tabs sit in the filter rail, which starts folded below 1480 px.
+  const railToggle = page.getByRole("button", { name: /^(Show|Hide) filters$/ });
+  if ((await railToggle.getAttribute("aria-expanded")) === "false") await railToggle.click();
   const row = page.locator("tr", { hasText: "CAM-FX3-01" });
   await row.getByLabel("Category of CAM-FX3-01", { exact: true }).fill("Cinema Accessories");
   await row.getByLabel("Category of CAM-FX3-01", { exact: true }).press("Enter");
@@ -812,6 +820,9 @@ test("library, import and settings have consistent left controls on desktop and 
       .toBeLessThanOrEqual(1);
   };
   await assertLeft(left, right);
+  // At 1440 px the filter rail starts folded, so open it before checking the search placeholder.
+  const railToggle = left.locator(".lib-filter-toggle");
+  if ((await railToggle.getAttribute("aria-expanded")) === "false") await railToggle.click();
   await expect(left.getByPlaceholder("SKU or name")).toBeVisible();
   await page.setViewportSize({ width: 768, height: 1024 });
   await assertLeft(left, right);
