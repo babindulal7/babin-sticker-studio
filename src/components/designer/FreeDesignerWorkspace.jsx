@@ -178,6 +178,29 @@ export function FreeDesignerWorkspace({
   const [previewRow, setPreviewRow] = useState(null);
 
   const autosaveTimer = useRef(null);
+  // The newest save wins: an older save that finishes late must not mark newer edits as saved (MI-085).
+  const saveSeq = useRef(0);
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
+
+  /** Saves the draft and the design list; reports "Saved" only when both writes succeeded. */
+  const saveDesignNow = async (current) => {
+    const seq = ++saveSeq.current;
+    const prev = projectsRef.current;
+    const exists = prev.some((p) => p.id === current.id);
+    const next = exists ? prev.map((p) => (p.id === current.id ? current : p)) : [current, ...prev];
+    projectsRef.current = next;
+    setProjects(next);
+    let ok;
+    try {
+      const [rec, list] = await Promise.all([saveFreeRecovery(current), saveFreeProjects(next)]);
+      ok = rec?.ok !== false && list?.ok !== false;
+    } catch {
+      ok = false;
+    }
+    if (seq === saveSeq.current) setSaveState(ok ? "Saved" : "Save failed");
+    return ok;
+  };
   const loadedRef = useRef(false);
 
   // Load persisted projects, assets, and crash recovery draft
@@ -232,20 +255,8 @@ export function FreeDesignerWorkspace({
     if (!loadedRef.current) return undefined;
     setSaveState("Saving...");
     if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-    autosaveTimer.current = setTimeout(async () => {
-      try {
-        await saveFreeRecovery(doc);
-        setProjects((prev) => {
-          const exists = prev.some((p) => p.id === doc.id);
-          const next = exists ? prev.map((p) => (p.id === doc.id ? doc : p)) : [doc, ...prev];
-          saveFreeProjects(next).then((res) => {
-            setSaveState(res?.ok === false ? "Save failed" : "Saved");
-          });
-          return next;
-        });
-      } catch {
-        setSaveState("Save failed");
-      }
+    autosaveTimer.current = setTimeout(() => {
+      saveDesignNow(doc);
     }, 450);
     return () => {
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
@@ -288,9 +299,13 @@ export function FreeDesignerWorkspace({
         setSelectedIds(res.createdIds);
       } else if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        saveFreeRecovery(doc);
-        setSaveState("Saved");
-        onNotify?.("Design saved locally.");
+        if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+        setSaveState("Saving...");
+        saveDesignNow(doc).then((ok) =>
+          ok
+            ? onNotify?.("Design saved on this computer.")
+            : onNotify?.("The design could not be saved. Keep this window open and try again.", "error")
+        );
       } else if (mod && e.key.toLowerCase() === "p") {
         e.preventDefault();
         const errors = freeDesignQueueErrors(effectiveDoc);
