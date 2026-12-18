@@ -291,6 +291,11 @@ export function FreeDesignerWorkspace({
         onNotify?.("Design saved locally.");
       } else if (mod && e.key.toLowerCase() === "p") {
         e.preventDefault();
+        const errors = freeDesignQueueErrors(effectiveDoc);
+        if (errors.length) {
+          onNotify?.(`Not added to Print Queue: ${errors[0].message}`);
+          return;
+        }
         const entry = createFreeDesignQueueEntry(effectiveDoc, { qty });
         onQueueFreeEntries?.([entry]);
         onNotify?.(`Added ${qty} × "${effectiveDoc.name}" to Print Queue.`);
@@ -2039,7 +2044,18 @@ export function FreeDesignerWorkspace({
                   onClick={() => {
                     const chosen = items.filter((it) => selectedEquipIds.includes(it.id || it.sku || it.name));
                     const rows = equipmentItemsToBatchRows(chosen, { serialOverrides, copiesOverrides });
-                    const entries = rows.map((row) => createFreeDesignQueueEntry(doc, { qty: 1, variables: row }));
+                    const numbered = rows.map((row, i) => ({ rowNumber: i + 1, row }));
+                    const blocked = freeDesignBatchErrors(doc, numbered);
+                    if (blocked.length) {
+                      const skus = blocked.map((b) => rows[b.rowNumber - 1]?.sku || `item ${b.rowNumber}`);
+                      onNotify?.(
+                        `Nothing queued: ${skus.slice(0, 8).join(", ")}${skus.length > 8 ? " and more" : ""} would print a blank or unreadable code. ${blocked[0].errors[0].message}`
+                      );
+                      return;
+                    }
+                    const entries = numbered.map(({ rowNumber, row }) =>
+                      createFreeDesignQueueEntry(doc, { qty: 1, variables: row, rowNumber })
+                    );
                     onQueueFreeEntries?.(entries);
                     onNotify?.(`Queued ${entries.length} equipment-bound Free Design labels.`);
                   }}
