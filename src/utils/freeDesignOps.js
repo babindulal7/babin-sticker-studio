@@ -51,7 +51,7 @@ export function updateLayer(doc, id, patch) {
     if (next.heightMm !== undefined) next.heightMm = roundMm(Math.max(1, Number(next.heightMm) || 1));
     if (next.xMm !== undefined) next.xMm = roundMm(Number(next.xMm) || 0);
     if (next.yMm !== undefined) next.yMm = roundMm(Number(next.yMm) || 0);
-    if (next.type === "qr" && next.aspectLocked !== false) {
+    if ((next.type === "qr" && next.aspectLocked !== false) || next.lockAspect) {
       if (patch.widthMm !== undefined && patch.heightMm === undefined) next.heightMm = next.widthMm;
       else if (patch.heightMm !== undefined && patch.widthMm === undefined) next.widthMm = next.heightMm;
     }
@@ -278,4 +278,136 @@ export function redoHistory(stack) {
     future: stack.future.slice(1),
     lastCoalesceKey: null,
   };
+}
+
+export function computeMoveWithSnapGuides(
+  doc,
+  ids,
+  dxMm,
+  dyMm,
+  { snapGridMm = 0, snapNeighbors = true, disableSnap = false, thresholdMm = 0.65 } = {}
+) {
+  const idSet = new Set(ids);
+  if (idSet.size === 0) return { doc, guides: [] };
+  const movable = doc.layers.filter((l) => idSet.has(l.id) && !l.locked && l.type !== "group");
+  if (movable.length === 0) return { doc, guides: [] };
+
+  let adjDx = dxMm;
+  let adjDy = dyMm;
+  const guides = [];
+
+  if (!disableSnap) {
+    const minX = Math.min(...movable.map((l) => l.xMm)) + dxMm;
+    const maxX = Math.max(...movable.map((l) => l.xMm + l.widthMm)) + dxMm;
+    const midX = (minX + maxX) / 2;
+    const minY = Math.min(...movable.map((l) => l.yMm)) + dyMm;
+    const maxY = Math.max(...movable.map((l) => l.yMm + l.heightMm)) + dyMm;
+    const midY = (minY + maxY) / 2;
+
+    const sm = doc.safeMarginMm || 0;
+    const targetsX = [0, doc.widthMm / 2, doc.widthMm, sm, doc.widthMm - sm];
+    const targetsY = [0, doc.heightMm / 2, doc.heightMm, sm, doc.heightMm - sm];
+
+    if (snapNeighbors) {
+      for (const other of doc.layers) {
+        if (idSet.has(other.id) || other.visible === false || other.type === "group") continue;
+        targetsX.push(other.xMm, other.xMm + other.widthMm / 2, other.xMm + other.widthMm);
+        targetsY.push(other.yMm, other.yMm + other.heightMm / 2, other.yMm + other.heightMm);
+      }
+    }
+
+    let bestSnapX = null;
+    for (const candidate of [minX, midX, maxX]) {
+      for (const target of targetsX) {
+        const diff = target - candidate;
+        if (Math.abs(diff) <= thresholdMm && (bestSnapX === null || Math.abs(diff) < Math.abs(bestSnapX.diff))) {
+          bestSnapX = { diff, target };
+        }
+      }
+    }
+    if (bestSnapX) {
+      adjDx += bestSnapX.diff;
+      guides.push({ axis: "x", posMm: roundMm(bestSnapX.target) });
+    } else if (snapGridMm > 0) {
+      const snappedMinX = Math.round(minX / snapGridMm) * snapGridMm;
+      adjDx += snappedMinX - minX;
+    }
+
+    let bestSnapY = null;
+    for (const candidate of [minY, midY, maxY]) {
+      for (const target of targetsY) {
+        const diff = target - candidate;
+        if (Math.abs(diff) <= thresholdMm && (bestSnapY === null || Math.abs(diff) < Math.abs(bestSnapY.diff))) {
+          bestSnapY = { diff, target };
+        }
+      }
+    }
+    if (bestSnapY) {
+      adjDy += bestSnapY.diff;
+      guides.push({ axis: "y", posMm: roundMm(bestSnapY.target) });
+    } else if (snapGridMm > 0) {
+      const snappedMinY = Math.round(minY / snapGridMm) * snapGridMm;
+      adjDy += snappedMinY - minY;
+    }
+  }
+
+  const layers = doc.layers.map((l) => {
+    if (!idSet.has(l.id) || l.locked) return l;
+    return { ...l, xMm: roundMm(l.xMm + adjDx), yMm: roundMm(l.yMm + adjDy) };
+  });
+  return { doc: touch(doc, layers), guides };
+}
+
+export function flipLayers(doc, ids, axis = "x") {
+  const idSet = new Set(ids);
+  if (idSet.size === 0) return doc;
+  const key = axis === "y" ? "flipY" : "flipX";
+  let changed = false;
+  const layers = doc.layers.map((l) => {
+    if (!idSet.has(l.id) || l.locked || l.type === "group") return l;
+    changed = true;
+    return { ...l, [key]: !l[key] };
+  });
+  return changed ? touch(doc, layers) : doc;
+}
+
+export function selectLayersInRect(doc, rectMm) {
+  if (!rectMm) return [];
+  const rx1 = Math.min(rectMm.x1, rectMm.x2);
+  const rx2 = Math.max(rectMm.x1, rectMm.x2);
+  const ry1 = Math.min(rectMm.y1, rectMm.y2);
+  const ry2 = Math.max(rectMm.y1, rectMm.y2);
+  if (rx2 - rx1 < 0.4 && ry2 - ry1 < 0.4) return [];
+  return doc.layers
+    .filter((l) => {
+      if (l.type === "group" || l.visible === false || l.locked) return false;
+      const lx1 = l.xMm;
+      const lx2 = l.xMm + l.widthMm;
+      const ly1 = l.yMm;
+      const ly2 = l.yMm + l.heightMm;
+      return lx1 <= rx2 && lx2 >= rx1 && ly1 <= ry2 && ly2 >= ry1;
+    })
+    .map((l) => l.id);
+}
+
+export function replaceTextAndLogosBatch(doc, { findText = "", replaceText = "", logoVariant = null } = {}) {
+  let changed = false;
+  const layers = doc.layers.map((l) => {
+    if (l.locked) return l;
+    if (
+      findText &&
+      (l.type === "text" || l.type === "variable") &&
+      typeof l.text === "string" &&
+      l.text.includes(findText)
+    ) {
+      changed = true;
+      return { ...l, text: l.text.split(findText).join(replaceText) };
+    }
+    if (logoVariant && l.type === "logo" && l.variant !== logoVariant) {
+      changed = true;
+      return { ...l, variant: logoVariant };
+    }
+    return l;
+  });
+  return changed ? touch(doc, layers) : doc;
 }
