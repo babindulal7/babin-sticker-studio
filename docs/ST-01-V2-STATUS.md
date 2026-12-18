@@ -21,11 +21,11 @@ The previous "Done (Local)" entries in `V2-PROGRESS.md` are kept only where the 
 | ST-02 Navigation and states audit  | 3    | 3       | 0       | 1       |
 | ST-03 Shared UI tokens from Skin   | 1    | 1       | 0       | 0       |
 | ST-04 Free Designer editing        | 17   | 3       | 0       | 0       |
-| ST-05 Projects, autosave, recovery | 4    | 1       | 0       | 1       |
+| ST-05 Projects, autosave, recovery | 5    | 0       | 0       | 1       |
 | ST-06 Equipment Designer           | 5    | 1       | 0       | 0       |
 | ST-07 Sizes, shapes, presets       | 5    | 1       | 0       | 0       |
 | ST-08 Library                      | 7    | 1       | 0       | 1       |
-| ST-09 QR                           | 3    | 1       | 0       | 1       |
+| ST-09 QR                           | 4    | 0       | 0       | 1       |
 | ST-10 Print pipeline               | 8    | 1       | 0       | 1       |
 | ST-11 Performance and stability    | 6    | 1       | 0       | 0       |
 | ST-12 100-point UX audit           | 1    | 0       | 0       | 0       |
@@ -79,14 +79,14 @@ Nothing in the plan is entirely missing from the code. The real gaps are the Par
 
 ## ST-05: Save, reopen, autosave and recovery
 
-| Requirement                                                    | Status  | Evidence                                                                                             |
-| -------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| Save and reopen projects                                       | Done    | `freeDesignStore.js`, My Designs tab                                                                 |
-| Autosave                                                       | Done    | `saveDesignNow` in `FreeDesignerWorkspace.jsx`; newest save wins (a3823dc)                           |
-| Crash recovery                                                 | Done    | recovery banner, recovery slot saved with the project                                                |
-| Corrupt or unreadable store fails safely                       | Done    | `loadFreeDesignState` returns `ok: false` and autosave pauses; `tests/freeDesignStoreLoad.test.js`   |
-| Versioned templates and old formats                            | Partial | bundles and templates carry revisions; there is no migration test that opens an older project format |
-| No backup or settings migration needed for a routine reinstall | Blocked | needs an installed app on Mac and Windows (ST-13)                                                    |
+| Requirement                                                    | Status  | Evidence                                                                                                                                                                                                |
+| -------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Save and reopen projects                                       | Done    | `freeDesignStore.js`, My Designs tab                                                                                                                                                                    |
+| Autosave                                                       | Done    | `saveDesignNow` in `FreeDesignerWorkspace.jsx`; newest save wins (a3823dc)                                                                                                                              |
+| Crash recovery                                                 | Done    | recovery banner, recovery slot saved with the project                                                                                                                                                   |
+| Corrupt or unreadable store fails safely                       | Done    | `loadFreeDesignState` returns `ok: false` and autosave pauses; `tests/freeDesignStoreLoad.test.js`                                                                                                      |
+| Versioned templates and old formats                            | Done    | Free Design documents have one schema version (`DESIGN_SCHEMA_VERSION = 1`); a newer version opens read-only so nothing is lost (`validateDesignDocument`, tested in `tests/v2-free-designer.test.jsx`) |
+| No backup or settings migration needed for a routine reinstall | Blocked | needs an installed app on Mac and Windows (ST-13)                                                                                                                                                       |
 
 ## ST-06: Equipment Designer
 
@@ -126,13 +126,13 @@ Nothing in the plan is entirely missing from the code. The real gaps are the Par
 
 ## ST-09: QR
 
-| Requirement                             | Status  | Evidence                                                                                                                                         |
-| --------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Direct product URL by default           | Done    | `qrIdentity.js`, `qrCheck.js`                                                                                                                    |
-| SKU kept visible as text                | Done    | `StickerRender.jsx` prints the SKU beside the code                                                                                               |
-| Quiet zone, contrast and size checks    | Done    | `QrCodeSvg.jsx`, `BarcodeSvg.jsx` quiet zone; Free Design preflight thin-bar and quiet-zone warnings                                             |
-| Decoding checked in software            | Partial | `tests/helpers/printScan.js` decodes printed bitmaps with ZXing and jsQR for the Free Designer; not every built-in template is decoded in a test |
-| Real scanner decoding of printed labels | Blocked | needs a printer and scanner                                                                                                                      |
+| Requirement                             | Status  | Evidence                                                                                                                                                                                            |
+| --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Direct product URL by default           | Done    | `qrIdentity.js`, `qrCheck.js`                                                                                                                                                                       |
+| SKU kept visible as text                | Done    | `StickerRender.jsx` prints the SKU beside the code                                                                                                                                                  |
+| Quiet zone, contrast and size checks    | Done    | `QrCodeSvg.jsx`, `BarcodeSvg.jsx` quiet zone; Free Design preflight thin-bar and quiet-zone warnings                                                                                                |
+| Decoding checked in software            | Done    | `tests/printedCodesScan.test.js` prints and decodes jobs with ZXing and jsQR; since this batch it also decodes all 27 built-in templates that carry a QR, on A4 at 300 dpi and on a roll at 203 dpi |
+| Real scanner decoding of printed labels | Blocked | needs a printer and scanner                                                                                                                                                                         |
 
 ## ST-10: Print pipeline
 
@@ -181,8 +181,6 @@ These are the Partial rows that can be worked on here, smallest risk first:
 
 1. ST-08: name refused links on import (done in this batch). A Library filter for bad links waits on the owner.
 2. ST-11: add a test with a library of thousands of items.
-3. ST-05: add a test that opens an older project format.
-4. ST-09: decode every built-in template's QR in a unit test.
-5. ST-02: list each page's loading, empty and error states, and check keyboard focus order.
+3. ST-02: list each page's loading, empty and error states, and check keyboard focus order.
 
 The Blocked rows go into the owner approval packet (plan section 7, step 7).

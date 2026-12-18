@@ -10,7 +10,7 @@ import QRCode from "qrcode";
 import { PlacedSticker } from "../src/components/print/PlacedSticker.jsx";
 import { QrCodeSvg } from "../src/components/sticker/QrCodeSvg.jsx";
 import { barcodeOptions, barcodeValue } from "../src/components/sticker/BarcodeSvg.jsx";
-import { DEFAULT_SETTINGS, labelQrContent } from "../src/config/tokens.js";
+import { DEFAULT_SETTINGS, TEMPLATES, labelQrContent } from "../src/config/tokens.js";
 import { labelBarcodeGeometry, labelCodeType, labelQrGeometry } from "../src/utils/codeGeometry.js";
 import { normalizeQrDesignConfig, resolveQrPayload } from "../src/utils/qrIdentity.js";
 import { normalizeScan } from "../src/utils/scanSession.js";
@@ -356,4 +356,41 @@ describe("FX-5: every code in a print job scans back to what its manifest says",
     expect(rows).toHaveLength(120);
     expect(compareWithManifest(plan, rows)).toEqual([]);
   });
+});
+
+describe("ST-09: every built-in template that carries a QR scans back", () => {
+  const qrTemplates = Object.keys(TEMPLATES).filter(
+    (id) =>
+      labelCodeType({ templateId: id, requested: "qr", settings: SETTINGS, sku: "CAM-1", hasContents: false }) === "qr"
+  );
+
+  it("the list covers the templates the job tests above leave out", () => {
+    expect(qrTemplates.length).toBeGreaterThan(20);
+    for (const id of ["t1", "t1l", "t2l", "tc", "tsq", "tcr", "tov", "t10060", "tsq20", "tcr20"]) {
+      expect(qrTemplates).toContain(id);
+    }
+  });
+
+  for (const [paperSize, dpi] of [
+    ["A4", SHEET_DPI],
+    ["Roll", ROLL_DPI],
+  ]) {
+    it(`${paperSize} at ${dpi} dpi: each template's QR reads back to its own SKU`, { timeout: 120000 }, () => {
+      const failures = [];
+      for (const id of qrTemplates) {
+        const queue = [line(item(`TPL-${id.toUpperCase()}-01`, `Template ${id}`), id, 1, { theme: "light" })];
+        const plan = planJob(queue, { paperSize, now: fixedNow, settings: SETTINGS, items: queue.map((l) => l.item) });
+        if (plan.errors.length) {
+          failures.push(`${id}: could not plan (${plan.errors.join("; ")})`);
+          continue;
+        }
+        const rows = scanJob(plan, SETTINGS, dpi);
+        const problems = compareWithManifest(plan, rows);
+        if (!rows.length) problems.push("nothing was placed");
+        if (rows.some((r) => r.code !== "qr" || !r.scanned)) problems.push("a label printed without a readable QR");
+        if (problems.length) failures.push(`${id}: ${problems.join("; ")}`);
+      }
+      expect(failures).toEqual([]);
+    });
+  }
 });
