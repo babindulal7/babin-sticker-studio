@@ -42,7 +42,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { Button } from "../common/Button.jsx";
-import { isEditableTarget } from "../../utils/navigation.js";
+import { isDialogOpen, isEditableTarget } from "../../utils/navigation.js";
 import {
   FREE_SHAPES,
   SHAPE_KINDS,
@@ -104,7 +104,7 @@ import {
 import { FreeDesignCanvas } from "./FreeDesignCanvas.jsx";
 
 /** The largest picture file that can be added to a Free Design. */
-const FREE_IMAGE_MAX_BYTES = 2 * 1048576;
+const FREE_IMAGE_MAX_BYTES = 5 * 1048576;
 
 const SUBTABS = [
   { id: "canvas", label: "Canvas" },
@@ -263,7 +263,9 @@ export function FreeDesignerWorkspace({
   useEffect(() => {
     if (subtab !== "canvas") return undefined;
     const onKeyDown = (e) => {
-      if (isEditableTarget(e.target)) return;
+      // Never act while typing (including an input method composing text) or behind an open dialog, where Delete
+      // or Ctrl+Z would change the design the person cannot see.
+      if (e.isComposing || isEditableTarget(e.target) || isDialogOpen(document)) return;
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === "z" && !e.shiftKey) {
         e.preventDefault();
@@ -293,7 +295,7 @@ export function FreeDesignerWorkspace({
         e.preventDefault();
         const errors = freeDesignQueueErrors(effectiveDoc);
         if (errors.length) {
-          onNotify?.(`Not added to Print Queue: ${errors[0].message}`);
+          onNotify?.(`Not added to Print Queue: ${errors[0].message}`, "error");
           return;
         }
         const entry = createFreeDesignQueueEntry(effectiveDoc, { qty });
@@ -362,25 +364,7 @@ export function FreeDesignerWorkspace({
   };
 
   const handleImageUpload = (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    // Every queued copy carries its own frozen copy of the picture, so a large picture fills saved storage fast.
-    if (file.size > FREE_IMAGE_MAX_BYTES) {
-      onNotify?.(
-        `"${file.name}" is ${(file.size / 1048576).toFixed(1)} MB. Pictures up to ${FREE_IMAGE_MAX_BYTES / 1048576} MB can be added; save a smaller copy and try again.`
-      );
-      event.target.value = "";
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result || "");
-      const res = addAssetDedup(assets, { name: file.name, mimeType: file.type, dataUrl });
-      setAssets(res.assets);
-      saveFreeAssets(res.assets);
-      addLayer("image", { name: file.name, assetId: res.asset.id, src: res.asset.dataUrl, widthMm: 18, heightMm: 18 });
-    };
-    reader.readAsDataURL(file);
+    handleImageFile(event.target.files?.[0]);
     event.target.value = "";
   };
 
@@ -402,8 +386,12 @@ export function FreeDesignerWorkspace({
 
   const handleImageFile = (file) => {
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      onNotify?.("Image exceeds 5 MB limit.");
+    // Every queued copy carries its own frozen copy of the picture, so a large picture fills saved storage fast.
+    if (file.size > FREE_IMAGE_MAX_BYTES) {
+      onNotify?.(
+        `"${file.name}" is ${(file.size / 1048576).toFixed(1)} MB. Pictures up to ${FREE_IMAGE_MAX_BYTES / 1048576} MB can be added; save a smaller copy and try again.`,
+        "error"
+      );
       return;
     }
     const reader = new FileReader();
@@ -522,7 +510,7 @@ export function FreeDesignerWorkspace({
     reader.onload = () => {
       const res = importProjectBundle(String(reader.result || ""));
       if (!res.ok) {
-        onNotify?.(`Import rejected: ${res.errors.join(" ")}`);
+        onNotify?.(`Import rejected: ${res.errors.join(" ")}`, "error");
         return;
       }
       if (res.assets.length > 0) {
@@ -543,7 +531,7 @@ export function FreeDesignerWorkspace({
     // A code that would print blank or cannot be encoded is never queued; other findings stay warnings.
     const errors = freeDesignQueueErrors(effectiveDoc);
     if (errors.length) {
-      onNotify?.(`Not added to Print Queue: ${errors[0].message}`);
+      onNotify?.(`Not added to Print Queue: ${errors[0].message}`, "error");
       return;
     }
     const entry = createFreeDesignQueueEntry(effectiveDoc, {
@@ -568,7 +556,8 @@ export function FreeDesignerWorkspace({
         .slice(0, 8)
         .join(", ");
       onNotify?.(
-        `Nothing queued: ${blocked.length === 1 ? "row" : "rows"} ${list}${blocked.length > 8 ? " and more" : ""} would print a blank or unreadable code. ${blocked[0].errors[0].message}`
+        `Nothing queued: ${blocked.length === 1 ? "row" : "rows"} ${list}${blocked.length > 8 ? " and more" : ""} would print a blank or unreadable code. ${blocked[0].errors[0].message}`,
+        "error"
       );
       return;
     }
@@ -2049,7 +2038,8 @@ export function FreeDesignerWorkspace({
                     if (blocked.length) {
                       const skus = blocked.map((b) => rows[b.rowNumber - 1]?.sku || `item ${b.rowNumber}`);
                       onNotify?.(
-                        `Nothing queued: ${skus.slice(0, 8).join(", ")}${skus.length > 8 ? " and more" : ""} would print a blank or unreadable code. ${blocked[0].errors[0].message}`
+                        `Nothing queued: ${skus.slice(0, 8).join(", ")}${skus.length > 8 ? " and more" : ""} would print a blank or unreadable code. ${blocked[0].errors[0].message}`,
+                        "error"
                       );
                       return;
                     }

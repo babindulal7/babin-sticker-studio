@@ -74,7 +74,7 @@ export function FreeDesignCanvas({
       return tag === "input" || tag === "textarea" || tag === "select" || el.isContentEditable;
     };
     const onKeyDown = (e) => {
-      if (isEditable(e.target)) return;
+      if (e.isComposing || isEditable(e.target) || document.querySelector('[aria-modal="true"]')) return;
       if (e.code === "Space") {
         e.preventDefault();
         setSpacePressed(true);

@@ -1132,7 +1132,7 @@ export function DesignerView({
           <FreeDesignerWorkspace
             settings={settings}
             onQueueFreeEntries={onQueueFreeEntries}
-            onNotify={(msg) => onShowToast?.(msg)}
+            onNotify={(msg, type) => onShowToast?.(msg, type === "error" ? "error" : undefined)}
           />
         </Suspense>
       </div>
