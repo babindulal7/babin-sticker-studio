@@ -150,8 +150,40 @@ export function FreeDesignerWorkspace({
   const [showGuides, setShowGuides] = useState(true);
   const [monochromePreview, setMonochromePreview] = useState(false);
   const [snapGridMm, setSnapGridMm] = useState(1);
-  const [leftOpen, setLeftOpen] = useState(true);
-  const [rightOpen, setRightOpen] = useState(true);
+  const [leftOpen, setLeftOpen] = useState(() => {
+    try {
+      return localStorage.getItem("babin_v2_fd_left") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const [rightOpen, setRightOpen] = useState(() => {
+    try {
+      return localStorage.getItem("babin_v2_fd_right") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const [focusMode, setFocusMode] = useState(false);
+  const [contextMenu, setContextMenu] = useState(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("babin_v2_fd_left", leftOpen ? "1" : "0");
+      localStorage.setItem("babin_v2_fd_right", rightOpen ? "1" : "0");
+    } catch {
+      // Ignore storage errors
+    }
+  }, [leftOpen, rightOpen]);
+
+  const toggleFocusMode = () => {
+    setFocusMode((prev) => {
+      const next = !prev;
+      setLeftOpen(!next);
+      setRightOpen(!next);
+      return next;
+    });
+  };
   const [qty, setQty] = useState(1);
 
   // Canvas resize staging (explicit policy — never silent!)
@@ -871,6 +903,11 @@ export function FreeDesignerWorkspace({
                         <button
                           type="button"
                           className="fd-layer-select"
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            setSelectedIds([l.id]);
+                            setContextMenu({ x: e.clientX, y: e.clientY, layerId: l.id });
+                          }}
                           onClick={(e) =>
                             setSelectedIds((prev) =>
                               e.shiftKey
@@ -965,6 +1002,16 @@ export function FreeDesignerWorkspace({
                   onClick={() => setZoom((z) => Math.min(4, Math.round((z + 0.25) * 100) / 100))}
                 >
                   <ZoomIn size={15} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-testid="free-design-focus-toggle"
+                  title="Distraction-free focus mode"
+                  aria-pressed={focusMode}
+                  onClick={toggleFocusMode}
+                >
+                  <span>{focusMode ? "Exit Focus" : "Focus"}</span>
                 </Button>
                 <Button
                   variant="ghost"
@@ -2129,6 +2176,99 @@ export function FreeDesignerWorkspace({
           </div>
         </div>
       )}
+
+      {contextMenu &&
+        (() => {
+          const target = doc.layers.find((l) => l.id === contextMenu.layerId);
+          if (!target) return null;
+          return (
+            <div
+              className="fd-context-backdrop"
+              role="presentation"
+              onClick={() => setContextMenu(null)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setContextMenu(null);
+              }}
+            >
+              <div
+                className="fd-context-menu"
+                role="menu"
+                tabIndex={-1}
+                aria-label={`Actions for ${target.name}`}
+                style={{ left: Math.min(contextMenu.x, 1180), top: Math.min(contextMenu.y, 680) }}
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setContextMenu(null);
+                }}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    const res = duplicateLayers(doc, [target.id]);
+                    commitDoc(res.doc);
+                    setSelectedIds(res.createdIds);
+                    setContextMenu(null);
+                  }}
+                >
+                  Duplicate (Ctrl+D)
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    commitDoc(reorderLayer(doc, target.id, "up"));
+                    setContextMenu(null);
+                  }}
+                >
+                  Bring Forward
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    commitDoc(reorderLayer(doc, target.id, "down"));
+                    setContextMenu(null);
+                  }}
+                >
+                  Send Backward
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    commitDoc(flipLayers(doc, [target.id], "x"));
+                    setContextMenu(null);
+                  }}
+                >
+                  Flip Horizontal
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    commitDoc(updateLayer(doc, target.id, { locked: !target.locked }));
+                    setContextMenu(null);
+                  }}
+                >
+                  {target.locked ? "Unlock Layer" : "Lock Layer"}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    commitDoc(deleteLayers(doc, [target.id]));
+                    setSelectedIds([]);
+                    setContextMenu(null);
+                  }}
+                >
+                  Delete Layer
+                </button>
+              </div>
+            </div>
+          );
+        })()}
 
       <footer className="fd-status-bar" role="status" aria-label="Free Designer status bar">
         <span>

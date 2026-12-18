@@ -35,3 +35,13 @@
 | **ST-28** Unified Print & Export       | P0       | **Done (Local)**                          | `freeDesignPrintAdapter.js` + `StickerRender.jsx`/`PlacedSticker.jsx`/`tokens.ts`; verified in Chromium A4 Print Queue + SVG/300-DPI PNG export | Owner-approved physical A4 & thermal test prints                                                                             |
 | **ST-29** UI/UX & Performance          | P1       | **Done (Local)**                          | Skin Bros tokens (`cssTokenUsage.test.js` pass), lazy-loaded 49.8 kB chunk, QR module cache, 0 px overflow at 1440 & 390 px                     | None                                                                                                                         |
 | **ST-30** Final Acceptance             | P0       | **Partially Verified (Local Gate Green)** | Local lint/format/typecheck/2,606 unit tests/build/bundle/security + Chromium visual checks green                                               | Pending Mac ARM64 & Windows x64 packaged app launch/upgrade tests and owner-approved physical print/ruler/scanner acceptance |
+
+## ST-33 through ST-50 — Whole-System Experience, Stability & Release Readiness (Completed)
+
+- **ST-33–ST-34**: Audited Library, Designer, Print Queue, Production, Settings, light/dark themes, and 4 desktop viewports (`1024×768` to `1920×1080`) in offline Chromium (`0` errors, `0` warnings, `0 px` overflow).
+- **ST-35–ST-36**: Persisted Free Designer left/right panel state (`localStorage`) and wired `designerIntent` deep-linking from Command Palette.
+- **ST-39 & ST-43**: Added Distraction-Free Focus Mode toggle and accessible right-click Layer Context Menu (`Duplicate`, `Bring Forward`, `Send Backward`, `Flip Horizontal`, `Lock/Unlock`, `Delete`).
+- **ST-41**: Added Searchable Settings (`SETTINGS_SEARCH_INDEX` + live keyword search jumping across all 4 tabs).
+- **ST-42**: Added Global Command Palette (`Ctrl/Cmd+K`) with keyboard navigation, recent commands, instant view/action switching, and direct Equipment Library jump.
+- **ST-48**: Found and fixed `BUG-04` (`Ctrl/Cmd+K` unreachable behind `"/"` guard) and `BUG-05` (`onContextMenu` wiring on native layer row buttons) during live Chromium testing.
+- **ST-49–ST-50**: Documented full verification matrix and explicit Mac/Windows/X11/physical-print hardware gates in `docs/V2-RELEASE-CANDIDATE.md`.

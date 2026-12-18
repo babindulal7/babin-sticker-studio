@@ -208,6 +208,7 @@ export function DesignerView({
   onAddManualBatch,
   onQueueFreeEntries,
   onShowToast,
+  designerIntent,
   onDirectPrintItem,
   onOpenImport,
   onUpdateProductUrl,
@@ -217,6 +218,17 @@ export function DesignerView({
 }) {
   // No demo fallback: an empty Library shows an empty state (DESIGN_PLAN D2 task 4).
   const [freeDesignMode, setFreeDesignMode] = useState(initialSection === "free");
+  const [freeInitialTab, setFreeInitialTab] = useState("canvas");
+
+  useEffect(() => {
+    if (!designerIntent) return;
+    if (designerIntent.mode === "free") {
+      setFreeInitialTab(designerIntent.tab || "canvas");
+      setFreeDesignMode(true);
+    } else if (designerIntent.mode === "products") {
+      setFreeDesignMode(false);
+    }
+  }, [designerIntent]);
   const [manualMode, setManualMode] = useState(initialSection !== "products" && initialSection !== "free");
   const [manualSection, setManualSection] = useState(initialSection === "location" ? "location" : "other");
   // Tell the app which section is open, so leaving the Designer and coming back reopens it (MI-004).
@@ -1124,8 +1136,23 @@ export function DesignerView({
           >
             Other Stickers
           </button>
-          <button type="button" className="ui-chip" aria-pressed={true}>
+          <button
+            type="button"
+            className="ui-chip"
+            data-designer-mode="free-design"
+            aria-pressed={freeInitialTab !== "designs"}
+            onClick={() => setFreeInitialTab("canvas")}
+          >
             Free Design
+          </button>
+          <button
+            type="button"
+            className="ui-chip"
+            data-designer-mode="my-designs"
+            aria-pressed={freeInitialTab === "designs"}
+            onClick={() => setFreeInitialTab("designs")}
+          >
+            My Designs
           </button>
         </div>
         <Suspense
@@ -1137,6 +1164,8 @@ export function DesignerView({
         >
           <FreeDesignerWorkspace
             settings={settings}
+            items={items}
+            initialSubtab={freeInitialTab}
             onQueueFreeEntries={onQueueFreeEntries}
             onNotify={(msg, type) => onShowToast?.(msg, type === "error" ? "error" : undefined)}
           />
@@ -1316,13 +1345,28 @@ export function DesignerView({
                 type="button"
                 className="ui-choice"
                 data-testid="designer-tab-free"
-                aria-pressed={freeDesignMode}
+                aria-pressed={freeDesignMode && freeInitialTab !== "designs"}
                 onClick={() => {
                   commitPendingDesign();
+                  setFreeInitialTab("canvas");
                   setFreeDesignMode(true);
                 }}
               >
                 <span>Free Design</span>
+              </button>
+              <button
+                type="button"
+                className="ui-choice"
+                data-testid="designer-tab-my-designs"
+                data-designer-mode="my-designs"
+                aria-pressed={freeDesignMode && freeInitialTab === "designs"}
+                onClick={() => {
+                  commitPendingDesign();
+                  setFreeInitialTab("designs");
+                  setFreeDesignMode(true);
+                }}
+              >
+                <span>My Designs</span>
               </button>
             </div>
             {manualMode && (
