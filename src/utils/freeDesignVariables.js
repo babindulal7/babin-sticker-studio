@@ -40,6 +40,10 @@ export function resolveDesignVariables(doc, row = {}, context = {}) {
     const next = { ...l };
     if (typeof next.text === "string") next.text = resolveTemplateString(next.text, row, context);
     if (typeof next.payload === "string") next.payload = resolveTemplateString(next.payload, row, context);
+    if (next.type === "icon" && (next.bindCategory || String(next.iconName || "").includes("{{"))) {
+      next.iconName =
+        resolveTemplateString(next.bindCategory ? "{{category}}" : next.iconName, row, context) || next.iconName;
+    }
     return next;
   });
   return { ...doc, layers };
@@ -139,4 +143,33 @@ export function findLongestRowSample(validRows = []) {
     }
   }
   return longest;
+}
+
+/**
+ * ST-28: Maps existing Library equipment items into non-mutating variable batch rows
+ * preserving SKU, direct product URLs, category, and per-unit serial overrides/copies.
+ */
+export function equipmentItemsToBatchRows(items = [], { serialOverrides = {}, copiesOverrides = {} } = {}) {
+  const rows = [];
+  for (const item of items) {
+    if (!item) continue;
+    const key = item.id || item.sku || item.name;
+    const copies = Math.max(1, Math.min(200, Number(copiesOverrides[key]) || 1));
+    const baseSerial =
+      serialOverrides[key] !== undefined ? String(serialOverrides[key]) : String(item.serial_number || "");
+    for (let c = 0; c < copies; c += 1) {
+      const serial = copies > 1 && baseSerial ? `${baseSerial}-${String(c + 1).padStart(2, "0")}` : baseSerial;
+      rows.push({
+        name: String(item.name || ""),
+        shortName: String(item.shortName || item.name || ""),
+        sku: String(item.sku || ""),
+        serial,
+        category: String(item.category || "Other"),
+        url: String(item.qr_url || ""),
+        notes: String(item.notes || ""),
+        _sourceItemId: item.id || null,
+      });
+    }
+  }
+  return rows;
 }

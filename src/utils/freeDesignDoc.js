@@ -22,6 +22,47 @@ export const LAYER_TYPES = Object.freeze([
 export const SHAPE_KINDS = Object.freeze(["rect", "rounded", "ellipse", "triangle", "polygon", "line", "arrow"]);
 export const RESIZE_POLICIES = Object.freeze(["scale", "preserve", "manual"]);
 
+export const CATEGORY_ICON_NAMES = Object.freeze([
+  "Camera",
+  "Lens",
+  "Lighting",
+  "Grip",
+  "Audio",
+  "Wireless",
+  "Battery / Power",
+  "Monitor",
+  "Accessories",
+  "Cable",
+  "Other",
+]);
+
+export const BRAND_KIT = Object.freeze({
+  brandName: "Babin Rentals",
+  colors: Object.freeze([
+    { name: "Studio Ink", hex: "#0F172A" },
+    { name: "Paper White", hex: "#FFFFFF" },
+    { name: "Cinema Slate", hex: "#334155" },
+    { name: "Signal Amber", hex: "#D97706" },
+    { name: "Alert Red", hex: "#DC2626" },
+    { name: "Rental Cobalt", hex: "#1D4ED8" },
+    { name: "Safe Green", hex: "#15803D" },
+    { name: "Warm Sand", hex: "#F8FAFC" },
+  ]),
+  fonts: Object.freeze([
+    {
+      label: "Atkinson Hyperlegible",
+      value: "'Atkinson Hyperlegible Next', 'Noto Sans Devanagari', 'Noto Sans', system-ui, sans-serif",
+    },
+    { label: "Clean Sans", value: "'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif" },
+    { label: "Technical Mono", value: "ui-monospace, 'SFMono-Regular', Menlo, monospace" },
+    { label: "Editorial Serif", value: "Georgia, 'Times New Roman', serif" },
+  ]),
+  logoVariants: Object.freeze([
+    { id: "white", label: "Official White (on Dark)", variant: "white", bgHint: "#0F172A" },
+    { id: "dark", label: "Official Dark (on Paper)", variant: "dark", bgHint: "#FFFFFF" },
+  ]),
+});
+
 export const MIN_DIM_MM = 8;
 export const MAX_DIM_MM = 500;
 export const MAX_LAYERS = 150;
@@ -87,6 +128,9 @@ export function createLayer(type, overrides = {}) {
     opacity: Number.isFinite(Number(overrides.opacity)) ? Math.min(1, Math.max(0, Number(overrides.opacity))) : 1,
     visible: overrides.visible !== false,
     locked: Boolean(overrides.locked),
+    flipX: Boolean(overrides.flipX),
+    flipY: Boolean(overrides.flipY),
+    lockAspect: Boolean(overrides.lockAspect),
     groupId: overrides.groupId || null,
   };
 
@@ -166,10 +210,13 @@ export function createLayer(type, overrides = {}) {
     case "icon":
       return {
         ...base,
-        widthMm: roundMm(overrides.widthMm ?? 6),
-        heightMm: roundMm(overrides.heightMm ?? 6),
-        iconName: overrides.iconName || "camera",
-        color: overrides.color || "#111827",
+        widthMm: roundMm(overrides.widthMm ?? 7),
+        heightMm: roundMm(overrides.heightMm ?? 7),
+        iconName: overrides.iconName || "Camera",
+        color: overrides.color || "#FFFFFF",
+        badgeBg: overrides.badgeBg || "#0F172A",
+        showBadge: overrides.showBadge !== false,
+        bindCategory: Boolean(overrides.bindCategory),
       };
     case "qr":
       return {

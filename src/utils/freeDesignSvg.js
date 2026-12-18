@@ -99,13 +99,59 @@ function renderBarcodeSvgGroup(l) {
   return `${bg}<path data-code128="${escXml(geo.value)}" d="${paths.join("")}" fill="${fg}" shape-rendering="crispEdges" />${textEl}`;
 }
 
+// Official Babin Rentals monochrome gear category icons (24x24 grid, matching TypeBadge.jsx).
+const CATEGORY_ICON_SVG = {
+  Camera:
+    '<path fill-rule="evenodd" d="M4.5 7H19.5A2.5 2.5 0 0 1 22 9.5V17.5A2.5 2.5 0 0 1 19.5 20H4.5A2.5 2.5 0 0 1 2 17.5V9.5A2.5 2.5 0 0 1 4.5 7Z M7.8 13.5A4.2 4.2 0 1 0 16.2 13.5A4.2 4.2 0 1 0 7.8 13.5Z M10.2 13.5A1.8 1.8 0 1 0 13.8 13.5A1.8 1.8 0 1 0 10.2 13.5Z"/><path d="M8 7V5.5A1 1 0 0 1 9 4.5H15A1 1 0 0 1 16 5.5V7Z"/>',
+  Lens: '<path fill-rule="evenodd" d="M2.5 12A9.5 9.5 0 1 0 21.5 12A9.5 9.5 0 1 0 2.5 12Z M5 12A7 7 0 1 0 19 12A7 7 0 1 0 5 12Z M8.4 12A3.6 3.6 0 1 0 15.6 12A3.6 3.6 0 1 0 8.4 12Z"/>',
+  Lighting:
+    '<path d="M12 2.5A7 7 0 0 0 8 15.2V17A1.5 1.5 0 0 0 9.5 18.5H14.5A1.5 1.5 0 0 0 16 17V15.2A7 7 0 0 0 12 2.5Z"/><rect x="9.5" y="20" width="5" height="1.8" rx="0.9"/>',
+  Grip: '<circle cx="12" cy="6.2" r="2.6"/><path d="M12 8.6L5.5 21M12 8.6L18.5 21M12 8.6V22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  Audio:
+    '<rect x="8.75" y="2.5" width="6.5" height="11.5" rx="3.25"/><path d="M5.5 10.5A6.5 6.5 0 0 0 18.5 10.5M12 17V21M8.5 21H15.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  Wireless:
+    '<circle cx="12" cy="16" r="2.2"/><path d="M8.46 12.46A5 5 0 0 1 15.54 12.46M5.64 9.64A9 9 0 0 1 18.36 9.64M2.81 6.81A13 13 0 0 1 21.19 6.81" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  "Battery / Power":
+    '<path fill-rule="evenodd" d="M4.5 7H17.5A2 2 0 0 1 19.5 9V15A2 2 0 0 1 17.5 17H4.5A2 2 0 0 1 2.5 15V9A2 2 0 0 1 4.5 7Z M12.6 8.6L8.4 12.6H11.4L10.6 15.4L14.8 11.4H11.8Z"/><rect x="19.5" y="10" width="2.5" height="4" rx="0.8"/>',
+  Monitor:
+    '<path fill-rule="evenodd" d="M4 4H20A2 2 0 0 1 22 6V14A2 2 0 0 1 20 16H4A2 2 0 0 1 2 14V6A2 2 0 0 1 4 4Z M4.8 6.8H19.2V13.2H4.8Z"/><path d="M10.5 16H13.5V18.5H10.5Z"/><path d="M7 18.5H17V21H7Z"/>',
+  Accessories:
+    '<rect x="8.5" y="2.5" width="2" height="6.5" rx="0.6"/><rect x="13.5" y="2.5" width="2" height="6.5" rx="0.6"/><rect x="5" y="9" width="14" height="8" rx="2.5"/><path d="M12 17V19.5Q12 21.5 14 21.5H17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  Cable:
+    '<path fill-rule="evenodd" d="M12 3.5A3 3 0 1 0 12 9.5A3 3 0 1 0 12 3.5Z M12 5.5A1.5 1.5 0 1 0 12 7.5A1.5 1.5 0 1 0 12 5.5Z"/><path d="M12 9.5V20M8 16H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  Other:
+    '<rect x="2" y="4" width="20" height="4.2" rx="1"/><path fill-rule="evenodd" d="M3.5 9.2H20.5V20.5A1 1 0 0 1 19.5 21.5H4.5A1 1 0 0 1 3.5 20.5Z M10 12.8H14V14.6H10Z"/>',
+};
+
+function resolveCategoryIconMarkup(name) {
+  const raw = String(name || "Camera").trim();
+  if (CATEGORY_ICON_SVG[raw]) return CATEGORY_ICON_SVG[raw];
+  const low = raw.toLowerCase();
+  if (low.includes("cam") || low.includes("gimbal")) return CATEGORY_ICON_SVG.Camera;
+  if (low.includes("lens")) return CATEGORY_ICON_SVG.Lens;
+  if (low.includes("light")) return CATEGORY_ICON_SVG.Lighting;
+  if (low.includes("grip") || low.includes("tripod") || low.includes("case")) return CATEGORY_ICON_SVG.Grip;
+  if (low.includes("audio") || low.includes("mic")) return CATEGORY_ICON_SVG.Audio;
+  if (low.includes("wire")) return CATEGORY_ICON_SVG.Wireless;
+  if (low.includes("batt") || low.includes("power")) return CATEGORY_ICON_SVG["Battery / Power"];
+  if (low.includes("monit")) return CATEGORY_ICON_SVG.Monitor;
+  if (low.includes("cable")) return CATEGORY_ICON_SVG.Cable;
+  if (low.includes("acc") || low.includes("adapt")) return CATEGORY_ICON_SVG.Accessories;
+  return CATEGORY_ICON_SVG.Other;
+}
+
 function renderLayerNode(l, { logoUri }) {
   if (!l || l.visible === false || l.type === "group") return "";
-  const cx = l.xMm + l.widthMm / 2;
-  const cy = l.yMm + l.heightMm / 2;
-  const transform = l.rotationDeg
-    ? `translate(${l.xMm} ${l.yMm}) rotate(${l.rotationDeg} ${l.widthMm / 2} ${l.heightMm / 2})`
-    : `translate(${l.xMm} ${l.yMm})`;
+  const hw = l.widthMm / 2;
+  const hh = l.heightMm / 2;
+  const cx = l.xMm + hw;
+  const cy = l.yMm + hh;
+  const tfParts = [`translate(${l.xMm} ${l.yMm})`];
+  if (l.rotationDeg) tfParts.push(`rotate(${l.rotationDeg} ${hw} ${hh})`);
+  if (l.flipX || l.flipY) {
+    tfParts.push(`translate(${hw} ${hh}) scale(${l.flipX ? -1 : 1} ${l.flipY ? -1 : 1}) translate(${-hw} ${-hh})`);
+  }
+  const transform = tfParts.join(" ");
   const opacityAttr = l.opacity < 1 ? ` opacity="${l.opacity}"` : "";
 
   let inner = "";
@@ -174,8 +220,18 @@ function renderLayerNode(l, { logoUri }) {
       break;
     }
     case "icon": {
-      const c = escXml(l.color || "#111827");
-      inner = `<rect x="0" y="0" width="${l.widthMm}" height="${l.heightMm}" rx="${(Math.min(l.widthMm, l.heightMm) * 0.22).toFixed(2)}" fill="${c}" /><circle cx="${(l.widthMm / 2).toFixed(2)}" cy="${(l.heightMm / 2).toFixed(2)}" r="${(Math.min(l.widthMm, l.heightMm) * 0.24).toFixed(2)}" fill="#FFFFFF" />`;
+      const glyphColor = escXml(l.color || "#FFFFFF");
+      const bg = escXml(l.badgeBg || "#0F172A");
+      const showBadge = l.showBadge !== false;
+      const r = (Math.min(l.widthMm, l.heightMm) * 0.22).toFixed(2);
+      const pad = showBadge ? Math.min(l.widthMm, l.heightMm) * 0.17 : 0;
+      const gw = Math.max(0.5, l.widthMm - pad * 2);
+      const gh = Math.max(0.5, l.heightMm - pad * 2);
+      const markup = resolveCategoryIconMarkup(l.iconName).replaceAll("currentColor", glyphColor);
+      const badgeEl = showBadge
+        ? `<rect x="0" y="0" width="${l.widthMm}" height="${l.heightMm}" rx="${r}" fill="${bg}" />`
+        : "";
+      inner = `${badgeEl}<svg x="${pad.toFixed(2)}" y="${pad.toFixed(2)}" width="${gw.toFixed(2)}" height="${gh.toFixed(2)}" viewBox="0 0 24 24" fill="${glyphColor}" style="color:${glyphColor}">${markup}</svg>`;
       break;
     }
     case "qr":
@@ -255,6 +311,122 @@ export async function exportDesignToPngDataUrl(
     const ctx = canvas.getContext("2d");
     ctx.drawImage(img, 0, 0, pxW, pxH);
     return { widthPx: pxW, heightPx: pxH, svgString: svgStr, dataUrl: canvas.toDataURL("image/png") };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Builds a single-page print-ready PDF 1.4 byte array whose MediaBox matches exact physical mm
+ * (1 mm = 72 / 25.4 pt) with zero silent fit-to-page scaling, embedding a baseline JPEG image.
+ */
+export function buildPhysicalMmPdfBytes(jpegBytes, imgWidthPx, imgHeightPx, widthMm, heightMm) {
+  const ptW = ((Number(widthMm) || 40) * 72) / 25.4;
+  const ptH = ((Number(heightMm) || 40) * 72) / 25.4;
+  const wStr = ptW.toFixed(3);
+  const hStr = ptH.toFixed(3);
+  const enc = new TextEncoder();
+  const chunks = [];
+  let offset = 0;
+  const offsets = [0];
+
+  const pushStr = (str) => {
+    const b = enc.encode(str);
+    chunks.push(b);
+    offset += b.length;
+  };
+  const pushBytes = (bytes) => {
+    chunks.push(bytes);
+    offset += bytes.length;
+  };
+
+  pushStr("%PDF-1.4\n%\xFF\xFF\xFF\xFF\n");
+
+  // 1: Catalog
+  offsets.push(offset);
+  pushStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+  // 2: Pages
+  offsets.push(offset);
+  pushStr("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+
+  // 3: Page with exact physical MediaBox & TrimBox in PDF points
+  offsets.push(offset);
+  pushStr(
+    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wStr} ${hStr}] /TrimBox [0 0 ${wStr} ${hStr}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`
+  );
+
+  // 4: Image XObject (DCTDecode JPEG)
+  offsets.push(offset);
+  pushStr(
+    `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgWidthPx} /Height ${imgHeightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`
+  );
+  pushBytes(jpegBytes);
+  pushStr("\nendstream\nendobj\n");
+
+  // 5: Page content stream drawing Im0 at exact 1:1 physical mm size
+  const contentStream = `q\n${wStr} 0 0 ${hStr} 0 0 cm\n/Im0 Do\nQ\n`;
+  offsets.push(offset);
+  pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+
+  // Cross-reference table
+  const xrefStart = offset;
+  pushStr(`xref\n0 ${offsets.length}\n`);
+  pushStr("0000000000 65535 f \n");
+  for (let i = 1; i < offsets.length; i += 1) {
+    pushStr(`${String(offsets[i]).padStart(10, "0")} 00000 n \n`);
+  }
+  pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`);
+
+  const out = new Uint8Array(offset);
+  let pos = 0;
+  for (const c of chunks) {
+    out.set(c, pos);
+    pos += c.length;
+  }
+  return out;
+}
+
+/** Exports the canonical Free Design into an offline print-ready physical-mm PDF Blob. */
+export async function exportDesignToPdfBlob(
+  doc,
+  { dpi = 300, logoUri = DEFAULT_LOGO_WHITE, includeCutContour = false } = {}
+) {
+  const pxW = mmToDpiPx(doc.widthMm, dpi);
+  const pxH = mmToDpiPx(doc.heightMm, dpi);
+  const svgStr = renderDesignToSvgString(doc, { logoUri, includeCutContour });
+  if (typeof document === "undefined") {
+    return { widthPx: pxW, heightPx: pxH, widthMm: doc.widthMm, heightMm: doc.heightMm, blob: null };
+  }
+  const svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(svgBlob);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = url;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = pxW;
+    canvas.height = pxH;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = doc.background || "#FFFFFF";
+    ctx.fillRect(0, 0, pxW, pxH);
+    ctx.drawImage(img, 0, 0, pxW, pxH);
+    const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.96);
+    const base64 = jpegDataUrl.split(",")[1] || "";
+    const bin = atob(base64);
+    const jpegBytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) jpegBytes[i] = bin.charCodeAt(i);
+    const pdfBytes = buildPhysicalMmPdfBytes(jpegBytes, pxW, pxH, doc.widthMm, doc.heightMm);
+    return {
+      widthPx: pxW,
+      heightPx: pxH,
+      widthMm: doc.widthMm,
+      heightMm: doc.heightMm,
+      blob: new Blob([pdfBytes], { type: "application/pdf" }),
+    };
   } finally {
     URL.revokeObjectURL(url);
   }

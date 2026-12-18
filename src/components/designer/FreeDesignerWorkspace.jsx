@@ -46,6 +46,8 @@ import { isEditableTarget } from "../../utils/navigation.js";
 import {
   FREE_SHAPES,
   SHAPE_KINDS,
+  BRAND_KIT,
+  CATEGORY_ICON_NAMES,
   createBlankDesign,
   createLayer,
   inspectFreeDesignPreflight,
@@ -63,7 +65,9 @@ import {
   moveLayers,
   pasteLayersFromClipboard,
   pushHistory,
+  flipLayers,
   redoHistory,
+  replaceTextAndLogosBatch,
   reorderLayer,
   undoHistory,
   ungroupLayer,
@@ -83,8 +87,9 @@ import {
   saveFreeProjects,
   saveFreeRecovery,
 } from "../../utils/freeDesignStore.js";
-import { exportDesignToPngDataUrl, renderDesignToSvgString } from "../../utils/freeDesignSvg.js";
+import { exportDesignToPdfBlob, exportDesignToPngDataUrl, renderDesignToSvgString } from "../../utils/freeDesignSvg.js";
 import {
+  equipmentItemsToBatchRows,
   extractVariableTokens,
   findLongestRowSample,
   generateSequenceRows,
@@ -103,6 +108,7 @@ const FREE_IMAGE_MAX_BYTES = 2 * 1048576;
 
 const SUBTABS = [
   { id: "canvas", label: "Canvas" },
+  { id: "brand", label: "Brand Kit" },
   { id: "templates", label: "Templates" },
   { id: "designs", label: "My Designs" },
   { id: "batch", label: "Variables & Batch" },
@@ -110,8 +116,24 @@ const SUBTABS = [
 
 const TEMPLATE_FAMILIES = ["All", "Equipment", "Location", "Operations", "Branding", "Safety", "Creative"];
 
-export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }) {
-  const [subtab, setSubtab] = useState("canvas");
+export function FreeDesignerWorkspace({
+  settings,
+  items = [],
+  initialSubtab = "canvas",
+  onQueueFreeEntries,
+  onNotify,
+}) {
+  const [subtab, setSubtab] = useState(initialSubtab || "canvas");
+  const [activeTool, setActiveTool] = useState("select");
+  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+  const [exportDpi, setExportDpi] = useState(300);
+  const [designSort, setDesignSort] = useState("recent");
+  const [assetSearch, setAssetSearch] = useState("");
+  const [selectedEquipIds, setSelectedEquipIds] = useState([]);
+  const [serialOverrides, setSerialOverrides] = useState({});
+  const [copiesOverrides, setCopiesOverrides] = useState({});
+  const [batchFindText, setBatchFindText] = useState("");
+  const [batchReplaceText, setBatchReplaceText] = useState("");
   const [history, setHistory] = useState(() =>
     createHistoryStack(createBlankDesign({ name: "Untitled 40×40 Sticker" }))
   );
@@ -123,7 +145,7 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
   const [saveState, setSaveState] = useState("Saved");
   const [selectedIds, setSelectedIds] = useState([]);
   const [clipboard, setClipboard] = useState([]);
-  const [zoom, setZoom] = useState(5);
+  const [zoom, setZoom] = useState(1);
   const [showRulers, setShowRulers] = useState(true);
   const [showGuides, setShowGuides] = useState(true);
   const [monochromePreview, setMonochromePreview] = useState(false);
@@ -179,6 +201,21 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (initialSubtab) setSubtab(initialSubtab);
+  }, [initialSubtab]);
+
+  // Warn before window close if unsaved changes exist
+  useEffect(() => {
+    if (saveState === "Saved") return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [saveState]);
 
   // Sync resize inputs when active document changes
   useEffect(() => {
@@ -247,13 +284,54 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
         const res = duplicateLayers(doc, selectedIds);
         commitDoc(res.doc);
         setSelectedIds(res.createdIds);
+      } else if (mod && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveFreeRecovery(doc);
+        setSaveState("Saved");
+        onNotify?.("Design saved locally.");
+      } else if (mod && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        const entry = createFreeDesignQueueEntry(effectiveDoc, { qty });
+        onQueueFreeEntries?.([entry]);
+        onNotify?.(`Added ${qty} × "${effectiveDoc.name}" to Print Queue.`);
+      } else if (mod && e.key.toLowerCase() === "g" && !e.shiftKey && selectedIds.length >= 2) {
+        e.preventDefault();
+        const res = groupLayers(doc, selectedIds);
+        commitDoc(res.doc);
+        if (res.groupId) setSelectedIds([res.groupId]);
+      } else if (mod && e.key.toLowerCase() === "g" && e.shiftKey && selectedIds.length === 1) {
+        e.preventDefault();
+        const sel = doc.layers.find((l) => l.id === selectedIds[0]);
+        if (sel?.type === "group") {
+          commitDoc(ungroupLayer(doc, sel.id));
+          setSelectedIds([]);
+        }
+      } else if (!mod && !e.altKey && e.shiftKey && (e.key === "!" || e.code === "Digit1")) {
+        e.preventDefault();
+        setZoom(1);
+        setPanOffset({ x: 0, y: 0 });
+      } else if (!mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "v") {
+        e.preventDefault();
+        setActiveTool("select");
+      } else if (!mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        setActiveTool("text");
+      } else if (!mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        setActiveTool("rect");
+      } else if (!mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "o") {
+        e.preventDefault();
+        setActiveTool("ellipse");
+      } else if (!mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        setActiveTool("pen");
       } else if ((e.key === "Delete" || e.key === "Backspace") && selectedIds.length > 0) {
         e.preventDefault();
         commitDoc(deleteLayers(doc, selectedIds));
         setSelectedIds([]);
       } else if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key) && selectedIds.length > 0) {
         e.preventDefault();
-        const step = e.shiftKey ? 0.2 : 1;
+        const step = e.shiftKey ? 2 : 0.5;
         const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
         const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
         commitDoc(moveLayers(doc, selectedIds, dx, dy));
@@ -261,7 +339,7 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [subtab, doc, selectedIds, clipboard, commitDoc]);
+  }, [subtab, doc, effectiveDoc, qty, selectedIds, clipboard, commitDoc, onQueueFreeEntries, onNotify]);
 
   const addLayer = (type, overrides = {}) => {
     const lyr = createLayer(type, {
@@ -317,17 +395,108 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
     onNotify?.("Exported physical-mm SVG with separate cut-contour layer.");
   };
 
+  const handleImageFile = (file) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      onNotify?.("Image exceeds 5 MB limit.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      const res = addAssetDedup(assets, { name: file.name, mimeType: file.type, dataUrl });
+      setAssets(res.assets);
+      saveFreeAssets(res.assets);
+      addLayer("image", { name: file.name, assetId: res.asset.id, src: res.asset.dataUrl, widthMm: 18, heightMm: 18 });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleCanvasPlaceTool = (tool, pt) => {
+    if (tool === "text") {
+      addLayer("text", {
+        xMm: Math.max(1, pt.xMm - 8),
+        yMm: Math.max(1, pt.yMm - 3),
+        widthMm: 18,
+        heightMm: 6,
+        text: "New Text",
+      });
+    } else if (tool === "rect") {
+      addLayer("shape", {
+        shapeKind: "rect",
+        xMm: Math.max(1, pt.xMm - 7),
+        yMm: Math.max(1, pt.yMm - 5),
+        widthMm: 14,
+        heightMm: 10,
+        fill: "#0F172A",
+      });
+    } else if (tool === "ellipse") {
+      addLayer("shape", {
+        shapeKind: "ellipse",
+        xMm: Math.max(1, pt.xMm - 6),
+        yMm: Math.max(1, pt.yMm - 6),
+        widthMm: 12,
+        heightMm: 12,
+        fill: "#1D4ED8",
+      });
+    }
+    setActiveTool("select");
+  };
+
+  const handleCommitPenPath = (points, closed) => {
+    if (!points || points.length < 2) return;
+    const minX = Math.min(...points.map((pt) => pt.xMm));
+    const minY = Math.min(...points.map((pt) => pt.yMm));
+    const maxX = Math.max(...points.map((pt) => pt.xMm));
+    const maxY = Math.max(...points.map((pt) => pt.yMm));
+    const w = Math.max(2, Math.round((maxX - minX) * 100) / 100);
+    const h = Math.max(2, Math.round((maxY - minY) * 100) / 100);
+    const cmds = points.map((pt, idx) => {
+      const rx = Math.round((pt.xMm - minX) * 100) / 100;
+      const ry = Math.round((pt.yMm - minY) * 100) / 100;
+      return `${idx === 0 ? "M" : "L"} ${rx} ${ry}`;
+    });
+    if (closed) cmds.push("Z");
+    addLayer("path", {
+      name: closed ? "Pen Shape" : "Pen Path",
+      xMm: minX,
+      yMm: minY,
+      widthMm: w,
+      heightMm: h,
+      pathData: cmds.join(" "),
+      fill: closed ? "#0F172A" : "none",
+      stroke: "#0F172A",
+      strokeWidthMm: 0.45,
+    });
+    setActiveTool("select");
+  };
+
   const handleExportPng = async () => {
     const { dataUrl, widthPx, heightPx } = await exportDesignToPngDataUrl(effectiveDoc, {
-      dpi: 300,
+      dpi: exportDpi,
       logoUri: settings?.customLogo || undefined,
     });
     if (!dataUrl) return;
     const a = document.createElement("a");
     a.href = dataUrl;
-    a.download = `${(doc.name || "sticker").replace(/[^a-z0-9_-]+/gi, "-")}-300dpi.png`;
+    a.download = `${(doc.name || "sticker").replace(/[^a-z0-9_-]+/gi, "-")}-${exportDpi}dpi.png`;
     a.click();
-    onNotify?.(`Exported 300 DPI PNG (${widthPx}×${heightPx} px).`);
+    onNotify?.(`Exported ${exportDpi} DPI PNG (${widthPx}×${heightPx} px).`);
+  };
+
+  const handleExportPdf = async () => {
+    const { blob, widthMm, heightMm } = await exportDesignToPdfBlob(effectiveDoc, {
+      dpi: exportDpi,
+      logoUri: settings?.customLogo || undefined,
+    });
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(doc.name || "sticker").replace(/[^a-z0-9_-]+/gi, "-")}-${widthMm}x${heightMm}mm.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotify?.(`Exported print-ready ${widthMm}×${heightMm} mm PDF (${exportDpi} DPI, 1:1 scale).`);
   };
 
   const handleExportBundle = () => {
@@ -480,8 +649,21 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
             <Download size={15} aria-hidden="true" />
             <span>SVG</span>
           </Button>
+          <select
+            className="ui-select fd-dpi-select"
+            aria-label="Export DPI"
+            value={exportDpi}
+            onChange={(e) => setExportDpi(Number(e.target.value))}
+          >
+            <option value={150}>150 DPI</option>
+            <option value={300}>300 DPI</option>
+            <option value={600}>600 DPI</option>
+          </select>
           <Button variant="secondary" size="sm" onClick={handleExportPng}>
-            <span>PNG 300</span>
+            <span>PNG</span>
+          </Button>
+          <Button variant="secondary" size="sm" data-testid="free-design-export-pdf" onClick={handleExportPdf}>
+            <span>PDF</span>
           </Button>
           <label className="fd-qty-inline">
             <span>Qty</span>
@@ -532,6 +714,61 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
           data-left={leftOpen ? "open" : "collapsed"}
           data-right={rightOpen ? "open" : "collapsed"}
         >
+          <nav className="fd-tool-rail" aria-label="Canvas drawing tools">
+            {[
+              { id: "select", label: "Select (V)", short: "V" },
+              { id: "text", label: "Text (T)", short: "T" },
+              { id: "rect", label: "Rectangle (R)", short: "R" },
+              { id: "ellipse", label: "Ellipse (O)", short: "O" },
+              { id: "pen", label: "Pen Path (P)", short: "P" },
+              { id: "pan", label: "Pan (Space+Drag)", short: "Pan" },
+            ].map((tool) => (
+              <button
+                key={tool.id}
+                type="button"
+                className="fd-rail-btn"
+                data-tool={tool.id}
+                aria-pressed={activeTool === tool.id}
+                title={tool.label}
+                onClick={() => setActiveTool(tool.id)}
+              >
+                <span>{tool.short}</span>
+              </button>
+            ))}
+            <div className="fd-rail-sep" />
+            <button
+              type="button"
+              className="fd-rail-btn"
+              title="Add Category Icon"
+              onClick={() => addLayer("icon", { iconName: "Camera", name: "Camera Icon" })}
+            >
+              <span>Icon</span>
+            </button>
+            <button
+              type="button"
+              className="fd-rail-btn"
+              title="Add Official Logo"
+              onClick={() => addLayer("logo", { widthMm: 18, heightMm: 7 })}
+            >
+              <span>Logo</span>
+            </button>
+            <button
+              type="button"
+              className="fd-rail-btn"
+              title="Add QR Code"
+              onClick={() => addLayer("qr", { widthMm: 14, heightMm: 14 })}
+            >
+              <span>QR</span>
+            </button>
+            <button
+              type="button"
+              className="fd-rail-btn"
+              title="Add Barcode"
+              onClick={() => addLayer("barcode", { widthMm: 24, heightMm: 9 })}
+            >
+              <span>Bar</span>
+            </button>
+          </nav>
           {leftOpen && (
             <aside className="fd-panel fd-panel-left" aria-label="Tools and layers">
               <div className="studio-drawer-head">
@@ -707,19 +944,50 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
                   variant="ghost"
                   size="sm"
                   aria-label="Zoom out"
-                  onClick={() => setZoom((z) => Math.max(2, z - 1))}
+                  onClick={() => setZoom((z) => Math.max(0.25, Math.round((z - 0.25) * 100) / 100))}
                 >
                   <ZoomOut size={15} />
                 </Button>
-                <span className="fd-zoom-readout">{Math.round((zoom / 5) * 100)}%</span>
+                <span className="fd-zoom-readout">{Math.round(zoom * 100)}%</span>
                 <Button
                   variant="ghost"
                   size="sm"
                   aria-label="Zoom in"
-                  onClick={() => setZoom((z) => Math.min(12, z + 1))}
+                  onClick={() => setZoom((z) => Math.min(4, Math.round((z + 0.25) * 100) / 100))}
                 >
                   <ZoomIn size={15} />
                 </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  title="Fit canvas (Shift+1)"
+                  onClick={() => {
+                    setZoom(1);
+                    setPanOffset({ x: 0, y: 0 });
+                  }}
+                >
+                  <span>Fit</span>
+                </Button>
+                {selectedIds.length > 0 && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      title="Flip Horizontal"
+                      onClick={() => commitDoc(flipLayers(doc, selectedIds, "x"))}
+                    >
+                      <span>Flip H</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      title="Flip Vertical"
+                      onClick={() => commitDoc(flipLayers(doc, selectedIds, "y"))}
+                    >
+                      <span>Flip V</span>
+                    </Button>
+                  </>
+                )}
                 {!rightOpen && (
                   <button type="button" className="studio-drawer-reopen" onClick={() => setRightOpen(true)}>
                     <PanelRightOpen size={15} aria-hidden="true" />
@@ -739,16 +1007,24 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
             <div className="fd-canvas-scroll">
               <FreeDesignCanvas
                 doc={effectiveDoc}
-                scale={zoom}
+                zoom={zoom}
+                panOffset={panOffset}
+                onZoomChange={setZoom}
+                onPanChange={setPanOffset}
+                activeTool={activeTool}
                 selectedIds={selectedIds}
                 onSelectIds={setSelectedIds}
-                onMoveLayers={(ids, dx, dy, key) =>
-                  commitDoc(moveLayers(doc, ids, dx, dy, { snapGridMm }), { coalesceKey: key })
-                }
-                onUpdateLayer={(id, patch, key) => commitDoc(updateLayer(doc, id, patch), { coalesceKey: key })}
+                onLiveChange={(nextDoc) => setHistory((h) => ({ ...h, present: nextDoc }))}
+                onCommitChange={(nextDoc) => commitDoc(nextDoc)}
+                onCanvasPlaceTool={handleCanvasPlaceTool}
+                onCommitPenPath={handleCommitPenPath}
+                onDropImageFile={handleImageFile}
                 showRulers={showRulers}
-                showGuides={showGuides}
-                monochrome={monochromePreview}
+                showGrid={showGuides}
+                showSafe={showGuides}
+                showBleed={showGuides}
+                thermalPreview={monochromePreview}
+                snapGridMm={snapGridMm}
                 logoUri={settings?.customLogo || undefined}
                 readOnly={validation.readOnly}
               />
@@ -1212,6 +1488,157 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
         </div>
       )}
 
+      {subtab === "brand" && (
+        <div className="fd-grid-page" data-testid="free-design-brand-kit">
+          <div className="fd-batch-grid">
+            <div className="ui-card fd-batch-card">
+              <h3 className="fd-heading">Official Babin Rentals Logos</h3>
+              <p className="ui-help">
+                Add approved logo variants to the canvas. Automatically falls back to "Babin Rentals" text below 14×5
+                mm.
+              </p>
+              <div className="fd-row" style={{ flexWrap: "wrap" }}>
+                {BRAND_KIT.logoVariants.map((lv) => (
+                  <Button
+                    key={lv.id}
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      addLayer("logo", { name: lv.label, variant: lv.variant, widthMm: 18, heightMm: 7 });
+                      setSubtab("canvas");
+                      onNotify?.(`Added ${lv.label} to canvas.`);
+                    }}
+                  >
+                    <span>{lv.label}</span>
+                  </Button>
+                ))}
+              </div>
+
+              <h3 className="fd-heading" style={{ marginTop: 14 }}>
+                Official Category Icons (Monochrome)
+              </h3>
+              <div className="fd-row" style={{ flexWrap: "wrap", gap: 6 }}>
+                {CATEGORY_ICON_NAMES.map((iconName) => (
+                  <button
+                    key={iconName}
+                    type="button"
+                    className="ui-chip"
+                    onClick={() => {
+                      addLayer("icon", { name: `${iconName} Icon`, iconName, widthMm: 7, heightMm: 7 });
+                      setSubtab("canvas");
+                      onNotify?.(`Added ${iconName} icon to canvas.`);
+                    }}
+                  >
+                    {iconName}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="ui-card fd-batch-card">
+              <h3 className="fd-heading">Brand Colors &amp; Approved Fonts</h3>
+              <div className="fd-row" style={{ flexWrap: "wrap", gap: 8 }}>
+                {BRAND_KIT.colors.map((c) => (
+                  <button
+                    key={c.hex}
+                    type="button"
+                    className="ui-chip"
+                    title={`Apply ${c.name} (${c.hex})`}
+                    onClick={() => {
+                      if (selectedLayer) {
+                        const patch =
+                          selectedLayer.type === "shape" || selectedLayer.type === "path"
+                            ? { fill: c.hex }
+                            : selectedLayer.type === "icon"
+                              ? { badgeBg: c.hex }
+                              : { color: c.hex };
+                        commitDoc(updateLayer(doc, selectedLayer.id, patch));
+                        onNotify?.(`Applied ${c.name} to ${selectedLayer.name}.`);
+                      } else {
+                        commitDoc({ ...doc, background: c.hex, updatedAt: new Date().toISOString() });
+                        onNotify?.(`Set canvas background to ${c.name}.`);
+                      }
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: "inline-block",
+                        width: 12,
+                        height: 12,
+                        borderRadius: 3,
+                        background: c.hex,
+                        border: "1px solid rgba(0,0,0,0.2)",
+                        marginRight: 6,
+                      }}
+                    />
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+
+              <div className="fd-row" style={{ flexWrap: "wrap", gap: 6, marginTop: 12 }}>
+                {BRAND_KIT.fonts.map((f) => (
+                  <button
+                    key={f.label}
+                    type="button"
+                    className="ui-chip"
+                    onClick={() => {
+                      if (selectedLayer && (selectedLayer.type === "text" || selectedLayer.type === "variable")) {
+                        commitDoc(updateLayer(doc, selectedLayer.id, { fontFamily: f.value }));
+                        onNotify?.(`Applied font ${f.label}.`);
+                      } else {
+                        addLayer("text", { text: "Babin Rentals", fontFamily: f.value });
+                        setSubtab("canvas");
+                      }
+                    }}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              <h3 className="fd-heading" style={{ marginTop: 14 }}>
+                Local Asset Library ({assets.length})
+              </h3>
+              <div className="fd-row" style={{ gap: 8 }}>
+                <input
+                  className="ui-input"
+                  placeholder="Search uploaded assets..."
+                  value={assetSearch}
+                  onChange={(e) => setAssetSearch(e.target.value)}
+                />
+                <label className="ui-btn ui-btn-secondary ui-btn-sm" style={{ cursor: "pointer" }}>
+                  <span>Upload Image/SVG</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    hidden
+                    onChange={handleImageUpload}
+                  />
+                </label>
+              </div>
+              <div className="fd-row" style={{ flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                {assets
+                  .filter((a) => !assetSearch || a.name.toLowerCase().includes(assetSearch.toLowerCase()))
+                  .map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      className="ui-chip"
+                      onClick={() => {
+                        addLayer("image", { name: a.name, assetId: a.id, src: a.dataUrl, widthMm: 18, heightMm: 18 });
+                        setSubtab("canvas");
+                      }}
+                    >
+                      {a.name} ({findAssetReferences(projects, a.id).length} used)
+                    </button>
+                  ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {subtab === "templates" && (
         <div className="fd-grid-page" data-testid="free-design-templates">
           <div className="fd-row" style={{ flexWrap: "wrap" }}>
@@ -1292,6 +1719,16 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
             >
               Archived
             </button>
+            <select
+              className="ui-select"
+              aria-label="Sort projects"
+              value={designSort}
+              onChange={(e) => setDesignSort(e.target.value)}
+            >
+              <option value="recent">Sort: Recent</option>
+              <option value="name">Sort: Name A-Z</option>
+              <option value="size">Sort: Size</option>
+            </select>
           </div>
           <div className="fd-card-grid">
             {filteredProjects.map((p) => (
@@ -1524,9 +1961,168 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
                 Queue sequence ({Math.max(0, seqEnd - seqStart + 1)} labels)
               </Button>
             </div>
+            <div className="ui-card fd-batch-card">
+              <h3 className="fd-heading">Bind from Library Equipment ({items.length})</h3>
+              <p className="ui-help">
+                Bind real inventory records ({"{{name}}"}, {"{{sku}}"}, {"{{serial}}"}, {"{{category}}"}, {"{{url}}"})
+                without mutating Library identity.
+              </p>
+              <div className="fd-equip-list">
+                {items.slice(0, 25).map((item) => {
+                  const key = item.id || item.sku || item.name;
+                  const checked = selectedEquipIds.includes(key);
+                  return (
+                    <div key={key} className="fd-equip-row">
+                      <label className="fd-row" style={{ gap: 6, flex: 1 }}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            setSelectedEquipIds((prev) =>
+                              e.target.checked ? [...prev, key] : prev.filter((id) => id !== key)
+                            )
+                          }
+                        />
+                        <span>
+                          <strong>{item.sku || "NO-SKU"}</strong> · {item.name}
+                        </span>
+                      </label>
+                      {checked && (
+                        <div className="fd-row" style={{ gap: 4 }}>
+                          <input
+                            className="ui-input"
+                            style={{ width: 92 }}
+                            placeholder="Serial"
+                            aria-label={`Serial override for ${item.sku}`}
+                            value={serialOverrides[key] ?? item.serial_number ?? ""}
+                            onChange={(e) => setSerialOverrides((prev) => ({ ...prev, [key]: e.target.value }))}
+                          />
+                          <input
+                            className="ui-input"
+                            style={{ width: 54 }}
+                            type="number"
+                            min={1}
+                            max={100}
+                            aria-label={`Copies for ${item.sku}`}
+                            value={copiesOverrides[key] ?? 1}
+                            onChange={(e) =>
+                              setCopiesOverrides((prev) => ({ ...prev, [key]: Number(e.target.value) || 1 }))
+                            }
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="fd-row" style={{ flexWrap: "wrap", marginTop: 8 }}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={selectedEquipIds.length === 0}
+                  onClick={() => {
+                    const chosen = items.filter((it) => selectedEquipIds.includes(it.id || it.sku || it.name));
+                    const rows = equipmentItemsToBatchRows(chosen, { serialOverrides, copiesOverrides });
+                    if (rows[0]) {
+                      setPreviewRow(rows[0]);
+                      setSubtab("canvas");
+                      onNotify?.(`Previewing ${rows[0].sku} on canvas.`);
+                    }
+                  }}
+                >
+                  Preview on canvas
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={selectedEquipIds.length === 0}
+                  onClick={() => {
+                    const chosen = items.filter((it) => selectedEquipIds.includes(it.id || it.sku || it.name));
+                    const rows = equipmentItemsToBatchRows(chosen, { serialOverrides, copiesOverrides });
+                    const entries = rows.map((row) => createFreeDesignQueueEntry(doc, { qty: 1, variables: row }));
+                    onQueueFreeEntries?.(entries);
+                    onNotify?.(`Queued ${entries.length} equipment-bound Free Design labels.`);
+                  }}
+                >
+                  Queue {selectedEquipIds.length} equipment items
+                </Button>
+              </div>
+
+              <h3 className="fd-heading" style={{ marginTop: 14 }}>
+                Batch Text &amp; Logo Replace
+              </h3>
+              <div className="fd-field-grid">
+                <label className="fd-field">
+                  <span>Find text</span>
+                  <input
+                    className="ui-input"
+                    value={batchFindText}
+                    onChange={(e) => setBatchFindText(e.target.value)}
+                  />
+                </label>
+                <label className="fd-field">
+                  <span>Replace with</span>
+                  <input
+                    className="ui-input"
+                    value={batchReplaceText}
+                    onChange={(e) => setBatchReplaceText(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="fd-row" style={{ gap: 6 }}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={!batchFindText}
+                  onClick={() => {
+                    commitDoc(
+                      replaceTextAndLogosBatch(doc, { findText: batchFindText, replaceText: batchReplaceText })
+                    );
+                    onNotify?.("Applied batch text replacement.");
+                  }}
+                >
+                  Replace in design
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    commitDoc(replaceTextAndLogosBatch(doc, { logoVariant: "dark" }));
+                    onNotify?.("Swapped logos to Dark variant.");
+                  }}
+                >
+                  Logos → Dark
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    commitDoc(replaceTextAndLogosBatch(doc, { logoVariant: "white" }));
+                    onNotify?.("Swapped logos to White variant.");
+                  }}
+                >
+                  Logos → White
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       )}
+
+      <footer className="fd-status-bar" role="status" aria-label="Free Designer status bar">
+        <span>
+          <strong>
+            {doc.widthMm} × {doc.heightMm} mm
+          </strong>{" "}
+          ({doc.shape})
+        </span>
+        <span>Zoom: {Math.round(zoom * 100)}%</span>
+        <span>Tool: {activeTool}</span>
+        <span>Layers: {doc.layers.length}</span>
+        <span>Selected: {selectedIds.length}</span>
+        {monochromePreview && <span>Thermal 1-bit</span>}
+        <span className="fd-status-save">{saveState}</span>
+      </footer>
     </div>
   );
 }
