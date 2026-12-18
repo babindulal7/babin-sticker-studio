@@ -34,6 +34,11 @@ export function unitSkuFor(item, ordinal) {
   return makeSequencedSku(sku, { enabled: true }, ordinal - 1);
 }
 
+// The id of the unit at `index`: its stored id, or a stable fallback when it has none.
+function unitIdAt(item, unit, index) {
+  return typeof unit.id === "string" && unit.id ? unit.id : `${item?.id || item?.sku || "item"}-u${index + 1}`;
+}
+
 /**
  * The units of an item as the editor and table see them, in order. Stored ids are kept; a unit without one gets a
  * stable fallback id. `extra` marks a unit past the quantity that still holds a serial.
@@ -48,8 +53,13 @@ export function unitsOf(item) {
   return Array.from({ length: total }, (_, index) => {
     const unit = stored[index] && typeof stored[index] === "object" ? stored[index] : {};
     const serial = index === 0 && count === 1 ? clean(item?.serial_number) : clean(unit.serial);
-    const id = typeof unit.id === "string" && unit.id ? unit.id : `${item?.id || item?.sku || "item"}-u${index + 1}`;
-    return { id, ordinal: index + 1, sku: unitSkuFor(item, index + 1), serial, extra: index >= count };
+    return {
+      id: unitIdAt(item, unit, index),
+      ordinal: index + 1,
+      sku: unitSkuFor(item, index + 1),
+      serial,
+      extra: index >= count,
+    };
   });
 }
 
@@ -60,6 +70,64 @@ export function serialSummary(item) {
   const filled = units.filter((unit) => unit.serial).length;
   const unassigned = count > 1 && clean(item?.serial_number) ? clean(item.serial_number) : "";
   return { filled, total: count, unassigned };
+}
+
+// A unit code ends in its number, and the part before the number is the code's prefix (CAM-FX3- for CAM-FX3-02).
+const TRAILING_NUMBER = /^(.*?)(\d+)$/;
+const codeKey = (sku) => (sku == null ? "" : String(sku).trim().toUpperCase());
+
+// The highest unit number that can hold a code: the quantity, or past it a stored unit that still holds a serial.
+function unitsCovered(item) {
+  const count = labelCountFor(item);
+  const stored = Array.isArray(item?.units) ? item.units : [];
+  for (let index = stored.length - 1; index >= count; index--) {
+    if (clean(stored[index]?.serial)) return index + 1;
+  }
+  return count;
+}
+
+/**
+ * The SKUs in use, and the unit codes of items with several units, for checking a made SKU. The codes are not listed.
+ * An item with several units is kept as its SKU, the number of its first code and how many units it covers. A candidate
+ * is checked by its trailing number against the item that owns that number, so a stored quantity of any size costs the
+ * same as a small one. `has(sku)` says whether a SKU or a unit code is in use; `add(sku)` and `addItem(item)` add one.
+ */
+export function createUnitCodeRegistry(items = []) {
+  const exact = new Set();
+  const families = new Map(); // upper-case prefix -> [{ item, start, covered }]
+  const registry = {
+    add(sku) {
+      const key = codeKey(sku);
+      if (key) exact.add(key);
+      return registry;
+    },
+    addItem(item) {
+      registry.add(item?.sku);
+      if (labelCountFor(item) > 1) {
+        const first = TRAILING_NUMBER.exec(unitSkuFor(item, 1));
+        if (first) {
+          const prefix = first[1].toUpperCase();
+          if (!families.has(prefix)) families.set(prefix, []);
+          families.get(prefix).push({ item, start: Number(first[2]), covered: unitsCovered(item) });
+        }
+      }
+      return registry;
+    },
+    has(sku) {
+      const key = codeKey(sku);
+      if (exact.has(key)) return true;
+      const match = TRAILING_NUMBER.exec(key);
+      const owners = match ? families.get(match[1]) : undefined;
+      if (!owners) return false;
+      const number = Number(match[2]);
+      return owners.some(({ item, start, covered }) => {
+        const ordinal = number - start + 1;
+        return ordinal >= 1 && ordinal <= covered && codeKey(unitSkuFor(item, ordinal)) === key;
+      });
+    },
+  };
+  items.forEach((item) => registry.addItem(item));
+  return registry;
 }
 
 function serialProblem(serial) {
@@ -104,14 +172,20 @@ export function unitFieldsFor(item, rows) {
 export function unitFieldsForCount(item, n) {
   if (!Number.isInteger(n) || n < 1 || n > QUANTITY_MAX) throw Error("Enter a whole quantity from 1 to 500.");
   const before = labelCountFor(item);
-  let rows = unitsOf(item).map(({ id, serial }) => ({ id, serial }));
+  const stored = Array.isArray(item?.units) ? item.units : [];
+  let rows;
   if (n < before) {
-    const held = rows.findIndex((row, index) => index >= n && clean(row.serial));
+    // Lowering keeps the first n units and drops the rest. Only a stored unit can hold a serial, so the units past n are
+    // checked in `units` and just the n kept ones are built: a stored quantity of any size costs what n costs.
+    const held = stored.findIndex((unit, index) => index >= n && clean(unit?.serial));
     if (held >= 0) throw Error(`Clear the serial on unit ${held + 1} before lowering the quantity.`);
-    rows = rows.slice(0, n);
-  }
-  for (let index = rows.length; index < n; index++) {
-    rows.push({ id: `${item?.id || item?.sku || "item"}-u${index + 1}`, serial: "" });
+    rows = Array.from({ length: n }, (_, index) => {
+      const unit = stored[index] && typeof stored[index] === "object" ? stored[index] : {};
+      return { id: unitIdAt(item, unit, index), serial: clean(unit.serial) };
+    });
+  } else {
+    rows = unitsOf(item).map(({ id, serial }) => ({ id, serial }));
+    for (let index = rows.length; index < n; index++) rows.push({ id: unitIdAt(item, {}, index), serial: "" });
   }
   if (n === 1 && before > 1) {
     // Back to one unit: an older unassigned serial becomes that unit's serial, unless unit 1 already has another.

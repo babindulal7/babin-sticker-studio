@@ -369,3 +369,109 @@ describe("quantity changes keep unit serials", () => {
     expect(analysis.warnings).toEqual([]);
   });
 });
+
+describe("made SKUs avoid every unit code, also for a stored quantity of any size", () => {
+  const mapping = { name: "Name", sku: "SKU", category: "Category", quantity: "Qty" };
+  // Stored with quantity 99999999999 (LIBA-02). Older data can hold it; the import no longer creates it.
+  const hugeBattery = {
+    id: "bat",
+    name: "Synthetic Battery Pack",
+    sku: "BAT-HUGE",
+    category: "Battery / Power",
+    quantity: "99999999999",
+  };
+
+  it("does not throw for an unrelated row while the library holds that quantity", () => {
+    const analysis = analyzeImport({
+      rawData: [{ Name: "Rode VideoMic", SKU: "MIC-01", Category: "Audio", Qty: "1" }],
+      mapping,
+      existingItems: [hugeBattery],
+    });
+    expect(analysis.summary.newCount).toBe(1);
+    expect(analysis.summary.invalidCount).toBe(0);
+  });
+
+  it("lowers that item to 2 with no warning when a re-import asks for 2", () => {
+    const analysis = analyzeImport({
+      rawData: [{ Name: "Synthetic Battery Pack", SKU: "BAT-HUGE", Category: "Battery / Power", Qty: "2" }],
+      mapping,
+      existingItems: [hugeBattery],
+    });
+    expect(analysis.warnings).toEqual([]);
+    expect(analysis.preparedRows[0]._changeType).toBe("update");
+    const [item] = mergeImportedItems({ existingItems: [hugeBattery], preparedRows: analysis.preparedRows });
+    expect(item.quantity).toBe("2");
+    expect(item.units).toHaveLength(2);
+  });
+
+  it("refuses, without throwing, a blank-SKU row whose base every unit number of the item takes", () => {
+    const analysis = analyzeImport({
+      rawData: [{ Name: "Sony FX3 Cage", SKU: "", Category: "Camera" }],
+      mapping,
+      existingItems: [
+        { id: "cam", name: "Sony FX3 Camera Body", sku: "CAM-FX3-01", category: "Camera", quantity: "99999999999" },
+      ],
+    });
+    expect(analysis.summary.invalidCount).toBe(1);
+    expect(analysis.preparedRows[0]._error).toMatch(/^Row 1: No free SKU left for CAM-FX3/);
+  });
+
+  it("still makes a SKU for a blank-SKU row with another base", () => {
+    const analysis = analyzeImport({
+      rawData: [{ Name: "Rode VideoMic", SKU: "", Category: "Audio" }],
+      mapping,
+      existingItems: [hugeBattery],
+    });
+    expect(analysis.preparedRows[0].skuGenerated).toBe(true);
+    expect(analysis.preparedRows[0].sku).toBe("AUD-RODE-01");
+  });
+
+  it("does not make CAM-FX3-02 for a blank row when the same file has CAM-FX3-01 with quantity 3", () => {
+    const analysis = analyzeImport({
+      rawData: [
+        { Name: "Sony FX3 Camera Body", SKU: "CAM-FX3-01", Category: "Camera", Qty: "3" },
+        { Name: "Sony FX3 Cage", SKU: "", Category: "Camera", Qty: "" },
+      ],
+      mapping,
+      existingItems: [],
+    });
+    expect(analysis.preparedRows[1].skuGenerated).toBe(true);
+    expect(analysis.preparedRows[1].sku).toBe("CAM-FX3-04");
+  });
+
+  it("skips a number when one of the made item's unit codes is a library SKU", () => {
+    const analysis = analyzeImport({
+      rawData: [{ Name: "Sony FX3 Cage", SKU: "", Category: "Camera", Qty: "3" }],
+      mapping,
+      existingItems: [{ id: "bat", name: "Sony FX3 Battery", sku: "CAM-FX3-02", category: "Camera", quantity: "1" }],
+    });
+    // CAM-FX3-01 would give units 01, 02 and 03, and unit 2 is the battery's SKU. The first free run is 03 to 05.
+    expect(analysis.preparedRows[0].sku).toBe("CAM-FX3-03");
+  });
+
+  it("does not let a row refused for its own quantity reserve that row's units", () => {
+    const analysis = analyzeImport({
+      rawData: [
+        { Name: "Sony FX3 Camera Body", SKU: "CAM-FX3-01", Category: "Camera", Qty: "99999999999" },
+        { Name: "Sony FX3 Cage", SKU: "", Category: "Camera", Qty: "" },
+      ],
+      mapping,
+      existingItems: [],
+    });
+    expect(analysis.preparedRows[0]._changeType).toBe("invalid");
+    expect(analysis.preparedRows[1].sku).toBe("CAM-FX3-02");
+  });
+
+  it("keeps the unit codes of a made item with several units from a later made SKU", () => {
+    const analysis = analyzeImport({
+      rawData: [
+        { Name: "Sony FX3 Cage", SKU: "", Category: "Camera", Qty: "3" },
+        { Name: "Sony FX3 Body", SKU: "", Category: "Camera", Qty: "" },
+      ],
+      mapping,
+      existingItems: [],
+    });
+    // The cage is CAM-FX3-01 with units 01 to 03, so the body starts after them.
+    expect(analysis.preparedRows.map((row) => row.sku)).toEqual(["CAM-FX3-01", "CAM-FX3-04"]);
+  });
+});

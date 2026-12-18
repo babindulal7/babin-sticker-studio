@@ -268,3 +268,25 @@ describe("makeSku with a batch cursor", () => {
     expect(new Set(skus).size).toBe(150);
   });
 });
+
+describe("makeSku for an item with several units", () => {
+  const cage = { name: "Sony FX3 Cage", category: "Camera" };
+
+  it("needs every unit code of the item to be free, not only its own SKU", () => {
+    expect(makeSku({ ...cage, quantity: 3 }, new Set(["CAM-FX3-02"]))).toBe("CAM-FX3-03");
+  });
+
+  it("checks only its own SKU for an item with one unit", () => {
+    expect(makeSku({ ...cage, quantity: 1 }, new Set(["CAM-FX3-02"]))).toBe("CAM-FX3-01");
+  });
+
+  it("returns at once for a stored quantity of any size, since it checks at most 500 unit codes", () => {
+    expect(makeSku({ ...cage, quantity: "99999999999" }, new Set())).toBe("CAM-FX3-01");
+  });
+
+  it("fails at once for the same base after the numbers run out", () => {
+    const cursor = new Map();
+    expect(() => makeSku(cage, { has: () => true }, cursor)).toThrow(/No free SKU left for CAM-FX3/);
+    expect(cursor.get("CAM-FX3")).toBe(100000);
+  });
+});

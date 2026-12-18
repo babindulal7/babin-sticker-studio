@@ -1,7 +1,7 @@
 import { uid, getEquipmentType, labelCountFor } from "../config/tokens.js";
 import { serializedCopiesError } from "./serialUnits.js";
 import { makeSku } from "./skuGenerator.js";
-import { unitFieldsForCount, unitsOf } from "./itemUnits.js";
+import { createUnitCodeRegistry, unitFieldsForCount } from "./itemUnits.js";
 
 export const APP_FIELDS = [
   { key: "name", label: "Item Name", required: true },
@@ -197,28 +197,29 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
     if (!libraryByName.has(key)) libraryByName.set(key, []);
     libraryByName.get(key).push(sku);
   });
-  const skusInFile = new Set();
+  // Every SKU in use, and every unit code of an item with several units: the library's items, then the file's explicit
+  // rows, then each made SKU as it is made. A made SKU must avoid all of them, and a made item needs its own unit codes
+  // free too (unit 2 of CAM-FX3-01 is CAM-FX3-02). Codes are checked by number, so a stored quantity costs nothing.
+  const taken = createUnitCodeRegistry(existingItems);
+  // The units an explicit row gives its item: its quantity when that is a whole count, otherwise one.
+  const rowUnits = (row) => {
+    const quantity = normalizeQuantity(
+      mapping.quantity && row[mapping.quantity] != null ? String(row[mapping.quantity]).trim() : ""
+    );
+    return isWholeQuantity(quantity) && quantity ? quantity : "1";
+  };
   rawData.forEach((row) => {
-    const norm = mapping.sku ? normalizeSku(row[mapping.sku]) : "";
-    if (norm) skusInFile.add(norm);
-  });
-  const takenSkus = new Set([...existingMap.keys(), ...skusInFile]);
-  // A made SKU must not be a unit code of an existing item either: unit 2 of CAM-FX3-01 is CAM-FX3-02. unitsOf lists
-  // every unit's code, as the Library's SKU check does.
-  existingItems.forEach((item) => {
-    unitsOf(item).forEach((unit) => {
-      const key = normalizeSku(unit.sku);
-      if (key) takenSkus.add(key);
-    });
+    const sku = mapping.sku ? row[mapping.sku] : "";
+    if (normalizeSku(sku)) taken.addItem({ sku, quantity: rowUnits(row) });
   });
   // One cursor for the whole file: each made SKU's number is remembered per base, so a file of many rows with
   // no SKU does not rescan from 01 for every row (the search was quadratic in the number of rows).
   const skuCursor = new Map();
-  const makeRowSku = (row) => {
+  const makeRowSku = (row, quantity) => {
     const name = String(row[mapping.name] ?? "").trim();
     const category = mapping.category ? String(row[mapping.category] ?? "").trim() : "";
-    const sku = makeSku({ name, category }, takenSkus, skuCursor);
-    takenSkus.add(normalizeSku(sku));
+    const sku = makeSku({ name, category, quantity }, taken, skuCursor);
+    taken.addItem({ sku, quantity });
     return sku;
   };
 
@@ -252,14 +253,25 @@ export function analyzeImport({ rawData = [], mapping = {}, existingItems = [] }
       ? null
       : `Quantity "${incoming.quantity}" must be a whole number from 1 to ${MAX_IMPORT_COPIES}`;
     const skuGenerated = !incoming.sku && !missingName && !copiesCell.error && !serialError && !quantityError;
-    if (skuGenerated) incoming.sku = makeRowSku(row);
+    // A made SKU has no number left when every number of its base is taken (a library item can store a quantity that
+    // covers them all). The row is refused for that reason, and the rest of the file still imports.
+    let skuError = null;
+    if (skuGenerated) {
+      try {
+        incoming.sku = makeRowSku(row, incoming.quantity);
+      } catch (err) {
+        skuError = `${err.message}. Enter a SKU for this row.`;
+      }
+    }
     const rawSku = incoming.sku;
     const normSku = normalizeSku(rawSku);
     const possibleMatches = skuGenerated ? libraryByName.get(nameKey(incoming.name)) || [] : [];
 
-    if (missingName || !rawSku || copiesCell.error || serialError || quantityError) {
-      let errorMsg = `Row ${rowNum}: ${copiesCell.error || serialError || quantityError}`;
-      if (!rawSku && !copiesCell.error && !serialError && !quantityError) errorMsg = `Row ${rowNum}: Missing SKU`;
+    if (missingName || !rawSku || copiesCell.error || serialError || quantityError || skuError) {
+      let errorMsg = `Row ${rowNum}: ${copiesCell.error || serialError || quantityError || skuError}`;
+      if (!rawSku && !copiesCell.error && !serialError && !quantityError && !skuError) {
+        errorMsg = `Row ${rowNum}: Missing SKU`;
+      }
       if (missingName) errorMsg = `Row ${rowNum}: Missing Item Name`;
       const invalidEntry = {
         _rowNum: rowNum,

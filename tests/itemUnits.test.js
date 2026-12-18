@@ -7,6 +7,7 @@ import {
   serialsFromPaste,
   skuChangeError,
   normalizeItemUnits,
+  createUnitCodeRegistry,
   UNITS_VERSION,
   serialUnchanged,
 } from "../src/utils/itemUnits.js";
@@ -184,6 +185,66 @@ describe("quantity changes", () => {
   it("refuses a quantity outside 1 to 500", () => {
     expect(() => unitFieldsForCount(cam(), 0)).toThrow(/whole quantity/);
     expect(() => unitFieldsForCount(cam(), 501)).toThrow(/whole quantity/);
+  });
+
+  it("lowers a stored quantity of any size to 2 without building its units", () => {
+    const item = { ...cam({ quantity: "99999999999" }), units: [{ id: "u1" }, { id: "u2" }] };
+    const fields = unitFieldsForCount(item, 2);
+    expect(fields.quantity).toBe(2);
+    expect(fields.units.map((unit) => unit.id)).toEqual(["u1", "u2"]);
+  });
+
+  it("still refuses to lower a stored quantity of any size while a dropped unit holds a serial", () => {
+    const item = { ...cam({ quantity: "99999999999" }), units: [{ id: "u1" }, { id: "u2", serial: "SN-2" }] };
+    expect(() => unitFieldsForCount(item, 1)).toThrow(/Clear the serial on unit 2/);
+  });
+});
+
+describe("unit code registry", () => {
+  it("takes every unit code of an item with several units, and no other number", () => {
+    const registry = createUnitCodeRegistry([cam({ quantity: 3 })]);
+    expect(["CAM-FX3-01", "CAM-FX3-02", "CAM-FX3-03"].every((sku) => registry.has(sku))).toBe(true);
+    expect(registry.has("cam-fx3-02")).toBe(true);
+    expect(registry.has("CAM-FX3-04")).toBe(false);
+  });
+
+  it("takes only the SKU of an item with one unit", () => {
+    const registry = createUnitCodeRegistry([cam({ quantity: 1 })]);
+    expect(registry.has("CAM-FX3-01")).toBe(true);
+    expect(registry.has("CAM-FX3-02")).toBe(false);
+  });
+
+  it("finds a code by its number, so a stored quantity of any size costs nothing", () => {
+    const registry = createUnitCodeRegistry([cam({ quantity: "99999999999" })]);
+    expect(registry.has("CAM-FX3-1234567")).toBe(true);
+    expect(registry.has("CAM-FX3-99999999999")).toBe(true);
+    expect(registry.has("CAM-FX3-100000000000")).toBe(false);
+  });
+
+  it("keeps the code of a unit past the quantity that still holds a serial", () => {
+    const registry = createUnitCodeRegistry([
+      cam({ quantity: 2, units: [{ id: "u1" }, { id: "u2" }, { id: "u3", serial: "SN-3" }] }),
+    ]);
+    expect(registry.has("CAM-FX3-03")).toBe(true);
+    expect(registry.has("CAM-FX3-04")).toBe(false);
+  });
+
+  it("takes the codes of an item added later", () => {
+    const registry = createUnitCodeRegistry();
+    registry.addItem({ sku: "CAM-FX3-04", quantity: "2" });
+    expect(registry.has("CAM-FX3-05")).toBe(true);
+    expect(registry.has("CAM-FX3-06")).toBe(false);
+  });
+
+  it("numbers the codes from the item's own SKU, and from 01 when the SKU has no number", () => {
+    const numbered = createUnitCodeRegistry([cam({ sku: "CAM-FX3-05", quantity: 2 })]);
+    expect(numbered.has("CAM-FX3-06")).toBe(true);
+    expect(numbered.has("CAM-FX3-04")).toBe(false);
+    expect(numbered.has("CAM-FX3-07")).toBe(false);
+    const plain = createUnitCodeRegistry([cam({ sku: "CAM-FX3", quantity: 2 })]);
+    expect(plain.has("CAM-FX3")).toBe(true);
+    expect(plain.has("CAM-FX3-02")).toBe(true);
+    expect(plain.has("CAM-FX3-03")).toBe(false);
   });
 });
 
