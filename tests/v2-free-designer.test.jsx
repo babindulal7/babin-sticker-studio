@@ -186,6 +186,103 @@ describe("ST-24 / ST-25 / ST-26: Persistence, templates, assets, security & cut 
   });
 });
 
+describe("Free Designer SVG pictures: base64 and percent-encoded data URLs", () => {
+  // FreeDesignerWorkspace reads a picture with FileReader.readAsDataURL, which writes "data:image/svg+xml;base64,...".
+  const badgeMarkup =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" onload="alert(1)"><script>evil()</script><rect width="10" height="10"/></svg>';
+  const base64DataUrl = (markup) => `data:image/svg+xml;base64,${Buffer.from(markup, "utf8").toString("base64")}`;
+  const payloadOf = (dataUrl) => decodeURIComponent(dataUrl.slice(dataUrl.indexOf(",") + 1));
+
+  it("stores a base64 SVG picture as the sanitised markup its data URL decodes to", () => {
+    const { asset } = addAssetDedup([], {
+      name: "badge.svg",
+      mimeType: "image/svg+xml",
+      dataUrl: base64DataUrl(badgeMarkup),
+    });
+    expect(asset.dataUrl.startsWith("data:image/svg+xml;charset=utf-8,")).toBe(true);
+    expect(payloadOf(asset.dataUrl)).toBe(sanitizeSvgMarkup(badgeMarkup));
+  });
+
+  it("decodes base64 SVG bytes as UTF-8, so non-ASCII text in the picture survives", () => {
+    const markup =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="10"><text x="0" y="8">बबिन रेन्टल्स</text></svg>';
+    const { asset } = addAssetDedup([], {
+      name: "label.svg",
+      mimeType: "image/svg+xml",
+      dataUrl: base64DataUrl(markup),
+    });
+    expect(payloadOf(asset.dataUrl)).toBe(markup);
+  });
+
+  it("stores the same picture identically whether its data URL is base64 or percent-encoded", () => {
+    const fromPercent = addAssetDedup([], {
+      name: "badge.svg",
+      mimeType: "image/svg+xml",
+      dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(badgeMarkup)}`,
+    });
+    const fromBase64 = addAssetDedup([], {
+      name: "badge.svg",
+      mimeType: "image/svg+xml",
+      dataUrl: base64DataUrl(badgeMarkup),
+    });
+    expect(fromBase64.asset.dataUrl).toBe(fromPercent.asset.dataUrl);
+    expect(fromBase64.asset.hash).toBe(fromPercent.asset.hash);
+  });
+
+  it("re-importing a bundle that holds a base64 SVG picture keeps the sanitised markup", () => {
+    const bundle = JSON.stringify({
+      bundleVersion: 1,
+      document: createBlankDesign({
+        layers: [createLayer("image", { assetId: "asset-svg", src: base64DataUrl(badgeMarkup) })],
+      }),
+      assets: [
+        {
+          id: "asset-svg",
+          hash: "ast-test",
+          name: "badge.svg",
+          mimeType: "image/svg+xml",
+          dataUrl: base64DataUrl(badgeMarkup),
+        },
+      ],
+    });
+    const imported = importProjectBundle(bundle);
+    expect(imported.ok).toBe(true);
+    expect(payloadOf(imported.assets[0].dataUrl)).toBe(sanitizeSvgMarkup(badgeMarkup));
+  });
+
+  it("a malformed base64 picture in a bundle is stored empty and does not stop the import", () => {
+    const bundle = JSON.stringify({
+      bundleVersion: 1,
+      document: createBlankDesign(),
+      assets: [
+        {
+          id: "asset-bad",
+          hash: "ast-bad",
+          name: "bad.svg",
+          mimeType: "image/svg+xml",
+          dataUrl: "data:image/svg+xml;base64,@@not-base64@@",
+        },
+      ],
+    });
+    const imported = importProjectBundle(bundle);
+    expect(imported.ok).toBe(true);
+    expect(imported.assets).toHaveLength(1);
+    expect(payloadOf(imported.assets[0].dataUrl)).toBe("");
+  });
+
+  it("exports a base64-sourced SVG picture as an image whose data URL decodes to the markup", () => {
+    const { asset } = addAssetDedup([], {
+      name: "badge.svg",
+      mimeType: "image/svg+xml",
+      dataUrl: base64DataUrl(badgeMarkup),
+    });
+    const doc = createBlankDesign({ layers: [createLayer("image", { assetId: asset.id, src: asset.dataUrl })] });
+    const href = /<image href="([^"]+)"/.exec(renderDesignToSvgString(doc))?.[1];
+    expect(href).toBeDefined();
+    expect(payloadOf(href)).toBe(sanitizeSvgMarkup(badgeMarkup));
+  });
+});
+
 describe("ST-27 / ST-28: Variables, Unicode, 200-row batch & immutable Print Queue snapshots", () => {
   it("preserves leading zeros and Nepali Unicode, isolates bad CSV rows, and creates immutable queue snapshots", () => {
     const csv = ["sku,name,copies", "0012,बबिन रेन्टल्स FX3,2", "0013,Bad Row,notanumber", "0014,Aputure 600d Pro,3"].join(
