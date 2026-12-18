@@ -45,6 +45,7 @@ import { usePreviewNavigation } from "../../hooks/usePreviewNavigation.js";
 import {
   editableNumbering,
   editQueueNumbering,
+  hasRecordedHistory,
   keyOfLabel,
   maxQueueQuantity,
   queueForSelectedKeys,
@@ -657,24 +658,34 @@ export function PrintView({
   };
   const openNumbering = (entry, idx) => {
     const seed = parseSkuSeed(entry.item?.sku);
+    setQueueError("");
     setEditLine({
       idx,
       entry,
       enabled: Boolean(entry.sequenceConfig?.enabled),
       start: entry.sequenceConfig?.start ?? seed?.start ?? 1,
       pad: entry.sequenceConfig?.pad ?? seed?.pad ?? 2,
+      error: "",
     });
   };
   const saveNumbering = () => {
+    if (!editLine) return;
     try {
       if (editLine.entry !== queue[editLine.idx]) throw Error("Queue changed. Reopen the editor.");
-      const updated = editQueueNumbering(queue, editLine.idx, editLine, items, history.view);
+      const updated = editQueueNumbering(queue, editLine.idx, editLine, items);
+      const repeated = hasRecordedHistory(updated[editLine.idx], history.view);
       setQueue(updated);
       setEditLine(null);
       setQueueError("");
-      showToast("Numbering updated. Review the generated codes before printing.");
+      showToast(
+        repeated
+          ? "Numbering saved. Some codes were printed before — review before printing."
+          : "Numbering updated. Review the generated codes before printing."
+      );
     } catch (error) {
-      setQueueError(error.message);
+      const msg = error?.message || "Could not save numbering.";
+      setEditLine((prev) => (prev ? { ...prev, error: msg } : prev));
+      setQueueError(msg);
     }
   };
   const viewDims =
@@ -1390,7 +1401,7 @@ export function PrintView({
                               <Button
                                 variant="secondary"
                                 size="sm"
-                                disabled={Boolean(selection) || !historyReady || printing || exporting}
+                                disabled={Boolean(selection) || printing || exporting}
                                 title={selection ? SELECTED_NUMBERING_REASON : undefined}
                                 onClick={() => openNumbering(entry, idx)}
                               >
@@ -1512,12 +1523,14 @@ export function PrintView({
                             </div>
                           )}
                           {!selection && editLine?.idx === idx && (
-                            <div className="prt-numbering">
+                            <div className="prt-numbering" data-testid="numbering-editor">
                               <label className="prt-check-line">
                                 <input
                                   type="checkbox"
                                   checked={editLine.enabled}
-                                  onChange={(e) => setEditLine((prev) => ({ ...prev, enabled: e.target.checked }))}
+                                  onChange={(e) =>
+                                    setEditLine((prev) => ({ ...prev, enabled: e.target.checked, error: "" }))
+                                  }
                                 />{" "}
                                 Number each unit
                               </label>
@@ -1532,7 +1545,12 @@ export function PrintView({
                                       min="1"
                                       max="999999"
                                       value={editLine.start}
-                                      onChange={(e) => setEditLine((prev) => ({ ...prev, start: e.target.value }))}
+                                      onChange={(e) =>
+                                        setEditLine((prev) => ({ ...prev, start: e.target.value, error: "" }))
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") saveNumbering();
+                                      }}
                                     />
                                   </label>
                                   <label className="prt-label">
@@ -1544,13 +1562,50 @@ export function PrintView({
                                       min="1"
                                       max="8"
                                       value={editLine.pad}
-                                      onChange={(e) => setEditLine((prev) => ({ ...prev, pad: e.target.value }))}
+                                      onChange={(e) =>
+                                        setEditLine((prev) => ({ ...prev, pad: e.target.value, error: "" }))
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") saveNumbering();
+                                      }}
                                     />
                                   </label>
+                                  {Number.isSafeInteger(Number(editLine.start)) &&
+                                    Number(editLine.start) >= 1 &&
+                                    Number(editLine.start) <= 999999 &&
+                                    Number.isInteger(Number(editLine.pad)) &&
+                                    Number(editLine.pad) >= 1 &&
+                                    Number(editLine.pad) <= 8 && (
+                                      <p className="prt-mute">
+                                        Preview:{" "}
+                                        {(() => {
+                                          const preview = sequenceRange({
+                                            ...entry,
+                                            sequenceConfig: {
+                                              enabled: true,
+                                              start: Number(editLine.start),
+                                              pad: Number(editLine.pad),
+                                            },
+                                          });
+                                          return preview.first === preview.last
+                                            ? preview.first
+                                            : `${preview.first} → ${preview.last}`;
+                                        })()}
+                                      </p>
+                                    )}
                                   <p className="prt-mute">
-                                    Uses the existing SKU prefix. Previously recorded labels cannot be renumbered.
+                                    Uses the existing SKU prefix. Past print history stays unchanged; duplicate codes
+                                    warn before printing.
                                   </p>
                                 </>
+                              )}
+                              {editLine.error && (
+                                <InlineAlert
+                                  tone="error"
+                                  onDismiss={() => setEditLine((prev) => (prev ? { ...prev, error: "" } : prev))}
+                                >
+                                  {editLine.error}
+                                </InlineAlert>
                               )}
                               <div className="prt-pair">
                                 <Button variant="secondary" size="sm" onClick={saveNumbering}>

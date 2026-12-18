@@ -65,38 +65,39 @@ export function queueQuantity(entry, qty) {
   if (isOsUnit(entry.item) && qty !== Number(entry.qty)) throw Error("OS unit quantity is fixed.");
   return { ...entry, qty, ...(!entry.sequenceConfig?.enabled && qty > 1 ? { copies: true } : {}) };
 }
-export function editQueueNumbering(queue, index, input, items = [], historyView) {
+export function hasRecordedHistory(entry, historyView) {
+  if (!entry || !historyView?.labels?.size) return false;
+  const savedKeys = new Set(
+    [...historyView.labels.keys()].map((saved) => {
+      const { sku, copy } = parseLabelKey(saved);
+      return labelKeyOf(sku, copy);
+    })
+  );
+  return labelsOfQueue([entry]).some((label) => savedKeys.has(labelKeyOf(label.sku, label.copyIndex + 1)));
+}
+export function editQueueNumbering(queue, index, input, items = []) {
   const entry = queue[index];
   if (!entry || !editableNumbering(entry)) throw Error("Only ordinary local queue entries can change numbering.");
-  if (!historyView?.labels) throw Error("Wait for print history to load.");
-  const hasHistory = (label) => {
-    const key = labelKeyOf(label.sku, label.copyIndex + 1);
-    return [...historyView.labels.keys()].some((saved) => {
-      const { sku, copy } = parseLabelKey(saved);
-      return labelKeyOf(sku, copy) === key;
-    });
-  };
-  const old = labelsOfQueue([entry]);
-  if (old.some(hasHistory))
-    throw Error("This line has recorded print history. Remove it and create a new numbered job instead.");
+  const enabled = Boolean(input?.enabled);
+  const refused = serializedCopiesError(entry.item, entry.qty, enabled);
+  if (refused) throw Error(refused);
   const seed = parseSkuSeed(entry.item?.sku);
   const prefix = seed?.prefix ?? (entry.item?.sku ? entry.item.sku + "-" : "SKU-");
-  const start = Number(input.start),
-    pad = Number(input.pad);
+  const start = Number(input?.start),
+    pad = Number(input?.pad);
   if (
-    input.enabled &&
+    enabled &&
     (!Number.isSafeInteger(start) || start < 1 || start > 999999 || !Number.isInteger(pad) || pad < 1 || pad > 8)
   )
     throw Error("Start must be 1–999999 and padding 1–8 digits.");
   const next = {
     ...entry,
-    sequenceConfig: input.enabled ? { enabled: true, prefix, start, pad } : { enabled: false },
-    copies: !input.enabled && Number(entry.qty) > 1,
+    sequenceConfig: enabled ? { enabled: true, prefix, start, pad } : { enabled: false },
+    copies: !enabled && Number(entry.qty) > 1,
   };
   const candidate = queue.map((q, i) => (i === index ? next : q));
   const changed = labelsOfQueue([next]);
-  if (changed.some((l) => l.sku.length > 114 || hasHistory(l)))
-    throw Error("Generated code is too long or already has recorded history.");
+  if (changed.some((l) => l.sku.length > 114)) throw Error("Generated code is too long (maximum 114 characters).");
   validateQueueIdentity(candidate, items);
   return candidate;
 }
