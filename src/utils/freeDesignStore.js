@@ -489,11 +489,14 @@ export async function loadFreeDesignState() {
     storeLoadChecked(FREE_STORE_KEYS.templates),
     storeLoadChecked(FREE_STORE_KEYS.recovery),
   ]);
+  // storeLoadChecked answers { ok, value, error }. A store that could not be read is not an empty one:
+  // `ok` is false then, and the caller must not save over it.
   return {
-    projects: Array.isArray(projRes?.data) ? projRes.data : [],
-    assets: Array.isArray(assetRes?.data) ? assetRes.data : [],
-    customTemplates: Array.isArray(tplRes?.data) ? tplRes.data : [],
-    recovery: recRes?.data && typeof recRes.data === "object" ? recRes.data : null,
+    ok: Boolean(projRes?.ok && assetRes?.ok && tplRes?.ok && recRes?.ok),
+    projects: Array.isArray(projRes?.value) ? projRes.value : [],
+    assets: Array.isArray(assetRes?.value) ? assetRes.value : [],
+    customTemplates: Array.isArray(tplRes?.value) ? tplRes.value : [],
+    recovery: recRes?.value && typeof recRes.value === "object" ? recRes.value : null,
   };
 }
 

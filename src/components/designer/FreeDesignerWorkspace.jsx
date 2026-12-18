@@ -156,6 +156,11 @@ export function FreeDesignerWorkspace({ settings, onQueueFreeEntries, onNotify }
     let active = true;
     loadFreeDesignState().then((state) => {
       if (!active) return;
+      if (!state.ok) {
+        // Saving now would write over designs that are still on disk but could not be read.
+        setSaveState("Save paused: saved designs could not be read");
+        return;
+      }
       setProjects(state.projects);
       setAssets(state.assets);
       if (state.recovery && state.recovery.id) {
