@@ -81,3 +81,17 @@ describe("bare extension is a cable", () => {
     expect(suggestTemplate("Accessories", name)).not.toBe("tc");
   });
 });
+
+describe("extension names that are accessories, not cables", () => {
+  it.each([
+    ["Arm extension"],
+    ["Pole extension"],
+    ["Extension barrel 2in"],
+    ["Extension bellows"],
+    ["Extension set"],
+    ["Extension-tube"],
+    ["Extension 25mm tube"],
+  ])("does not size %s as a cable", (name) => {
+    expect(suggestTemplate("Accessories", name)).not.toBe("tc");
+  });
+});

@@ -946,7 +946,7 @@ export function getEquipmentType(category = "", name = ""): Category {
 // not when it names an accessory: extension arm, tube, ring, pole, rod, bar, head, mount or clamp.
 // Connector names stay unbounded, so a model name such as "XLR3" still counts.
 const CABLE_WORDS =
-  /\bcables?\b|\bcord(?:set)?s?\b|\bleads?\b|\bextensions?\b(?!\s+(?:arm|tube|ring|pole|rod|bar|head|mount|clamp)s?\b)|\bpatch|\bwire\b|power cable|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|powercon/;
+  /\bcables?\b|\bcord(?:set)?s?\b|\bleads?\b|\b(?:usb-?c|usb|ethernet|lan|network|power|mains|data|dmx)\s+extensions?\b|\bextensions?\s+(?:reels?|leads?|cords?|cables?|sockets?)\b|\bpatch|\bwire\b|power cable|d-?tap|usb-?c|hdmi|xlr|bnc|sdi|powercon/;
 
 export function suggestTemplate(category: string, name = ""): string {
   const raw = `${category || ""} ${name || ""}`.toLowerCase();
