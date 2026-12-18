@@ -5,7 +5,12 @@
 
 import React, { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { roundMm } from "../../utils/freeDesignDoc.js";
-import { computeMoveWithSnapGuides, selectLayersInRect, updateLayer } from "../../utils/freeDesignOps.js";
+import {
+  computeMoveWithSnapGuides,
+  sameLayerGeometry,
+  selectLayersInRect,
+  updateLayer,
+} from "../../utils/freeDesignOps.js";
 import { renderDesignToSvgString } from "../../utils/freeDesignSvg.js";
 
 const RULER_PX = 22;
@@ -239,7 +244,8 @@ export function FreeDesignCanvas({
       return;
     }
     if (g.mode === "pan") return;
-    if (g.hasMoved && g.latestDoc && g.latestDoc !== g.baseDoc) {
+    // A drag that ends with every layer back where it started changes nothing, so it records no undo step.
+    if (g.hasMoved && g.latestDoc && g.latestDoc !== g.baseDoc && !sameLayerGeometry(g.baseDoc, g.latestDoc)) {
       onCommitChange?.(g.latestDoc, { before: g.baseDoc });
     }
   };

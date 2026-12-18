@@ -226,6 +226,19 @@ export function pasteLayersFromClipboard(doc, clipboardLayers, offsetMm = 2) {
   };
 }
 
+// True when two documents hold the same layers at the same position, size and rotation. Layers are matched by id
+// (ids are unique in a document), so object identity and the revision stamp do not matter. A drag that ends where it
+// started returns a new document object, so the canvas uses this to skip recording an undo step for it.
+export function sameLayerGeometry(a, b) {
+  if (a.layers.length !== b.layers.length) return false;
+  const fields = ["xMm", "yMm", "widthMm", "heightMm", "rotationDeg"];
+  const bById = new Map(b.layers.map((l) => [l.id, l]));
+  return a.layers.every((la) => {
+    const lb = bById.get(la.id);
+    return lb !== undefined && fields.every((f) => la[f] === lb[f]);
+  });
+}
+
 /** Per-project undo/redo stack with gesture coalescing (e.g. pointer drag). */
 export function createHistoryStack(initialDoc, maxSteps = 60) {
   return {

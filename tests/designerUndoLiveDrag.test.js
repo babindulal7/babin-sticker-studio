@@ -5,7 +5,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createBlankDesign, createLayer } from "../src/utils/freeDesignDoc.js";
-import { createHistoryStack, moveLayers, pushHistory, redoHistory, undoHistory } from "../src/utils/freeDesignOps.js";
+import {
+  createHistoryStack,
+  moveLayers,
+  pushHistory,
+  redoHistory,
+  sameLayerGeometry,
+  undoHistory,
+} from "../src/utils/freeDesignOps.js";
 
 const source = (relative) => readFileSync(new URL(relative, import.meta.url), "utf8");
 
@@ -53,9 +60,55 @@ describe("Designer undo: the drag commit is wired to the gesture base document",
     expect(canvas).toMatch(/onCommitChange\?\.\(g\.latestDoc, \{ before: g\.baseDoc \}\)/);
   });
 
+  it("FreeDesignCanvas skips the commit when the drag leaves every layer where it started", () => {
+    const canvas = source("../src/components/designer/FreeDesignCanvas.jsx");
+    expect(canvas).toMatch(/sameLayerGeometry\(g\.baseDoc, g\.latestDoc\)/);
+  });
+
   it("FreeDesignerWorkspace forwards the commit options to pushHistory", () => {
     const workspace = source("../src/components/designer/FreeDesignerWorkspace.jsx");
     expect(workspace).toMatch(/onCommitChange=\{\(nextDoc, opts\) => commitDoc\(nextDoc, opts\)\}/);
     expect(workspace).toMatch(/setHistory\(\(prev\) => pushHistory\(prev, nextDoc, opts\)\)/);
+  });
+});
+
+describe("Designer undo: sameLayerGeometry tells a drag that changed nothing from one that moved", () => {
+  const base = createBlankDesign({ widthMm: 40, heightMm: 40, layers: [] });
+  const text = createLayer("text", { id: "t1", xMm: 5, yMm: 3, widthMm: 20, heightMm: 8, text: "Hello" });
+  const doc = { ...base, layers: [text] };
+
+  it("is true for documents with the same layer geometry but different objects", () => {
+    // A drag that moves a layer and snaps it back returns a new document object with the original geometry.
+    const movedAndBack = moveLayers(moveLayers(doc, ["t1"], 3, 2), ["t1"], -3, -2);
+    expect(movedAndBack).not.toBe(doc);
+    expect(movedAndBack.layers[0]).not.toBe(text);
+    expect(sameLayerGeometry(doc, movedAndBack)).toBe(true);
+
+    const copy = { ...doc, layers: [{ ...text }] };
+    expect(sameLayerGeometry(doc, copy)).toBe(true);
+  });
+
+  it.each([
+    ["xMm", { xMm: 6 }],
+    ["yMm", { yMm: 4 }],
+    ["widthMm", { widthMm: 21 }],
+    ["heightMm", { heightMm: 9 }],
+    ["rotationDeg", { rotationDeg: 15 }],
+  ])("is false when one layer differs in %s", (_field, patch) => {
+    const moved = { ...doc, layers: [{ ...text, ...patch }] };
+    expect(sameLayerGeometry(doc, moved)).toBe(false);
+    expect(sameLayerGeometry(moved, doc)).toBe(false);
+  });
+
+  it("is false when a layer was added or removed", () => {
+    const shape = createLayer("shape", { id: "s1", xMm: 10, yMm: 10, widthMm: 6, heightMm: 6 });
+    expect(sameLayerGeometry(doc, { ...doc, layers: [text, shape] })).toBe(false);
+    expect(sameLayerGeometry({ ...doc, layers: [text, shape] }, doc)).toBe(false);
+    expect(sameLayerGeometry(doc, { ...doc, layers: [] })).toBe(false);
+  });
+
+  it("matches layers by id, so a layer with another id at the same geometry is a change", () => {
+    const renamed = { ...doc, layers: [{ ...text, id: "t2" }] };
+    expect(sameLayerGeometry(doc, renamed)).toBe(false);
   });
 });
