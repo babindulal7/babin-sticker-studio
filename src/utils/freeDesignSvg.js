@@ -1,7 +1,7 @@
 // ST-22 / ST-26 / ST-28: Canonical SVG renderer and physical-DPI PNG exporter for Free Design documents.
 // Single canonical renderer shared by editor preview, Print Queue, and vector SVG/PNG exports.
 
-import { DEFAULT_LOGO_WHITE } from "../config/defaultLogo.js";
+import { DEFAULT_LOGO_DARK, DEFAULT_LOGO_WHITE } from "../config/defaultLogo.js";
 import { isSafePathData, mmToDpiPx } from "./freeDesignDoc.js";
 import { freeBarcodeGeometry, qrModulesFor } from "./freeDesignCodes.js";
 
@@ -140,6 +140,12 @@ function resolveCategoryIconMarkup(name) {
   return CATEGORY_ICON_SVG.Other;
 }
 
+// The built-in logo is drawn in white ink. A "dark" logo layer swaps in the dark-ink build so the wordmark reads on
+// paper. Only the built-in logo changes: a customer logo is drawn exactly as supplied.
+function logoSourceFor(l, logoUri) {
+  return l.variant === "dark" && logoUri === DEFAULT_LOGO_WHITE ? DEFAULT_LOGO_DARK : logoUri;
+}
+
 function renderLayerNode(l, { logoUri }) {
   if (!l || l.visible === false || l.type === "group") return "";
   const hw = l.widthMm / 2;
@@ -203,12 +209,13 @@ function renderLayerNode(l, { logoUri }) {
       break;
     }
     case "logo": {
+      const src = logoSourceFor(l, logoUri);
       // Automatic "Babin Rentals" text fallback on compact labels (< 14mm wide or < 5mm tall)
-      if (l.widthMm < 14 || l.heightMm < 5 || !logoUri) {
+      if (l.widthMm < 14 || l.heightMm < 5 || !src) {
         const fs = Math.min(l.heightMm * 0.65, l.widthMm * 0.16);
         inner = `<text x="${(l.widthMm / 2).toFixed(2)}" y="${(l.heightMm * 0.68).toFixed(2)}" text-anchor="middle" font-family="sans-serif" font-size="${fs.toFixed(2)}" font-weight="800" fill="${escXml(l.color || "#111827")}">${escXml(l.fallbackText || "Babin Rentals")}</text>`;
       } else {
-        inner = `<image href="${escXml(logoUri)}" x="0" y="0" width="${l.widthMm}" height="${l.heightMm}" preserveAspectRatio="xMidYMid meet" />`;
+        inner = `<image href="${escXml(src)}" x="0" y="0" width="${l.widthMm}" height="${l.heightMm}" preserveAspectRatio="xMidYMid meet" />`;
       }
       break;
     }
