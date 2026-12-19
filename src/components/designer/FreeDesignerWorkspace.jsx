@@ -625,6 +625,8 @@ export function FreeDesignerWorkspace({
 
   const validation = useMemo(() => validateDesignDocument(doc), [doc]);
 
+  // A customer logo in Settings is drawn on every logo layer, so the variant buttons would change nothing.
+  const customLogoSet = Boolean(settings?.customLogo);
   return (
     <div className="fd-root" data-testid="free-designer-workspace">
       <div className="fd-topbar">
@@ -1563,29 +1565,33 @@ export function FreeDesignerWorkspace({
         <div className="fd-grid-page" data-testid="free-design-brand-kit">
           <div className="fd-batch-grid">
             <div className="ui-card fd-batch-card">
-              <h3 className="fd-heading">Official Babin Rentals Logos</h3>
-              <p className="ui-help">
-                Add approved logo variants to the canvas. Automatically falls back to "Babin Rentals" text below 14×5
-                mm.
-              </p>
-              <div className="fd-row" style={{ flexWrap: "wrap" }}>
-                {BRAND_KIT.logoVariants.map((lv) => (
-                  <Button
-                    key={lv.id}
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      addLayer("logo", { name: lv.label, variant: lv.variant, widthMm: 18, heightMm: 7 });
-                      setSubtab("canvas");
-                      onNotify?.(`Added ${lv.label} to canvas.`);
-                    }}
-                  >
-                    <span>{lv.label}</span>
-                  </Button>
-                ))}
-              </div>
+              {!customLogoSet && (
+                <>
+                  <h3 className="fd-heading">Official Babin Rentals Logos</h3>
+                  <p className="ui-help">
+                    Add approved logo variants to the canvas. Automatically falls back to "Babin Rentals" text below
+                    14×5 mm.
+                  </p>
+                  <div className="fd-row" style={{ flexWrap: "wrap" }}>
+                    {BRAND_KIT.logoVariants.map((lv) => (
+                      <Button
+                        key={lv.id}
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          addLayer("logo", { name: lv.label, variant: lv.variant, widthMm: 18, heightMm: 7 });
+                          setSubtab("canvas");
+                          onNotify?.(`Added ${lv.label} to canvas.`);
+                        }}
+                      >
+                        <span>{lv.label}</span>
+                      </Button>
+                    ))}
+                  </div>
+                </>
+              )}
 
-              <h3 className="fd-heading" style={{ marginTop: 14 }}>
+              <h3 className="fd-heading" style={{ marginTop: customLogoSet ? 0 : 14 }}>
                 Official Category Icons (Monochrome)
               </h3>
               <div className="fd-row" style={{ flexWrap: "wrap", gap: 6 }}>
@@ -2166,26 +2172,30 @@ export function FreeDesignerWorkspace({
                 >
                   Replace in design
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    commitDoc(replaceTextAndLogosBatch(doc, { logoVariant: "dark" }));
-                    onNotify?.("Swapped logos to Dark variant.");
-                  }}
-                >
-                  Logos → Dark
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    commitDoc(replaceTextAndLogosBatch(doc, { logoVariant: "white" }));
-                    onNotify?.("Swapped logos to White variant.");
-                  }}
-                >
-                  Logos → White
-                </Button>
+                {!customLogoSet && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        commitDoc(replaceTextAndLogosBatch(doc, { logoVariant: "dark" }));
+                        onNotify?.("Swapped logos to Dark variant.");
+                      }}
+                    >
+                      Logos → Dark
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        commitDoc(replaceTextAndLogosBatch(doc, { logoVariant: "white" }));
+                        onNotify?.("Swapped logos to White variant.");
+                      }}
+                    >
+                      Logos → White
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           </div>
