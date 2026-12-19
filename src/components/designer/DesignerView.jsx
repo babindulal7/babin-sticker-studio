@@ -708,12 +708,19 @@ export function DesignerView({
   useEffect(() => {
     historyRef.current = history;
   });
+  // Free Design has its own undo on the same keys. A product undo here re-renders in the middle of the key press, which
+  // swaps out Free Design's listener before it runs, so this one stays out while Free Design is open.
+  const freeDesignModeRef = useRef(freeDesignMode);
+  useEffect(() => {
+    freeDesignModeRef.current = freeDesignMode;
+  }, [freeDesignMode]);
   // Ctrl+Z undoes, Ctrl+Shift+Z and Ctrl+Y redo (Cmd on a Mac). A text field keeps its own undo, and a dialog keeps its keys.
   useEffect(() => {
     const onKeyDown = (e) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const key = e.key.toLowerCase();
       if (key !== "z" && key !== "y") return;
+      if (freeDesignModeRef.current) return;
       // A dropdown has no text to undo, and it keeps the focus after a choice.
       const typing = isEditableTarget(e.target) && e.target.tagName !== "SELECT";
       if (typing || isDialogOpen(document)) return;
