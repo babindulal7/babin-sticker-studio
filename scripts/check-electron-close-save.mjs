@@ -115,8 +115,18 @@ async function runCheck(parent, root, executablePath) {
     const exited = new Promise((resolve) => first.app.process().once("exit", resolve));
     await first.page.getByRole("radio", { name: "Yellow" }).first().click({ timeout: 30000 });
     await sleep(CLOSE_AFTER_CHANGE_MS);
-    await first.app.evaluate(({ BrowserWindow }) => {
-      for (const win of BrowserWindow.getAllWindows()) win.close();
+    await first.app.evaluate(async ({ BrowserWindow, app }) => {
+      const wins = BrowserWindow.getAllWindows();
+      await Promise.all(
+        wins.map(
+          (win) =>
+            new Promise((r) => {
+              win.once("closed", r);
+              win.close();
+            })
+        )
+      );
+      if (process.platform === "darwin") app.quit();
     });
     const quit = await Promise.race([exited.then(() => true), sleep(30000).then(() => false)]);
     if (!quit) throw new Error("the app did not quit within 30 s of the window closing");

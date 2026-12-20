@@ -99,6 +99,7 @@ try {
     return value && JSON.parse(value).length === 1;
   });
   const queue = await readQueue(before);
+  assert.equal(JSON.parse(queue).length, 1, "Expected 1 queued item before upgrade");
   await writeMarker(before, "before-upgrade");
   await close();
 

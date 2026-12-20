@@ -1,7 +1,7 @@
 {
   "name": "babin-rentals-sticker-app",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Babin Rentals sticker design, queue, and print desktop app",
   "author": "Babin Rentals",
   "type": "module",
