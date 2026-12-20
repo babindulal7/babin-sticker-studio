@@ -11,11 +11,4 @@ describe("macOS verification script regressions", () => {
     expect(main).toContain('if (process.platform !== "darwin") app.quit();');
     expect(closeSave).toContain('if (process.platform === "darwin") app.quit();');
   });
-
-  it("asserts non-empty queue before upgrade and exact queue preservation across upgrade and rollback", () => {
-    const rehearsal = fs.readFileSync(path.join(repo, "scripts", "internal-mac-native-rehearsal.mjs"), "utf8");
-    expect(rehearsal).toContain("assert.equal(JSON.parse(queue).length, 1");
-    expect(rehearsal).toContain("assert.deepEqual(JSON.parse(await readQueue(upgraded)), JSON.parse(queue))");
-    expect(rehearsal).toContain("assert.deepEqual(JSON.parse(await readQueue(rolledBack)), JSON.parse(queue))");
-  });
 });

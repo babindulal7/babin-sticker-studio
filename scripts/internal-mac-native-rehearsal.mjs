@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { _electron as electron } from "@playwright/test";
 import { createOfflineStoreSnapshot } from "./internal-mac-snapshot.mjs";
+import { isExactQueue, pollUntil, readCommittedQueue } from "./lib/packagedQueueSync.mjs";
 
 assert.equal(process.platform, "darwin");
 assert.equal(process.arch, "arm64");
@@ -94,14 +95,38 @@ try {
     .getByRole("button", { name: /Design/ })
     .click();
   await before.getByRole("button", { name: "Add 1 to Print Queue", exact: true }).click();
-  await before.waitForFunction(async () => {
-    const value = (await window.storage.get("babin_sticker_queue"))?.value;
-    return value && JSON.parse(value).length === 1;
-  });
-  const queue = await readQueue(before);
-  assert.equal(JSON.parse(queue).length, 1, "Expected 1 queued item before upgrade");
+  // page.waitForFunction does not wait for an async predicate (a Promise is truthy), so poll a real read instead.
+  // The value is accepted only when it is exactly one CAM-FX3-01 line; the "[]" saved at first load is not.
+  const queue = await pollUntil(
+    () => readQueue(before),
+    (value) => isExactQueue(value, "CAM-FX3-01"),
+    { label: "the print queue to hold exactly one CAM-FX3-01 line" }
+  );
   await writeMarker(before, "before-upgrade");
   await close();
+  // Clean close flushes the save chain: the queue must now be committed to the isolated save file itself.
+  const userdata = path.join(root, "userdata");
+  assert.deepEqual(JSON.parse(await readCommittedQueue(userdata)), JSON.parse(queue), "Queue not committed on close");
+
+  // Restart on the same build: the same single item must come back and must not be replaced by the first-load "[]".
+  const restarted = await launch(oldApp, oldVersion);
+  assert.equal(await readMarker(restarted), "before-upgrade");
+  assert.deepEqual(
+    JSON.parse(
+      await pollUntil(
+        () => readQueue(restarted),
+        (value) => isExactQueue(value, "CAM-FX3-01"),
+        { label: "the queue after restart" }
+      )
+    ),
+    JSON.parse(queue)
+  );
+  await close();
+  assert.deepEqual(
+    JSON.parse(await readCommittedQueue(userdata)),
+    JSON.parse(queue),
+    "Queue changed by a plain restart"
+  );
 
   const snapshot = await createOfflineStoreSnapshot({
     sourceDir: path.join(root, "userdata"),
@@ -115,11 +140,13 @@ try {
   assert.deepEqual(JSON.parse(await readQueue(upgraded)), JSON.parse(queue));
   await writeMarker(upgraded, "after-upgrade");
   await close();
+  assert.deepEqual(JSON.parse(await readCommittedQueue(userdata)), JSON.parse(queue), "Queue changed by the upgrade");
 
   const rolledBack = await launch(oldApp, oldVersion);
   assert.equal(await readMarker(rolledBack), "after-upgrade");
   assert.deepEqual(JSON.parse(await readQueue(rolledBack)), JSON.parse(queue));
   await close();
+  assert.deepEqual(JSON.parse(await readCommittedQueue(userdata)), JSON.parse(queue), "Queue changed by the rollback");
   console.log("Packaged Mac version rehearsal passed: isolated startup, queue, snapshot, upgrade and rollback.");
   console.log("Two test versions of the same source commit; no live profile, installation or physical printing.");
 } finally {
