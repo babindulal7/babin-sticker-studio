@@ -4,15 +4,15 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.gitignore'
+      - "**.md"
+      - "docs/**"
+      - ".gitignore"
   pull_request:
     branches: [main]
     paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.gitignore'
+      - "**.md"
+      - "docs/**"
+      - ".gitignore"
   workflow_dispatch:
     inputs:
       target_ref:
@@ -56,7 +56,7 @@ concurrency:
 
 jobs:
   colab-compute:
-    if: ${{ (github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run == 'true' || github.event.inputs.approve_compute == 'true') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (github.event.inputs.dry_run == 'true' || github.event.inputs.approve_compute == 'true') }}
     runs-on: [self-hosted, macOS, ARM64, babin-compute-hub]
     environment: colab-compute
     continue-on-error: true
