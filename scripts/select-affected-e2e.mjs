@@ -1,47 +1,19 @@
 #!/usr/bin/env node
-// Selects Playwright test files for CI. STICKER_E2E_SCOPE=full runs every spec (manual full_browser runs, or a
-// push whose earlier main head cannot be found); otherwise the specs for the areas changed since
-// STICKER_E2E_BASE (the main head before the push), plus core smoke. Anything it cannot work out runs everything.
+// Selects Playwright test files for CI.
+// - Full suite for main, ready PRs, integration and release candidates, and whenever the change set is unknown.
+// - Intermediate draft PRs: the core specs plus the specs for the areas that changed. Any other change, including a
+//   source module that no area covers, runs the full suite, so an unmapped module never narrows the run.
+// The change set is taken from STICKER_E2E_BASE (the main head before the push), or origin/main when that is unset.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const E2E_DIR = "tests-e2e";
-const allSpecs = fs
-  .readdirSync(E2E_DIR)
-  .filter((f) => f.endsWith(".spec.js"))
-  .sort()
-  .map((f) => path.posix.join(E2E_DIR, f));
+const CORE_SPECS = ["tests-e2e/smoke.spec.js", "tests-e2e/win-finish.spec.js"];
 
-const scope = process.env.STICKER_E2E_SCOPE || "full";
-if (scope === "full") {
-  process.stdout.write(allSpecs.join(" "));
-  process.exit(0);
-}
-
-let changed = [];
-try {
-  const baseRef = process.env.STICKER_E2E_BASE || "origin/main";
-  // Three dots compare from the common ancestor; a shallow checkout may not have one, so fall back to comparing
-  // the two commits directly (the same files for a push, since the earlier head is an ancestor).
-  let out;
-  try {
-    out = execFileSync("git", ["diff", "--name-only", `${baseRef}...HEAD`], { encoding: "utf8", stdio: "pipe" });
-  } catch {
-    out = execFileSync("git", ["diff", "--name-only", baseRef, "HEAD"], { encoding: "utf8", stdio: "pipe" });
-  }
-  changed = out.split(/\r?\n/).filter(Boolean);
-} catch {
-  process.stdout.write(allSpecs.join(" "));
-  process.exit(0);
-}
-
-if (changed.length === 0) {
-  process.stdout.write(allSpecs.join(" "));
-  process.exit(0);
-}
-
-const fullTriggers = [
+// Changes that always need the full suite.
+const FULL_TRIGGERS = [
   /^package(-lock)?\.json$/,
   /^playwright\.config\.js$/,
   /^\.github\/workflows\/ci\.yml$/,
@@ -54,14 +26,10 @@ const fullTriggers = [
   /^src\/components\/sticker\//,
 ];
 
-if (changed.some((file) => fullTriggers.some((re) => re.test(file)))) {
-  process.stdout.write(allSpecs.join(" "));
-  process.exit(0);
-}
+// Documentation cannot change application behaviour.
+const DOCUMENTATION = [/^docs\//, /\.md$/i];
 
-const selected = new Set(["tests-e2e/smoke.spec.js", "tests-e2e/win-finish.spec.js"]);
-
-const areaMap = [
+const AREA_MAP = [
   [
     /^src\/components\/designer\/|^src\/utils\/(designer|freeDesign|qr|manual|smart|style)/i,
     [
@@ -107,17 +75,69 @@ const areaMap = [
   ],
 ];
 
-for (const file of changed) {
-  if (file.startsWith("tests-e2e/") && file.endsWith(".spec.js") && fs.existsSync(file)) {
-    selected.add(file);
-  }
-  for (const [re, specs] of areaMap) {
-    if (re.test(file)) {
-      for (const s of specs) {
-        if (fs.existsSync(s)) selected.add(s);
+const isSpecFile = (file) => file.startsWith(`${E2E_DIR}/`) && file.endsWith(".spec.js");
+
+// Pure selection rule. `changed` is the list of changed files, or null when the diff is unknown.
+// `allSpecs` is every spec file, sorted; `exists` says whether a path is one of them.
+export function selectSpecs({ scope, changed, allSpecs, exists }) {
+  if (scope !== "affected") return [...allSpecs];
+  if (changed === null || changed.length === 0) return [...allSpecs];
+  if (changed.some((file) => FULL_TRIGGERS.some((re) => re.test(file)))) return [...allSpecs];
+
+  const selected = new Set(CORE_SPECS);
+  for (const file of changed) {
+    if (isSpecFile(file)) {
+      if (exists(file)) selected.add(file);
+      continue;
+    }
+    if (DOCUMENTATION.some((re) => re.test(file))) continue;
+    const areas = AREA_MAP.filter(([re]) => re.test(file));
+    if (areas.length === 0) return [...allSpecs]; // not covered by any area: never narrow the run
+    for (const [, specs] of areas) {
+      for (const spec of specs) {
+        if (exists(spec)) selected.add(spec);
       }
+    }
+  }
+  return [...selected].sort();
+}
+
+function listSpecs() {
+  return fs
+    .readdirSync(E2E_DIR)
+    .filter((f) => f.endsWith(".spec.js"))
+    .sort()
+    .map((f) => path.posix.join(E2E_DIR, f));
+}
+
+function splitLines(out) {
+  return out.split(/\r?\n/).filter(Boolean);
+}
+
+function gitDiffNames(range) {
+  return execFileSync("git", ["diff", "--name-only", ...range], { encoding: "utf8", stdio: "pipe" });
+}
+
+// Files changed since `baseRef`, or null when no usable diff exists (the caller then runs everything). A three-dot
+// diff compares from the common ancestor; a shallow checkout may not have one, so fall back to comparing the two
+// commits directly (the same files for a push, since the earlier head is an ancestor).
+export function changedFilesSince(baseRef, runGit = gitDiffNames) {
+  try {
+    return splitLines(runGit([`${baseRef}...HEAD`]));
+  } catch {
+    try {
+      return splitLines(runGit([baseRef, "HEAD"]));
+    } catch {
+      return null;
     }
   }
 }
 
-process.stdout.write([...selected].sort().join(" "));
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const scope = process.env.STICKER_E2E_SCOPE || "full";
+  const allSpecs = listSpecs();
+  const baseRef = process.env.STICKER_E2E_BASE || "origin/main";
+  const changed = scope === "affected" ? changedFilesSince(baseRef) : null;
+  const selected = selectSpecs({ scope, changed, allSpecs, exists: (file) => fs.existsSync(file) });
+  process.stdout.write(selected.join(" "));
+}
